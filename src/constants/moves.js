@@ -20,19 +20,24 @@ export const ATTACKS = {
   jkick:      { pose: 'jkick',      startup: 5,  active: 12, recover: 6,  dmg: 10, limb: 'fToe',  kb: 7,  stun: 18, type: 'overhead', air: true, heavy: true },
 };
 export const THROW = { dmg: 12, kb: -9, launch: -12, knockdown: true, type: 'throw', heavy: true };
-export const PROBAJ = { dmg: 18, kb: 24, launch: -16, knockdown: true, spin: true, heavy: true, big: true, type: 'mid' };
+// every signature that hits does the same damage; the ones that stun (daze) do none
+export const SIGNATURE_DAMAGE = 14;
+export const BURN_PER_FRAME = 0.07;
+const SWARM_BURN = 130;
+export const PROBAJ = { dmg: SIGNATURE_DAMAGE, kb: 24, launch: -16, knockdown: true, spin: true, heavy: true, big: true, type: 'mid' };
 // daze = frames the opponent stands stunned (stars) and cannot act
-export const HEADBUTT = { dmg: 12, kb: 4, daze: 150, heavy: true, big: true, type: 'mid' };
+export const HEADBUTT = { dmg: 0, kb: 4, daze: 150, heavy: true, big: true, type: 'mid' };
 
 export const PROJ = {
-  chair:   { dmg: 15, kb: 11, launch: -10, knockdown: true, r: 58, vx: 11,   vy: -4,   g: 0.35, vr: 0.2,  heavy: true, big: true, type: 'mid' },
-  table:   { dmg: 18, kb: 12, launch: -11, knockdown: true, r: 72, vx: 10.5, vy: -9.5, g: 0.5,  vr: 0.12, heavy: true, big: true, type: 'mid' },
-  book:    { dmg: 10, kb: 7,  stun: 24,                     r: 22, vx: 17,   vy: -1.5, g: 0.05, vr: 0.35, type: 'mid' },
-  barbell: { dmg: 18, kb: 12, launch: -9,  knockdown: true, r: 40, vx: 10,   vy: -9,   g: 0.55, vr: 0.2,  heavy: true, big: true, type: 'mid' },
-  swarm:   { dmg: 4,  kb: 2,  stun: 14,                     r: 42, vx: 8.5,  vy: 0,    g: 0,    vr: 0,    type: 'unblockable', burn: 210 },
-  pumpkin: { dmg: 14, kb: 9,  launch: -8,  knockdown: true, r: 34, vx: 12,   vy: -7,   g: 0.4,  vr: 0.22, heavy: true, type: 'mid' },
-  football:{ dmg: 11, kb: 8,  stun: 22,                     r: 21, vx: 19,   vy: -2.5, g: 0.1,  vr: 0.5,  heavy: true, type: 'mid' },
-  psychic: { dmg: 6,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
+  chair:   { dmg: SIGNATURE_DAMAGE, kb: 11, launch: -10, knockdown: true, r: 58, vx: 11,   vy: -4,   g: 0.35, vr: 0.2,  heavy: true, big: true, type: 'mid' },
+  table:   { dmg: SIGNATURE_DAMAGE, kb: 12, launch: -11, knockdown: true, r: 72, vx: 10.5, vy: -9.5, g: 0.5,  vr: 0.12, heavy: true, big: true, type: 'mid' },
+  book:    { dmg: SIGNATURE_DAMAGE, kb: 7,  stun: 24,                     r: 22, vx: 17,   vy: -1.5, g: 0.05, vr: 0.35, type: 'mid' },
+  barbell: { dmg: SIGNATURE_DAMAGE, kb: 12, launch: -9,  knockdown: true, r: 40, vx: 10,   vy: -9,   g: 0.55, vr: 0.2,  heavy: true, big: true, type: 'mid' },
+  // the burn afterwards is part of the swarm's damage
+  swarm:   { dmg: SIGNATURE_DAMAGE - SWARM_BURN * BURN_PER_FRAME, kb: 2, stun: 14, r: 32, vx: 8.5, vy: 0, g: 0, vr: 0, type: 'unblockable', burn: SWARM_BURN },
+  pumpkin: { dmg: SIGNATURE_DAMAGE, kb: 9,  launch: -8,  knockdown: true, r: 34, vx: 12,   vy: -7,   g: 0.4,  vr: 0.22, heavy: true, type: 'mid' },
+  football:{ dmg: SIGNATURE_DAMAGE, kb: 8,  stun: 22,                     r: 21, vx: 19,   vy: -2.5, g: 0.1,  vr: 0.5,  heavy: true, type: 'mid' },
+  psychic: { dmg: 0,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
 };
 
 export const SWARM_HEIGHT = GROUND - 150;

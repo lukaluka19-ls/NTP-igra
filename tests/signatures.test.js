@@ -55,3 +55,25 @@ test('Ludaja and Kare hit from range', () => {
     stepUntil(() => opponent.hp < 100, 150);
   }
 });
+
+// damage the opponent takes from one signature, armour off
+function signatureDamage(name) {
+  const p1 = ROSTER.indexOf(name);
+  const { player, opponent, step } = startFight({ p1, cpu: p1 === 0 ? 1 : 0 });
+  player.x = opponent.x - 400;
+  opponent.armor = 0;
+  player.startSig();
+  step(400);
+  return 100 - opponent.hp;
+}
+
+test('every signature that hits does the same damage', () => {
+  for (const name of ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Ludaja', 'Kare']) {
+    const damage = signatureDamage(name);
+    assert.ok(Math.abs(damage - 14) < 0.2, `${name} did ${damage.toFixed(1)} damage`);
+  }
+});
+
+test('Zoki and Kosmajac only stun', () => {
+  for (const name of ['Zoki', 'Kosmajac']) assert.strictEqual(signatureDamage(name), 0, name);
+});

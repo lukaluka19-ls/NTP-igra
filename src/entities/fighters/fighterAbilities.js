@@ -2,6 +2,7 @@
 
 import { GROUND } from '../../constants/game.js';
 import { MAX_HP, SIG_CD, CORBA_TIME, CORBA_HEAL } from '../../constants/fighter.js';
+import { BURN_PER_FRAME } from '../../constants/moves.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
@@ -57,7 +58,7 @@ export const abilityMethods = {
     if (this.burn <= 0) return;
     this.burn--;
     if (this.hp > 1 && !this.ko) {
-      this.hp = Math.max(1, this.hp - 0.07);
+      this.hp = Math.max(1, this.hp - BURN_PER_FRAME);
       this.lastHit = G.frame;
     }
     if (G.frame % 2 === 0) G.effects.push(tokenBit(this));
