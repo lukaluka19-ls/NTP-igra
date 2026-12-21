@@ -22,17 +22,21 @@ import { changeScene } from '../scenes/registry.js';
 import { SEL } from './selectionState.js';
 import { roundOver } from './roundState.js';
 
+// SEL.online is set when two people play over the network; otherwise the opponent is the CPU
+const createControllers = () => SEL.online ? SEL.online.controllers : [localController, createCpuController()];
+
 export function startMatch() {
   const player = CHARS[SEL.p1], opponent = CHARS[SEL.cpu];
-  if (!playable(player) || !playable(opponent)) return false;
-  G.fighters = [new Fighter(player, 0, localController), new Fighter(opponent, 1, createCpuController())];
+  // the other person picks from what they have unlocked, not from what is unlocked here
+  if (!SEL.online && (!playable(player) || !playable(opponent))) return false;
+  const [first, second] = createControllers();
+  G.fighters = [new Fighter(player, 0, first), new Fighter(opponent, 1, second)];
   if (player === opponent) Object.assign(G.fighters[1].colors, { shorts: '#455a64', trim: '#ffeb3b', gloves: '#f5f5f5' });
   newMatch();
   return true;
 }
 
 function rematch() {
-  G.fighters.forEach(f => { f.healUsed = false; });
   newMatch();
 }
 
@@ -41,6 +45,7 @@ function newMatch() {
   G.round = 1;
   G.newUnlock = null;
   Object.assign(G, { hitstop: 0, slowmo: 0, shake: 0, flash: 0 });    // left over if the last match was abandoned
+  G.fighters.forEach(f => Object.assign(f, { healUsed: false, askedRematch: false }));
   Music.start('fight');
   startRound();
 }
@@ -79,7 +84,7 @@ function endMatch() {
   const sub = G.lastHow === 'fatality' ? 'FATALITY' : G.lastHow === 'finish' ? 'FINISHED' : null;
   G.banner = { text: winner.char.name.toUpperCase() + ' WINS', sub, t: 0, big: true, stay: true, style: G.lastHow === 'fatality' ? 'blood' : 'gold' };
   voiceWins(winner.char);
-  if (!winner.cpu) recordWin();
+  if (winner.local) recordWin();
 }
 
 function declareDraw() {
@@ -208,16 +213,33 @@ function bufferPlayerInput() {
   }
 }
 
+// every person has to ask, in any order; against the CPU that is just the one player
 function wantsRematch() {
-  return G.phase === 'over' && G.phaseT > 30 && G.fighters.some(f => !f.cpu && f.controller.wantsRematch());
+  if (G.phase !== 'over' || G.phaseT <= 30) return false;
+  const people = G.fighters.filter(f => !f.cpu);
+  for (const f of people) f.askedRematch ||= f.controller.wantsRematch();
+  return people.every(f => f.askedRematch);
+}
+
+// opens or closes the help panel; true when the key press was spent on it
+function toggleHelp(typing) {
+  if (G.helpOpen) {
+    if (!pressed.Escape && !pressed.KeyP) return false;
+    closeHelp();
+    return true;
+  }
+  if (!pressed.KeyP || typing) return false;
+  openHelp();
+  return true;
 }
 
 export function updateFight() {
-  if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   const typing = G.phase === 'finish';
-  if (pressed.KeyP && !typing) { openHelp(); return; }
+  const spentOnHelp = toggleHelp(typing);
+  // help pauses a match against the CPU, but the other person online cannot be frozen
+  if (!SEL.online && (spentOnHelp || G.helpOpen)) return;
   G.frame++;
-  if (pressed.Escape) { changeScene('select'); return; }
+  if (pressed.Escape && !spentOnHelp) { changeScene('select'); return; }
   if (pressed.KeyM && !typing) toggleMusic();
   updateScreenEffects();
   if (wantsRematch()) { rematch(); return; }

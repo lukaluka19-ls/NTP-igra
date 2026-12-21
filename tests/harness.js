@@ -19,7 +19,8 @@ function blankObject(values = {}) {
   });
 }
 
-function loadGame({ seed } = {}) {
+function loadGame({ seed, wins = 3 } = {}) {
+  const stored = {};
   const spoken = [];
   const listeners = {};
   const frames = [];
@@ -37,8 +38,8 @@ function loadGame({ seed } = {}) {
     innerWidth: 1280,
     innerHeight: 720,
     performance: { now: () => 0 },
-    // three wins already, so the locked fighter can be picked
-    localStorage: { getItem: key => (key === 'ntp_wins' ? '3' : null), setItem: () => {} },
+    // three wins already by default, so the locked fighter can be picked
+    localStorage: { getItem: key => (key === 'ntp_wins' ? String(wins) : null), setItem: (key, value) => { stored[key] = value; } },
     speechSynthesis: { getVoices: () => [], speak: utterance => spoken.push(utterance), cancel: () => {} },
     SpeechSynthesisUtterance: class { constructor(words) { this.text = words; } },
     document: { getElementById: id => (elements[id] ||= element()), createElement: element },
@@ -59,20 +60,22 @@ function loadGame({ seed } = {}) {
   if (seed) vm.runInContext(`{ let s = ${seed}; Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647; }`, sandbox);
   vm.runInContext(BUNDLE, sandbox, { filename: 'bundle.js' });
   const emit = (type, event) => (listeners[type] || []).forEach(listener => listener({ preventDefault() {}, ...event }));
-  return { sandbox, emit, frames, music, spoken };
+  return { sandbox, emit, frames, music, spoken, stored };
 }
 
 // prepare(G) runs before the match starts, to set up what was there before it
-export function startFight({ p1 = 0, cpu = 1, seed, prepare } = {}) {
-  const game = loadGame({ seed });
+// online: controllers for two people, in place of the keyboard and the CPU
+export function startFight({ p1 = 0, cpu = 1, seed, wins, prepare, online } = {}) {
+  const game = loadGame({ seed, wins });
   const { sandbox, emit } = game;
   sandbox.__sel.p1 = p1;
   sandbox.__sel.cpu = cpu;
   const G = sandbox.__game;
   if (prepare) prepare(G);
+  if (online) sandbox.__sel.online = online;
   sandbox.__go('fight');
   const [player, opponent] = G.fighters;
-  opponent.controller = { isHuman: false, read: () => ({}) };
+  if (!online) opponent.controller = { isHuman: false, read: () => ({}) };
   const step = (frames = 1) => sandbox.__step(frames);
   step(120);
   assert.strictEqual(G.phase, 'fight');

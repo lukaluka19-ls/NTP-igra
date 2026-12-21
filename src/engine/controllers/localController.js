@@ -3,4 +3,4 @@
 import { sampleFrame } from '../InputHandler.js';
 import { createHumanController } from './humanController.js';
 
-export const localController = createHumanController(sampleFrame);
+export const localController = createHumanController(sampleFrame, { isLocal: true });

@@ -23,7 +23,9 @@ function drawBloodDrips(banner, size) {
 
 function drawMatchOver() {
   if (G.newUnlock) mkText('NEW FIGHTER UNLOCKED: ' + G.newUnlock.toUpperCase(), 0, 150, 34, 'red');
-  if (G.phaseT > 30) plainText('CLICK or ENTER: rematch     ESC: choose fighter', 0, 200, 20, '#fff');
+  if (G.phaseT <= 30) return;
+  const waiting = G.fighters.some(f => f.local && f.askedRematch);
+  plainText(waiting ? 'Waiting for your opponent...     ESC: leave' : 'CLICK or ENTER: rematch     ESC: choose fighter', 0, 200, 20, '#fff');
 }
 
 export function drawBanner() {

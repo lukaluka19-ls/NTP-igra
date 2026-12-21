@@ -26,7 +26,7 @@ function startCopy([p1, cpu], options) {
   const { G } = game;
   const firstFrame = G.frame;
   G.fighters.forEach((fighter, seat) => {
-    fighter.controller = { isHuman: true, read: () => inputsAt(G.frame - firstFrame, seat), typed: () => '', wantsRematch: () => false };
+    fighter.controller = { isHuman: true, isLocal: seat === 0, read: () => inputsAt(G.frame - firstFrame, seat), typed: () => '', wantsRematch: () => false };
   });
   return game;
 }

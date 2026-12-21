@@ -29,8 +29,9 @@ export function drawFinishUI() {
   const finisher = G.fighters[G.finisher], loser = G.fighters[1 - G.finisher];
   roundedBox(W / 2 - 330, 520, 660, 150, 8, 'rgba(0,0,0,0.72)');
   goldFrame(W / 2 - 330, 520, 660, 150, 8, 3);
-  mkText(finisher.cpu ? 'CPU IS TYPING YOUR NAME...' : 'TYPE HIS NAME FOR A FATALITY', W / 2, 548, 28, 'red');
+  const waiting = finisher.cpu ? 'CPU IS TYPING YOUR NAME...' : 'OPPONENT IS TYPING YOUR NAME...';
+  mkText(finisher.local ? 'TYPE HIS NAME FOR A FATALITY' : waiting, W / 2, 548, 28, 'red');
   drawNameBoxes(loser);
-  const hint = finisher.cpu ? 'Too late...' : 'or just hit him for a normal finish  ·  ' + Math.ceil(G.finishT / 60) + 's';
+  const hint = finisher.local ? 'or just hit him for a normal finish  ·  ' + Math.ceil(G.finishT / 60) + 's' : 'Too late...';
   plainText(hint, W / 2, 650, 14, '#ccc');
 }

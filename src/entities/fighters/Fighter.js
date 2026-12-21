@@ -57,6 +57,8 @@ export class Fighter {
   get grounded() { return this.y >= GROUND - 0.01; }
   get sig() { return this.char.signature; }
   get cpu() { return !this.controller.isHuman; }
+  // played at this computer
+  get local() { return Boolean(this.controller.isLocal); }
   // does the current state have this flag? (see src/state/fighterState.js)
   is(flag) { return Boolean(FIGHTER_STATES[this.state][flag]); }
   setState(state) { this.state = state; this.t = 0; }

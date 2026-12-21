@@ -76,14 +76,14 @@ function drawArmorRow(f, x, side, right) {
 
 function drawCorbaRow(f, x, side, align) {
   if (!f.healUsed) drawBowl(x + side * 14, 104, 0.5, G.frame);
-  const label = f.healUsed ? 'CORBA USED' : (f.cpu ? 'CORBA' : 'E · CORBA +25%');
+  const label = f.healUsed ? 'CORBA USED' : (f.local ? 'E · CORBA +25%' : 'CORBA');
   plainText(label, x + side * 34, 104, 13, f.healUsed ? '#777' : '#7dff9a', align);
 }
 
 function drawSignatureRow(f, x, right, align) {
   const ready = f.sigCd === 0;
   smallBar(x, 122, 130, 5, 1 - f.sigCd / SIG_CD, right, ready ? '#ffcc00' : '#8a6a20');
-  const label = (ready ? '★ ' : '') + signatureOf(f.char).name + (ready && !f.cpu ? '  ·  L R R L' : '');
+  const label = (ready ? '★ ' : '') + signatureOf(f.char).name + (ready && f.local ? '  ·  L R R L' : '');
   plainText(label, x, 139, 12, ready ? '#ffcc00' : '#888', align);
 }
 
