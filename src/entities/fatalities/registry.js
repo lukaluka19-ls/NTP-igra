@@ -1,0 +1,52 @@
+'use strict';
+// Fatalities. Each file in this folder registers one.
+
+// { update(fatality, facing), pose(fatality), draw?(object) }
+const FATALITIES = {};
+function registerFatality(kind, fatality) { FATALITIES[kind] = fatality; }
+function matchProgress(typed, target) {
+  for (let length = target.length; length > 0; length--) if (typed.endsWith(target.slice(0, length))) return length;
+  return 0;
+}
+
+function startFatality(winnerIndex) {
+  const winner = G.fighters[winnerIndex], loser = G.fighters[1 - winnerIndex];
+  G.phase = 'fatality';
+  G.phaseT = 0;
+  const kind = signatureOf(winner.char).fatality || 'launch';
+  G.fat = { t: 0, wi: winnerIndex, w: winner, l: loser, kind, obj: null, hit: false };
+  winner.setState('fat');
+  Object.assign(winner, { vx: 0, attack: null, queue: null });
+  loser.setState('victim');
+  Object.assign(loser, { vx: 0, dizzyNext: false, attack: null });
+  Object.assign(G, { projectiles: [], banner: null, darkT: 0.72 });
+  sfx('fatal');
+}
+
+function launchLoser(loser, vy, vx) {
+  loser.setState('fall');
+  Object.assign(loser, { vy, vx, spin: true, ko: true, juggles: 9 });
+}
+
+function updateFatality() {
+  const fatality = G.fat, t = ++fatality.t;
+  const facing = fatality.l.x > fatality.w.x ? 1 : -1;
+  fatality.w.facing = facing;
+  FATALITIES[fatality.kind].update(fatality, facing);
+  if (t === 150) {
+    G.banner = { text: 'FATALITY', t: 0, big: true, style: 'blood', stay: true };
+    voice('fatality', 'Fatality', 0.6, 0.1);
+    sfx('stinger');
+  }
+  if (t === 330) roundOver(fatality.wi, 1 - fatality.wi, 'fatality');
+}
+
+function fatalityPose() {
+  return G.fat ? FATALITIES[G.fat.kind].pose(G.fat) : POSES.win;
+}
+function drawFatalityProps() {
+  const fatality = G.fat;
+  if (!fatality || !fatality.obj) return;
+  const { draw } = FATALITIES[fatality.kind];
+  if (draw) draw(fatality.obj);
+}

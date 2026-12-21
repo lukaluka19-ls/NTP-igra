@@ -1,0 +1,51 @@
+'use strict';
+// Spawning and moving thrown things.
+
+function spawnPoint(fighter, kind) {
+  if (kind === 'swarm') return fighter.toWorld(fighter.sk.head);
+  if (!(kind in TWO_HANDED)) return fighter.limbWorld('fHand');
+  const front = fighter.limbWorld('fHand'), rear = fighter.limbWorld('rHand');
+  return [(front[0] + rear[0]) / 2, Math.min(front[1], rear[1]) - TWO_HANDED[kind]];
+}
+
+function spawnProj(fighter, kind, opponent) {
+  const data = PROJ[kind], facing = fighter.facing, position = spawnPoint(fighter, kind);
+  const projectile = {
+    kind, owner: fighter, x: position[0] + facing * 20, y: position[1], vx: data.vx * facing, vy: data.vy, g: data.g,
+    rot: 0, vr: data.vr * facing, r: data.r, life: 300, a: Object.assign({}, data, { dirX: facing }),
+  };
+  if (kind === 'swarm') projectile.vy = (SWARM_HEIGHT - projectile.y) / Math.max(10, Math.abs(opponent.x - projectile.x) / data.vx);
+  G.projectiles.push(projectile);
+}
+
+function steerSwarm(p) {
+  if (Math.abs(p.vy) > 0 && Math.abs(p.y - SWARM_HEIGHT) < 4) p.vy = 0;
+  if (G.frame % 2 === 0) G.effects.push({ type: 'tok', x: p.x + rnd(-30, 30), y: p.y + rnd(-30, 30), vx: -p.vx * 0.2, vy: rnd(-1, 1), life: 22, max: 22, text: pickRandom(TOKENS), color: '#e8875b' });
+}
+
+function moveProjectile(p) {
+  p.x += p.vx;
+  p.y += p.vy;
+  p.vy += p.g;
+  p.rot += p.vr;
+  p.life--;
+  if (p.kind === 'swarm') steerSwarm(p);
+}
+
+function explode(p) {
+  projImpact(p);
+  p.life = 0;
+}
+
+function updateProjectile(p) {
+  moveProjectile(p);
+  const target = G.fighters[1 - p.owner.idx];
+  if (tryHit(p.owner, target, p.a, [p.x, p.y], p.r)) { explode(p); return; }
+  if (p.g > 0 && p.y > GROUND - p.r * 0.4) explode(p);
+  if (p.x < -200 || p.x > STAGE_W + 200) p.life = 0;
+}
+
+function updateProjectiles() {
+  G.projectiles.forEach(updateProjectile);
+  G.projectiles = G.projectiles.filter(p => p.life > 0);
+}

@@ -1,0 +1,89 @@
+'use strict';
+// Animated props and whatever a fighter is holding.
+
+// ---------- token swarm ----------
+function paintToken(context, x, y, text, color) {
+  context.font = '900 13px Consolas, monospace';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.lineWidth = 3;
+  context.strokeStyle = '#1a0a05';
+  context.strokeText(text, x, y);
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+}
+
+function drawToken(text, color, x, y) {
+  const sprite = cachedSprite(`tok|${text}|${color}`, () => textSprite(text, '900 13px Consolas, monospace', 13, 4, (context, cx, cy) => paintToken(context, cx, cy, text, color)));
+  drawTextSprite(sprite, x, y, 'center');
+}
+
+function drawSwarm(x, y, count, spread) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  drawGlow(x, y, spread * 1.4, spread * 1.4, 'rgba(217,119,87,0.55)', 'rgba(120,30,10,0)');
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < count; i++) {
+    const angle = i * 2.4 + G.frame * 0.15 * (i % 2 ? 1 : -1), radius = 8 + (i % 6) * spread / 6;
+    drawToken(TOKENS[i % TOKENS.length], i % 4 ? '#e8875b' : '#ffffff', x + Math.cos(angle) * radius, y + Math.sin(angle * 1.3) * radius * 0.8);
+  }
+  ctx.restore();
+}
+
+// ---------- CORBA ----------
+function drawSteam(t) {
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 9, -8);
+    for (let k = 1; k <= 4; k++) ctx.lineTo(i * 9 + Math.sin(t * 0.2 + k + i) * 4, -8 - k * 7);
+    ctx.stroke();
+  }
+}
+
+function drawBowl(x, y, s, t) {
+  beginProp(x, y, 0, s, s);
+  drawSteam(t);
+  ctx.fillStyle = '#c0501f';
+  ctx.beginPath();
+  ctx.ellipse(0, -4, 22, 6, 0, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-24, -4);
+  ctx.quadraticCurveTo(-22, 16, 0, 16);
+  ctx.quadraticCurveTo(22, 16, 24, -4);
+  ctx.closePath();
+  ctx.fillStyle = verticalGradient(-4, 16, [[0, '#fafafa'], [1, '#b0bec5']]);
+  ctx.fill();
+  outline('#37474f', 2);
+  ctx.strokeStyle = '#1565c0';
+  ctx.beginPath();
+  ctx.moveTo(-20, 3);
+  ctx.quadraticCurveTo(0, 8, 20, 3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- what a fighter is holding / what is flying ----------
+function handPositions(f) {
+  const front = f.limbWorld('fHand'), rear = f.limbWorld('rHand');
+  return { front, mid: [(front[0] + rear[0]) / 2, Math.min(front[1], rear[1])] };
+}
+
+function drawProps(f) {
+  if (f.state === 'sig') signatureOf(f.char).drawProp(f, handPositions(f));
+}
+
+function drawFighterFX(f) {
+  if (f.state !== 'heal') return;
+  const hands = handPositions(f), box = f.hurtbox();
+  const x = (box.x0 + box.x1) / 2, y = (box.y0 + box.y1) / 2;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.25 + 0.1 * Math.sin(f.t * 0.3);
+  drawGlow(x, y, 170, 170, 'rgba(90,255,140,1)', 'rgba(0,200,80,0)');
+  ctx.restore();
+  drawBowl(hands.mid[0] + f.facing * 6, hands.mid[1] - 4, 0.9 * f.scale, f.t);
+}

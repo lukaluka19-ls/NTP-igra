@@ -1,0 +1,54 @@
+'use strict';
+// Voice-over files with speech synthesis as fallback.
+
+// ---------- voice-over files (src/config/voices.js) ----------
+const VO = {};
+
+function loadVoiceFile([key, file]) {
+  const clip = new Audio();
+  clip.preload = 'auto';
+  clip.addEventListener('error', () => { delete VO[key]; });
+  clip.src = 'assets/sounds/' + file;
+  VO[key] = clip;
+}
+Object.entries(window.VOICES || {}).forEach(loadVoiceFile);
+const warnPlayback = error => console.warn('Audio playback was blocked', error);
+let VOICE = null;
+
+function pickVoice() {
+  if (!window.speechSynthesis) return;
+  const english = speechSynthesis.getVoices().filter(voice => /^en/i.test(voice.lang));
+  VOICE = english.find(voice => /David|Male|Daniel|Guy|George/i.test(voice.name)) || english[0] || null;
+}
+
+if (window.speechSynthesis) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+function say(text, rate = 0.85, pitch = 0.3) {
+  if (!settings.voice || !window.speechSynthesis || !text) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  if (VOICE) utterance.voice = VOICE;
+  utterance.rate = rate;
+  utterance.pitch = pitch;
+  utterance.volume = 1;
+  speechSynthesis.speak(utterance);
+}
+
+// play the voice file for `key` if there is one, otherwise speak `text` (if given)
+function voice(key, text, rate = 0.75, pitch = 0.15) {
+  if (!settings.voice) return;
+  const clip = VO[key];
+  if (clip) clip.cloneNode().play().catch(warnPlayback);
+  else say(text, rate, pitch);
+}
+
+function voiceWins(character) {
+  if (!settings.voice) return;
+  if (VO[character.key] && VO.wins) {
+    voice(character.key);
+    setTimeout(() => voice('wins'), 750);
+  } else say(character.name + ' wins', 0.8, 0.2);
+}

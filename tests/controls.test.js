@@ -60,7 +60,7 @@ function startFight() {
   sandbox.__go('fight');
   const G = sandbox.__game;
   const [player, opponent] = G.fighters;
-  opponent.ai = { t: 1e9, hold: {}, taps: [], gap: 0, tapGap: 5 };
+  opponent.controller = { isHuman: false, read: () => read('BLANK') };
   const step = (frames = 1) => sandbox.__step(frames);
   step(120);
   assert.strictEqual(G.phase, 'fight');

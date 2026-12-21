@@ -1,0 +1,53 @@
+'use strict';
+// Title screen.
+
+const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 } };
+
+// drawn once into a cached image (redrawn only on resize), so it costs nothing per frame
+const TITLE = { img: null, res: 0 };
+
+function paintTitleImage() {
+  return makeLayer(W, H, context => {
+    const previous = ctx;
+    ctx = context;
+    ctx.drawImage(LAYERS.title, 0, 0, W, H);
+    ctx.save();
+    ctx.shadowColor = '#ff3a00';
+    ctx.shadowBlur = 45;
+    mkText('NTP', W / 2, 262, 200, 'gold');
+    ctx.restore();
+    mkText('FIGHTING CHAMPIONSHIP', W / 2, 395, 70, 'red');
+    ctx = previous;
+  });
+}
+
+function enterTitle() {
+  G.fighters = [];
+  if (G.audioOn) Music.start('title');
+}
+
+function toggleVoice() {
+  settings.voice = !settings.voice;
+  saveSettings();
+}
+
+function titleStep() {
+  G.frame++;
+  if (helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
+  if (pressed.Enter || pressed.Space || clicked(TB.play)) { sfx('gong'); changeScene('select'); return; }
+  // no buttons besides PLAY: P = help, M = music on/off, V = voice on/off
+  if (pressed.KeyP) openHelp();
+  if (pressed.KeyM) toggleMusic();
+  if (pressed.KeyV) toggleVoice();
+}
+
+function renderTitle() {
+  if (!TITLE.img || TITLE.res !== RES) {
+    TITLE.img = paintTitleImage();
+    TITLE.res = RES;
+  }
+  ctx.drawImage(TITLE.img, 0, 0, W, H);
+  drawButton(TB.play, 'PLAY', 52, true);
+}
+
+registerScene('title', { enter: enterTitle, update: titleStep, render: renderTitle });

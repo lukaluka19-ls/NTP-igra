@@ -1,0 +1,22 @@
+'use strict';
+// Signature move: beer.
+
+function drinkBeer(fighter) {
+  if (fighter.t < 75 && fighter.t % 14 === 0) sfx('glug');
+  if (fighter.t === 75) {
+    fighter.buff = 600;
+    sfx('burp');
+    G.shake = 8;
+    popText(fighter.x, GROUND - 380, 'BURP! POWER UP!', 44, 'gold');
+    for (let i = 0; i < 30; i++) G.effects.push(aura(fighter));
+  }
+  return fighter.t >= 92;
+}
+
+registerSignature('beer', {
+  name: 'BARREL OF BEER', shout: 'GLUG GLUG GLUG', voice: 'Cheers!', fatal: 'Rocket uppercut', desc: 'Drinks a barrel of beer: bigger and stronger for 10 s.',
+  ranged: false,
+  update: drinkBeer,
+  pose: fighter => fighter.t < 75 ? POSES.drink : POSES.flex,
+  drawProp(fighter, hands) { if (fighter.t < 75) drawBarrel(hands.mid[0] - fighter.facing * 8, hands.mid[1] - 22, fighter.facing * 0.9, 0.9 * fighter.scale); },
+});

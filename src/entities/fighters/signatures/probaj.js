@@ -1,0 +1,68 @@
+'use strict';
+// Signature move: probaj.
+
+// ---------- PROOOBAJJ: stance -> run-up -> kick -> celebrate ----------
+function setKickStage(fighter, stage) { fighter.pj = stage; fighter.pjT = 0; }
+
+function backOff(fighter, facing) {
+  fighter.vx = fighter.pjT < 14 ? -facing * 1.6 : 0;
+  if (fighter.pjT >= 26) setKickStage(fighter, 1);
+}
+
+function runUp(fighter, opponent) {
+  fighter.faceOpp(opponent);
+  fighter.vx = fighter.facing * 10;
+  if (fighter.pjT % 3 === 0) G.effects.push(dust(fighter.x - fighter.facing * 20, GROUND));
+  if (Math.abs(opponent.x - fighter.x) < 150 || fighter.pjT > 55) setKickStage(fighter, 2);
+}
+
+function powerKick(fighter, opponent) {
+  fighter.vx *= 0.85;
+  const active = fighter.pjT >= 2 && fighter.pjT <= 10;
+  if (active && !fighter.sigHit && tryHit(fighter, opponent, PROBAJ, fighter.limbWorld('fToe'), 30)) {
+    fighter.sigHit = true;
+    sfx('kickball');
+  }
+  if (fighter.pjT >= 16) setKickStage(fighter, 3);
+}
+
+function celebrate(fighter) {
+  if (!fighter.sigHit) return fighter.pjT >= 10;
+  if (fighter.pjT === 4) {
+    fighter.vy = -12;
+    popText(fighter.x, GROUND - 360, 'SIUUUU!', 54, 'white');
+    say('Siuuuuuu!', 0.6, 0.9);
+  }
+  return fighter.pjT >= 40;
+}
+
+function updateProbaj(fighter, opponent) {
+  const facing = fighter.facing;
+  if (fighter.t === 1) setKickStage(fighter, 0);
+  fighter.pjT++;
+  if (fighter.pj === 0) backOff(fighter, facing);
+  else if (fighter.pj === 1) runUp(fighter, opponent);
+  else if (fighter.pj === 2) powerKick(fighter, opponent);
+  else return celebrate(fighter);
+  return false;
+}
+
+function runUpPose(fighter) {
+  const s = Math.sin(fighter.t * 0.9);
+  return Object.assign({}, POSES.dashR, { fSh: 40 - s * 50, rSh: -20 + s * 50, fEl: 60, rEl: 60, tA: 20, fTh: 40 + s * 40, rTh: -30 - s * 40 });
+}
+
+function probajPose(fighter) {
+  if (!fighter.pj) return POSES.cr7;
+  if (fighter.pj === 1) return runUpPose(fighter);
+  if (fighter.pj === 2) return POSES.bigKick;
+  return fighter.sigHit ? POSES.siu : POSES.idle;
+}
+
+registerSignature('probaj', {
+  name: 'PROOOBAJJ KICK', shout: 'PROOOBAJJ!', voice: 'Prooooobaj!', fatal: 'Rocket uppercut', desc: 'Ronaldo stance, run-up and a power kick. SIUUU!',
+  ranged: false, voiceRate: 0.6, voicePitch: 0.2,
+  update: updateProbaj,
+  pose: probajPose,
+  drawProp() {},
+});
