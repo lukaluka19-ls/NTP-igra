@@ -37,6 +37,24 @@ export function drawSwarm(x, y, count, spread) {
   ctx.restore();
 }
 
+// ---------- psychic wave ----------
+export function drawPsychicWave(x, y, t, dir) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  drawGlow(x, y, 85, 85, 'rgba(190,90,255,0.65)', 'rgba(80,0,160,0)');
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const r = 18 + ((t * 2 + i * 16) % 48);
+    ctx.strokeStyle = `rgba(225,170,255,${1 - r / 70})`;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(x - dir * r * 0.6, y, r, -0.9, 0.9);
+    if (dir < 0) ctx.arc(x - dir * r * 0.6, y, r, Math.PI - 0.9, Math.PI + 0.9);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // ---------- CORBA ----------
 function drawSteam(t) {
   ctx.strokeStyle = 'rgba(255,255,255,0.45)';

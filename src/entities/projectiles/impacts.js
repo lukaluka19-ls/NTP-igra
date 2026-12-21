@@ -4,7 +4,7 @@ import { GROUND } from '../../constants/game.js';
 import { rnd, pickRandom } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
-import { TOKENS, puffDust } from '../effects/particles.js';
+import { TOKENS, puffDust, ring, sparks } from '../effects/particles.js';
 
 // ---------- debris ----------
 function plate(x, y, vx, vy, rot, vr, w, h, life, color) {
@@ -33,5 +33,24 @@ function scatterPages(p) {
 function burstSwarm(p) {
   for (let i = 0; i < 20; i++) G.effects.push({ type: 'tok', x: p.x, y: p.y, vx: rnd(-6, 6), vy: rnd(-6, 3), life: 30, max: 30, text: pickRandom(TOKENS), color: '#e8875b' });
 }
-const IMPACTS = { table: smashTable, chair: smashHeavy, barbell: smashHeavy, book: scatterPages, swarm: burstSwarm };
+export function splatPumpkin(x, y, count) {
+  sfx('squish');
+  sfx('thud');
+  for (let i = 0; i < count; i++) plate(x + rnd(-20, 20), y - 10, rnd(-9, 9), rnd(-12, -3), rnd(0, 6), rnd(-0.4, 0.4), rnd(8, 22), rnd(6, 14), 90, i % 4 ? '#f08a1c' : '#f6e3b4');
+}
+
+function bounceBall(p) {
+  sfx('kickball');
+  G.effects.push({ type: 'ball', x: p.x, y: p.y, vx: -p.vx * 0.3, vy: -9, life: 120, max: 120 });
+}
+
+function burstMind(p) {
+  sparks([p.x, p.y], '#d9a6ff', 24, 9);
+  for (let i = 0; i < 3; i++) ring([p.x, p.y], 10, 6 + i * 4, 22, '#c77dff');
+}
+
+const IMPACTS = {
+  table: smashTable, chair: smashHeavy, barbell: smashHeavy, book: scatterPages, swarm: burstSwarm,
+  pumpkin: p => splatPumpkin(p.x, p.y, 14), football: bounceBall, psychic: burstMind,
+};
 export function projImpact(p) { IMPACTS[p.kind](p, Math.min(p.y, GROUND)); }

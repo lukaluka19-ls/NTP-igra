@@ -6,6 +6,7 @@ import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { signatureOf } from '../fighters/signatures/registry.js';
 import { roundOver } from '../../state/roundState.js';
+import { sparks, bleed } from '../effects/particles.js';
 
 // { update(fatality, facing), pose(fatality),
 //   rotation?(fatality), draw?(object) in stage space, drawScreen?(fatality) over everything,
@@ -34,6 +35,18 @@ export function startFatality(winnerIndex) {
 export function launchLoser(loser, vy, vx) {
   loser.setState('fall');
   Object.assign(loser, { vy, vx, spin: true, ko: true, juggles: 9 });
+}
+
+export function popHead(loser, facing) {
+  const head = loser.toWorld(loser.sk.head);
+  loser.headless = true;
+  loser.ko = true;
+  Object.assign(G, { shake: 30, flash: 0.8, flashColor: '#fff', hitstop: 8 });
+  sfx('blast');
+  sfx('squish');
+  sparks(head, '#ffcc00', 60, 16);
+  bleed(head, 25, facing);
+  bleed(head, 25, -facing);
 }
 
 export function updateFatality() {

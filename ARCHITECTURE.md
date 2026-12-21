@@ -82,7 +82,9 @@ Timing is counted in **frames**, never milliseconds.
 
 ### State: `state/fighterState.js`
 
-`FIGHTER_STATES` has one entry per fighter state: `update`, `pose` and flags (`free`, `stunned`, `untouchable`, `passable`, `busy`, `winReady`, `trails`). Code asks `fighter.is('free')` and never keeps its own list of state names.
+`FIGHTER_STATES` has one entry per fighter state: `update`, `pose` and flags (`free`, `stunned`, `untouchable`, `passable`, `busy`, `winReady`, `stars`, `trails`).
+
+`dazed` is the long stun (stars over the head): a move or projectile with `daze: frames` in `constants/moves.js` puts the opponent in it, and hits that do not knock down keep them in it. `dizzy` is only for FINISH HIM. Code asks `fighter.is('free')` and never keeps its own list of state names.
 
 *Add a state:* add an entry, then call `setState('name')`.
 
@@ -91,6 +93,7 @@ Timing is counted in **frames**, never milliseconds.
 ```js
 registerSignature('book', {
   name, shout, voice, fatal, desc, ranged,   // texts and CPU hint
+  reach: [200, 520],                         // optional: CPU uses it at this distance
   update(fighter, opponent) {},              // return true when finished
   pose(fighter) {},
   drawProp(fighter, hands) {},

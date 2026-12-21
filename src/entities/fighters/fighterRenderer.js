@@ -276,7 +276,7 @@ export function drawFighter(f) {
   placeBody(f);
   drawBody(f);
   ctx.restore();
-  if (f.state === 'dizzy') drawDizzyStars(f);
+  if (f.is('stars')) drawDizzyStars(f);
 }
 
 // ---------- after-images: one flat silhouette each ----------

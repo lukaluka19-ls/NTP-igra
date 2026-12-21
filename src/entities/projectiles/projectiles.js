@@ -1,7 +1,7 @@
 // Spawning and moving thrown things.
 
 import { GROUND, STAGE_W } from '../../constants/game.js';
-import { PROJ, SWARM_HEIGHT, TWO_HANDED } from '../../constants/moves.js';
+import { PROJ, SWARM_HEIGHT, TWO_HANDED, LAUNCH_POINT } from '../../constants/moves.js';
 import { rnd, pickRandom } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';
 import { tryHit } from '../../engine/combat.js';
@@ -9,7 +9,7 @@ import { projImpact } from './impacts.js';
 import { TOKENS } from '../effects/particles.js';
 
 function spawnPoint(fighter, kind) {
-  if (kind === 'swarm') return fighter.toWorld(fighter.sk.head);
+  if (kind in LAUNCH_POINT) return fighter.limbWorld(LAUNCH_POINT[kind]);
   if (!(kind in TWO_HANDED)) return fighter.limbWorld('fHand');
   const front = fighter.limbWorld('fHand'), rear = fighter.limbWorld('rHand');
   return [(front[0] + rear[0]) / 2, Math.min(front[1], rear[1]) - TWO_HANDED[kind]];

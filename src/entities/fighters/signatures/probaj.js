@@ -71,7 +71,7 @@ function probajPose(fighter) {
 registerSignature('probaj', {
   fatality: 'moon',
   name: 'PROOOBAJJ KICK', shout: 'PROOOBAJJ!', voice: 'Prooooobaj!', fatal: 'PROOOBAJJ to the moon. The moon does not survive.', desc: 'Ronaldo stance, run-up and a power kick. SIUUU!',
-  ranged: false, voiceRate: 0.6, voicePitch: 0.2,
+  ranged: false, reach: [200, 520], voiceRate: 0.6, voicePitch: 0.2,
   update: updateProbaj,
   pose: probajPose,
   drawProp() {},

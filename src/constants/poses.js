@@ -39,6 +39,11 @@ export const POSES = {
   flex:       { tA: 0,   fSh: 90,  fEl: 90,  rSh: 85,  rEl: 95,  fTh: 30,  fKn: -15,  rTh: -30, rKn: -10 },
   cast:       { tA: 5,   fSh: 95,  fEl: -5,  rSh: 165, rEl: 5,   fTh: 25,  fKn: -25,  rTh: -20, rKn: -10 },
   dizzy:      { tA: 10,  fSh: 5,   fEl: 20,  rSh: -5,  rEl: 15,  fTh: 15,  fKn: -20,  rTh: -15, rKn: -15 },
+  headbutt:   { tA: 62,  fSh: -40, fEl: 20,  rSh: -50, rEl: 20,  fTh: 60,  fKn: -40,  rTh: -38, rKn: -10 },
+  mind:       { tA: -6,  fSh: 120, fEl: 145, rSh: 112, rEl: 150, fTh: 22,  fKn: -24,  rTh: -18, rKn: -10 },
+  stompUp:    { tA: -12, fSh: 70,  fEl: 70,  rSh: 30,  rEl: 90,  fTh: 115, fKn: -105, rTh: -8,  rKn: -4 },
+  stompDown:  { tA: 14,  fSh: 60,  fEl: 80,  rSh: 25,  rEl: 100, fTh: 48,  fKn: -4,   rTh: -22, rKn: -8 },
+  bicycle:    { tA: -20, fSh: -70, fEl: 20,  rSh: -90, rEl: 20,  fTh: 160, fKn: -4,   rTh: 30,  rKn: -70 },
 };
 export const PKEYS = Object.keys(POSES.idle);
 
