@@ -1,0 +1,27 @@
+'use strict';
+// ============================================================
+//  MOVE DATA  (frames are 1/60 s)
+//  Mouse strings: L = left punch, R = right punch
+//    L jab · R cross · L R L hook · R R body kick · L L R roundhouse · L R R L signature
+//    S + L uppercut · S + R sweep · in the air L / R · forward + R up close = throw
+// ============================================================
+const ATTACKS = {
+  jab:        { pose: 'jab',        startup: 3,  active: 3,  recover: 7,  dmg: 4,  limb: 'fHand', kb: 2,  stun: 14, type: 'high' },
+  cross:      { pose: 'cross',      startup: 4,  active: 3,  recover: 9,  dmg: 7,  limb: 'rHand', kb: 3,  stun: 17, type: 'high' },
+  hook:       { pose: 'hook',       startup: 5,  active: 4,  recover: 12, dmg: 9,  limb: 'fHand', kb: 7,  stun: 20, type: 'high', heavy: true },
+  bodykick:   { pose: 'kick',       startup: 7,  active: 4,  recover: 13, dmg: 9,  limb: 'fToe',  kb: 8,  stun: 20, type: 'mid', heavy: true },
+  roundhouse: { pose: 'roundhouse', startup: 9,  active: 5,  recover: 17, dmg: 13, limb: 'fToe',  kb: 12, launch: -10, knockdown: true, type: 'high', heavy: true },
+  uppercut:   { pose: 'uppercut',   startup: 5,  active: 5,  recover: 16, dmg: 11, limb: 'fHand', kb: 5,  launch: -15, knockdown: true, type: 'mid', heavy: true },
+  sweep:      { pose: 'sweep',      startup: 7,  active: 5,  recover: 16, dmg: 8,  limb: 'fToe',  kb: 3,  launch: -6, knockdown: true, type: 'low' },
+  jpunch:     { pose: 'jpunch',     startup: 4,  active: 10, recover: 6,  dmg: 7,  limb: 'fHand', kb: 5,  stun: 16, type: 'overhead', air: true },
+  jkick:      { pose: 'jkick',      startup: 5,  active: 12, recover: 6,  dmg: 10, limb: 'fToe',  kb: 7,  stun: 18, type: 'overhead', air: true, heavy: true },
+};
+const THROW = { dmg: 12, kb: -9, launch: -12, knockdown: true, type: 'throw', heavy: true };
+const PROBAJ = { dmg: 18, kb: 24, launch: -16, knockdown: true, spin: true, heavy: true, big: true, type: 'mid' };
+const PROJ = {
+  chair:   { dmg: 15, kb: 11, launch: -10, knockdown: true, r: 58, vx: 11,   vy: -4,   g: 0.35, vr: 0.2,  heavy: true, big: true, type: 'mid' },
+  table:   { dmg: 18, kb: 12, launch: -11, knockdown: true, r: 72, vx: 10.5, vy: -9.5, g: 0.5,  vr: 0.12, heavy: true, big: true, type: 'mid' },
+  book:    { dmg: 10, kb: 7,  stun: 24,                     r: 22, vx: 17,   vy: -1.5, g: 0.05, vr: 0.35, type: 'mid' },
+  barbell: { dmg: 18, kb: 12, launch: -9,  knockdown: true, r: 40, vx: 10,   vy: -9,   g: 0.55, vr: 0.2,  heavy: true, big: true, type: 'mid' },
+  swarm:   { dmg: 4,  kb: 2,  stun: 14,                     r: 42, vx: 8.5,  vy: 0,    g: 0,    vr: 0,    type: 'unblockable', burn: 210 },
+};

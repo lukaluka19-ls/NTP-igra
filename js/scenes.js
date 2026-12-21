@@ -5,19 +5,30 @@
 const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 } };
 // drawn once into a cached image (redrawn only on resize), so it costs nothing per frame
 const TITLE = { img: null, res: 0 };
+
 function paintTitleImage() {
-  const c = document.createElement('canvas');
-  c.width = Math.round(W * RES); c.height = Math.round(H * RES);
-  const prev = ctx; ctx = c.getContext('2d'); ctx.scale(RES, RES);
-  ctx.drawImage(LAYERS.title, 0, 0, W, H);
-  ctx.save(); ctx.shadowColor = '#ff3a00'; ctx.shadowBlur = 45;
-  mkText('NTP', W / 2, 262, 200, 'gold');
-  ctx.restore();
-  mkText('FIGHTING CHAMPIONSHIP', W / 2, 395, 70, 'red');
-  ctx = prev;
-  return c;
+  return makeLayer(W, H, context => {
+    const previous = ctx;
+    ctx = context;
+    ctx.drawImage(LAYERS.title, 0, 0, W, H);
+    ctx.save();
+    ctx.shadowColor = '#ff3a00';
+    ctx.shadowBlur = 45;
+    mkText('NTP', W / 2, 262, 200, 'gold');
+    ctx.restore();
+    mkText('FIGHTING CHAMPIONSHIP', W / 2, 395, 70, 'red');
+    ctx = previous;
+  });
 }
-function toTitle() { G.scene = 'title'; G.fighters = []; if (G.audioOn) Music.start('title'); }
+function toTitle() {
+  G.scene = 'title';
+  G.fighters = [];
+  if (G.audioOn) Music.start('title');
+}
+function toggleVoice() {
+  settings.voice = !settings.voice;
+  saveSettings();
+}
 function titleStep() {
   G.frame++;
   if (helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
@@ -25,10 +36,13 @@ function titleStep() {
   // no buttons besides PLAY: P = help, M = music on/off, V = voice on/off
   if (pressed.KeyP) openHelp();
   if (pressed.KeyM) toggleMusic();
-  if (pressed.KeyV) { settings.voice = !settings.voice; saveSettings(); }
+  if (pressed.KeyV) toggleVoice();
 }
 function renderTitle() {
-  if (!TITLE.img || TITLE.res !== RES) { TITLE.img = paintTitleImage(); TITLE.res = RES; }
+  if (!TITLE.img || TITLE.res !== RES) {
+    TITLE.img = paintTitleImage();
+    TITLE.res = RES;
+  }
   ctx.drawImage(TITLE.img, 0, 0, W, H);
   drawButton(TB.play, 'PLAY', 52, true);
 }
@@ -39,139 +53,199 @@ function renderTitle() {
 const SEL = { cur: 0, p1: -1, cpu: -1, cpuCur: 0, phase: 'p1', t: 0, left: null, right: null, cache: {} };
 const TW = 112, TH = 132, TG = 14, PER_ROW = 4;
 const SB = { back: { x: 24, y: 20, w: 130, h: 46 } };
+
 function tileRect(i) {
-  const n = CHARS.length, row = Math.floor(i / PER_ROW), inRow = Math.min(PER_ROW, n - row * PER_ROW), col = i % PER_ROW;
-  const rw = inRow * TW + (inRow - 1) * TG;
-  return { x: W / 2 - rw / 2 + col * (TW + TG), y: 140 + row * (TH + TG), w: TW, h: TH };
+  const row = Math.floor(i / PER_ROW), inRow = Math.min(PER_ROW, CHARS.length - row * PER_ROW), column = i % PER_ROW;
+  const rowWidth = inRow * TW + (inRow - 1) * TG;
+  return { x: W / 2 - rowWidth / 2 + column * (TW + TG), y: 140 + row * (TH + TG), w: TW, h: TH };
 }
-function previewOf(c, side) {
-  const k = c.key + side;
-  if (!SEL.cache[k]) {
-    const f = new Fighter(c, side === 'L' ? 0 : 1, false);
-    f.scale = 1.45; f.y = f.floorY = 640; f.x = side === 'L' ? 205 : W - 205; f.facing = side === 'L' ? 1 : -1;
-    SEL.cache[k] = f;
-  }
-  return SEL.cache[k];
+function buildPreview(character, side) {
+  const left = side === 'L';
+  const f = new Fighter(character, left ? 0 : 1, false);
+  Object.assign(f, { scale: 1.45, y: 640, floorY: 640, x: left ? 205 : W - 205, facing: left ? 1 : -1 });
+  return f;
+}
+function previewOf(character, side) {
+  const key = character.key + side;
+  if (!SEL.cache[key]) SEL.cache[key] = buildPreview(character, side);
+  return SEL.cache[key];
 }
 function toSelect() {
-  G.scene = 'select'; G.fighters = []; G.projectiles = [];
-  SEL.phase = 'p1'; SEL.p1 = -1; SEL.cpu = -1; SEL.t = 0;
+  G.scene = 'select';
+  G.fighters = [];
+  G.projectiles = [];
+  Object.assign(SEL, { phase: 'p1', p1: -1, cpu: -1, t: 0 });
   if (!playable(CHARS[SEL.cur])) SEL.cur = Math.max(0, CHARS.findIndex(playable));
   if (G.audioOn) Music.start('title');
   if (window.speechSynthesis) speechSynthesis.cancel();
   voice('choose', 'Choose your fighter');
 }
 function lockP1() {
-  const c = CHARS[SEL.cur];
-  if (!playable(c)) { sfx('nope'); return; }
-  SEL.p1 = SEL.cur; SEL.phase = 'cpu'; SEL.t = 0; sfx('lock');
-  voice(c.key, c.name, 0.85, 0.3);
+  const character = CHARS[SEL.cur];
+  if (!playable(character)) { sfx('nope'); return; }
+  SEL.p1 = SEL.cur;
+  SEL.phase = 'cpu';
+  SEL.t = 0;
+  sfx('lock');
+  voice(character.key, character.name, 0.85, 0.3);
+}
+function goBack() {
+  if (SEL.phase === 'p1') { toTitle(); return; }
+  Object.assign(SEL, { phase: 'p1', p1: -1, cpu: -1 });
+  sfx('tick');
+}
+function moveCursor(step) {
+  SEL.cur = clamp(SEL.cur + step, 0, CHARS.length - 1);
+  sfx('tick');
+}
+function moveWithKeys() {
+  if (isPressed(KEYMAP.left)) moveCursor(-1);
+  if (isPressed(KEYMAP.right)) moveCursor(1);
+  if (isPressed(KEYMAP.up) && SEL.cur - PER_ROW >= 0) moveCursor(-PER_ROW);
+  if (isPressed(KEYMAP.down) && SEL.cur + PER_ROW < CHARS.length) moveCursor(PER_ROW);
+}
+function hoverTile(i) {
+  if (!hitBox(tileRect(i)) || SEL.cur === i) return;
+  SEL.cur = i;
+  sfx('tick');
+}
+function clickTile(i) {
+  if (!clicked(tileRect(i))) return;
+  SEL.cur = i;
+  lockP1();
+}
+function choosePlayer() {
+  moveWithKeys();
+  if (mouse.moved) CHARS.forEach((c, i) => hoverTile(i));
+  mouse.moved = false;
+  CHARS.forEach((c, i) => clickTile(i));
+  if (pressed.Enter || pressed.Space || pressed.KeyJ) lockP1();
+}
+function chooseOpponent() {
+  const options = CHARS.map((c, i) => i).filter(i => playable(CHARS[i]));
+  if (SEL.t % 5 === 0) {
+    SEL.cpuCur = pickRandom(options);
+    sfx('tick');
+  }
+  if (SEL.t < 55) return;
+  const others = options.filter(i => i !== SEL.p1);
+  SEL.cpu = SEL.cpuCur = pickRandom(others.length ? others : options);
+  SEL.phase = 'done';
+  SEL.t = 0;
+  sfx('lock');
+  setTimeout(() => voice(CHARS[SEL.cpu].key, CHARS[SEL.cpu].name, 0.85, 0.3), 500);
+}
+function posePreview(f, locked) {
+  if (!f) return;
+  const wanted = locked ? 'win' : 'idle';
+  if (f.state !== wanted) f.setState(wanted);
+  f.updatePose();
+  f.computeSkeleton();
+}
+function updatePreviews() {
+  const choosing = SEL.phase === 'p1';
+  SEL.left = previewOf(CHARS[choosing ? SEL.cur : SEL.p1], 'L');
+  SEL.right = choosing ? null : previewOf(CHARS[SEL.cpuCur], 'R');
+  posePreview(SEL.left, !choosing);
+  posePreview(SEL.right, SEL.phase === 'done');
 }
 function selectStep() {
-  G.frame++; SEL.t++;
+  G.frame++;
+  SEL.t++;
   if (helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   if (pressed.KeyP) openHelp();
-  if (pressed.Escape || clicked(SB.back)) {
-    if (SEL.phase !== 'p1') { SEL.phase = 'p1'; SEL.p1 = -1; SEL.cpu = -1; sfx('tick'); } else toTitle();
-    return;
-  }
-  const n = CHARS.length, pr = a => a.some(k => pressed[k]);
-  if (SEL.phase === 'p1') {
-    const move = d => { SEL.cur = clamp(SEL.cur + d, 0, n - 1); sfx('tick'); };
-    if (pr(KEYMAP.left)) move(-1);
-    if (pr(KEYMAP.right)) move(1);
-    if (pr(KEYMAP.up) && SEL.cur - PER_ROW >= 0) move(-PER_ROW);
-    if (pr(KEYMAP.down) && SEL.cur + PER_ROW < n) move(PER_ROW);
-    if (mouse.moved) for (let i = 0; i < n; i++) if (hitBox(tileRect(i)) && SEL.cur !== i) { SEL.cur = i; sfx('tick'); }
-    mouse.moved = false;
-    for (let i = 0; i < n; i++) if (clicked(tileRect(i))) { SEL.cur = i; lockP1(); }
-    if (pressed.Enter || pressed.Space || pressed.KeyJ) lockP1();
-  } else if (SEL.phase === 'cpu') {
-    const opts = CHARS.map((c, i) => i).filter(i => playable(CHARS[i]));
-    if (SEL.t % 5 === 0) { SEL.cpuCur = opts[(Math.random() * opts.length) | 0]; sfx('tick'); }
-    if (SEL.t >= 55) {
-      const others = opts.filter(i => i !== SEL.p1);
-      const pool = others.length ? others : opts;
-      SEL.cpu = SEL.cpuCur = pool[(Math.random() * pool.length) | 0];
-      SEL.phase = 'done'; SEL.t = 0; sfx('lock');
-      setTimeout(() => voice(CHARS[SEL.cpu].key, CHARS[SEL.cpu].name, 0.85, 0.3), 500);
-    }
-  } else if (SEL.phase === 'done' && SEL.t >= 70) { toVS(); return; }
-  const lc = CHARS[SEL.phase === 'p1' ? SEL.cur : SEL.p1];
-  SEL.left = previewOf(lc, 'L');
-  SEL.right = SEL.phase === 'p1' ? null : previewOf(CHARS[SEL.cpuCur], 'R');
-  for (const [f, locked] of [[SEL.left, SEL.phase !== 'p1'], [SEL.right, SEL.phase === 'done']]) {
-    if (!f) continue;
-    const want = locked ? 'win' : 'idle';
-    if (f.state !== want) f.setState(want);
-    f.updatePose(); f.computeSkeleton();
-  }
+  if (pressed.Escape || clicked(SB.back)) { goBack(); return; }
+  if (SEL.phase === 'p1') choosePlayer();
+  else if (SEL.phase === 'cpu') chooseOpponent();
+  else if (SEL.t >= 70) { toVS(); return; }
+  updatePreviews();
   updateEmbers(0.4);
 }
+
+// ---------- drawing the select screen ----------
 function pedestal(x, glow) {
-  const g = ctx.createRadialGradient(x, 642, 10, x, 642, 170);
-  g.addColorStop(0, glow); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.save(); ctx.translate(x, 642); ctx.scale(1, 0.25); ctx.translate(-x, -642);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, 642, 170, 0, 7); ctx.fill();
-  ctx.fillStyle = '#2a1812'; ctx.beginPath(); ctx.arc(x, 650, 120, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 8; ctx.stroke();
+  ctx.save();
+  ctx.translate(x, 642);
+  ctx.scale(1, 0.25);
+  drawGlow(0, 0, 170, 170, glow, 'rgba(0,0,0,0)');
+  circlePath(0, 8, 120);
+  ctx.fillStyle = '#2a1812';
+  ctx.fill();
+  outline('#b8860b', 8);
   ctx.restore();
 }
 function drawPreview(f, side) {
-  const c = f.char, x = f.x;
+  const character = f.char, x = f.x;
   pedestal(x, side === 'L' ? 'rgba(255,200,40,0.45)' : 'rgba(255,40,20,0.45)');
-  if (!playable(c)) ctx.filter = 'grayscale(1) brightness(0.3)';
+  if (!playable(character)) ctx.filter = 'grayscale(1) brightness(0.3)';
   drawFighter(f);
   ctx.filter = 'none';
-  if (!c.enabled) mkText('COMING SOON', x, 420, 40, 'gray');
-  else if (isLocked(c)) mkText('LOCKED', x, 420, 44, 'gray');
-  mkText(c.name.toUpperCase(), x, 688, 46, side === 'L' ? 'gold' : 'red');
+  if (!character.enabled) mkText('COMING SOON', x, 420, 40, 'gray');
+  else if (isLocked(character)) mkText('LOCKED', x, 420, 44, 'gray');
+  mkText(character.name.toUpperCase(), x, 688, 46, side === 'L' ? 'gold' : 'red');
+}
+function drawUnknownOpponent() {
+  pedestal(W - 205, 'rgba(255,40,20,0.3)');
+  mkText('?', W - 205, 440, 260, 'gray');
+  mkText('CPU', W - 205, 688, 46, 'gray');
+}
+function drawTile(character, i) {
+  const r = tileRect(i), available = playable(character);
+  ctx.fillStyle = '#0a0505';
+  ctx.fillRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
+  drawFaceRect(character, r.x, r.y, r.w, r.h, !available);
+  ctx.fillStyle = verticalGradient(r.y, r.y + r.h, [[0.6, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.75)']]);
+  ctx.fillRect(r.x, r.y, r.w, r.h);
+  const unavailable = character.enabled ? '🔒 LOCKED' : 'SOON';
+  plainText(available ? character.name.toUpperCase() : unavailable, r.x + r.w / 2, r.y + r.h - 12, 13, available ? '#fff' : '#999');
+  goldFrame(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 2, 3);
+}
+function drawCursor(i, color, label) {
+  const r = tileRect(i), blink = (G.frame >> 3) % 2;
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 18;
+  ctx.strokeStyle = blink ? color : '#fff';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(r.x - 7, r.y - 7, r.w + 14, r.h + 14);
+  ctx.restore();
+  ctx.fillStyle = color;
+  ctx.fillRect(r.x - 7, r.y - 26, 44, 20);
+  plainText(label, r.x + 15, r.y - 16, 13, '#000');
+}
+function drawCharacterDetails(character, y) {
+  const signature = signatureOf(character);
+  plainText('★ ' + signature.name + '   ( L R R L )', W / 2, y + 60, 17, '#ffcc00');
+  wrapText(signature.desc, W / 2, y + 86, 460, 19, 14, '#ddd');
+  plainText('FATALITY: during FINISH HIM type the opponent\'s name', W / 2, y + 132, 13, '#ff6b5a', 'center', 'normal');
+  plainText(signature.fatal, W / 2, y + 152, 13, '#ffab91', 'center', 'normal');
+}
+function drawInfoPanel(character) {
+  const x = W / 2 - 250, y = 444;
+  roundedBox(x, y, 500, 178, 6, 'rgba(0,0,0,0.65)');
+  goldFrame(x, y, 500, 178, 6, 2.5);
+  mkText(character.name.toUpperCase(), W / 2, y + 26, 34, 'gold');
+  if (!character.enabled) {
+    mkText('COMING SOON', W / 2, y + 80, 36, 'gray');
+    plainText('Back after the 2-fighter test.', W / 2, y + 120, 15, '#aaa', 'center', 'normal');
+  } else if (isLocked(character)) plainText('Win ' + (character.locked - totalWins) + ' more fights to unlock', W / 2, y + 80, 18, '#ff8a80');
+  else drawCharacterDetails(character, y);
 }
 function renderSelect() {
+  const choosing = SEL.phase === 'p1';
   ctx.drawImage(LAYERS.stone, 0, 0, W, H);
   mkText('CHOOSE YOUR FIGHTER', W / 2, 70, 66, 'gold');
-  mkText(SEL.phase === 'p1' ? 'PLAYER 1' : SEL.phase === 'cpu' ? 'CPU IS CHOOSING...' : 'GET READY!', W / 2, 116, 24, SEL.phase === 'p1' ? 'green' : 'red');
+  const status = choosing ? 'PLAYER 1' : SEL.phase === 'cpu' ? 'CPU IS CHOOSING...' : 'GET READY!';
+  mkText(status, W / 2, 116, 24, choosing ? 'green' : 'red');
   if (SEL.left) drawPreview(SEL.left, 'L');
   if (SEL.right) drawPreview(SEL.right, 'R');
-  else {
-    pedestal(W - 205, 'rgba(255,40,20,0.3)');
-    mkText('?', W - 205, 440, 260, 'gray');
-    mkText('CPU', W - 205, 688, 46, 'gray');
-  }
-  plainText('PLAYER 1', 205, 160, 18, '#7dff9a'); plainText('CPU', W - 205, 160, 18, '#ff6b5a');
-  // grid
-  CHARS.forEach((c, i) => {
-    const r = tileRect(i), ok = playable(c);
-    ctx.fillStyle = '#0a0505'; ctx.fillRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
-    drawFaceRect(c, r.x, r.y, r.w, r.h, !ok);
-    const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.75)');
-    ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h);
-    plainText(ok ? c.name.toUpperCase() : (c.enabled ? '🔒 LOCKED' : 'SOON'), r.x + r.w / 2, r.y + r.h - 12, 13, ok ? '#fff' : '#999');
-    goldFrame(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 2, 3);
-  });
-  const cursor = (i, color, label) => {
-    const r = tileRect(i), on = (G.frame >> 3) % 2;
-    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 18;
-    ctx.strokeStyle = on ? color : '#fff'; ctx.lineWidth = 5; ctx.strokeRect(r.x - 7, r.y - 7, r.w + 14, r.h + 14);
-    ctx.restore();
-    ctx.fillStyle = color; ctx.fillRect(r.x - 7, r.y - 26, 44, 20);
-    plainText(label, r.x + 15, r.y - 16, 13, '#000');
-  };
-  cursor(SEL.phase === 'p1' ? SEL.cur : SEL.p1, '#3dff5a', 'P1');
-  if (SEL.phase !== 'p1') cursor(SEL.cpuCur, '#ff2a2a', 'CPU');
-  // info panel
-  const c = CHARS[SEL.phase === 'p1' ? SEL.cur : SEL.p1], S = sigOf(c);
-  const px = W / 2 - 250, py = 444, pw = 500, ph = 178;
-  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 6); ctx.fill(); goldFrame(px, py, pw, ph, 6, 2.5);
-  mkText(c.name.toUpperCase(), W / 2, py + 26, 34, 'gold');
-  if (!c.enabled) { mkText('COMING SOON', W / 2, py + 80, 36, 'gray'); plainText('Back after the 2-fighter test.', W / 2, py + 120, 15, '#aaa', 'center', 'normal'); }
-  else if (isLocked(c)) plainText('Win ' + (c.locked - totalWins) + ' more fights to unlock', W / 2, py + 80, 18, '#ff8a80');
-  else {
-    plainText('★ ' + S.name + '   ( L R R L )', W / 2, py + 60, 17, '#ffcc00');
-    wrapText(S.desc, W / 2, py + 86, pw - 40, 19, 14, '#ddd');
-    plainText('FATALITY: during FINISH HIM type the opponent\'s name', W / 2, py + 132, 13, '#ff6b5a', 'center', 'normal');
-    plainText(S.fatal, W / 2, py + 152, 13, '#ffab91', 'center', 'normal');
-  }
+  else drawUnknownOpponent();
+  plainText('PLAYER 1', 205, 160, 18, '#7dff9a');
+  plainText('CPU', W - 205, 160, 18, '#ff6b5a');
+  CHARS.forEach(drawTile);
+  drawCursor(choosing ? SEL.cur : SEL.p1, '#3dff5a', 'P1');
+  if (!choosing) drawCursor(SEL.cpuCur, '#ff2a2a', 'CPU');
+  drawInfoPanel(CHARS[choosing ? SEL.cur : SEL.p1]);
   drawButton(SB.back, 'BACK', 24);
   plainText('Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER   ·   ESC: back', W / 2, 640, 13, 'rgba(255,220,180,0.75)', 'center', 'normal');
   drawEmbers();
@@ -181,43 +255,88 @@ function renderSelect() {
 //  VS SCREEN
 // ============================================================
 const VS = { t: 0 };
-function toVS() { G.scene = 'vs'; VS.t = 0; sfx('gong'); voice('vs', ''); }
+function toVS() {
+  G.scene = 'vs';
+  VS.t = 0;
+  sfx('gong');
+  voice('vs', '');
+}
 function vsStep() {
-  G.frame++; VS.t++;
-  updateFire(7); updateEmbers(0.6);
-  if (VS.t === 24) { sfx('blast'); }
-  if (VS.t > 170 || (VS.t > 40 && (pressed.Enter || pressed.Space || pressed.Mouse0))) startMatch();
+  G.frame++;
+  VS.t++;
+  updateFire(7);
+  updateEmbers(0.6);
+  if (VS.t === 24) sfx('blast');
+  const skipped = VS.t > 40 && (pressed.Enter || pressed.Space || pressed.Mouse0);
+  if (VS.t > 170 || skipped) startMatch();
+}
+function fillHalf(x0, x1, from, to, points) {
+  const gradient = ctx.createLinearGradient(x0, 0, x1, 0);
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  points.forEach(([x, y]) => ctx.lineTo(x, y));
+  ctx.fill();
+}
+function drawVersusBackground() {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  fillHalf(0, W / 2, '#2a0303', '#7a1208', [[0, 0], [W / 2 + 90, 0], [W / 2 - 90, H], [0, H]]);
+  fillHalf(W / 2, W, '#08143a', '#020410', [[W / 2 + 90, 0], [W, 0], [W, H], [W / 2 - 90, H]]);
+}
+function drawLightning() {
+  ctx.save();
+  ctx.strokeStyle = '#fff';
+  ctx.shadowColor = '#9ad8ff';
+  ctx.shadowBlur = 25;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 + 90, 0);
+  for (let y = 0; y <= H; y += 40) ctx.lineTo(W / 2 + 90 - 180 * (y / H) + rnd(-12, 12), y);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawPortrait(character, x) {
+  const radius = 185, y = 320;
+  ctx.save();
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 30;
+  fillDot(x, y, radius + 10, '#000');
+  ctx.restore();
+  drawFaceCircle(character, x, y, radius);
+  const gold = ctx.createLinearGradient(x - radius, y - radius, x + radius, y + radius);
+  gold.addColorStop(0, '#ffe58a');
+  gold.addColorStop(0.5, '#8a5a08');
+  gold.addColorStop(1, '#ffd24a');
+  circlePath(x, y, radius + 4);
+  outline(gold, 12);
+}
+function drawVersusBadge(t) {
+  if (t <= 20) return;
+  const zoom = t < 30 ? 2.5 - 1.5 * ((t - 20) / 10) : 1 + Math.sin(t * 0.2) * 0.03;
+  ctx.save();
+  ctx.translate(W / 2 + rnd(-2, 2), 330 + rnd(-2, 2));
+  ctx.scale(zoom, zoom);
+  ctx.shadowColor = '#ff3a00';
+  ctx.shadowBlur = 50;
+  mkText('VS', 0, 0, 190, 'red');
+  ctx.restore();
 }
 function renderVS() {
-  const t = VS.t, a = CHARS[SEL.p1], b = CHARS[SEL.cpu];
-  const k = Math.min(1, t / 22), e = 1 - Math.pow(1 - k, 3);
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  let g = ctx.createLinearGradient(0, 0, W / 2, 0); g.addColorStop(0, '#2a0303'); g.addColorStop(1, '#7a1208');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W / 2 + 90, 0); ctx.lineTo(W / 2 - 90, H); ctx.lineTo(0, H); ctx.fill();
-  g = ctx.createLinearGradient(W / 2, 0, W, 0); g.addColorStop(0, '#08143a'); g.addColorStop(1, '#020410');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(W / 2 + 90, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(W / 2 - 90, H); ctx.fill();
+  const t = VS.t, player = CHARS[SEL.p1], opponent = CHARS[SEL.cpu];
+  const slide = Math.pow(1 - Math.min(1, t / 22), 3);
+  const leftX = 330 - slide * 600, rightX = W - 330 + slide * 600;
+  drawVersusBackground();
   drawFire();
-  // lightning seam
-  ctx.save(); ctx.strokeStyle = '#fff'; ctx.shadowColor = '#9ad8ff'; ctx.shadowBlur = 25; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(W / 2 + 90, 0);
-  for (let y = 0; y <= H; y += 40) ctx.lineTo(W / 2 + 90 - 180 * (y / H) + rnd(-12, 12), y);
-  ctx.stroke(); ctx.restore();
-  const r = 185, ax = 330 - (1 - e) * 600, bx = W - 330 + (1 - e) * 600, py = 320;
-  for (const [c, x] of [[a, ax], [b, bx]]) {
-    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 30; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, py, r + 10, 0, 7); ctx.fill(); ctx.restore();
-    drawFaceCircle(c, x, py, r);
-    const gg = ctx.createLinearGradient(x - r, py - r, x + r, py + r); gg.addColorStop(0, '#ffe58a'); gg.addColorStop(0.5, '#8a5a08'); gg.addColorStop(1, '#ffd24a');
-    ctx.strokeStyle = gg; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(x, py, r + 4, 0, 7); ctx.stroke();
-  }
-  mkText(a.name.toUpperCase(), ax, 580, 64, 'gold');
-  mkText(b.name.toUpperCase(), bx, 580, 64, 'red');
-  plainText('★ ' + sigOf(a).name, ax, 630, 16, '#ffcc00'); plainText('★ ' + sigOf(b).name, bx, 630, 16, '#ff8a65');
-  if (t > 20) {
-    const s = t < 30 ? 2.5 - 1.5 * ((t - 20) / 10) : 1 + Math.sin(t * 0.2) * 0.03;
-    ctx.save(); ctx.translate(W / 2 + rnd(-2, 2), 330 + rnd(-2, 2)); ctx.scale(s, s);
-    ctx.shadowColor = '#ff3a00'; ctx.shadowBlur = 50; mkText('VS', 0, 0, 190, 'red');
-    ctx.restore();
-  }
+  drawLightning();
+  drawPortrait(player, leftX);
+  drawPortrait(opponent, rightX);
+  mkText(player.name.toUpperCase(), leftX, 580, 64, 'gold');
+  mkText(opponent.name.toUpperCase(), rightX, 580, 64, 'red');
+  plainText('★ ' + signatureOf(player).name, leftX, 630, 16, '#ffcc00');
+  plainText('★ ' + signatureOf(opponent).name, rightX, 630, 16, '#ff8a65');
+  drawVersusBadge(t);
   drawEmbers();
   if (t > 40) plainText('click to skip', W / 2, 700, 12, 'rgba(255,255,255,0.4)', 'center', 'normal');
 }

@@ -1,0 +1,77 @@
+'use strict';
+// ============================================================
+//  CPU OPPONENT  (makes the same INPUT object a player would)
+// ============================================================
+// hold = keys held for `duration` frames; taps = buttons pressed one after another
+function plan(ai, hold, duration, taps = [], firstGap = 1, tapGap = 5) {
+  ai.hold = hold;
+  ai.t = duration;
+  ai.taps = taps;
+  ai.gap = firstGap;
+  ai.tapGap = tapGap;
+}
+function likesSignature(f, distance) {
+  if (f.sigCd !== 0) return false;
+  if (signatureOf(f.char).ranged) return distance > 280;
+  if (f.sig === 'probaj') return distance > 200 && distance < 520;
+  return f.sig === 'beer' && f.buff === 0 && distance > 330;
+}
+function planFinish(ai, distance, toward) {
+  if (G.cpuType) plan(ai, {}, 10);
+  else if (distance > 140) plan(ai, { [toward]: true }, 8);
+  else plan(ai, {}, 10, ['lp']);
+}
+// each entry: [upper bound of the dice roll, what to do]
+const CLOSE_RANGE = [
+  [0.1,  ai => plan(ai, {}, 6 + (Math.random() * 10 | 0))],
+  [0.3,  ai => plan(ai, {}, 6, ['lp'])],
+  [0.44, ai => plan(ai, {}, 8, ['lp', 'rp'], 1, 7)],
+  [0.54, ai => plan(ai, {}, 10, ['lp', 'lp', 'rp'], 1, 7)],
+  [0.62, ai => plan(ai, {}, 10, ['rp', 'rp'], 1, 8)],
+  [0.69, ai => plan(ai, { down: true }, 14, ['rp'])],
+  [0.75, ai => plan(ai, { down: true }, 14, ['lp'])],
+  [0.81, (ai, toward) => plan(ai, { [toward]: true }, 6, ['rp'], 2)],
+  [0.9,  (ai, toward, away) => plan(ai, { [away]: true }, 12)],
+  [1,    (ai, toward, away) => plan(ai, { [away]: true }, 18)],
+];
+function planCloseRange(ai, toward, away) {
+  const roll = Math.random();
+  CLOSE_RANGE.find(([limit]) => roll < limit)[1](ai, toward, away);
+}
+function planApproach(ai, roll, toward) {
+  if (roll < 0.04) plan(ai, { up: true, [toward]: true }, 4, ['rp'], 14);
+  else if (roll < 0.14) plan(ai, {}, 8 + (Math.random() * 10 | 0));
+  else plan(ai, { [toward]: true }, 8 + (Math.random() * 14 | 0));
+}
+function incomingProjectile(f, o) {
+  return G.projectiles.some(p => p.owner === o && Math.abs(p.x - f.x) < 340);
+}
+function choosePlan(f, o) {
+  const ai = f.ai, distance = Math.abs(o.x - f.x);
+  const toward = o.x > f.x ? 'right' : 'left', away = toward === 'right' ? 'left' : 'right';
+  const roll = Math.random();
+  const incomingAttack = o.state === 'attack' && o.attack;
+  const wantsSignature = likesSignature(f, distance);
+  if (G.phase === 'finish') planFinish(ai, distance, toward);
+  else if (o.invuln()) plan(ai, { [away]: roll < 0.3 }, 12);
+  else if (o.state === 'heal' && distance < 520) plan(ai, { [toward]: true }, 10, distance < 170 ? ['lp', 'rp'] : [], 1, 6);
+  else if (incomingProjectile(f, o) && roll < 0.6) plan(ai, roll < 0.3 ? { up: true, [toward]: true } : { [away]: true }, 18);
+  else if (incomingAttack && distance < 240 && roll < 0.45) plan(ai, { [away]: true, down: o.attack.type === 'low' }, 16);
+  else if (o.y < GROUND - 60 && distance < 200 && roll < 0.35) plan(ai, { down: true }, 8, ['lp']);
+  else if (wantsSignature && roll < 0.05) plan(ai, {}, 4, ['lp', 'rp', 'rp', 'lp'], 1, 4);
+  else if (!f.healUsed && f.hp < 45 && distance > 300 && roll < 0.06) plan(ai, {}, 10, ['heal']);
+  else if (distance > 190) planApproach(ai, roll, toward);
+  else planCloseRange(ai, toward, away);
+}
+function tapNext(ai, input) {
+  if (--ai.gap > 0) return;
+  input[ai.taps.shift()] = true;
+  ai.gap = ai.tapGap;
+}
+function aiThink(f, o) {
+  const ai = f.ai, input = Object.assign({}, BLANK, ai.hold);
+  if (ai.taps.length) tapNext(ai, input);
+  else if (ai.t > 0) ai.t--;
+  else choosePlan(f, o);
+  return input;
+}
