@@ -54,11 +54,13 @@ export function loop(now) {
   requestAnimationFrame(loop);
 }
 
+let paintedResolution;
 export function fit() {
   const scale = Math.min(innerWidth / W, innerHeight / H);
   document.getElementById('wrap').style.transform = `translate(-50%,-50%) scale(${scale})`;
   const resolution = clamp(scale * (window.devicePixelRatio || 1), 1, 2);
-  if (cv.width === Math.round(W * resolution)) return;
+  if (resolution === paintedResolution) return;
+  paintedResolution = resolution;
   setResolution(resolution);
   cv.width = Math.round(W * resolution);
   cv.height = Math.round(H * resolution);
