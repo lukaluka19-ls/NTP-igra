@@ -26,7 +26,7 @@ import { registerScene, changeScene } from './registry.js';
 import { SEL } from '../state/selectionState.js';
 import { online, pickFighter, quitOnline } from '../engine/online/session.js';
 
-const TW = 112, TH = 132, TG = 14, PER_ROW = 4;
+const TW = 98, TH = 116, TG = 12, PER_ROW = 6;   // two rows fit above the info box
 const SB = { back: { x: 24, y: 20, w: 130, h: 46 } };
 
 function tileRect(i) {

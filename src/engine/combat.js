@@ -99,11 +99,19 @@ function launchOrStun(defender, move, dirX) {
     defender.vx = dirX * (move.kb || 6);
     defender.juggles++;
     if (move.spin) defender.spin = true;
-  } else {
+  } else if (move.daze) daze(defender, move.daze, dirX * move.kb);
+  else if (defender.state === 'dazed') defender.vx = dirX * move.kb;   // still dazed: free hits
+  else {
     defender.setState('hit');
     defender.stun = move.stun || 16;
     defender.vx = dirX * move.kb;
   }
+}
+
+function daze(defender, frames, vx) {
+  defender.setState('dazed');
+  Object.assign(defender, { stun: frames, vx });
+  popText(defender.x, GROUND - 330, 'STUNNED!', 36, 'gold');
 }
 
 // pushback when the defender is against a wall

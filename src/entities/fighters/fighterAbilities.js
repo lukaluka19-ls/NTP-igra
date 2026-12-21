@@ -39,7 +39,7 @@ export const abilityMethods = {
   },
   startSig() {
     this.setState('sig');
-    Object.assign(this, { sigCd: SIG_CD, sigHit: false, vx: 0, attack: null });
+    Object.assign(this, { sigCd: SIG_CD, sigHit: false, vx: 0, attack: null, pj: 0, pjT: 0 });
     const signature = signatureOf(this.char);
     popText(this.x, GROUND - 360, signature.shout, 54, signature.shoutStyle || 'gold');
     voice(this.char.key + '_special', signature.voice, signature.voiceRate || 0.95, signature.voicePitch || 0.6);

@@ -7,6 +7,7 @@
 //             "chair"    - throws a (big) Herman Miller chair      -> chair fatality
 //             "foosball" - throws the whole foosball table         -> foosball fatality
 //             "barbell", "probaj", "tokens", "book", "beer"        (Djox, Gari, Luka, Saki, Dragan)
+//             "pumpkin", "headbutt", "psychic", "football"         (Ludaja, Zoki, Kosmajac, Kare)
 // face      : where the face is in the picture, in pixels:
 //             x, y = centre of the face, h = height from top of hair to chin
 // locked    : number of fights you must win to unlock the fighter
@@ -23,4 +24,8 @@ export const CHARACTERS = [
   { file: "saki.png", signature: "book",    face: { x: 88,  y: 90,  h: 156 }, skin: "#e2ad88", shorts: "#2e7d32", trim: "#ffffff", gloves: "#111111" },
   { file: "dragan.png", name: "Dragan", locked: 3,
     signature: "beer", face: { x: 112, y: 94, h: 178 }, skin: "#e9b896", shorts: "#000000", trim: "#ff1744", gloves: "#b71c1c" },
+  { file: "Ludaja.png",   signature: "pumpkin",  face: { x: 72,  y: 90,  h: 152 }, skin: "#efc3a0", shorts: "#e65100", trim: "#1b1b1b", gloves: "#33691e" },
+  { file: "Zoki.png",     signature: "headbutt", face: { x: 148, y: 140, h: 212 }, skin: "#efbf9c", shorts: "#1565c0", trim: "#ffffff", gloves: "#0d47a1" },
+  { file: "Kosmajac.png", signature: "psychic",  face: { x: 73,  y: 92,  h: 150 }, skin: "#e3ad8a", shorts: "#4a148c", trim: "#e1bee7", gloves: "#311b92" },
+  { file: "Kare.png",     signature: "football", face: { x: 100, y: 108, h: 200 }, skin: "#f1c6a6", shorts: "#ffffff", trim: "#c62828", gloves: "#212121" },
 ];

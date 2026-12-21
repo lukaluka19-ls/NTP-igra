@@ -18,7 +18,7 @@ import { fatalityPose, fatalityRotation } from '../entities/fatalities/registry.
 // free         can move and block          stunned      keeps the combo counter running
 // untouchable  cannot be hit               passable     bodies may overlap it
 // busy         drawn in front              winReady     may switch to the win pose
-// trails(fighter)                          leaves after-images
+// stars        stars circle the head       trails(fighter)  leaves after-images
 const always = () => true;
 const ground = { update: (f, o) => f.groundControl(o), free: true, winReady: true };
 const slowDown = f => { f.vx *= 0.8; };
@@ -38,6 +38,7 @@ export const FIGHTER_STATES = {
   heal: { update: f => f.updateCorba(), pose: f => [posed('sip', { tA: -14 - Math.sin(f.t * 0.15) * 6 }), 0.3], busy: true },
   sig: { update: (f, o) => f.updateSig(o), pose: f => [signatureOf(f.char).pose(f), 0.35], busy: true, trails: always },
   hit: { update: f => f.updateHitStun(), pose: () => [POSES.hit, 0.55], stunned: true },
+  dazed: { update: f => f.updateHitStun(), pose: dizzyTarget, stunned: true, stars: true },
   blockstun: { update: f => f.updateBlockStun(), pose: f => [f.wasCrouch ? POSES.cblock : POSES.block, 0.45], stunned: true },
   fall: {
     update: f => { if (f.spin) f.rot += -f.facing * 0.45; },
@@ -46,7 +47,7 @@ export const FIGHTER_STATES = {
   down: { update: f => f.updateDown(), pose: f => [POSES.down, 0.3, -f.facing * Math.PI / 2], untouchable: true, passable: true },
   getup: { update: f => f.updateGetUp(), pose: () => [POSES.crouch, 0.22], untouchable: true },
   held: { pose: () => [POSES.hit, 0.55], stunned: true, untouchable: true, passable: true },
-  dizzy: { update: slowDown, pose: dizzyTarget },
+  dizzy: { update: slowDown, pose: dizzyTarget, stars: true },
   victim: { update: slowDown, pose: dizzyTarget, untouchable: true, passable: true },
   fat: { update: slowDown, pose: () => [fatalityPose(), 0.35, fatalityRotation()], untouchable: true, busy: true, trails: always, winReady: true },
   win: { update: f => { f.vx = 0; }, pose: winTarget },

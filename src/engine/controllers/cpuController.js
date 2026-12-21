@@ -16,8 +16,9 @@ function plan(ai, hold, duration, taps = [], firstGap = 1, tapGap = 5) {
 
 function likesSignature(f, distance) {
   if (f.sigCd !== 0) return false;
-  if (signatureOf(f.char).ranged) return distance > 280;
-  if (f.sig === 'probaj') return distance > 200 && distance < 520;
+  const signature = signatureOf(f.char);
+  if (signature.ranged) return distance > 280;
+  if (signature.reach) return distance > signature.reach[0] && distance < signature.reach[1];
   return f.sig === 'beer' && f.buff === 0 && distance > 330;
 }
 

@@ -216,6 +216,88 @@ function paintBarrel() {
   seg([-24, 18], [24, 18]);
 }
 
+// ---------- pumpkin ----------
+function paintPumpkin() {
+  ctx.fillStyle = '#4e6b1f';
+  ctx.beginPath();
+  ctx.moveTo(-4, -26);
+  ctx.quadraticCurveTo(-2, -40, 8, -42);
+  ctx.lineTo(9, -37);
+  ctx.quadraticCurveTo(3, -35, 4, -26);
+  ctx.closePath();
+  ctx.fill();
+  outline('#24330c', 2);
+  for (const [x, w, color] of [[-17, 17, '#d9620f'], [17, 17, '#d9620f'], [-8, 15, '#f08a1c'], [8, 15, '#f08a1c'], [0, 13, '#ff9d2e']]) {
+    ctx.beginPath();
+    ctx.ellipse(x, 2, w, 28, 0, 0, TAU);
+    ctx.fillStyle = color;
+    ctx.fill();
+    outline('#8a3a05', 1.6);
+  }
+  ctx.fillStyle = '#2a1204';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 6, -6);
+    ctx.lineTo(side * 18, -6);
+    ctx.lineTo(side * 12, -15);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(-18, 7);
+  for (let i = 0; i <= 6; i++) ctx.lineTo(-18 + i * 6, i % 2 ? 11 : 6);
+  ctx.lineTo(18, 7);
+  ctx.quadraticCurveTo(0, 24, -18, 7);
+  ctx.fill();
+}
+
+// ---------- tank (origin = bottom middle of the tracks, barrel to the right) ----------
+function drawTankTracks() {
+  roundedBox(-132, -40, 264, 40, 20, '#2b2b2b');
+  outline('#111', 3);
+  for (let x = -108; x <= 108; x += 36) {
+    ctx.fillStyle = '#5a5a5a';
+    circlePath(x, -20, 14);
+    ctx.fill();
+    outline('#1b1b1b', 2);
+    ctx.fillStyle = '#8a8a8a';
+    circlePath(x, -20, 5);
+    ctx.fill();
+  }
+}
+
+function drawTankHull() {
+  ctx.beginPath();
+  ctx.moveTo(-138, -38);
+  ctx.lineTo(-120, -82);
+  ctx.lineTo(122, -82);
+  ctx.lineTo(146, -38);
+  ctx.closePath();
+  ctx.fillStyle = verticalGradient(-82, -38, [[0, '#6f7f3a'], [1, '#3f4a1d']]);
+  ctx.fill();
+  outline('#1f2610', 3);
+  roundedBox(-62, -126, 112, 46, 18, '#5d6b2e');
+  outline('#1f2610', 3);
+  ctx.fillStyle = '#3a4419';
+  ctx.fillRect(48, -110, 150, 14);
+  ctx.strokeStyle = '#1f2610';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(48, -110, 150, 14);
+  ctx.fillRect(190, -114, 14, 22);
+  ctx.strokeRect(190, -114, 14, 22);
+  ctx.fillStyle = '#e8e2c0';
+  ctx.font = '900 18px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('★', 0, -60);
+}
+
+function paintTank() {
+  ctx.lineJoin = 'round';
+  drawTankTracks();
+  drawTankHull();
+}
+
 // ---------- static props: painted once, then rotated and copied ----------
 // box = area covered around the prop's origin; detail = extra resolution for props drawn enlarged
 const PROPS = {
@@ -224,6 +306,8 @@ const PROPS = {
   book:    { x: -32,  y: -24, w: 66,  h: 48,  detail: 1.2, paint: paintBook },
   barbell: { x: -108, y: -42, w: 216, h: 84,  detail: 1.2, paint: paintBarbell },
   barrel:  { x: -30,  y: -36, w: 60,  h: 72,  detail: 1.5, paint: paintBarrel },
+  pumpkin: { x: -38,  y: -46, w: 76,  h: 80,  detail: 4,   paint: paintPumpkin },
+  tank:    { x: -150, y: -130, w: 360, h: 134, detail: 2.6, paint: paintTank },
 };
 
 function paintProp(context, prop) {
@@ -246,3 +330,5 @@ export const drawFoosTable = (x, y, rot, s, flip) => drawProp('table', x, y, rot
 export const drawBook = (x, y, rot, s) => drawProp('book', x, y, rot, s, s);
 export const drawBarbell = (x, y, rot, s) => drawProp('barbell', x, y, rot, s, s);
 export const drawBarrel = (x, y, rot, s) => drawProp('barrel', x, y, rot, s, s);
+export const drawPumpkin = (x, y, rot, s) => drawProp('pumpkin', x, y, rot, s, s);
+export const drawTank = (x, y, s, flip) => drawProp('tank', x, y, 0, s * flip, s);
