@@ -32,7 +32,7 @@ The game has real coworkers' photos, so lock the address before the game goes up
 
 ## Play online
 
-Press **Play online** on the title screen, send the link, and each of you picks a fighter. `Esc` leaves the match, `P` shows help without pausing, and a rematch starts once both ask.
+Press **Play online** on the title screen, then **Create party**, and send your opponent the party code (or the link). They press **Play online**, type the code and press **Join party**. Each of you then picks a fighter. `Esc` leaves the match, `P` shows help without pausing, and a rematch starts once both ask.
 
 To try it on your own machine, open two browser windows:
 

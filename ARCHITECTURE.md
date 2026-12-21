@@ -146,7 +146,7 @@ Anything expensive and unchanging is painted once and then copied: `cachedSprite
 
 Both browsers run the whole fight. Only inputs cross the network.
 
-1. `session.js` joins `/room/<name>`. `server/worker.js` gives each player a seat and relays messages; it knows nothing about the game.
+1. `session.js` joins `/room/<name>`. A party code is that name; a typed code that gets seat 0 means nobody was there. `server/worker.js` gives each player a seat and relays messages; it knows nothing about the game.
 2. Each picks a fighter. Seat 0 sends `start` with the picks and the input delay it worked out from a ping.
 3. `lockstep.js` runs a tick only when both inputs for it have arrived. `BattleScene` skips the step otherwise.
 4. Every 60 ticks the two compare `fingerprint()`; a difference stops the match.

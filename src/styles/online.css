@@ -35,7 +35,28 @@
 
 #online label {
   display: block;
-  margin-bottom: 6px;
+  margin: 12px 0 6px;
+}
+
+#onlineInvite,
+#onlineJoin {
+  margin-bottom: 12px;
+}
+
+#online .partyCode {
+  font: 24px Consolas, monospace;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+#onlineError {
+  margin: 0 0 8px;
+  color: #ff8a80;
+}
+
+#onlineStatus:empty,
+#onlineError:empty {
+  margin: 0;
 }
 
 #online input {

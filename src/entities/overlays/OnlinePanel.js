@@ -1,12 +1,17 @@
-// The HTML parts of online play: the title screen button and the dialog with the invite link.
+// The HTML parts of online play: the title screen button and the party dialog.
 
 const byId = id => document.getElementById(id);
-const playButton = byId('playOnline'), dialog = byId('online'), status = byId('onlineStatus');
-const invite = byId('onlineInvite'), link = byId('onlineLink'), copy = byId('onlineCopy'), close = byId('onlineClose');
+const playButton = byId('playOnline'), dialog = byId('online'), status = byId('onlineStatus'), close = byId('onlineClose');
+const menu = byId('onlineMenu'), create = byId('onlineCreate'), join = byId('onlineJoin'), joinCode = byId('onlineJoinCode'), error = byId('onlineError');
+const invite = byId('onlineInvite'), code = byId('onlineCode'), link = byId('onlineLink');
+const copyCode = byId('onlineCopyCode'), copyLink = byId('onlineCopyLink');
 
-export function setUpOnlinePanel({ host, leave }) {
-  playButton.addEventListener('click', host);
-  copy.addEventListener('click', copyLink);
+export function setUpOnlinePanel({ host, joinParty, leave }) {
+  playButton.addEventListener('click', () => showMenu());
+  create.addEventListener('click', host);
+  join.addEventListener('submit', event => { event.preventDefault(); joinParty(joinCode.value); });
+  copyCode.addEventListener('click', () => copyText(code, copyCode));
+  copyLink.addEventListener('click', () => copyText(link, copyLink));
   close.addEventListener('click', () => { dialog.close(); leave(); });
   dialog.addEventListener('cancel', leave);      // Escape
 }
@@ -15,33 +20,46 @@ export function showOnlineButton(visible) {
   if (playButton.hidden === visible) playButton.hidden = !visible;
 }
 
-function open(message, closeLabel) {
+function open({ section, message, closeLabel, focus }) {
+  menu.hidden = section !== menu;
+  invite.hidden = section !== invite;
   status.textContent = message;
   close.textContent = closeLabel;
   if (!dialog.open) dialog.showModal();
+  focus.focus();
 }
 
-export function showInvite(url) {
+export function showMenu(problem = '') {
+  error.textContent = problem;
+  joinCode.setAttribute('aria-invalid', String(Boolean(problem)));
+  open({ section: menu, message: '', closeLabel: 'Close', focus: problem ? joinCode : create });
+}
+
+export function showInvite({ name, url }) {
+  code.value = name;
   link.value = url;
-  copy.textContent = 'Copy link';
-  invite.hidden = false;
-  open('Waiting for your opponent to open the link.', 'Cancel');
+  copyCode.textContent = 'Copy code';
+  copyLink.textContent = 'Copy link';
+  open({ section: invite, message: 'Waiting for your opponent to join.', closeLabel: 'Cancel', focus: code });
+}
+
+export function showJoining() {
+  open({ section: null, message: 'Joining the party...', closeLabel: 'Cancel', focus: close });
 }
 
 export function showNotice(message) {
-  invite.hidden = true;
-  open(message, 'Close');
+  open({ section: null, message, closeLabel: 'Close', focus: close });
 }
 
 export function hidePanel() {
   if (dialog.open) dialog.close();
 }
 
-function copyLink() {
+function copyText(field, button) {
   const selectInstead = () => {
-    link.select();
-    status.textContent = 'Copying is blocked here. Press Ctrl+C to copy the selected link.';
+    field.select();
+    status.textContent = 'Copying is blocked here. Press Ctrl+C to copy the selected text.';
   };
   if (!navigator.clipboard) { selectInstead(); return; }
-  navigator.clipboard.writeText(link.value).then(() => { copy.textContent = 'Copied'; }, selectInstead);
+  navigator.clipboard.writeText(field.value).then(() => { button.textContent = 'Copied'; }, selectInstead);
 }

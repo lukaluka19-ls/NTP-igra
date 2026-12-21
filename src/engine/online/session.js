@@ -5,7 +5,7 @@ import { clamp } from '../../utils/math.js';
 import { SEL } from '../../state/selectionState.js';
 import { changeScene } from '../../scenes/registry.js';
 import { CHARS } from '../../entities/fighters/roster.js';
-import { showInvite, showNotice, hidePanel } from '../../entities/overlays/OnlinePanel.js';
+import { showMenu, showInvite, showJoining, showNotice, hidePanel } from '../../entities/overlays/OnlinePanel.js';
 import { sampleFrame } from '../InputHandler.js';
 import { createHumanController } from '../controllers/humanController.js';
 import { createLockstep } from './lockstep.js';
@@ -15,7 +15,7 @@ const ROOM_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
 const CHECK_EVERY = 60;                          // ticks between comparing the two games
 const MIN_DELAY = 3, MAX_DELAY = 10, DEFAULT_DELAY = 5;
 
-let socket = null, lockstep = null, delay = DEFAULT_DELAY, digests = [new Map(), new Map()];
+let socket = null, lockstep = null, joiningByCode = false, delay = DEFAULT_DELAY, digests = [new Map(), new Map()];
 
 export const online = {
   active: false,
@@ -38,10 +38,23 @@ function newRoomName() {
   return [...crypto.getRandomValues(new Uint8Array(8))].map(byte => ROOM_LETTERS[byte % ROOM_LETTERS.length]).join('');
 }
 
-export function hostRoom() { joinRoom(newRoomName()); }
+export function hostRoom() {
+  const name = newRoomName();
+  joinRoom(name);
+  showInvite({ name, url: `${location.protocol}//${location.host}${location.pathname}?room=${name}` });
+}
 
-export function joinRoom(name) {
+// a party code is the room name; typed ones may come with capitals and spaces
+export function joinParty(typed) {
+  const name = typed.replace(/\s/g, '').toLowerCase();
+  if (!ROOM_NAME.test(name)) { showMenu('That is not a party code.'); return; }
+  joinRoom(name, { byCode: true });
+}
+
+export function joinRoom(name, { byCode = false } = {}) {
   leaveRoom();
+  joiningByCode = byCode;
+  showJoining();
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
   const connection = new WebSocket(`${scheme}://${location.host}/room/${name}`);
   const lost = () => { if (socket === connection) endMatch('The connection was lost.'); };
@@ -51,7 +64,6 @@ export function joinRoom(name) {
   socket = connection;
   Object.assign(online, { active: true, seat: -1, picks: [null, null], stalled: 0 });
   history.replaceState(null, '', '?room=' + name);
-  showInvite(`${location.protocol}//${location.host}${location.pathname}?room=${name}`);
 }
 
 function leaveRoom() {
@@ -124,6 +136,16 @@ function compare(side, tick, digest) {
   if (!agree) endMatch('The two games drifted apart, so the match was stopped.');
 }
 
+// the first seat of a typed code means nobody was waiting there
+function takeSeat({ seat }) {
+  if (joiningByCode && seat === 0) {
+    quitOnline();
+    showMenu('No party has that code. Check it and try again.');
+    return;
+  }
+  online.seat = seat;
+}
+
 function meetOpponent() {
   online.picks = [null, null];
   if (online.seat === 0) send({ type: 'ping', sent: performance.now() });
@@ -132,7 +154,7 @@ function meetOpponent() {
 }
 
 const RECEIVERS = {
-  welcome: ({ seat }) => { online.seat = seat; },
+  welcome: takeSeat,
   ready: meetOpponent,
   ping: ({ sent }) => send({ type: 'pong', sent }),
   pong: ({ sent }) => { delay = delayFor(performance.now() - sent); },
@@ -145,7 +167,7 @@ const RECEIVERS = {
   input: ({ frames }) => { if (lockstep && Array.isArray(frames)) lockstep.receive(frames.filter(isInput)); },
   check: ({ tick, digest }) => { if (lockstep) compare(1, tick, digest); },
   left: () => endMatch('Your opponent left.'),
-  full: () => endMatch('That room already has two players.'),
+  full: () => endMatch('That party already has two players.'),
 };
 
 function receive(message) {

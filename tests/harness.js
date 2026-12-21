@@ -29,7 +29,10 @@ export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: 
     measureText: () => ({ width: 10 }),
     drawImage: image => assert.ok(image, 'drawImage was called without an image'),
   });
-  const element = () => blankObject({ getContext: () => context2d, width: 0, height: 0, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
+  const element = () => {
+    const handlers = {};
+    return blankObject({ handlers, addEventListener: (type, handler) => { handlers[type] = handler; }, getContext: () => context2d, width: 0, height: 0, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
+  };
   // same starting size as the canvas in index.html
   const elements = { game: Object.assign(element(), { width: 1280, height: 720 }) };
   const music = { context: null, tick: null, noteTimes: [] };
@@ -67,7 +70,9 @@ export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: 
   if (seed) vm.runInContext(`{ let s = ${seed}; Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647; }`, sandbox);
   vm.runInContext(BUNDLE, sandbox, { filename: 'bundle.js' });
   const emit = (type, event) => (listeners[type] || []).forEach(listener => listener({ preventDefault() {}, ...event }));
-  return { sandbox, emit, frames, music, spoken, stored };
+  const byId = id => sandbox.document.getElementById(id);
+  const fire = (id, type) => byId(id).handlers[type]({ preventDefault() {} });
+  return { sandbox, emit, byId, fire, frames, music, spoken, stored };
 }
 
 // prepare(G) runs before the match starts, to set up what was there before it

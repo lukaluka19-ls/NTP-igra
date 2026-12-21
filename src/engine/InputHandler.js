@@ -60,7 +60,7 @@ addEventListener('blur', releaseAll);
 addEventListener('mouseup', releaseMouse);
 addEventListener('mousedown', pressMouse);
 addEventListener('mousemove', moveMouse);
-addEventListener('contextmenu', event => event.preventDefault());
+addEventListener('contextmenu', event => { if (!isForPage(event)) event.preventDefault(); });   // right-click can paste a party code
 export const hitBox = box => mouse.x >= box.x && mouse.x <= box.x + box.w && mouse.y >= box.y && mouse.y <= box.y + box.h;
 export const clicked = box => pressed.Mouse0 && hitBox(box);
 

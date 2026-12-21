@@ -20,10 +20,22 @@
 <dialog id="online" aria-labelledby="onlineTitle">
   <h2 id="onlineTitle">Play online</h2>
   <p id="onlineStatus" role="status"></p>
+  <div id="onlineMenu">
+    <button id="onlineCreate" type="button">Create party</button>
+    <form id="onlineJoin" novalidate>
+      <label for="onlineJoinCode">Or join with a party code</label>
+      <input id="onlineJoinCode" class="partyCode" type="text" autocomplete="off" spellcheck="false" aria-describedby="onlineError">
+      <p id="onlineError" role="alert"></p>
+      <button type="submit">Join party</button>
+    </form>
+  </div>
   <div id="onlineInvite">
-    <label for="onlineLink">Send this link to your opponent</label>
+    <label for="onlineCode">Send this party code to your opponent</label>
+    <input id="onlineCode" class="partyCode" type="text" readonly>
+    <button id="onlineCopyCode" type="button">Copy code</button>
+    <label for="onlineLink">Or send this link</label>
     <input id="onlineLink" type="text" readonly>
-    <button id="onlineCopy" type="button">Copy link</button>
+    <button id="onlineCopyLink" type="button">Copy link</button>
   </div>
   <button id="onlineClose" type="button">Cancel</button>
 </dialog>

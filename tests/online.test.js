@@ -11,7 +11,7 @@ after(() => server.stop());
 const pause = () => new Promise(resolve => setTimeout(resolve, 1));
 
 function open(room) {
-  const address = { protocol: 'http:', host: `${server.address}:${server.port}`, search: '?room=' + room, pathname: '/' };
+  const address = { protocol: 'http:', host: `${server.address}:${server.port}`, search: room ? '?room=' + room : '', pathname: '/' };
   const game = loadGame({ address });
   const { sandbox, emit } = game;
   return {
@@ -115,6 +115,39 @@ test('a fatality typed on one side plays on both, and a rematch needs both', asy
   await runUntil(games, both(game => game.G.phase === 'fight' && game.G.wins[0] === 0));
   assert.deepStrictEqual(games.map(game => game.online.active), [true, true]);
   host.online.leave();
+});
+
+function joinWith(game, typed) {
+  game.byId('onlineJoinCode').value = typed;
+  game.fire('onlineJoin', 'submit');
+}
+
+test('a friend joins a party by typing its code', async () => {
+  const host = open();
+  host.fire('onlineCreate', 'click');
+  await runUntil([host], () => host.online.seat === 0);
+  const code = host.byId('onlineCode').value;
+  const guest = open();
+  joinWith(guest, ` ${code.slice(0, 4)} ${code.slice(4)} `.toUpperCase());
+  const games = [host, guest];
+  await runUntil(games, () => games.every(game => game.G.scene === 'select'));
+  assert.deepStrictEqual(games.map(game => game.online.seat), [0, 1]);
+  host.online.leave();
+});
+
+test('a code that no party has is reported instead of opening a new one', async () => {
+  const guest = open();
+  joinWith(guest, 'nobodyhere');
+  await runUntil([guest], () => !guest.online.active);
+  assert.strictEqual(guest.G.scene, 'title');
+  assert.match(guest.byId('onlineError').textContent, /\S/);
+});
+
+test('text that cannot be a party code is rejected without connecting', () => {
+  const guest = open();
+  joinWith(guest, 'hi!');
+  assert.strictEqual(guest.online.active, false);
+  assert.match(guest.byId('onlineError').textContent, /\S/);
 });
 
 test('when one player leaves, the other is sent back to the title', async () => {
