@@ -1,12 +1,13 @@
-'use strict';
-// Run with: node --test
-const test = require('node:test');
-const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+// Run with: npm test
+import test from 'node:test';
+import assert from 'node:assert';
+import path from 'node:path';
+import vm from 'node:vm';
+import { build } from 'vite';
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(import.meta.dirname, '..');
+const { output } = await build({ root: ROOT, logLevel: 'silent', build: { write: false, minify: false } });
+const BUNDLE = output.find(item => item.type === 'chunk').code;
 
 // accepts any property access or call, so drawing code runs without a real canvas
 function blankObject(values = {}) {
@@ -48,22 +49,20 @@ function loadGame() {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  const scripts = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
-  for (const script of scripts) vm.runInContext(fs.readFileSync(path.join(ROOT, script), 'utf8'), sandbox, { filename: script });
-  const read = expression => vm.runInContext(expression, sandbox);
+  vm.runInContext(BUNDLE, sandbox, { filename: 'bundle.js' });
   const emit = (type, event) => (listeners[type] || []).forEach(listener => listener({ preventDefault() {}, ...event }));
-  return { sandbox, read, emit, frames, music };
+  return { sandbox, emit, frames, music };
 }
 
 function startFight() {
   const game = loadGame();
-  const { sandbox, read, emit } = game;
+  const { sandbox, emit } = game;
   sandbox.__sel.p1 = 0;
   sandbox.__sel.cpu = 1;
   sandbox.__go('fight');
   const G = sandbox.__game;
   const [player, opponent] = G.fighters;
-  opponent.controller = { isHuman: false, read: () => read('BLANK') };
+  opponent.controller = { isHuman: false, read: () => ({}) };
   const step = (frames = 1) => sandbox.__step(frames);
   step(120);
   assert.strictEqual(G.phase, 'fight');
@@ -75,7 +74,7 @@ function startFight() {
     assert.ok(condition(), 'condition was never reached');
   };
   const attackName = () => player.attack && player.attack.name;
-  return { ...game, G, player, opponent, step, down, up, tap, stepUntil, attackName, read };
+  return { ...game, G, player, opponent, step, down, up, tap, stepUntil, attackName };
 }
 
 test('a punch pressed during hit-stop is not lost', () => {

@@ -1,5 +1,17 @@
-'use strict';
 // Title screen.
+
+import { W, H } from '../constants/game.js';
+import { ctx, RES, setContext } from '../utils/context.js';
+import { makeLayer } from '../utils/cache.js';
+import { settings, saveSettings, G } from '../state/gameState.js';
+import { pressed, clicked } from '../engine/InputHandler.js';
+import { sfx } from '../engine/soundHandler.js';
+import { Music, toggleMusic } from '../engine/musicHandler.js';
+import { LAYERS } from '../entities/stage/layers.js';
+import { mkText } from '../entities/overlays/text.js';
+import { drawButton } from '../entities/overlays/widgets.js';
+import { helpOpen, openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
+import { registerScene, changeScene } from './registry.js';
 
 const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 } };
 
@@ -9,7 +21,7 @@ const TITLE = { img: null, res: 0 };
 function paintTitleImage() {
   return makeLayer(W, H, context => {
     const previous = ctx;
-    ctx = context;
+    setContext(context);
     ctx.drawImage(LAYERS.title, 0, 0, W, H);
     ctx.save();
     ctx.shadowColor = '#ff3a00';
@@ -17,7 +29,7 @@ function paintTitleImage() {
     mkText('NTP', W / 2, 262, 200, 'gold');
     ctx.restore();
     mkText('FIGHTING CHAMPIONSHIP', W / 2, 395, 70, 'red');
-    ctx = previous;
+    setContext(previous);
   });
 }
 

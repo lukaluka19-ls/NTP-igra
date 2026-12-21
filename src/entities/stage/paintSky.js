@@ -1,5 +1,8 @@
-'use strict';
 // Sky, moon and mountains.
+
+import { TAU } from '../../constants/game.js';
+import { seedRandom, seededRange } from '../../utils/math.js';
+import { linearGradient, radialGradient, fillRectWith, fillCircleWith } from '../../utils/canvas.js';
 
 // ---------- sky ----------
 function paintStars(b, w, h) {
@@ -26,8 +29,8 @@ function paintCloud(b, w) {
   }
 }
 
-function paintSky(b, w, h) {
-  SEED = 11;
+export function paintSky(b, w, h) {
+  seedRandom(11);
   fillRectWith(b, linearGradient(b, 0, 0, 0, h, [[0, '#07030a'], [0.3, '#1d0a17'], [0.55, '#4a1410'], [0.72, '#7a2a10'], [1, '#1a0a06']]), 0, 0, w, h);
   paintStars(b, w, h);
   paintMoon(b, w, h);
@@ -70,8 +73,8 @@ function paintPagoda(b, x) {
   b.fillRect(x - 2, y - 30, 4, 34);
 }
 
-function paintMountains(b, w, h) {
-  SEED = 23;
+export function paintMountains(b, w, h) {
+  seedRandom(23);
   paintRange(b, w, h, 380, 170, '#2a1222', 70);
   paintRange(b, w, h, 420, 120, '#1a0c16', 55);
   paintPagoda(b, w * 0.42);

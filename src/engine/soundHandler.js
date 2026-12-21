@@ -1,7 +1,8 @@
-'use strict';
 // Synthesised sound effects.
 
-let AC = null, NOISE = null, MASTER = null;
+import { rnd } from '../utils/math.js';
+
+export let AC = null, NOISE = null, MASTER = null;
 
 function createAudio() {
   const context = new (window.AudioContext || window.webkitAudioContext)();
@@ -16,7 +17,7 @@ function createAudio() {
   NOISE = noiseBuffer;
 }
 
-function audio() {
+export function audio() {
   if (!AC) {
     try {
       createAudio();
@@ -34,7 +35,7 @@ function fadeOut(node, time, duration, volume) {
   node.gain.exponentialRampToValueAtTime(0.001, time + duration);
 }
 
-function noiseAt(time, duration, type, frequency, volume, destination, q = 1) {
+export function noiseAt(time, duration, type, frequency, volume, destination, q = 1) {
   const source = AC.createBufferSource();
   source.buffer = NOISE;
   source.loop = true;
@@ -50,7 +51,7 @@ function noiseAt(time, duration, type, frequency, volume, destination, q = 1) {
   return { filter, time };
 }
 
-function toneAt(time, type, from, to, duration, volume, destination) {
+export function toneAt(time, type, from, to, duration, volume, destination) {
   const oscillator = AC.createOscillator();
   oscillator.type = type;
   oscillator.frequency.setValueAtTime(from, time);
@@ -107,7 +108,7 @@ const SOUNDS = {
   heal: () => repeat(4, i => tone('triangle', 660 * Math.pow(1.26, i), 660 * Math.pow(1.26, i), 0.35, 0.12, i * 0.09)),
 };
 
-function sfx(name) {
+export function sfx(name) {
   if (!AC || AC.state !== 'running') return;
   try {
     SOUNDS[name]();

@@ -1,26 +1,37 @@
 # Architecture
 
-A browser fighting game in plain JavaScript and Canvas 2D. No build step, no dependencies: `index.html` opens straight from disk.
+A browser fighting game in plain JavaScript and Canvas 2D. ES modules bundled by Vite, no runtime dependencies.
 
-The folder layout and file naming follow [iuritorres/street-fighter-2-javascript](https://github.com/iuritorres/street-fighter-2-javascript) (`config / constants / engine / entities / scenes / state / utils`). Only the layout was borrowed, no code. That project uses ES modules; this one cannot, because browsers block modules on `file://`.
+```powershell
+npm install       # once
+npm run dev       # play while editing; the page reloads on save
+npm run build     # dist/index.html, which opens straight from disk
+npm test
+```
+
+To share the game, send the whole `dist/` folder. Opening the root `index.html` from disk does **not** work: browsers block modules on `file://`.
+
+The folder layout and file naming follow [iuritorres/street-fighter-2-javascript](https://github.com/iuritorres/street-fighter-2-javascript) (`config / constants / engine / entities / scenes / state / utils`). Only the layout was borrowed, no code.
 
 ## Layout
 
 ```
-index.html                 page, help styles, and the script load order
-assets/
+index.html                 page markup, one stylesheet, one script
+vite.config.js             builds a classic script so dist/ opens from disk
+public/                    copied into dist/ unchanged
   images/fighters/         one picture per fighter
   sounds/                  optional voice and music files
 src/
-  index.js                 starts the game, debug hooks (loaded last)
-  Game.js                  scene registry, fixed 60 Hz loop, canvas sizing
+  index.js                 entry: starts the game, debug hooks
+  Game.js                  fixed 60 Hz loop, canvas sizing
+  styles/                  main.css imports base.css and help.css
   config/                  what a person edits: characters, controls, voices
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
   state/                   gameState (G), fighterState (state table), matchState (rounds)
   engine/                  input, control history, combat, camera, sound, voice, music
     controllers/           who drives a fighter: local player or CPU
-  scenes/                  Title, Select, Versus, Battle
+  scenes/                  registry, Title, Select, Versus, Battle
   entities/
     fighters/              Fighter, roster, skeleton, animation, rendering
       signatures/          one file per signature move
@@ -35,13 +46,11 @@ tests/                     control behaviour tests
 
 ## How the code is wired
 
-Every file is a classic `<script>`, so all top-level names share one global scope.
+Every file is an ES module that imports what it uses.
 
-- **Load order is the dependency graph.** It lives in `index.html`. A file may use another file's names *while loading* only if that file comes earlier. Inside function bodies, order does not matter.
-- **A new file must be added to `index.html`.** The tests read the same list.
-- **Top-level names must be unique** across all files, or the page fails with a `SyntaxError`.
-
-Order: config → constants → utils → gameState → engine → entities → fighterState, matchState → Game → scenes → index.
+- **Signatures, fatalities and scenes register themselves.** `index.js` loads those folders with `import.meta.glob`, so a new file there needs no other change.
+- **Imported variables are read-only.** To reassign one, call a setter in the file that owns it (`setContext`, `setResolution`, `seedRandom`, `countWin`, `typeLetters`).
+- **Import loops exist** (fighters, state and match refer to each other). Inside a loop, a top-level statement may use another module's *functions* but not its `const`, `let` or `class`: it may not exist yet. That is why `Fighter.js` calls `addAnimationMethods(Fighter.prototype)`. Using anything inside a function body is fine.
 
 ## One frame
 
@@ -75,9 +84,9 @@ registerSignature('book', {
 registerFatality('chair', { update(fatality, facing) {}, pose(fatality) {}, draw(object) {} });
 ```
 
-*Add a signature:* new file in `entities/fighters/signatures/`, a script tag after its `registry.js`, then `signature: 'key'` in `config/characters.js`. An unknown key silently falls back to `barbell`.
+*Add a signature:* new file in `entities/fighters/signatures/` that imports `registerSignature`, then `signature: 'key'` in `config/characters.js`. An unknown key silently falls back to `barbell`.
 
-### Scene: `Game.js`
+### Scene: `scenes/registry.js`
 
 ```js
 registerScene('title', { enter, update, render });
@@ -106,13 +115,13 @@ Anything expensive and unchanging is painted once and then copied: `cachedSprite
 
 | Task | Touch |
 |---|---|
-| Add a fighter | picture in `assets/images/fighters/`, entry in `config/characters.js`, check the select screen layout |
+| Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, check the select screen layout |
 | Rebind keys | `config/controls.js` |
 | Change damage or speed | `constants/moves.js` |
 | Change movement or input feel | `constants/fighter.js` |
 | Add an attack | `constants/moves.js`, a pose in `constants/poses.js`, the choice in `Fighter.chooseGroundMove` |
 | Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS` |
-| Add voice or music | files in `assets/sounds/`, list them in `config/voices.js` |
+| Add voice or music | files in `public/sounds/`, list them in `config/voices.js` |
 
 ## Naming
 
@@ -124,16 +133,16 @@ Anything expensive and unchanging is painted once and then copied: `cachedSprite
 ## Testing
 
 ```powershell
-node --test
+npm test
 ```
 
-`tests/controls.test.js` loads every script into a sandbox with a fake canvas and drives real key events. It covers controls only: drawing, sound and layout need a browser check.
+`tests/controls.test.js` builds the real bundle, runs it in a sandbox with a fake canvas and drives real key events. It covers controls and music tempo: drawing, sound and layout need a browser check.
 
 Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight')`, `__game`, `__chars`, `__sel`.
 
 ## Known rough edges
 
 - `G` is one mutable global that most modules read and write.
-- Dependencies between files are implicit; there are no imports to check them.
+- Import loops between fighters, state and match (see above).
 - `Fighter.js` (about 450 lines) still mixes movement, attacks, damage reactions and geometry.
 - No linter or type checking.

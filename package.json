@@ -1,0 +1,14 @@
+{
+  "name": "ntp-fighting-championship",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  }
+}

@@ -1,10 +1,12 @@
-'use strict';
 // Paint expensive things once, then only copy them.
 
+import { clamp } from './math.js';
+import { ctx, RES } from './context.js';
+
 const MAX_SPRITES = 500;
-const SPRITES = new Map();
+export const SPRITES = new Map();
 const SHADES = new Map();
-const measureCtx = document.createElement('canvas').getContext('2d');
+export const measureCtx = document.createElement('canvas').getContext('2d');
 
 // lighten (amount > 0) or darken (amount < 0) a "#rrggbb" color
 function mixShade(hex, amount) {
@@ -13,14 +15,14 @@ function mixShade(hex, amount) {
   return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
 }
 
-function shade(hex, amount) {
+export function shade(hex, amount) {
   const key = hex + amount;
   let color = SHADES.get(key);
   if (!color) SHADES.set(key, color = mixShade(hex, amount));
   return color;
 }
 
-function makeLayer(width, height, paint, resolution = RES) {
+export function makeLayer(width, height, paint, resolution = RES) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(width * resolution);
   canvas.height = Math.ceil(height * resolution);
@@ -32,7 +34,7 @@ function makeLayer(width, height, paint, resolution = RES) {
   return canvas;
 }
 
-function cachedSprite(key, build) {
+export function cachedSprite(key, build) {
   let sprite = SPRITES.get(key);
   if (sprite) return sprite;
   if (SPRITES.size >= MAX_SPRITES) SPRITES.clear();
@@ -40,7 +42,7 @@ function cachedSprite(key, build) {
   return sprite;
 }
 
-function textSprite(text, font, size, margin, paint) {
+export function textSprite(text, font, size, margin, paint) {
   measureCtx.font = font;
   const textWidth = measureCtx.measureText(text).width;
   const height = size * 1.4 + margin * 2;
@@ -50,7 +52,7 @@ function textSprite(text, font, size, margin, paint) {
   return sprite;
 }
 
-function drawTextSprite(sprite, x, y, align) {
+export function drawTextSprite(sprite, x, y, align) {
   const offset = align === 'center' ? sprite.textWidth / 2 : align === 'right' ? sprite.textWidth : 0;
   ctx.drawImage(sprite, x - offset - sprite.margin, y - sprite.lh / 2, sprite.lw, sprite.lh);
 }
@@ -66,6 +68,6 @@ function glowSprite(inner, outer) {
   }, 1));
 }
 
-function drawGlow(x, y, radiusX, radiusY, inner, outer) {
+export function drawGlow(x, y, radiusX, radiusY, inner, outer) {
   ctx.drawImage(glowSprite(inner, outer), x - radiusX, y - radiusY, radiusX * 2, radiusY * 2);
 }

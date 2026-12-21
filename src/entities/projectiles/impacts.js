@@ -1,5 +1,10 @@
-'use strict';
 // Debris when a projectile lands.
+
+import { GROUND } from '../../constants/game.js';
+import { rnd, pickRandom } from '../../utils/math.js';
+import { G } from '../../state/gameState.js';
+import { sfx } from '../../engine/soundHandler.js';
+import { TOKENS, puffDust } from '../effects/particles.js';
 
 // ---------- debris ----------
 function plate(x, y, vx, vy, rot, vr, w, h, life, color) {
@@ -29,4 +34,4 @@ function burstSwarm(p) {
   for (let i = 0; i < 20; i++) G.effects.push({ type: 'tok', x: p.x, y: p.y, vx: rnd(-6, 6), vy: rnd(-6, 3), life: 30, max: 30, text: pickRandom(TOKENS), color: '#e8875b' });
 }
 const IMPACTS = { table: smashTable, chair: smashHeavy, barbell: smashHeavy, book: scatterPages, swarm: burstSwarm };
-function projImpact(p) { IMPACTS[p.kind](p, Math.min(p.y, GROUND)); }
+export function projImpact(p) { IMPACTS[p.kind](p, Math.min(p.y, GROUND)); }

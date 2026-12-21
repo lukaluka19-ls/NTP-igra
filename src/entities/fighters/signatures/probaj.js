@@ -1,5 +1,14 @@
-'use strict';
 // Signature move: probaj.
+
+import { GROUND } from '../../../constants/game.js';
+import { PROBAJ } from '../../../constants/moves.js';
+import { POSES } from '../../../constants/poses.js';
+import { G } from '../../../state/gameState.js';
+import { sfx } from '../../../engine/soundHandler.js';
+import { say } from '../../../engine/voiceHandler.js';
+import { tryHit } from '../../../engine/combat.js';
+import { registerSignature } from './registry.js';
+import { popText, dust } from '../../effects/particles.js';
 
 // ---------- PROOOBAJJ: stance -> run-up -> kick -> celebrate ----------
 function setKickStage(fighter, stage) { fighter.pj = stage; fighter.pjT = 0; }

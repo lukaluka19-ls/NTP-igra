@@ -1,5 +1,13 @@
-'use strict';
 // Draws each particle type.
+
+import { W } from '../../constants/game.js';
+import { clamp } from '../../utils/math.js';
+import { ctx } from '../../utils/context.js';
+import { circlePath, outline, fillDot } from '../../utils/canvas.js';
+import { G } from '../../state/gameState.js';
+import { drawBall } from '../props/staticProps.js';
+import { drawToken } from '../props/liveProps.js';
+import { mkText } from '../overlays/text.js';
 
 function glowingDot(x, y, radius, color, alpha) {
   ctx.globalCompositeOperation = 'lighter';
@@ -82,6 +90,6 @@ const EFFECT_DRAWERS = {
   text: drawPopText,
 };
 
-function drawEffects() {
+export function drawEffects() {
   for (const effect of G.effects) EFFECT_DRAWERS[effect.type](effect, effect.life / effect.max);
 }

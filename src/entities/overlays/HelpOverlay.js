@@ -1,8 +1,11 @@
-'use strict';
 // The HTML help and pause screen.
 
+import { SIG_CD } from '../../constants/fighter.js';
+import { CHARS, isLocked, playable } from '../fighters/roster.js';
+import { signatureOf } from '../fighters/signatures/registry.js';
+
 const helpEl = document.getElementById('help'), helpBody = document.getElementById('helpBody');
-let helpOpen = false;
+export let helpOpen = false;
 const keyCaps = names => names.split(' ').map(name => `<kbd>${name}</kbd>`).join(' ');
 const helpTable = rows => '<table>' + rows.map(([label, value]) => `<tr><td>${label}</td><td>${value}</td></tr>`).join('') + '</table>';
 
@@ -73,14 +76,14 @@ function buildHelp() {
   helpBody.querySelectorAll('.fi').forEach(element => iconStyle(element, CHARS[Number(element.dataset.i)], 48, 56));
 }
 
-function openHelp() {
+export function openHelp() {
   buildHelp();
   helpOpen = true;
   helpEl.classList.add('open');
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 
-function closeHelp() {
+export function closeHelp() {
   helpOpen = false;
   helpEl.classList.remove('open');
 }

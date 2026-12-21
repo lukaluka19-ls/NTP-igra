@@ -1,7 +1,8 @@
-'use strict';
 // Cached 3D and plain text.
 
-const FONT = 'Impact, Haettenschweiler, "Arial Black", sans-serif';
+import { measureCtx, cachedSprite, textSprite, drawTextSprite } from '../../utils/cache.js';
+
+export const FONT = 'Impact, Haettenschweiler, "Arial Black", sans-serif';
 
 const TEXT_STYLES = {
   gold:  ['#fff7c2', '#ffd21f', '#e07a00', '#7a2400'],
@@ -30,7 +31,7 @@ function paintTitleText(b, text, x, y, size, style, font) {
   b.fillText(text, x, y);
 }
 
-function mkText(text, x, y, size, style = 'gold', align = 'center') {
+export function mkText(text, x, y, size, style = 'gold', align = 'center') {
   const font = `${size}px ${FONT}`;
   const margin = Math.ceil(Math.max(3, size / 9) + Math.max(2, size / 16));
   const sprite = cachedSprite(`3d|${size}|${style}|${text}`, () => textSprite(text, font, size, margin, (b, cx, cy) => paintTitleText(b, text, cx, cy, size, style, font)));
@@ -49,13 +50,13 @@ function paintPlainText(b, text, x, y, color, font) {
 }
 const plainFont = (size, weight) => `${weight} ${size}px "Segoe UI", Arial, sans-serif`;
 
-function plainText(text, x, y, size, color = '#ddd', align = 'center', weight = 'bold') {
+export function plainText(text, x, y, size, color = '#ddd', align = 'center', weight = 'bold') {
   const font = plainFont(size, weight);
   const sprite = cachedSprite(`2d|${font}|${color}|${text}`, () => textSprite(text, font, size, 4, (b, cx, cy) => paintPlainText(b, text, cx, cy, color, font)));
   drawTextSprite(sprite, x, y, align);
 }
 
-function wrapText(text, x, y, maxWidth, lineHeight, size, color) {
+export function wrapText(text, x, y, maxWidth, lineHeight, size, color) {
   measureCtx.font = plainFont(size, 'normal');
   const lines = [''];
   for (const word of text.split(' ')) {

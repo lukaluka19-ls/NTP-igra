@@ -1,5 +1,30 @@
-'use strict';
 // Puts the body parts together, plus shadows, glow and after-images.
+
+import { GROUND, D2R, TAU } from '../../constants/game.js';
+import { MAX_ARMOR } from '../../constants/fighter.js';
+import { L } from '../../constants/poses.js';
+import { lerpPoint, dir, add } from '../../utils/math.js';
+import { ctx } from '../../utils/context.js';
+import { shade, drawGlow } from '../../utils/cache.js';
+import { circlePath, seg, outline, moveTo, lineTo, curveTo, polyline, star } from '../../utils/canvas.js';
+import { G } from '../../state/gameState.js';
+import {
+  OUT,
+  THIGH,
+  SHIN,
+  UPPER_ARM,
+  FOREARM,
+  traceCapsule,
+  capsule,
+  capsuleOutline,
+  limb,
+  metalFill,
+  armorPiece,
+  kneeCap,
+  glove,
+  foot,
+  drawHead,
+} from './bodyParts.js';
 
 // ---------- body ----------
 // at(up, out) = a point measured from the hip along the leaning spine
@@ -243,7 +268,7 @@ function drawDizzyStars(f) {
   }
 }
 
-function drawFighter(f) {
+export function drawFighter(f) {
   if (f.gone) return;
   drawGroundShadow(f);
   if (f.buff > 0) drawPowerGlow(f);
@@ -287,7 +312,7 @@ function drawGhost(ghost, color, alpha) {
   ctx.restore();
 }
 
-function drawFighterTrail(f) {
+export function drawFighterTrail(f) {
   if (f.gone) return;
   const count = f.trail.length;
   f.trail.forEach((ghost, i) => drawGhost(ghost, f.colors.skin, 0.07 + 0.2 * (i / Math.max(1, count))));

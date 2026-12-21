@@ -1,5 +1,15 @@
-'use strict';
 // Fatality: a giant foosball shot.
+
+import { GROUND } from '../../constants/game.js';
+import { POSES } from '../../constants/poses.js';
+import { rnd } from '../../utils/math.js';
+import { drawGlow } from '../../utils/cache.js';
+import { G } from '../../state/gameState.js';
+import { sfx } from '../../engine/soundHandler.js';
+import { voice } from '../../engine/voiceHandler.js';
+import { registerFatality, launchLoser } from './registry.js';
+import { popText, sparks, bleed } from '../effects/particles.js';
+import { drawBall } from '../props/staticProps.js';
 
 // ---------- foosball ----------
 function growBall(fatality, facing) {

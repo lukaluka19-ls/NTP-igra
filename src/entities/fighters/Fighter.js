@@ -1,7 +1,38 @@
-'use strict';
 // One fighter. What each state does is wired in src/state/fighterState.js.
 
-class Fighter {
+import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
+import {
+  MAX_HP,
+  MAX_ARMOR,
+  SIG_CD,
+  CORBA_TIME,
+  CORBA_HEAL,
+  CLICK_BUFFER,
+  JUMP_BUFFER,
+  STEER_FRAMES,
+  LANDING_FRAMES,
+  WALK_SPEED,
+  BACK_SPEED,
+  WALK_ACCELERATION,
+  FRICTION,
+  JUMP_DRIFT,
+} from '../../constants/fighter.js';
+import { ATTACKS, THROW } from '../../constants/moves.js';
+import { POSES, PKEYS, L } from '../../constants/poses.js';
+import { BLANK } from '../../config/controls.js';
+import { clamp } from '../../utils/math.js';
+import { G } from '../../state/gameState.js';
+import { ControlHistory } from '../../engine/ControlHistory.js';
+import { sfx } from '../../engine/soundHandler.js';
+import { voice } from '../../engine/voiceHandler.js';
+import { tryHit, hitReact } from '../../engine/combat.js';
+import { skeleton } from './skeleton.js';
+import { addAnimationMethods } from './fighterAnimation.js';
+import { signatureOf } from './signatures/registry.js';
+import { popText, dust, puffDust, aura, healBit, tokenBit } from '../effects/particles.js';
+import { FIGHTER_STATES } from '../../state/fighterState.js';
+
+export class Fighter {
   constructor(char, idx, controller) {
     this.char = char;
     this.idx = idx;
@@ -446,3 +477,4 @@ class Fighter {
     return (guard === 'high' && type !== 'low') || (guard === 'low' && type !== 'overhead');
   }
 }
+addAnimationMethods(Fighter.prototype);

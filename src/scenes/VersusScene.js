@@ -1,5 +1,20 @@
-'use strict';
 // VS screen before a match.
+
+import { W, H } from '../constants/game.js';
+import { rnd } from '../utils/math.js';
+import { ctx } from '../utils/context.js';
+import { circlePath, outline, fillDot } from '../utils/canvas.js';
+import { G } from '../state/gameState.js';
+import { pressed } from '../engine/InputHandler.js';
+import { sfx } from '../engine/soundHandler.js';
+import { voice } from '../engine/voiceHandler.js';
+import { CHARS } from '../entities/fighters/roster.js';
+import { drawFaceCircle } from '../entities/fighters/portraits.js';
+import { signatureOf } from '../entities/fighters/signatures/registry.js';
+import { updateEmbers, drawEmbers, updateFire, drawFire } from '../entities/stage/ambience.js';
+import { mkText, plainText } from '../entities/overlays/text.js';
+import { registerScene, changeScene } from './registry.js';
+import { SEL } from './SelectScene.js';
 
 const VS = { t: 0 };
 

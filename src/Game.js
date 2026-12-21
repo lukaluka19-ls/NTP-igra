@@ -1,21 +1,22 @@
-'use strict';
-// Scene registry, fixed-step loop and canvas sizing.
+// Fixed-step loop and canvas sizing.
 
-// a scene = { enter(), update(), render() }
-const SCENES = {};
-function registerScene(name, scene) { SCENES[name] = scene; }
-function changeScene(name) {
-  G.scene = name;
-  SCENES[name].enter();
-}
+import { W, H, STEP } from './constants/game.js';
+import { clamp } from './utils/math.js';
+import { cv, mainCtx, ctx, RES, setContext, setResolution } from './utils/context.js';
+import { G } from './state/gameState.js';
+import { pressed, clearPressed } from './engine/InputHandler.js';
+import { audio } from './engine/soundHandler.js';
+import { Music, musicMode } from './engine/musicHandler.js';
+import { buildLayers } from './entities/stage/layers.js';
+import { SCENES } from './scenes/registry.js';
 
 function showCursor() {
   const cursor = G.hover ? 'pointer' : G.scene === 'fight' ? 'crosshair' : 'default';
   if (cv.style.cursor !== cursor) cv.style.cursor = cursor;
 }
 
-function render() {
-  ctx = mainCtx;
+export function render() {
+  setContext(mainCtx);
   ctx.setTransform(RES, 0, 0, RES, 0, 0);
   G.hover = false;
   SCENES[G.scene].render();
@@ -29,7 +30,7 @@ function unlockAudio() {
   Music.start(musicMode());
 }
 
-function step() {
+export function step() {
   unlockAudio();
   SCENES[G.scene].update();
   clearPressed();
@@ -40,7 +41,7 @@ let last = performance.now(), accumulator = 0;
 // runs 0 steps on one frame and 2 on the next, which looks and feels like stutter
 const snapToStep = elapsed => Math.abs(elapsed - STEP) < 2 ? STEP : elapsed;
 
-function loop(now) {
+export function loop(now) {
   accumulator += clamp(snapToStep(now - last), 0, 100);
   last = now;
   let stepped = false;
@@ -53,12 +54,12 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-function fit() {
+export function fit() {
   const scale = Math.min(innerWidth / W, innerHeight / H);
   document.getElementById('wrap').style.transform = `translate(-50%,-50%) scale(${scale})`;
   const resolution = clamp(scale * (window.devicePixelRatio || 1), 1, 2);
   if (cv.width === Math.round(W * resolution)) return;
-  RES = resolution;
+  setResolution(resolution);
   cv.width = Math.round(W * resolution);
   cv.height = Math.round(H * resolution);
   buildLayers();

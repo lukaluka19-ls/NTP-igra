@@ -1,5 +1,9 @@
-'use strict';
 // Signature move: chair.
+
+import { POSES } from '../../../constants/poses.js';
+import { sfx } from '../../../engine/soundHandler.js';
+import { registerSignature, rumble, throwAt, trembling } from './registry.js';
+import { drawChair } from '../../props/staticProps.js';
 
 registerSignature('chair', {
   fatality: 'chair',

@@ -3,32 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>NTP Fighting Championship</title>
-<style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif;color:#fff;user-select:none}
-  #wrap{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center}
-  canvas#game{display:block;width:1280px;height:720px;cursor:crosshair}
-  #help{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.85);z-index:10}
-  #help.open{display:flex}
-  .hbox{width:1180px;max-height:680px;overflow-y:auto;background:linear-gradient(#1b1010,#0b0707);border:3px solid #b8860b;
-        border-radius:6px;padding:14px 22px;box-shadow:0 0 40px rgba(255,60,0,.35)}
-  .htop{display:flex;justify-content:space-between;align-items:center}
-  .htop h2{margin:0;font-family:Impact,"Arial Black",sans-serif;font-size:34px;color:#ffd21f;letter-spacing:2px;text-shadow:3px 3px 0 #600}
-  .hbox button{font-size:14px;padding:5px 12px;border-radius:4px;border:1px solid #666;background:#111;color:#fff;cursor:pointer}
-  .hcols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:10px}
-  .hcard{background:rgba(255,255,255,.05);border:1px solid #4a3a2a;border-radius:6px;padding:8px 12px;font-size:13px}
-  .hcard h3{margin:0 0 6px;font-family:Impact,"Arial Black",sans-serif;font-weight:normal;font-size:19px;color:#ffd21f;letter-spacing:1px}
-  .hcard table{width:100%;border-collapse:collapse}
-  .hcard td{padding:2px 3px;vertical-align:top}
-  .hcard td:last-child{text-align:right;white-space:nowrap}
-  .hcard p{margin:4px 0;color:#ccc}
-  .fighters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
-  .fcard{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.35);border-radius:6px;padding:6px}
-  .fcard.off{opacity:.45}
-  .fcard .fi{width:48px;height:56px;border-radius:50%;border:2px solid #b8860b;flex:none;background-color:#222;background-repeat:no-repeat}
-  .fcard b{color:#fff;font-size:14px}.fcard .sg{color:#ffd21f;font-weight:800;font-size:12px}.fcard .ds{color:#bbb;font-size:11.5px}
-  kbd{background:#333;border:1px solid #777;border-radius:3px;padding:0 4px;color:#fff;font-family:inherit;font-size:12px}
-  .hfoot{margin-top:10px;color:#888;font-size:12px;text-align:center}
-</style>
+<link rel="stylesheet" href="./src/styles/main.css">
 </head>
 <body>
 <div id="wrap">
@@ -41,75 +16,6 @@
     </div>
   </div>
 </div>
-<script src="src/config/characters.js"></script>
-<script src="src/config/voices.js"></script>
-<script src="src/constants/game.js"></script>
-<script src="src/constants/fighter.js"></script>
-<script src="src/constants/moves.js"></script>
-<script src="src/constants/poses.js"></script>
-<script src="src/config/controls.js"></script>
-<script src="src/utils/math.js"></script>
-<script src="src/utils/storage.js"></script>
-<script src="src/utils/context.js"></script>
-<script src="src/utils/collisions.js"></script>
-<script src="src/utils/cache.js"></script>
-<script src="src/utils/canvas.js"></script>
-<script src="src/state/gameState.js"></script>
-<script src="src/engine/InputHandler.js"></script>
-<script src="src/engine/ControlHistory.js"></script>
-<script src="src/engine/soundHandler.js"></script>
-<script src="src/engine/voiceHandler.js"></script>
-<script src="src/engine/musicHandler.js"></script>
-<script src="src/engine/Camera.js"></script>
-<script src="src/engine/combat.js"></script>
-<script src="src/engine/controllers/localController.js"></script>
-<script src="src/engine/controllers/cpuController.js"></script>
-<script src="src/entities/fighters/roster.js"></script>
-<script src="src/entities/fighters/skeleton.js"></script>
-<script src="src/entities/fighters/Fighter.js"></script>
-<script src="src/entities/fighters/fighterAnimation.js"></script>
-<script src="src/entities/fighters/bodyParts.js"></script>
-<script src="src/entities/fighters/fighterRenderer.js"></script>
-<script src="src/entities/fighters/portraits.js"></script>
-<script src="src/entities/fighters/signatures/registry.js"></script>
-<script src="src/entities/fighters/signatures/chair.js"></script>
-<script src="src/entities/fighters/signatures/foosball.js"></script>
-<script src="src/entities/fighters/signatures/barbell.js"></script>
-<script src="src/entities/fighters/signatures/probaj.js"></script>
-<script src="src/entities/fighters/signatures/tokens.js"></script>
-<script src="src/entities/fighters/signatures/book.js"></script>
-<script src="src/entities/fighters/signatures/beer.js"></script>
-<script src="src/entities/fatalities/registry.js"></script>
-<script src="src/entities/fatalities/chair.js"></script>
-<script src="src/entities/fatalities/foosball.js"></script>
-<script src="src/entities/fatalities/uppercut.js"></script>
-<script src="src/entities/projectiles/projectiles.js"></script>
-<script src="src/entities/projectiles/impacts.js"></script>
-<script src="src/entities/projectiles/projectileRenderer.js"></script>
-<script src="src/entities/effects/particles.js"></script>
-<script src="src/entities/effects/particleRenderer.js"></script>
-<script src="src/entities/props/staticProps.js"></script>
-<script src="src/entities/props/liveProps.js"></script>
-<script src="src/entities/stage/layers.js"></script>
-<script src="src/entities/stage/paintSky.js"></script>
-<script src="src/entities/stage/paintWall.js"></script>
-<script src="src/entities/stage/paintBackdrops.js"></script>
-<script src="src/entities/stage/paintFloor.js"></script>
-<script src="src/entities/stage/drawStage.js"></script>
-<script src="src/entities/stage/ambience.js"></script>
-<script src="src/entities/overlays/text.js"></script>
-<script src="src/entities/overlays/widgets.js"></script>
-<script src="src/entities/overlays/StatusBar.js"></script>
-<script src="src/entities/overlays/Banner.js"></script>
-<script src="src/entities/overlays/FinishHimPanel.js"></script>
-<script src="src/entities/overlays/HelpOverlay.js"></script>
-<script src="src/state/fighterState.js"></script>
-<script src="src/state/matchState.js"></script>
-<script src="src/Game.js"></script>
-<script src="src/scenes/TitleScene.js"></script>
-<script src="src/scenes/SelectScene.js"></script>
-<script src="src/scenes/VersusScene.js"></script>
-<script src="src/scenes/BattleScene.js"></script>
-<script src="src/index.js"></script>
+<script type="module" src="./src/index.js"></script>
 </body>
 </html>

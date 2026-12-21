@@ -1,5 +1,8 @@
-'use strict';
 // Signature move: book.
+
+import { POSES } from '../../../constants/poses.js';
+import { registerSignature, throwAt } from './registry.js';
+import { drawBook } from '../../props/staticProps.js';
 
 registerSignature('book', {
   name: 'HISTORY BOOK', shout: 'HISTORY LESSON!', voice: 'History lesson!', fatal: 'Rocket uppercut', desc: 'Throws the HISTORY book.',

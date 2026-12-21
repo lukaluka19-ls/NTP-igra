@@ -1,5 +1,6 @@
-'use strict';
 // Attack and projectile data.
+
+import { GROUND } from './game.js';
 
 // ============================================================
 //  MOVE DATA  (frames are 1/60 s)
@@ -7,7 +8,7 @@
 //    L jab · R cross · L R L hook · R R body kick · L L R roundhouse · L R R L signature
 //    S + L uppercut · S + R sweep · in the air L / R · forward + R up close = throw
 // ============================================================
-const ATTACKS = {
+export const ATTACKS = {
   jab:        { pose: 'jab',        startup: 3,  active: 3,  recover: 7,  dmg: 4,  limb: 'fHand', kb: 2,  stun: 14, type: 'high' },
   cross:      { pose: 'cross',      startup: 4,  active: 3,  recover: 9,  dmg: 7,  limb: 'rHand', kb: 3,  stun: 17, type: 'high' },
   hook:       { pose: 'hook',       startup: 5,  active: 4,  recover: 12, dmg: 9,  limb: 'fHand', kb: 7,  stun: 20, type: 'high', heavy: true },
@@ -18,10 +19,10 @@ const ATTACKS = {
   jpunch:     { pose: 'jpunch',     startup: 4,  active: 10, recover: 6,  dmg: 7,  limb: 'fHand', kb: 5,  stun: 16, type: 'overhead', air: true },
   jkick:      { pose: 'jkick',      startup: 5,  active: 12, recover: 6,  dmg: 10, limb: 'fToe',  kb: 7,  stun: 18, type: 'overhead', air: true, heavy: true },
 };
-const THROW = { dmg: 12, kb: -9, launch: -12, knockdown: true, type: 'throw', heavy: true };
-const PROBAJ = { dmg: 18, kb: 24, launch: -16, knockdown: true, spin: true, heavy: true, big: true, type: 'mid' };
+export const THROW = { dmg: 12, kb: -9, launch: -12, knockdown: true, type: 'throw', heavy: true };
+export const PROBAJ = { dmg: 18, kb: 24, launch: -16, knockdown: true, spin: true, heavy: true, big: true, type: 'mid' };
 
-const PROJ = {
+export const PROJ = {
   chair:   { dmg: 15, kb: 11, launch: -10, knockdown: true, r: 58, vx: 11,   vy: -4,   g: 0.35, vr: 0.2,  heavy: true, big: true, type: 'mid' },
   table:   { dmg: 18, kb: 12, launch: -11, knockdown: true, r: 72, vx: 10.5, vy: -9.5, g: 0.5,  vr: 0.12, heavy: true, big: true, type: 'mid' },
   book:    { dmg: 10, kb: 7,  stun: 24,                     r: 22, vx: 17,   vy: -1.5, g: 0.05, vr: 0.35, type: 'mid' },
@@ -29,5 +30,5 @@ const PROJ = {
   swarm:   { dmg: 4,  kb: 2,  stun: 14,                     r: 42, vx: 8.5,  vy: 0,    g: 0,    vr: 0,    type: 'unblockable', burn: 210 },
 };
 
-const SWARM_HEIGHT = GROUND - 150;
-const TWO_HANDED = { chair: 5, barbell: 40, table: 40 };   // how far above the hands it leaves
+export const SWARM_HEIGHT = GROUND - 150;
+export const TWO_HANDED = { chair: 5, barbell: 40, table: 40 };   // how far above the hands it leaves

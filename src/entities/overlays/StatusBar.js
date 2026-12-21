@@ -1,5 +1,15 @@
-'use strict';
 // Health, armour, timer and combo counters.
+
+import { W } from '../../constants/game.js';
+import { MAX_HP, MAX_ARMOR, SIG_CD } from '../../constants/fighter.js';
+import { clamp } from '../../utils/math.js';
+import { ctx } from '../../utils/context.js';
+import { circlePath, outline, roundedBox, verticalGradient, fillDot } from '../../utils/canvas.js';
+import { G } from '../../state/gameState.js';
+import { signatureOf } from '../fighters/signatures/registry.js';
+import { drawBowl } from '../props/liveProps.js';
+import { FONT, mkText, plainText } from './text.js';
+import { goldFrame } from './widgets.js';
 
 // ---------- health bars ----------
 function healthFill(y, height, low) {
@@ -102,7 +112,7 @@ function drawComboCounter(combo, i) {
   ctx.restore();
 }
 
-function drawHUD() {
+export function drawHUD() {
   const [a, b] = G.fighters;
   mkBar(60, 26, 500, 34, a, false);
   mkBar(W - 560, 26, 500, 34, b, true);

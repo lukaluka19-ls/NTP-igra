@@ -1,5 +1,12 @@
-'use strict';
 // Signature move: beer.
+
+import { GROUND } from '../../../constants/game.js';
+import { POSES } from '../../../constants/poses.js';
+import { G } from '../../../state/gameState.js';
+import { sfx } from '../../../engine/soundHandler.js';
+import { registerSignature } from './registry.js';
+import { popText, aura } from '../../effects/particles.js';
+import { drawBarrel } from '../../props/staticProps.js';
 
 function drinkBeer(fighter) {
   if (fighter.t < 75 && fighter.t % 14 === 0) sfx('glug');

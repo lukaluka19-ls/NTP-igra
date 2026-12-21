@@ -1,5 +1,11 @@
-'use strict';
 // Fatality: rocket uppercut (the default).
+
+import { GROUND } from '../../constants/game.js';
+import { POSES } from '../../constants/poses.js';
+import { G } from '../../state/gameState.js';
+import { sfx } from '../../engine/soundHandler.js';
+import { registerFatality, launchLoser } from './registry.js';
+import { sparks, bleed } from '../effects/particles.js';
 
 // ---------- rocket uppercut ----------
 function uppercutFatality(fatality, facing) {

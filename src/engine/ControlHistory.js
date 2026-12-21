@@ -1,8 +1,9 @@
-'use strict';
 // Remembers recent taps and clicks, so double taps and combo strings can be read.
 
+import { DASH_BUFFER, DOUBLE_TAP } from '../constants/fighter.js';
+
 const COMBO_GAP = 26, COMBO_SPAN = 90;
-class ControlHistory {
+export class ControlHistory {
   constructor() {
     this.clock = 0;          // only advances while the fighter is simulated, so hit-stop does not age input
     this.directions = [];

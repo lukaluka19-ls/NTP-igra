@@ -1,5 +1,21 @@
-'use strict';
 // Draws the fight.
+
+import { W, H } from '../constants/game.js';
+import { ctx } from '../utils/context.js';
+import { G } from '../state/gameState.js';
+import { shakeScreen } from '../engine/Camera.js';
+import { drawFighter, drawFighterTrail } from '../entities/fighters/fighterRenderer.js';
+import { drawFatalityProps } from '../entities/fatalities/registry.js';
+import { drawProjectiles } from '../entities/projectiles/projectileRenderer.js';
+import { drawEffects } from '../entities/effects/particleRenderer.js';
+import { drawProps, drawFighterFX } from '../entities/props/liveProps.js';
+import { drawStage, drawFloorWorld } from '../entities/stage/drawStage.js';
+import { updateEmbers, drawEmbers, drawFog } from '../entities/stage/ambience.js';
+import { drawHUD } from '../entities/overlays/StatusBar.js';
+import { drawBanner } from '../entities/overlays/Banner.js';
+import { drawFinishUI } from '../entities/overlays/FinishHimPanel.js';
+import { startMatch, updateFight } from '../state/matchState.js';
+import { registerScene, changeScene } from './registry.js';
 
 // busy fighters are drawn last, so their attack stays on top
 function drawOrder() {

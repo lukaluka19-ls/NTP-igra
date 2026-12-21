@@ -1,5 +1,8 @@
-'use strict';
 // Signature move: barbell.
+
+import { POSES } from '../../../constants/poses.js';
+import { registerSignature, rumble, throwAt, trembling } from './registry.js';
+import { drawBarbell } from '../../props/staticProps.js';
 
 registerSignature('barbell', {
   name: '200 KG BARBELL', shout: '200 KG!', voice: 'Two hundred kilos!', fatal: 'Rocket uppercut', desc: 'Lifts a 200 kg barbell and throws it.',

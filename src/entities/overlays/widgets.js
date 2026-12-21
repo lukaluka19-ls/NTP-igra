@@ -1,13 +1,18 @@
-'use strict';
 // Gold frames and buttons.
 
-function goldFrame(x, y, w, h, radius = 4, width = 3) {
+import { ctx } from '../../utils/context.js';
+import { outline, roundedBox, verticalGradient } from '../../utils/canvas.js';
+import { G } from '../../state/gameState.js';
+import { hitBox } from '../../engine/InputHandler.js';
+import { mkText } from './text.js';
+
+export function goldFrame(x, y, w, h, radius = 4, width = 3) {
   const gold = verticalGradient(y, y + h, [[0, '#ffe58a'], [0.5, '#b8860b'], [1, '#5a3a05']]);
   roundedBox(x, y, w, h, radius);
   outline(gold, width);
 }
 
-function drawButton(box, label, size = 26, primary = false) {
+export function drawButton(box, label, size = 26, primary = false) {
   const hovered = hitBox(box);
   if (hovered) G.hover = true;
   ctx.save();

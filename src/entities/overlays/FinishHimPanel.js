@@ -1,5 +1,12 @@
-'use strict';
 // The type-the-name panel.
+
+import { W } from '../../constants/game.js';
+import { ctx } from '../../utils/context.js';
+import { roundedBox } from '../../utils/canvas.js';
+import { G } from '../../state/gameState.js';
+import { matchProgress } from '../fatalities/registry.js';
+import { mkText, plainText } from './text.js';
+import { goldFrame } from './widgets.js';
 
 // ---------- FINISH HIM panel ----------
 function drawLetterBox(letter, x, typed) {
@@ -17,7 +24,7 @@ function drawNameBoxes(loser) {
   [...name].forEach((letter, i) => drawLetterBox(letter, left + i * 58, i < progress));
 }
 
-function drawFinishUI() {
+export function drawFinishUI() {
   if (G.phase !== 'finish' || G.phaseT < 30) return;
   const finisher = G.fighters[G.finisher], loser = G.fighters[1 - G.finisher];
   roundedBox(W / 2 - 330, 520, 660, 150, 8, 'rgba(0,0,0,0.72)');

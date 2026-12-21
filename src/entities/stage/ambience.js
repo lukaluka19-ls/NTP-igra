@@ -1,5 +1,10 @@
-'use strict';
 // Embers, fog and rising fire.
+
+import { W, H } from '../../constants/game.js';
+import { rnd } from '../../utils/math.js';
+import { ctx } from '../../utils/context.js';
+import { G } from '../../state/gameState.js';
+import { LAYERS } from './layers.js';
 
 // ---------- embers + fog in front of everything (screen space) ----------
 const EMBERS = [];
@@ -14,13 +19,13 @@ function moveEmber(e) {
   e.y += e.vy;
 }
 
-function updateEmbers(rate = 0.35) {
+export function updateEmbers(rate = 0.35) {
   if (Math.random() < rate) EMBERS.push({ x: rnd(0, W), y: H + 5, vx: rnd(-0.5, 0.5), vy: rnd(-2.2, -0.7), life: rnd(140, 300) | 0, s: rnd(1, 2.8), ph: rnd(0, 6) });
   EMBERS.forEach(moveEmber);
   removeDead(EMBERS, e => e.life <= 0 || e.y < -10);
 }
 
-function drawEmbers() {
+export function drawEmbers() {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const e of EMBERS) {
@@ -30,7 +35,7 @@ function drawEmbers() {
   ctx.restore();
 }
 
-function drawFog() {
+export function drawFog() {
   ctx.globalAlpha = 0.18 + Math.sin(G.frame * 0.01) * 0.05;
   ctx.drawImage(LAYERS.fog, 0, H - 130, W, 130);
   ctx.globalAlpha = 1;
@@ -47,13 +52,13 @@ function moveFire(f) {
   f.s *= 0.985;
 }
 
-function updateFire(count) {
+export function updateFire(count) {
   for (let i = 0; i < count; i++) FIRE.push({ x: rnd(-40, W + 40), y: H + 30, vx: rnd(-0.6, 0.6), vy: rnd(-5, -2), life: rnd(30, 70) | 0, max: 70, s: rnd(30, 80) });
   FIRE.forEach(moveFire);
   removeDead(FIRE, f => f.life <= 0);
 }
 
-function drawFire() {
+export function drawFire() {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const f of FIRE) {

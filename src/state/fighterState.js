@@ -1,5 +1,17 @@
-'use strict';
 // State pattern: everything that differs between fighter states lives in this one table.
+
+import { POSES } from '../constants/poses.js';
+import {
+  posed,
+  idleTarget,
+  walkTarget,
+  runTarget,
+  attackTarget,
+  dizzyTarget,
+  winTarget,
+} from '../entities/fighters/fighterAnimation.js';
+import { signatureOf } from '../entities/fighters/signatures/registry.js';
+import { fatalityPose } from '../entities/fatalities/registry.js';
 
 // update(fighter, opponent)  behaviour for one frame
 // pose(fighter)              [target pose, spring stiffness, body rotation]
@@ -11,7 +23,7 @@ const always = () => true;
 const ground = { update: (f, o) => f.groundControl(o), free: true, winReady: true };
 const slowDown = f => { f.vx *= 0.8; };
 
-const FIGHTER_STATES = {
+export const FIGHTER_STATES = {
   idle: { ...ground, pose: idleTarget },
   walk: { ...ground, pose: walkTarget },
   crouch: { ...ground, pose: () => [POSES.crouch, 0.35] },

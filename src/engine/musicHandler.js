@@ -1,5 +1,9 @@
-'use strict';
 // Music files or procedural tracks.
+
+import { MAX_HP } from '../constants/fighter.js';
+import { settings, saveSettings, G } from '../state/gameState.js';
+import { AC, MASTER, audio, noiseAt, toneAt } from './soundHandler.js';
+import { VO, warnPlayback } from './voiceHandler.js';
 
 // ---------- music: optional files, otherwise original procedural tracks ----------
 const midi = note => 440 * Math.pow(2, (note - 69) / 12);
@@ -65,7 +69,7 @@ function isTense() {
 }
 const musicTempo = () => isTense() ? TENSE_TEMPO : 1;
 
-const Music = {
+export const Music = {
   playing: false, mode: null, timer: null, step: 0, nextT: 0, out: null, file: null,
   start(mode) {
     if (!settings.music || !audio()) return;
@@ -120,9 +124,9 @@ const Music = {
     }
   },
 };
-const musicMode = () => G.scene === 'fight' ? 'fight' : 'title';
+export const musicMode = () => G.scene === 'fight' ? 'fight' : 'title';
 
-function toggleMusic() {
+export function toggleMusic() {
   settings.music = !settings.music;
   saveSettings();
   if (settings.music) Music.start(musicMode());

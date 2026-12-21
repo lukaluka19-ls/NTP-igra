@@ -1,8 +1,7 @@
-'use strict';
 // localStorage that never throws.
 
 // ---------- save data ----------
-const store = {
+export const store = {
   get(key, fallback) {
     try {
       const value = localStorage.getItem(key);

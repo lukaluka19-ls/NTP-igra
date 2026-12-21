@@ -1,5 +1,8 @@
-'use strict';
 // Forward kinematics: pose angles to joint positions.
+
+import { D2R } from '../../constants/game.js';
+import { L } from '../../constants/poses.js';
+import { dir, add } from '../../utils/math.js';
 
 // hip height follows the lowest knee or foot, so the body always stands on the floor
 function hipPoint(pose) {
@@ -24,7 +27,7 @@ function solveArm(shoulder, upper, elbow) {
   return { elbow: elbowPoint, hand };
 }
 
-function skeleton(pose) {
+export function skeleton(pose) {
   const hip = hipPoint(pose);
   const lean = pose.tA * D2R, spine = [Math.sin(lean), -Math.cos(lean)];
   const sh = add(hip, spine, L.TORSO);

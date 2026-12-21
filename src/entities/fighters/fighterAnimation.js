@@ -1,14 +1,17 @@
-'use strict';
 // Target poses and the springs that move the body towards them.
 
-const posed = (name, extra) => Object.assign({}, POSES[name], extra);
+import { POSES, PKEYS } from '../../constants/poses.js';
+import { G } from '../../state/gameState.js';
+import { FIGHTER_STATES } from '../../state/fighterState.js';
 
-function idleTarget(f) {
+export const posed = (name, extra) => Object.assign({}, POSES[name], extra);
+
+export function idleTarget(f) {
   const breath = Math.sin(G.frame * 0.08 + f.idx * 2);
   return [posed('idle', { tA: 8 + breath * 2, fSh: 55 + breath * 4, rSh: 40 - breath * 3, bob: breath * 2.5 }), 0.2];
 }
 
-function walkTarget(f) {
+export function walkTarget(f) {
   const s = Math.sin(f.walkPhase);
   return [posed('idle', {
     fTh: 22 + s * 20, rTh: -18 - s * 20, fKn: -28 - Math.max(0, -s) * 25, rKn: -12 - Math.max(0, s) * 25,
@@ -16,46 +19,49 @@ function walkTarget(f) {
   }), 0.35];
 }
 
-function runTarget(f) {
+export function runTarget(f) {
   const s = Math.sin(f.t * 0.9);
   return [posed('dashR', { fSh: 55, fEl: 110, rSh: 40, rEl: 120, tA: 25, fTh: 40 + s * 40, rTh: -30 - s * 40 }), 0.5];
 }
 
-function attackTarget(f) {
+export function attackTarget(f) {
   const a = f.attack;
   if (a.f <= a.startup + a.active) return [POSES[a.pose], a.f > a.startup ? 1 : 0.55];
   if (a.air) return [POSES.jump, 0.18];
   return [a.name === 'uppercut' || a.name === 'sweep' ? POSES.crouch : POSES.idle, 0.18];
 }
-function dizzyTarget() { return [posed('dizzy', { tA: 10 + Math.sin(G.frame * 0.09) * 14 }), 0.2]; }
+export function dizzyTarget() { return [posed('dizzy', { tA: 10 + Math.sin(G.frame * 0.09) * 14 }), 0.2]; }
 
-function winTarget() {
+export function winTarget() {
   return [posed('win', { fEl: Math.sin(G.frame * 0.25) * 20, bob: -Math.abs(Math.sin(G.frame * 0.12)) * 10 }), 0.3];
 }
 
-Object.assign(Fighter.prototype, {
-  updatePose() {
-    const [target, stiffness, rotation = 0] = FIGHTER_STATES[this.state].pose(this);
-    this.springTowards(target, stiffness);
-    this.pose.bob += ((target.bob || 0) - this.pose.bob) * 0.3;
-    this.turnBody(rotation);
-    this.lift = 24 * Math.abs(Math.sin(this.rot));
-  },
-  springTowards(target, stiffness) {
-    for (const k of PKEYS) {
-      if (stiffness >= 0.95) {
-        this.pose[k] = target[k];
-        this.pv[k] = 0;
-      } else {
-        this.pv[k] = this.pv[k] * 0.35 + (target[k] - this.pose[k]) * stiffness;
-        this.pose[k] += this.pv[k];
+// a function, not a top-level statement, so it works inside an import loop
+export function addAnimationMethods(prototype) {
+  Object.assign(prototype, {
+    updatePose() {
+      const [target, stiffness, rotation = 0] = FIGHTER_STATES[this.state].pose(this);
+      this.springTowards(target, stiffness);
+      this.pose.bob += ((target.bob || 0) - this.pose.bob) * 0.3;
+      this.turnBody(rotation);
+      this.lift = 24 * Math.abs(Math.sin(this.rot));
+    },
+    springTowards(target, stiffness) {
+      for (const k of PKEYS) {
+        if (stiffness >= 0.95) {
+          this.pose[k] = target[k];
+          this.pv[k] = 0;
+        } else {
+          this.pv[k] = this.pv[k] * 0.35 + (target[k] - this.pose[k]) * stiffness;
+          this.pose[k] += this.pv[k];
+        }
       }
-    }
-  },
-  turnBody(rotation) {
-    const rotatedElsewhere = this.state === 'held' || (this.state === 'sig' && this.sig === 'probaj' && this.pj === 3) || (this.state === 'fall' && this.spin);
-    if (rotatedElsewhere) return;
-    if (this.state === 'down') this.rot = rotation;
-    else this.rot += (rotation - this.rot) * (this.state === 'fall' ? 0.12 : 0.2);
-  },
-});
+    },
+    turnBody(rotation) {
+      const rotatedElsewhere = this.state === 'held' || (this.state === 'sig' && this.sig === 'probaj' && this.pj === 3) || (this.state === 'fall' && this.spin);
+      if (rotatedElsewhere) return;
+      if (this.state === 'down') this.rot = rotation;
+      else this.rot += (rotation - this.rot) * (this.state === 'fall' ? 0.12 : 0.2);
+    },
+  });
+}

@@ -1,5 +1,12 @@
-'use strict';
 // Spawning and moving thrown things.
+
+import { GROUND, STAGE_W } from '../../constants/game.js';
+import { PROJ, SWARM_HEIGHT, TWO_HANDED } from '../../constants/moves.js';
+import { rnd, pickRandom } from '../../utils/math.js';
+import { G } from '../../state/gameState.js';
+import { tryHit } from '../../engine/combat.js';
+import { projImpact } from './impacts.js';
+import { TOKENS } from '../effects/particles.js';
 
 function spawnPoint(fighter, kind) {
   if (kind === 'swarm') return fighter.toWorld(fighter.sk.head);
@@ -8,7 +15,7 @@ function spawnPoint(fighter, kind) {
   return [(front[0] + rear[0]) / 2, Math.min(front[1], rear[1]) - TWO_HANDED[kind]];
 }
 
-function spawnProj(fighter, kind, opponent) {
+export function spawnProj(fighter, kind, opponent) {
   const data = PROJ[kind], facing = fighter.facing, position = spawnPoint(fighter, kind);
   const projectile = {
     kind, owner: fighter, x: position[0] + facing * 20, y: position[1], vx: data.vx * facing, vy: data.vy, g: data.g,
@@ -45,7 +52,7 @@ function updateProjectile(p) {
   if (p.x < -200 || p.x > STAGE_W + 200) p.life = 0;
 }
 
-function updateProjectiles() {
+export function updateProjectiles() {
   G.projectiles.forEach(updateProjectile);
   G.projectiles = G.projectiles.filter(p => p.life > 0);
 }

@@ -1,11 +1,17 @@
-'use strict';
 // Muscles, armour, gloves, feet and heads.
 
-const OUT = '#1e120b';
-const THIGH = [15, 10, 15.5], SHIN = [10, 6.5, 10.5], UPPER_ARM = [10.5, 8, 11.5], FOREARM = [8.5, 6.5, 9.5];
+import { D2R, TAU } from '../../constants/game.js';
+import { L } from '../../constants/poses.js';
+import { lerpPoint } from '../../utils/math.js';
+import { ctx, RES } from '../../utils/context.js';
+import { shade, makeLayer, cachedSprite } from '../../utils/cache.js';
+import { circlePath, seg, outline } from '../../utils/canvas.js';
+
+export const OUT = '#1e120b';
+export const THIGH = [15, 10, 15.5], SHIN = [10, 6.5, 10.5], UPPER_ARM = [10.5, 8, 11.5], FOREARM = [8.5, 6.5, 9.5];
 
 // a muscle: two round ends (ra, rb) joined by sides that bulge to rm
-function traceCapsule(a, b, ra, rb, rm) {
+export function traceCapsule(a, b, ra, rb, rm) {
   const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy) || 1, nx = -dy / length, ny = dx / length;
   const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, bulge = 2 * rm - (ra + rb) / 2;
   const angle = Math.atan2(ny, nx);
@@ -23,7 +29,7 @@ function capsulePath(a, b, ra, rb, rm) {
   return traceCapsule(a, b, ra, rb, rm);
 }
 
-function capsule(a, b, ra, rb, rm, hex, k) {
+export function capsule(a, b, ra, rb, rm, hex, k) {
   const [nx, ny, mx, my] = capsulePath(a, b, ra, rb, rm);
   const gradient = ctx.createLinearGradient(mx + nx * rm, my + ny * rm, mx - nx * rm, my - ny * rm);
   gradient.addColorStop(0, shade(hex, k + 0.28));
@@ -33,20 +39,20 @@ function capsule(a, b, ra, rb, rm, hex, k) {
   ctx.fill();
 }
 
-function capsuleOutline(a, b, ra, rb, rm) {
+export function capsuleOutline(a, b, ra, rb, rm) {
   capsulePath(a, b, ra + 2.5, rb + 2.5, rm + 2.5);
   ctx.fillStyle = OUT;
   ctx.fill();
 }
 
-function limb(a, b, c, upper, lower, hex, k) {
+export function limb(a, b, c, upper, lower, hex, k) {
   capsuleOutline(a, b, ...upper);
   capsuleOutline(b, c, ...lower);
   capsule(a, b, ...upper, hex, k);
   capsule(b, c, ...lower, hex, k);
 }
 
-function metalFill(x0, y0, x1, y1, dark) {
+export function metalFill(x0, y0, x1, y1, dark) {
   const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
   const stops = dark
     ? [[0, '#8d969e'], [0.5, '#4f575f'], [1, '#2c3238']]
@@ -55,7 +61,7 @@ function metalFill(x0, y0, x1, y1, dark) {
   return gradient;
 }
 
-function armorPiece(a, b, ra, rb, dark, trim) {
+export function armorPiece(a, b, ra, rb, dark, trim) {
   const [nx, ny, mx, my] = capsulePath(a, b, ra + 2, rb + 2, (ra + rb) / 2 + 2);
   ctx.fillStyle = OUT;
   ctx.fill();
@@ -69,7 +75,7 @@ function armorPiece(a, b, ra, rb, dark, trim) {
   seg([c[0] + nx * (ra - 2), c[1] + ny * (ra - 2)], [c[0] - nx * (ra - 2), c[1] - ny * (ra - 2)]);
 }
 
-function kneeCap(knee, radius, dark) {
+export function kneeCap(knee, radius, dark) {
   const [x, y] = knee;
   circlePath(x, y, radius);
   ctx.fillStyle = metalFill(x - 10, y - 10, x + 10, y + 10, dark);
@@ -77,7 +83,7 @@ function kneeCap(knee, radius, dark) {
   outline(OUT, 2.5);
 }
 
-function glove(p, angle, color, skin) {
+export function glove(p, angle, color, skin) {
   ctx.save();
   ctx.translate(p[0], p[1]);
   ctx.rotate((90 - angle) * D2R);
@@ -100,7 +106,7 @@ function glove(p, angle, color, skin) {
   ctx.restore();
 }
 
-function foot(p, shinAngle, hex, k) {
+export function foot(p, shinAngle, hex, k) {
   ctx.save();
   ctx.translate(p[0], p[1]);
   ctx.rotate(-shinAngle * D2R);
@@ -162,7 +168,7 @@ function drawBlankHead(character) {
   ctx.fill();
 }
 
-function drawHead(character, x, y, tilt) {
+export function drawHead(character, x, y, tilt) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);

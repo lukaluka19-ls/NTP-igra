@@ -1,5 +1,5 @@
 // ================== FIGHTERS ==================
-// Pictures live in assets/images/fighters/. The fighter's name comes from the file name (zebi.png -> "Zebi").
+// Pictures live in public/images/fighters/. The fighter's name comes from the file name (zebi.png -> "Zebi").
 // Add  name: "..."  to override it. FATALITY = type the opponent's name during FINISH HIM.
 //
 // enabled   : false = shown as "COMING SOON" on the select screen (all fighters are enabled now)
@@ -12,7 +12,7 @@
 // locked    : number of fights you must win to unlock the fighter
 // Colours   : skin, shorts, trim (waistband / armour stripe), gloves
 
-window.CHARACTERS = [
+export const CHARACTERS = [
   { file: "zebi.png",   signature: "chair",    face: { x: 128, y: 112, h: 178 }, skin: "#ecbc98", shorts: "#ef6c00", trim: "#111111", gloves: "#0d47a1" },
   { file: "slavko.png", signature: "foosball", face: { x: 176, y: 124, h: 200 }, skin: "#edbb97", shorts: "#6a1b9a", trim: "#ffcc00", gloves: "#212121" },
 

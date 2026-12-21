@@ -1,5 +1,12 @@
-'use strict';
 // Animated props and whatever a fighter is holding.
+
+import { TAU } from '../../constants/game.js';
+import { ctx } from '../../utils/context.js';
+import { cachedSprite, textSprite, drawTextSprite, drawGlow } from '../../utils/cache.js';
+import { outline, verticalGradient, beginProp } from '../../utils/canvas.js';
+import { G } from '../../state/gameState.js';
+import { signatureOf } from '../fighters/signatures/registry.js';
+import { TOKENS } from '../effects/particles.js';
 
 // ---------- token swarm ----------
 function paintToken(context, x, y, text, color) {
@@ -13,12 +20,12 @@ function paintToken(context, x, y, text, color) {
   context.fillText(text, x, y);
 }
 
-function drawToken(text, color, x, y) {
+export function drawToken(text, color, x, y) {
   const sprite = cachedSprite(`tok|${text}|${color}`, () => textSprite(text, '900 13px Consolas, monospace', 13, 4, (context, cx, cy) => paintToken(context, cx, cy, text, color)));
   drawTextSprite(sprite, x, y, 'center');
 }
 
-function drawSwarm(x, y, count, spread) {
+export function drawSwarm(x, y, count, spread) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   drawGlow(x, y, spread * 1.4, spread * 1.4, 'rgba(217,119,87,0.55)', 'rgba(120,30,10,0)');
@@ -43,7 +50,7 @@ function drawSteam(t) {
   }
 }
 
-function drawBowl(x, y, s, t) {
+export function drawBowl(x, y, s, t) {
   beginProp(x, y, 0, s, s);
   drawSteam(t);
   ctx.fillStyle = '#c0501f';
@@ -72,11 +79,11 @@ function handPositions(f) {
   return { front, mid: [(front[0] + rear[0]) / 2, Math.min(front[1], rear[1])] };
 }
 
-function drawProps(f) {
+export function drawProps(f) {
   if (f.state === 'sig') signatureOf(f.char).drawProp(f, handPositions(f));
 }
 
-function drawFighterFX(f) {
+export function drawFighterFX(f) {
   if (f.state !== 'heal') return;
   const hands = handPositions(f), box = f.hurtbox();
   const x = (box.x0 + box.x1) / 2, y = (box.y0 + box.y1) / 2;

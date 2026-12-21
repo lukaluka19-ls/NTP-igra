@@ -1,5 +1,9 @@
-'use strict';
 // Signature move: tokens.
+
+import { POSES } from '../../../constants/poses.js';
+import { sfx } from '../../../engine/soundHandler.js';
+import { registerSignature, throwAt } from './registry.js';
+import { drawSwarm } from '../../props/liveProps.js';
 
 registerSignature('tokens', {
   name: 'AI AMATERASU', shout: 'AMATERASU.AI', voice: 'Amaterasu', fatal: 'Rocket uppercut', desc: 'A swarm of Claude tokens. Unblockable, burns.',

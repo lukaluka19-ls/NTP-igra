@@ -1,5 +1,15 @@
-'use strict';
 // Fatality: a giant chair falls from the sky.
+
+import { GROUND } from '../../constants/game.js';
+import { POSES } from '../../constants/poses.js';
+import { G } from '../../state/gameState.js';
+import { sfx } from '../../engine/soundHandler.js';
+import { voice } from '../../engine/voiceHandler.js';
+import { breakArmor } from '../../engine/combat.js';
+import { posed } from '../fighters/fighterAnimation.js';
+import { registerFatality } from './registry.js';
+import { popText, bleed, puffDust } from '../effects/particles.js';
+import { drawChair } from '../props/staticProps.js';
 
 // ---------- chair ----------
 function flattenUnderChair(chair, loser) {

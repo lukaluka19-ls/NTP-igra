@@ -1,11 +1,17 @@
-'use strict';
 // Big announcements.
+
+import { W, H } from '../../constants/game.js';
+import { rnd, seedRandom, seededRange } from '../../utils/math.js';
+import { ctx } from '../../utils/context.js';
+import { fillDot } from '../../utils/canvas.js';
+import { G } from '../../state/gameState.js';
+import { FONT, mkText, plainText } from './text.js';
 
 // ---------- big announcements ----------
 function drawBloodDrips(banner, size) {
   ctx.font = `${size}px ${FONT}`;
   const width = ctx.measureText(banner.text).width;
-  SEED = 99;
+  seedRandom(99);
   for (let i = 0; i < 14; i++) {
     const x = -width / 2 + seededRange(0.05, 0.95) * width;
     const length = Math.min(banner.t * seededRange(0.4, 1.4), seededRange(30, 110)), thickness = seededRange(4, 9);
@@ -20,7 +26,7 @@ function drawMatchOver() {
   if (G.phaseT > 30) plainText('CLICK or ENTER: rematch     ESC: choose fighter', 0, 200, 20, '#fff');
 }
 
-function drawBanner() {
+export function drawBanner() {
   const banner = G.banner;
   if (!banner || (!banner.stay && banner.t > 110)) return;
   const zoom = banner.t < 10 ? 2.2 - 1.2 * (banner.t / 10) : 1;

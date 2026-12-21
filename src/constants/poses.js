@@ -1,10 +1,9 @@
-'use strict';
 // Joint angles per pose and limb lengths.
 
 // ============================================================
 //  POSES  (degrees; limb angle 0 = straight down, +90 = forward)
 // ============================================================
-const POSES = {
+export const POSES = {
   idle:       { tA: 8,   fSh: 55,  fEl: 115, rSh: 40,  rEl: 135, fTh: 22,  fKn: -28,  rTh: -18, rKn: -12 },
   crouch:     { tA: 45,  fSh: 70,  fEl: 105, rSh: 55,  rEl: 120, fTh: 85,  fKn: -125, rTh: 30,  rKn: -125 },
   land:       { tA: 20,  fSh: 60,  fEl: 110, rSh: 45,  rEl: 125, fTh: 45,  fKn: -70,  rTh: -2,  rKn: -55 },
@@ -41,6 +40,6 @@ const POSES = {
   cast:       { tA: 5,   fSh: 95,  fEl: -5,  rSh: 165, rEl: 5,   fTh: 25,  fKn: -25,  rTh: -20, rKn: -10 },
   dizzy:      { tA: 10,  fSh: 5,   fEl: 20,  rSh: -5,  rEl: 15,  fTh: 15,  fKn: -20,  rTh: -15, rKn: -15 },
 };
-const PKEYS = Object.keys(POSES.idle);
+export const PKEYS = Object.keys(POSES.idle);
 
-const L = { TH: 58, SH: 56, TORSO: 84, NECK: 8, UA: 44, FA: 42, HRX: 34, HRY: 41, FOOT: 24 };
+export const L = { TH: 58, SH: 56, TORSO: 84, NECK: 8, UA: 44, FA: 42, HRX: 34, HRY: 41, FOOT: 24 };

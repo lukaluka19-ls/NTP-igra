@@ -1,5 +1,11 @@
-'use strict';
 // Signature move: foosball.
+
+import { POSES } from '../../../constants/poses.js';
+import { rnd } from '../../../utils/math.js';
+import { G } from '../../../state/gameState.js';
+import { sfx } from '../../../engine/soundHandler.js';
+import { registerSignature, throwAt, trembling } from './registry.js';
+import { drawFoosTable } from '../../props/staticProps.js';
 
 registerSignature('foosball', {
   fatality: 'foosball',

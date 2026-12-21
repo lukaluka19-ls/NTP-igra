@@ -1,7 +1,28 @@
-'use strict';
 // Rounds, match phases and the fight update.
 
-function startMatch() {
+import { STAGE_W } from '../constants/game.js';
+import { MAX_HP } from '../constants/fighter.js';
+import { BLANK } from '../config/controls.js';
+import { store } from '../utils/storage.js';
+import { totalWins, countWin, G } from './gameState.js';
+import { pressed, typedQ } from '../engine/InputHandler.js';
+import { sfx } from '../engine/soundHandler.js';
+import { voice, voiceWins } from '../engine/voiceHandler.js';
+import { Music, toggleMusic } from '../engine/musicHandler.js';
+import { updateCamera } from '../engine/Camera.js';
+import { separate, limitSeparation } from '../engine/combat.js';
+import { localController } from '../engine/controllers/localController.js';
+import { createCpuController } from '../engine/controllers/cpuController.js';
+import { CHARS, isLocked, playable } from '../entities/fighters/roster.js';
+import { Fighter } from '../entities/fighters/Fighter.js';
+import { matchProgress, startFatality, updateFatality } from '../entities/fatalities/registry.js';
+import { updateProjectiles } from '../entities/projectiles/projectiles.js';
+import { updateEffects } from '../entities/effects/particles.js';
+import { helpOpen, openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
+import { changeScene } from '../scenes/registry.js';
+import { SEL } from '../scenes/SelectScene.js';
+
+export function startMatch() {
   const player = CHARS[SEL.p1], opponent = CHARS[SEL.cpu];
   if (!playable(player) || !playable(opponent)) return false;
   G.fighters = [new Fighter(player, 0, localController), new Fighter(opponent, 1, createCpuController())];
@@ -60,7 +81,7 @@ function announceTimeUp(winnerIndex) {
   voice('time', 'Time', 0.8, 0.2);
 }
 
-function roundOver(winnerIndex, loserIndex, how) {
+export function roundOver(winnerIndex, loserIndex, how) {
   Object.assign(G, { phase: 'ko', phaseT: 0, winner: winnerIndex, lastHow: how });
   if (winnerIndex >= 0) G.wins[winnerIndex]++;
   if (how === 'ko' || how === 'fatality') G.fighters[loserIndex].ko = true;
@@ -71,7 +92,7 @@ function roundOver(winnerIndex, loserIndex, how) {
 
 function recordWin() {
   const lockedBefore = CHARS.filter(isLocked);
-  totalWins++;
+  countWin();
   store.set('ntp_wins', totalWins);
   const unlocked = lockedBefore.filter(c => !isLocked(c));
   if (unlocked.length) G.newUnlock = unlocked.map(c => c.name).join(', ');
@@ -216,7 +237,7 @@ function wantsRematch() {
   return G.phase === 'over' && G.phaseT > 30 && (pressed.Enter || pressed.Space || pressed.Mouse0);
 }
 
-function updateFight() {
+export function updateFight() {
   if (helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   const typing = G.phase === 'finish';
   if (pressed.KeyP && !typing) { openHelp(); return; }

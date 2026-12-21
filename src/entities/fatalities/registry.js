@@ -1,15 +1,21 @@
-'use strict';
 // Fatalities. Each file in this folder registers one.
+
+import { POSES } from '../../constants/poses.js';
+import { G } from '../../state/gameState.js';
+import { sfx } from '../../engine/soundHandler.js';
+import { voice } from '../../engine/voiceHandler.js';
+import { signatureOf } from '../fighters/signatures/registry.js';
+import { roundOver } from '../../state/matchState.js';
 
 // { update(fatality, facing), pose(fatality), draw?(object) }
 const FATALITIES = {};
-function registerFatality(kind, fatality) { FATALITIES[kind] = fatality; }
-function matchProgress(typed, target) {
+export function registerFatality(kind, fatality) { FATALITIES[kind] = fatality; }
+export function matchProgress(typed, target) {
   for (let length = target.length; length > 0; length--) if (typed.endsWith(target.slice(0, length))) return length;
   return 0;
 }
 
-function startFatality(winnerIndex) {
+export function startFatality(winnerIndex) {
   const winner = G.fighters[winnerIndex], loser = G.fighters[1 - winnerIndex];
   G.phase = 'fatality';
   G.phaseT = 0;
@@ -23,12 +29,12 @@ function startFatality(winnerIndex) {
   sfx('fatal');
 }
 
-function launchLoser(loser, vy, vx) {
+export function launchLoser(loser, vy, vx) {
   loser.setState('fall');
   Object.assign(loser, { vy, vx, spin: true, ko: true, juggles: 9 });
 }
 
-function updateFatality() {
+export function updateFatality() {
   const fatality = G.fat, t = ++fatality.t;
   const facing = fatality.l.x > fatality.w.x ? 1 : -1;
   fatality.w.facing = facing;
@@ -41,10 +47,10 @@ function updateFatality() {
   if (t === 330) roundOver(fatality.wi, 1 - fatality.wi, 'fatality');
 }
 
-function fatalityPose() {
+export function fatalityPose() {
   return G.fat ? FATALITIES[G.fat.kind].pose(G.fat) : POSES.win;
 }
-function drawFatalityProps() {
+export function drawFatalityProps() {
   const fatality = G.fat;
   if (!fatality || !fatality.obj) return;
   const { draw } = FATALITIES[fatality.kind];

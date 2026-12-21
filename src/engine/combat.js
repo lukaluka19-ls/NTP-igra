@@ -1,7 +1,16 @@
-'use strict';
 // Hits, blocks, damage and keeping bodies apart.
 
-function tryHit(attacker, defender, move, point, radius) {
+import { GROUND, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../constants/game.js';
+import { BODY_WIDTH } from '../constants/fighter.js';
+import { rnd, clamp } from '../utils/math.js';
+import { circleHitsBox } from '../utils/collisions.js';
+import { G } from '../state/gameState.js';
+import { sfx } from './soundHandler.js';
+import { VO, voice } from './voiceHandler.js';
+import { popText, ring, sparks, bleed, sweat } from '../entities/effects/particles.js';
+import { roundOver } from '../state/matchState.js';
+
+export function tryHit(attacker, defender, move, point, radius) {
   if (defender.invuln()) return false;
   if (!circleHitsBox(point, radius, defender.hurtbox())) return false;
   if (defender.isBlocking(move.type)) blockHit(attacker, defender, move, point);
@@ -139,7 +148,7 @@ function checkKnockout(attacker, defender) {
   else roundOver(attacker.idx, defender.idx, 'ko');
 }
 
-function hitReact(attacker, defender, move, point) {
+export function hitReact(attacker, defender, move, point) {
   const dirX = move.dirX || attacker.facing;
   if (defender.state === 'dizzy') { finishingBlow(attacker, defender, point, dirX); return; }
   const counter = defender.state === 'attack' && defender.attack && defender.attack.f <= defender.attack.startup;
@@ -152,7 +161,7 @@ function hitReact(attacker, defender, move, point) {
   checkKnockout(attacker, defender);
 }
 
-function breakArmor(fighter) {
+export function breakArmor(fighter) {
   sfx('shatter');
   const chest = fighter.toWorld(fighter.sk.sh);
   for (let i = 0; i < 14; i++) {
@@ -162,7 +171,7 @@ function breakArmor(fighter) {
 }
 
 // ---------- keeping bodies apart and on screen ----------
-function separate(a, b) {
+export function separate(a, b) {
   if (a.gone || b.gone || Math.abs(a.y - b.y) > 130) return;
   if (a.is('passable') || b.is('passable')) return;
   const distance = b.x - a.x;
@@ -173,7 +182,7 @@ function separate(a, b) {
 }
 
 // keep both fighters on one screen: whoever walks away gets stopped
-function limitSeparation(a, b) {
+export function limitSeparation(a, b) {
   if (a.gone || b.gone || a.ko || b.ko) return;
   const distance = b.x - a.x, excess = Math.abs(distance) - MAX_SEPARATION;
   if (excess <= 0) return;

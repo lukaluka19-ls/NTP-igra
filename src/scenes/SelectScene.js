@@ -1,7 +1,30 @@
-'use strict';
 // Fighter select (MK3 style grid).
 
-const SEL = { cur: 0, p1: -1, cpu: -1, cpuCur: 0, phase: 'p1', t: 0, left: null, right: null, cache: {} };
+import { W, H } from '../constants/game.js';
+import { KEYMAP } from '../config/controls.js';
+import { clamp, pickRandom } from '../utils/math.js';
+import { ctx } from '../utils/context.js';
+import { drawGlow } from '../utils/cache.js';
+import { circlePath, outline, roundedBox, verticalGradient } from '../utils/canvas.js';
+import { totalWins, G } from '../state/gameState.js';
+import { pressed, mouse, isPressed, hitBox, clicked } from '../engine/InputHandler.js';
+import { sfx } from '../engine/soundHandler.js';
+import { voice } from '../engine/voiceHandler.js';
+import { Music } from '../engine/musicHandler.js';
+import { localController } from '../engine/controllers/localController.js';
+import { CHARS, isLocked, playable } from '../entities/fighters/roster.js';
+import { Fighter } from '../entities/fighters/Fighter.js';
+import { drawFighter } from '../entities/fighters/fighterRenderer.js';
+import { drawFaceRect } from '../entities/fighters/portraits.js';
+import { signatureOf } from '../entities/fighters/signatures/registry.js';
+import { LAYERS } from '../entities/stage/layers.js';
+import { updateEmbers, drawEmbers } from '../entities/stage/ambience.js';
+import { mkText, plainText, wrapText } from '../entities/overlays/text.js';
+import { goldFrame, drawButton } from '../entities/overlays/widgets.js';
+import { helpOpen, openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
+import { registerScene, changeScene } from './registry.js';
+
+export const SEL = { cur: 0, p1: -1, cpu: -1, cpuCur: 0, phase: 'p1', t: 0, left: null, right: null, cache: {} };
 const TW = 112, TH = 132, TG = 14, PER_ROW = 4;
 const SB = { back: { x: 24, y: 20, w: 130, h: 46 } };
 

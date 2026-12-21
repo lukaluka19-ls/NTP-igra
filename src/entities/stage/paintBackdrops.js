@@ -1,5 +1,15 @@
-'use strict';
 // Menu backgrounds.
+
+import { TAU } from '../../constants/game.js';
+import { seedRandom, seededRange } from '../../utils/math.js';
+import {
+  linearGradient,
+  radialGradient,
+  fillRectWith,
+  fillCircleWith,
+  strokeCircle,
+  fillPolygon,
+} from '../../utils/canvas.js';
 
 // ---------- menu backgrounds ----------
 function paintStoneRow(b, w, y, row) {
@@ -11,8 +21,8 @@ function paintStoneRow(b, w, y, row) {
   }
 }
 
-function paintStone(b, w, h) {
-  SEED = 51;
+export function paintStone(b, w, h) {
+  seedRandom(51);
   fillRectWith(b, '#120807', 0, 0, w, h);
   for (let y = 0, row = 0; y < h; y += 40, row++) paintStoneRow(b, w, y, row);
   fillRectWith(b, radialGradient(b, w / 2, h / 2, 100, w / 2, h / 2, 800, [[0, 'rgba(120,20,10,0.25)'], [1, 'rgba(0,0,0,0.85)']]), 0, 0, w, h);
@@ -42,7 +52,7 @@ function paintEmblemRing(b, x, y) {
   fillCircleWith(b, radialGradient(b, x, y, 20, x, y, 212, [[0, 'rgba(90,10,5,0.6)'], [1, 'rgba(20,0,0,0.85)']]), x, y, 212);
 }
 
-function paintTitle(b, w, h) {
+export function paintTitle(b, w, h) {
   fillRectWith(b, radialGradient(b, w / 2, 300, 0, w / 2, 300, 820, [[0, '#6a1010'], [0.4, '#260507'], [1, '#040102']]), 0, 0, w, h);
   paintSunRays(b, w / 2, 300);
   paintEmblemRing(b, w / 2, 300);

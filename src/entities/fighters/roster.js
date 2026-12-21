@@ -1,7 +1,10 @@
-'use strict';
 // Builds the roster from src/config/characters.js.
 
-const CHARS = [];
+import { CHARACTERS } from '../../config/characters.js';
+import { CHAR_DEFAULTS } from '../../constants/fighter.js';
+import { totalWins } from '../../state/gameState.js';
+
+export const CHARS = [];
 
 function nameFromFile(path) {
   const name = path.split(/[\\/]/).pop().replace(/\.[^.]+$/, '').replace(/\(.*?\)/g, '').replace(/[_-]+/g, ' ').trim();
@@ -16,9 +19,9 @@ function addCharacter(definition) {
   character.img = new Image();
   character.ok = false;
   character.img.onload = () => { character.ok = true; };
-  character.img.src = definition.src || 'assets/images/fighters/' + definition.file;
+  character.img.src = definition.src || 'images/fighters/' + definition.file;
   CHARS.push(character);
 }
-(window.CHARACTERS || []).forEach(addCharacter);
-const isLocked = character => character.locked && totalWins < character.locked;
-const playable = character => character && character.enabled && !isLocked(character);
+(CHARACTERS).forEach(addCharacter);
+export const isLocked = character => character.locked && totalWins < character.locked;
+export const playable = character => character && character.enabled && !isLocked(character);

@@ -1,5 +1,9 @@
-'use strict';
 // CPU opponent: produces the same input object a player does.
+
+import { GROUND } from '../../constants/game.js';
+import { BLANK } from '../../config/controls.js';
+import { G } from '../../state/gameState.js';
+import { signatureOf } from '../../entities/fighters/signatures/registry.js';
 
 // hold = keys held for `duration` frames; taps = buttons pressed one after another
 function plan(ai, hold, duration, taps = [], firstGap = 1, tapGap = 5) {
@@ -84,7 +88,7 @@ function aiThink(ai, f, o) {
   return input;
 }
 
-function createCpuController() {
+export function createCpuController() {
   const ai = { t: 0, hold: {}, taps: [], gap: 0, tapGap: 5 };
   return { isHuman: false, read: (fighter, opponent) => aiThink(ai, fighter, opponent) };
 }

@@ -1,15 +1,20 @@
-'use strict';
 // Keyboard and mouse. keys = held, pressed = went down since the last step.
+
+import { W, H } from '../constants/game.js';
+import { KEYMAP } from '../config/controls.js';
+import { cv } from '../utils/context.js';
+import { helpOpen } from '../entities/overlays/HelpOverlay.js';
 
 // ============================================================
 //  INPUT  (mouse: left = left punch, right = right punch)
 //  keys    = currently held
 //  pressed = went down since the last simulation step
 // ============================================================
-const keys = {}, pressed = {}, mouse = { x: -1, y: -1, moved: false };
-let typedQ = [];
+export const keys = {}, pressed = {}, mouse = { x: -1, y: -1, moved: false };
+export let typedQ = [];
+export function typeLetters(text) { typedQ = text.split(''); }
 const isHeld = codes => codes.some(code => keys[code]);
-const isPressed = codes => codes.some(code => pressed[code]);
+export const isPressed = codes => codes.some(code => pressed[code]);
 
 function pressKey(event) {
   if (!event.repeat) {
@@ -52,16 +57,16 @@ addEventListener('mouseup', releaseMouse);
 addEventListener('mousedown', pressMouse);
 addEventListener('mousemove', moveMouse);
 addEventListener('contextmenu', event => event.preventDefault());
-const hitBox = box => mouse.x >= box.x && mouse.x <= box.x + box.w && mouse.y >= box.y && mouse.y <= box.y + box.h;
-const clicked = box => pressed.Mouse0 && hitBox(box);
+export const hitBox = box => mouse.x >= box.x && mouse.x <= box.x + box.w && mouse.y >= box.y && mouse.y <= box.y + box.h;
+export const clicked = box => pressed.Mouse0 && hitBox(box);
 
-function clearPressed() {
+export function clearPressed() {
   for (const code in pressed) delete pressed[code];
   typedQ = [];
 }
 
 // mouseOnly: during FINISH HIM the J / K keys are letters for typing the name
-function readLocal(mouseOnly) {
+export function readLocal(mouseOnly) {
   const isPunch = codes => mouseOnly ? Boolean(pressed[codes[0]]) : isPressed(codes);
   return {
     left: isHeld(KEYMAP.left), right: isHeld(KEYMAP.right), up: isHeld(KEYMAP.up), down: isHeld(KEYMAP.down),

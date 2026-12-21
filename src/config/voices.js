@@ -1,5 +1,5 @@
 // ================== VOICE-OVER & SOUND FILES ==================
-// Put audio files in assets/sounds/ and list them here as  key: "file name".
+// Put audio files in public/sounds/ and list them here as  key: "file name".
 // Any key that is listed is played instead of the built-in computer voice / synth.
 // Keys that are not listed fall back to the built-in sound, so you can add them one by one.
 //
@@ -20,5 +20,5 @@
 //     zebi_special: "zebi herman miller.mp3",
 //   };
 
-window.VOICES = {
+export const VOICES = {
 };

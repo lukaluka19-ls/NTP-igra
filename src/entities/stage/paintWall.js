@@ -1,5 +1,16 @@
-'use strict';
 // Temple wall, gate, banners and pillars.
+
+import { FLOOR_Y } from '../../constants/game.js';
+import { seedRandom, seededRandom, seededRange } from '../../utils/math.js';
+import {
+  linearGradient,
+  radialGradient,
+  fillRectWith,
+  fillCircleWith,
+  strokeCircle,
+  fillPolygon,
+} from '../../utils/canvas.js';
+import { TORCHES } from './layers.js';
 
 // ---------- temple wall ----------
 const WALL_TOP = 262, GATE_WIDTH = 230, GATE_TOP = 330;
@@ -54,7 +65,7 @@ function paintArch(b, style, x, halfWidth) {
   b.fill();
 }
 
-function paintLetters(b, color, size, x, y) {
+export function paintLetters(b, color, size, x, y) {
   b.fillStyle = color;
   b.font = `${size}px Impact, sans-serif`;
   b.textAlign = 'center';
@@ -116,8 +127,8 @@ function pillarPositions(w, gateX) {
   return positions;
 }
 
-function paintWall(b, w) {
-  SEED = 37;
+export function paintWall(b, w) {
+  seedRandom(37);
   TORCHES.length = 0;
   paintEave(b, w);
   paintBricks(b, w);

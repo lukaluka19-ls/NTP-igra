@@ -1,5 +1,9 @@
-'use strict';
 // Props that never change shape: painted once, then copied.
+
+import { TAU } from '../../constants/game.js';
+import { ctx, RES, setContext } from '../../utils/context.js';
+import { makeLayer, cachedSprite } from '../../utils/cache.js';
+import { circlePath, seg, outline, roundedBox, verticalGradient, beginProp } from '../../utils/canvas.js';
 
 // ---------- chair ----------
 const CHAIR_WHEELS = [[-34, 44], [34, 44], [-16, 48], [16, 48], [0, 46]];
@@ -180,7 +184,7 @@ function drawBallSeams(x, y, r, rot) {
   }
 }
 
-function drawBall(x, y, r = 9, rot = 0) {
+export function drawBall(x, y, r = 9, rot = 0) {
   const gradient = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
   gradient.addColorStop(0, '#ffffff');
   gradient.addColorStop(0.7, '#e6e6e6');
@@ -224,10 +228,10 @@ const PROPS = {
 
 function paintProp(context, prop) {
   const previous = ctx;
-  ctx = context;
+  setContext(context);
   ctx.translate(-prop.x, -prop.y);
   prop.paint();
-  ctx = previous;
+  setContext(previous);
 }
 
 function drawProp(name, x, y, rot, scaleX, scaleY) {
@@ -237,8 +241,8 @@ function drawProp(name, x, y, rot, scaleX, scaleY) {
   ctx.drawImage(sprite, prop.x, prop.y, sprite.lw, sprite.lh);
   ctx.restore();
 }
-const drawChair = (x, y, rot, s, flip) => drawProp('chair', x, y, rot, s * flip, s);
-const drawFoosTable = (x, y, rot, s, flip) => drawProp('table', x, y, rot, s * flip, s);
-const drawBook = (x, y, rot, s) => drawProp('book', x, y, rot, s, s);
-const drawBarbell = (x, y, rot, s) => drawProp('barbell', x, y, rot, s, s);
-const drawBarrel = (x, y, rot, s) => drawProp('barrel', x, y, rot, s, s);
+export const drawChair = (x, y, rot, s, flip) => drawProp('chair', x, y, rot, s * flip, s);
+export const drawFoosTable = (x, y, rot, s, flip) => drawProp('table', x, y, rot, s * flip, s);
+export const drawBook = (x, y, rot, s) => drawProp('book', x, y, rot, s, s);
+export const drawBarbell = (x, y, rot, s) => drawProp('barbell', x, y, rot, s, s);
+export const drawBarrel = (x, y, rot, s) => drawProp('barrel', x, y, rot, s, s);

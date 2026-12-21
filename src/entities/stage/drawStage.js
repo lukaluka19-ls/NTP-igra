@@ -1,5 +1,10 @@
-'use strict';
 // The live fight stage.
+
+import { W, H, GROUND, FLOOR_Y, STAGE_W, TAU } from '../../constants/game.js';
+import { ctx } from '../../utils/context.js';
+import { drawGlow } from '../../utils/cache.js';
+import { G } from '../../state/gameState.js';
+import { LAYERS, FLOOR_BLEED, EMBLEM_W, EMBLEM_H, TORCHES } from './layers.js';
 
 // ---------- live parts ----------
 function drawFlameTongue(x, y, s, t, seed, i, color) {
@@ -61,7 +66,7 @@ function drawFloor() {
   ctx.drawImage(LAYERS.floorShadow, -FLOOR_BLEED, FLOOR_Y, LAYERS.floorShadow.lw, LAYERS.floorShadow.lh);
 }
 
-function drawStage() {
+export function drawStage() {
   ctx.fillStyle = '#000';
   ctx.fillRect(-40, -40, W + 80, H + 80);
   ctx.drawImage(LAYERS.sky, 0, 0, W, H);
@@ -73,7 +78,7 @@ function drawStage() {
 }
 
 // floor emblem + blood stains (world space)
-function drawFloorWorld() {
+export function drawFloorWorld() {
   ctx.drawImage(LAYERS.emblem, STAGE_W / 2 - EMBLEM_W / 2, 668 - EMBLEM_H / 2, LAYERS.emblem.lw, LAYERS.emblem.lh);
   for (const decal of G.decals) {
     ctx.fillStyle = `rgba(110,0,0,${decal.a * 0.85})`;
