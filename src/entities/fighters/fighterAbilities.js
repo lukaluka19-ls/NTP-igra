@@ -53,10 +53,10 @@ export const abilityMethods = {
     voice(this.char.key + '_special', signature.voice, signature.voiceRate || 0.95, signature.voicePitch || 0.6);
     sfx('bigwhoosh');
   },
-  // break out of pressure: works while being hit or blocking, not while attacking, held or downed
+  // break out of pressure: works while being hit or blocking, not while stunned, attacking, held or downed
   canBurst() {
     if (G.phase !== 'fight' || this.meter < BURST_COST || this.hp <= 0) return false;
-    return this.is('free') || ['hit', 'blockstun', 'dazed', 'fall'].includes(this.state);
+    return this.is('free') || ['hit', 'blockstun', 'fall'].includes(this.state);
   },
   tryBurst(o) {
     if (!this.burstReq || !this.canBurst()) return;

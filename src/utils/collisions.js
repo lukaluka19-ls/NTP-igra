@@ -2,7 +2,18 @@
 
 import { clamp } from './math.js';
 
-export function circleHitsBox(point, radius, box) {
-  const x = clamp(point[0], box.x0, box.x1), y = clamp(point[1], box.y0, box.y1);
-  return (point[0] - x) ** 2 + (point[1] - y) ** 2 <= radius * radius;
+function distanceToSegment([x, y], [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
+  const t = length ? clamp(((x - ax) * dx + (y - ay) * dy) / length, 0, 1) : 0;
+  return Math.hypot(x - ax - dx * t, y - ay - dy * t);
+}
+
+const side = (a, b, p) => Math.sign((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
+const cross = (p, q) => side(p.a, p.b, q.a) * side(p.a, p.b, q.b) < 0 && side(q.a, q.b, p.a) * side(q.a, q.b, p.b) < 0;
+
+// two capsules { a, b, r }: a line with a thickness, or a circle when a and b are the same point
+export function capsulesTouch(p, q) {
+  if (cross(p, q)) return true;
+  const gap = Math.min(distanceToSegment(p.a, q.a, q.b), distanceToSegment(p.b, q.a, q.b), distanceToSegment(q.a, p.a, p.b), distanceToSegment(q.b, p.a, p.b));
+  return gap <= p.r + q.r;
 }

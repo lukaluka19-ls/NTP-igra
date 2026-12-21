@@ -3,7 +3,7 @@
 import { W, H } from '../constants/game.js';
 import { ctx } from '../utils/context.js';
 import { G } from '../state/gameState.js';
-import { shakeScreen } from '../engine/Camera.js';
+import { shakeScreen, zoomView } from '../engine/Camera.js';
 import { drawFighter, drawFighterTrail } from '../entities/fighters/fighterRenderer.js';
 import { drawFatalityProps, drawFatalityScreen } from '../entities/fatalities/registry.js';
 import { drawProjectiles } from '../entities/projectiles/projectileRenderer.js';
@@ -75,6 +75,7 @@ function punchCamera() {
 function renderFight() {
   ctx.save();
   shakeScreen();
+  zoomView();
   punchCamera();
   drawStage();
   darkenStage();

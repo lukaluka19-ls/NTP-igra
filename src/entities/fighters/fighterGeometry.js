@@ -3,7 +3,25 @@
 import { L } from '../../constants/poses.js';
 import { skeleton } from './skeleton.js';
 
+// what can be hit: [from joint, to joint, radius]
+const BODY_PARTS = [
+  ['head', 'head', 32], ['hip', 'sh', 28],
+  ['sh', 'fElb', 13], ['fElb', 'fHand', 14], ['rSh', 'rElb', 13], ['rElb', 'rHand', 14],
+  ['hip', 'fKnee', 18], ['fKnee', 'fAnk', 14], ['fAnk', 'fToe', 11],
+  ['hip', 'rKnee', 18], ['rKnee', 'rAnk', 14], ['rAnk', 'rToe', 11],
+];
+const ELBOW_OF = { fHand: 'fElb', rHand: 'rElb' };
+
 export const geometryMethods = {
+  hurtShapes() {
+    return BODY_PARTS.map(([a, b, r]) => ({ a: this.limbWorld(a), b: this.limbWorld(b), r: r * this.scale }));
+  },
+  // where a striking limb starts: half way down the forearm, or the ankle
+  strikeBase(limb) {
+    if (!ELBOW_OF[limb]) return this.limbWorld(limb.replace('Toe', 'Ank'));
+    const elbow = this.limbWorld(ELBOW_OF[limb]), hand = this.limbWorld(limb);
+    return [(elbow[0] + hand[0]) / 2, (elbow[1] + hand[1]) / 2];
+  },
   computeSkeleton() { this.sk = skeleton(this.pose); },
   limbWorld(name) { return this.toWorld(this.sk[name]); },
   toWorld(p) {

@@ -1,7 +1,7 @@
 // Being hit, blocking, escaping a throw and getting up.
 
 import { GROUND, TAU } from '../../constants/game.js';
-import { THROW_ESCAPE_FRAMES, THROW_ESCAPE_EARLY, DOWN_FRAMES, LATE_RISE_FRAMES, ROLL_FRAMES, ROLL_SPEED } from '../../constants/fighter.js';
+import { THROW_ESCAPE_FRAMES, THROW_ESCAPE_EARLY, DOWN_FRAMES, LATE_RISE_FRAMES, ROLL_FRAMES, ROLL_SPEED, PERFECT_FRAMES, PERFECT_REPEAT } from '../../constants/fighter.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { popText, ring } from '../effects/particles.js';
 
@@ -19,7 +19,7 @@ export const reactionMethods = {
   // held by a throw: R in time breaks it and pushes both apart
   updateHeld() {
     const pressed = this.queue?.k === 'R' && this.history.clock - this.queue.f <= this.t + THROW_ESCAPE_EARLY;
-    if (!pressed || this.t > THROW_ESCAPE_FRAMES || !this.heldBy) return;
+    if (!pressed || this.grabbedStunned || this.t > THROW_ESCAPE_FRAMES || !this.heldBy) return;
     const thrower = this.heldBy, away = -thrower.facing;
     thrower.grab = null;
     this.heldBy = null;
@@ -70,6 +70,12 @@ export const reactionMethods = {
       this.setState(this.grounded ? 'idle' : 'jump');
       this.guard = this.grounded ? this.heldGuard() : null;   // no unblockable frame on recovery
     }
+  },
+  // back was pressed just now, and not as part of mashing it
+  isPerfect() {
+    const [last, earlier] = this.history.directions.filter(tap => tap.key === 'B').reverse();
+    if (!last || this.history.clock - last.at > PERFECT_FRAMES) return false;
+    return !earlier || last.at - earlier.at > PERFECT_REPEAT;
   },
   isBlocking(type) {
     if (type === 'unblockable' || type === 'throw') return false;

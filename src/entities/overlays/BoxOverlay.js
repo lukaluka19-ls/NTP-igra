@@ -2,7 +2,7 @@
 
 import { HIT_RADIUS } from '../../constants/moves.js';
 import { ctx } from '../../utils/context.js';
-import { circlePath } from '../../utils/canvas.js';
+import { seg } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { plainText } from './text.js';
 
@@ -13,9 +13,19 @@ const PHASES = {
 };
 
 function drawHurtBox(fighter) {
-  const { x0, y0, x1, y1 } = fighter.hurtbox();
-  ctx.strokeStyle = fighter.invuln() ? '#9e9e9e' : '#3dff7a';
-  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  const color = fighter.invuln() ? '#9e9e9e' : '#3dff7a';
+  for (const shape of fighter.hurtShapes()) drawCapsule(shape, color);
+}
+
+function drawCapsule({ a, b, r }, color) {
+  ctx.save();
+  ctx.globalAlpha = 0.3;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = r * 2;
+  seg(a, [b[0] + 0.01, b[1]]);       // a line of no length is not drawn
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  ctx.restore();
 }
 
 // counts from 1 inside each phase, so it can be checked against constants/moves.js
@@ -30,15 +40,7 @@ function drawAttack(fighter) {
   if (fighter.state !== 'attack' || !attack) return;
   const phase = fighter.attackPhase(), { label, color } = PHASES[phase];
   const point = fighter.limbWorld(attack.limb);
-  circlePath(point[0], point[1], HIT_RADIUS);
-  ctx.strokeStyle = color;
-  ctx.stroke();
-  if (phase === 'active') {
-    ctx.globalAlpha = 0.45;
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
+  drawCapsule({ a: fighter.strikeBase(attack.limb), b: point, r: HIT_RADIUS }, color);
   const [count, total] = phaseCount(attack, phase);
   plainText(`${attack.name} · ${label} ${count}/${total}`, fighter.x, fighter.hurtbox().y0 - 18, 18, color);
 }

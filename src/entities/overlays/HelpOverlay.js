@@ -22,6 +22,7 @@ function iconStyle(element, character, width, height) {
 function movementTable() {
   return helpTable([
     ['Walk left / right', keyCaps('A D') + ' or ' + keyCaps('← →')], ['Jump (hold a direction to jump that way)', keyCaps('W') + ' or ' + keyCaps('↑')],
+    ['Perfect block: no damage, fills meter', 'press back just as the hit lands'],
     ['Roll through him (cannot be hit)', 'hold ' + keyCaps('S') + ', double-tap a direction'],
     ['Double jump', 'press jump again in the air (somersault)'],
     ['Crouch', keyCaps('S') + ' or ' + keyCaps('↓')], ['Block: hold BACK (away from him)', '+ ' + keyCaps('S') + ' = low block'],
@@ -78,8 +79,9 @@ function rulesText() {
   return `
     <p><b>L / R</b> = left / right mouse button. Click quickly (within ~0.4 s) for strings.</p>
     <p>Combos chain when a hit lands or is blocked. A missed move has to recover first. The fourth hit in a row knocks down.</p>
-    <p><b>Stunned</b> (stars): free hits until it wears off, or until the third hit after the psychic blast. <b>Counter:</b> hitting a move as it starts does more damage.</p>
+    <p><b>Stunned</b> (stars): free hits until it wears off, or until the third hit after the psychic blast. You cannot break away or break a throw while stunned. <b>Counter:</b> hitting a move as it starts does more damage.</p>
     <p><b>Blocking:</b> hold back. Standing block stops all but sweeps, low block stops all but jump attacks. Throws can't be blocked.</p>
+    <p><b>Guard</b> (blue bar): every block drains it. Empty it and the guard breaks, leaving you stunned. It refills when you stop blocking.</p>
     <p><b>CORBA</b> heals 25 HP over 1 second, <b>once per match</b>. Get hit while drinking and it's spilled (and gone).</p>
     <p><b>Meter</b> (yellow bar) fills when you hit or get hit, faster when you get hit. Half buys the signature, full buys the stronger super. <b>Break away</b> (${BURST_COST}% of the bar) knocks the opponent off you, even while you are being hit, but not while held in a throw. <b>Armour</b> (silver bar) soaks damage until it shatters.</p>
     <p><b>Best of 3.</b> On match point the loser is dizzy: <b style="color:#ff5252">FINISH HIM!</b><br>

@@ -14,6 +14,9 @@ import {
   WALK_ACCELERATION,
   FRICTION,
   JUMP_DRIFT,
+  RUN_ACCELERATION,
+  FALL_GRAVITY,
+  STEP_PER_PIXEL,
 } from '../../constants/fighter.js';
 import { clamp } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';
@@ -87,6 +90,7 @@ export const movementMethods = {
     this.jumpReq = 0;
     this.airAttacked = false;
     this.airJumped = false;
+    this.squash = 1.14;
     this.guard = null;
     sfx('jump');
     puffDust(4, this.x, 20);
@@ -100,7 +104,7 @@ export const movementMethods = {
     const target = forward * (back ? BACK_SPEED : WALK_SPEED) * (this.buff > 0 ? 1.15 : 1);
     this.vx += (target - this.vx) * WALK_ACCELERATION;
     const phase = this.walkPhase;
-    this.walkPhase += this.vx * this.facing * 0.045;
+    this.walkPhase += this.vx * this.facing * STEP_PER_PIXEL;
     if (Math.floor(phase / Math.PI) !== Math.floor(this.walkPhase / Math.PI)) sfx('step');
   },
   stand() {
@@ -117,6 +121,7 @@ export const movementMethods = {
     this.jumpReq = 0;
     this.airJumped = true;
     this.flip = FLIP_FRAMES;
+    this.squash = 1.1;
     this.airAttacked = false;
     sfx('jump');
     ring([this.x, this.y], 12, 5, 14, '#ffffff');
@@ -128,7 +133,7 @@ export const movementMethods = {
     this.tryAct(o, 'air');
   },
   updateRun(o) {
-    this.vx = this.facing * 10.5;
+    this.vx += (this.facing * 10.5 - this.vx) * RUN_ACCELERATION;
     if (G.frame % 3 === 0) G.effects.push(dust(this.x - this.facing * 20, GROUND));
     if (this.tryAct(o, 'run')) return;
     if (this.wantsJump()) this.startJump(this.facing);
@@ -142,7 +147,7 @@ export const movementMethods = {
   },
   applyPhysics(wasAir) {
     if (this.state !== 'held') {
-      this.vy += GRAVITY;
+      this.vy += GRAVITY * (this.vy > 0 && this.isJumping() ? FALL_GRAVITY : 1);
       this.x += this.vx;
       this.y += this.vy;
       if (this.y >= GROUND) {
@@ -154,6 +159,8 @@ export const movementMethods = {
     }
     if (this.ko && this.y < -300) this.gone = true;
   },
+  // in the air by choice, not knocked there
+  isJumping() { return this.state === 'jump' || (this.state === 'attack' && Boolean(this.attack?.air)); },
   land() {
     const landedOnFeet = this.state === 'jump' || this.state === 'backdash' || (this.state === 'attack' && this.attack && this.attack.air);
     if (landedOnFeet) this.landOnFeet();
@@ -164,6 +171,7 @@ export const movementMethods = {
   landOnFeet() {
     this.attack = null;
     this.setState('land');
+    this.squash = 0.84;
     this.vx *= 0.3;
     sfx('step');
     puffDust(4, this.x, 30);

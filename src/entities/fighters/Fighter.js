@@ -2,7 +2,7 @@
 // and what each state does is wired in src/state/fighterState.js.
 
 import { GROUND, STAGE_W } from '../../constants/game.js';
-import { MAX_HP, MAX_ARMOR } from '../../constants/fighter.js';
+import { MAX_HP, MAX_ARMOR, GUARD_MAX, GUARD_REGEN } from '../../constants/fighter.js';
 import { MAX_JUGGLES } from '../../constants/moves.js';
 import { POSES, PKEYS } from '../../constants/poses.js';
 import { BLANK } from '../../config/controls.js';
@@ -43,15 +43,15 @@ export class Fighter {
   }
   resetCombat() {
     Object.assign(this, {
-      hp: MAX_HP, dispHp: MAX_HP, lastHit: -999, armor: MAX_ARMOR,
+      hp: MAX_HP, dispHp: MAX_HP, guardMeter: GUARD_MAX, guardWait: 0, lastHit: -999, armor: MAX_ARMOR,
       state: 'idle', t: 0, stun: 0, dazeHits: 0, hitPose: 'hit', swipe: [], tumble: 0, attack: null, ko: false, juggles: 0, combo: 0,
       input: BLANK, history: new ControlHistory(), queue: null, healReq: 0, burstReq: 0, jumpReq: 0,
       wasCrouch: false, guard: null, airAttacked: false, airJumped: false, flip: 0,
-      superMove: false, sigHit: false, buff: 0, burn: 0, grab: null, heldBy: null, dizzyNext: false,
+      superMove: false, sigHit: false, buff: 0, burn: 0, grab: null, heldBy: null, grabbedStunned: false, dizzyNext: false,
     });
   }
   resetAnimation() {
-    Object.assign(this, { rot: 0, lift: 0, spin: false, walkPhase: 0, scale: 1, squash: 1, squashT: 1, headSnap: 0, trail: [], gone: false, hidden: false, headless: false });
+    Object.assign(this, { rot: 0, lift: 0, spin: false, walkPhase: 0, turn: 0, scale: 1, squash: 1, squashT: 1, headSnap: 0, trail: [], gone: false, hidden: false, headless: false });
     this.pose = Object.assign({ bob: 0 }, POSES.idle);
     this.pv = {};
     for (const k of PKEYS) this.pv[k] = 0;
@@ -64,7 +64,12 @@ export class Fighter {
   // does the current state have this flag? (see src/state/fighterState.js)
   is(flag) { return Boolean(FIGHTER_STATES[this.state][flag]); }
   setState(state) { this.state = state; this.t = 0; }
-  faceOpp(o) { if (Math.abs(o.x - this.x) > 4) this.facing = o.x > this.x ? 1 : -1; }
+  faceOpp(o) {
+    if (Math.abs(o.x - this.x) <= 4) return;
+    const facing = o.x > this.x ? 1 : -1;
+    if (facing !== this.facing) this.turn = 1;       // drawn as a quick spin on the spot
+    this.facing = facing;
+  }
   invuln() {
     return this.ko || this.gone || this.is('untouchable') || (this.state === 'fall' && this.juggles >= MAX_JUGGLES);
   }
@@ -94,7 +99,13 @@ export class Fighter {
     this.scale += ((this.buff > 0 ? 1.25 : 1) - this.scale) * 0.06;
     this.squash += (this.squashT - this.squash) * 0.35;
     this.headSnap *= 0.82;
+    this.turn = this.turn < 0.05 ? 0 : this.turn * 0.6;
     this.tickBurn();
+    this.tickGuard();
+  }
+  tickGuard() {
+    if (this.guardWait > 0) this.guardWait--;
+    else this.guardMeter = Math.min(GUARD_MAX, this.guardMeter + GUARD_REGEN);
   }
   updateTrail() {
     const { trails } = FIGHTER_STATES[this.state];

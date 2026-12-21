@@ -3,19 +3,24 @@
 import { GROUND, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../constants/game.js';
 import { BODY_WIDTH } from '../constants/fighter.js';
 import { METER_MAX, METER_PER_DAMAGE_DEALT, METER_PER_DAMAGE_TAKEN } from '../constants/fighter.js';
+import { GUARD_MAX, GUARD_PER_DAMAGE, GUARD_REGEN_DELAY, GUARD_BREAK_STUN, GUARD_BREAK_HITS } from '../constants/fighter.js';
+import { PERFECT_STUN, PERFECT_METER, PERFECT_PUSH } from '../constants/fighter.js';
 import { COMBO_LIMIT, MAX_JUGGLES, SPIN_DAMAGE_TAKEN } from '../constants/moves.js';
 import { rnd, clamp } from '../utils/math.js';
-import { circleHitsBox } from '../utils/collisions.js';
+import { capsulesTouch } from '../utils/collisions.js';
 import { G } from '../state/gameState.js';
 import { sfx } from './soundHandler.js';
 import { VO, voice } from './voiceHandler.js';
 import { popText, ring, sparks, bleed, sweat } from '../entities/effects/particles.js';
 import { roundOver, startFinishHim } from '../state/roundState.js';
 
-export function tryHit(attacker, defender, move, point, radius) {
+// the attack is a circle at point, or a capsule from `from` to it
+export function tryHit(attacker, defender, move, point, radius, from = point) {
   if (defender.invuln()) return false;
-  if (!circleHitsBox(point, radius, defender.hurtbox())) return false;
-  if (defender.isBlocking(move.type)) blockHit(attacker, defender, move, point);
+  const strike = { a: from, b: point, r: radius };
+  if (!defender.hurtShapes().some(shape => capsulesTouch(strike, shape))) return false;
+  if (defender.isBlocking(move.type) && defender.isPerfect()) perfectBlock(attacker, defender, move, point);
+  else if (defender.isBlocking(move.type)) blockHit(attacker, defender, move, point);
   else hitReact(attacker, defender, move, point);
   return true;
 }
@@ -27,8 +32,35 @@ function chargeMeters(attacker, defender, move, damage) {
   if (!move.special) charge(attacker, damage * METER_PER_DAMAGE_DEALT);
 }
 
+const blocksLow = f => f.state === 'crouchblock' || f.state === 'crouch' || (f.state === 'blockstun' && f.wasCrouch);
+
+// blocked just in time: no damage, the meter fills, and the attacker is thrown off their string
+function perfectBlock(attacker, defender, move, point) {
+  defender.wasCrouch = blocksLow(defender);
+  defender.setState('blockstun');
+  Object.assign(defender, { stun: PERFECT_STUN, vx: 0, meter: Math.min(METER_MAX, defender.meter + PERFECT_METER) });
+  if (attacker.state === 'attack') {
+    attacker.attack.parried = true;
+    attacker.vx = -attacker.facing * PERFECT_PUSH;
+  }
+  G.hitstop = 10;
+  ring(point, 10, 9, 18, '#ffffff');
+  sparks(point, '#ffffff', 16, 9);
+  popText(defender.x, GROUND - 330, 'PERFECT!', 36, 'white');
+  sfx('clank');
+}
+
+function drainGuard(attacker, defender, move) {
+  defender.guardMeter -= move.dmg * GUARD_PER_DAMAGE;
+  defender.guardWait = GUARD_REGEN_DELAY;
+  if (defender.guardMeter > 0) return;
+  defender.guardMeter = GUARD_MAX;
+  daze(defender, { daze: GUARD_BREAK_STUN, dazeHits: GUARD_BREAK_HITS }, attacker.facing * 4, 'GUARD BROKEN!');
+  sfx('shatter');
+}
+
 function blockHit(attacker, defender, move, point) {
-  defender.wasCrouch = defender.state === 'crouchblock' || defender.state === 'crouch' || (defender.state === 'blockstun' && defender.wasCrouch);
+  defender.wasCrouch = blocksLow(defender);
   const chip = move.dmg * (move.big ? 0.25 : 0.1);
   defender.hp = Math.max(1, defender.hp - chip);
   chargeMeters(attacker, defender, move, move.dmg * 0.4);
@@ -41,6 +73,7 @@ function blockHit(attacker, defender, move, point) {
   G.hitstop = move.blockstop ?? 3;
   G.shake = Math.max(G.shake, move.heavy ? 5 : 2);
   ring(point, 8, 4, 10, '#9fd8ff');
+  drainGuard(attacker, defender, move);
 }
 
 // ---------- a clean hit ----------
@@ -147,10 +180,10 @@ function hitWhileDazed(defender, move, dirX) {
   else defender.vx = dirX * move.kb;
 }
 
-function daze(defender, move, vx) {
+function daze(defender, move, vx, shout = 'STUNNED!') {
   defender.setState('dazed');
   Object.assign(defender, { stun: move.daze, dazeHits: move.dazeHits || Infinity, vx });
-  popText(defender.x, GROUND - 330, 'STUNNED!', 36, 'gold');
+  popText(defender.x, GROUND - 330, shout, 36, 'gold');
 }
 
 // pushback when the defender is against a wall

@@ -82,7 +82,7 @@ function startRound() {
   Object.assign(G, {
     effects: [], projectiles: [], decals: [], combos: [null, null],
     phase: 'intro', phaseT: 0, time: 60 * 60, winner: -1, finisher: -1,
-    cam: STAGE_W / 2, dark: 0, darkT: 0, fat: null, typed: '', moonBroken: false,
+    cam: STAGE_W / 2, zoom: 1, dark: 0, darkT: 0, fat: null, typed: '', moonBroken: false,
   });
   announceRound();
 }

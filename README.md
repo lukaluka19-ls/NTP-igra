@@ -58,6 +58,8 @@ Each fight picks one at random: the temple, the office, a rooftop, the server ro
 | Walk | `A` `D` or `←` `→` |
 | Jump / crouch | `W` / `S` or `↑` `↓` |
 | Double jump | press jump again in the air |
+| Perfect block (no damage, fills meter) | press back just as the hit lands |
+| Guard meter (blue bar) | blocking drains it; empty means stunned |
 | Roll through the opponent | hold `S`, double-tap `A` or `D` |
 | Block | hold away from the opponent (add `S` for low block) |
 | Dash / back-dash | double-tap forward / back |

@@ -89,7 +89,7 @@ function placeBody(pose, jitter = 0) {
   const squash = pose.squash || 1;
   ctx.translate(pose.x + jitter, pose.y - pose.lift);
   ctx.rotate(pose.rot);
-  ctx.scale(pose.facing * pose.scale * (1 + (1 - squash) * 0.9), pose.scale * squash);
+  ctx.scale(pose.facing * pose.scale * (1 + (1 - squash) * 0.9) * (1 - (pose.turn || 0) * 0.6), pose.scale * squash);
 }
 
 function drawBody(f) {

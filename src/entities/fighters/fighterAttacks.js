@@ -40,6 +40,7 @@ export const attackMethods = {
   tryAct(o, mode) {
     if (!this.queue) return false;
     if (this.history.clock - this.queue.f > CLICK_BUFFER) { this.queue = null; return false; }
+    if (mode === 'cancel' && this.attack.parried) return false;   // a perfect block ends the string
     const signature = this.wantedSignature(mode);
     if (signature) {
       this.queue = null;
@@ -86,12 +87,13 @@ export const attackMethods = {
   checkAttack(o) {
     const a = this.attack;
     if (a.hit || this.attackPhase() !== 'active') return;
-    if (tryHit(this, o, a, this.limbWorld(a.limb), HIT_RADIUS)) a.hit = true;
+    if (tryHit(this, o, a, this.limbWorld(a.limb), HIT_RADIUS, this.strikeBase(a.limb))) a.hit = true;
   },
   startThrow(o) {
     this.setState('throw');
     this.vx = 0;
     this.grab = o;
+    o.grabbedStunned = o.state === 'dazed';     // nobody breaks a throw while seeing stars
     o.setState('held');
     Object.assign(o, { heldBy: this, vx: 0, vy: 0, attack: null });
     sfx('whoosh');

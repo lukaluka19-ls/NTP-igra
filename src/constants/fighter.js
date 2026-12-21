@@ -13,6 +13,14 @@ export const THROW_ESCAPE_FRAMES = 10, THROW_ESCAPE_EARLY = 4;   // press R this
 export const DOWN_FRAMES = 50, LATE_RISE_FRAMES = 95;            // holding down stays on the floor up to the second
 export const ROLL_FRAMES = 26, ROLL_SPEED = 9;
 
+// ---------- guard ----------
+export const GUARD_MAX = 100, GUARD_PER_DAMAGE = 2.5;            // blocking drains the guard meter by the blow's damage
+export const GUARD_REGEN_DELAY = 60, GUARD_REGEN = 0.4;          // it refills once blocking stops
+export const GUARD_BREAK_STUN = 90, GUARD_BREAK_HITS = 2;        // emptied: stunned until it wears off or the second hit
+export const PERFECT_FRAMES = 8;                                 // press back this late for a perfect block
+export const PERFECT_REPEAT = 24;                                // an earlier press this close means mashing
+export const PERFECT_STUN = 3, PERFECT_METER = 12, PERFECT_PUSH = 9;
+
 // ---------- feel (frames are 1/60 s) ----------
 export const CLICK_BUFFER = 20;        // how long an early punch waits for the fighter to be free
 export const JUMP_BUFFER = 8;          // same for an early jump
@@ -24,7 +32,10 @@ export const AIR_JUMP_POWER = 0.82;      // the second jump, as a share of the f
 export const FLIP_FRAMES = 26;           // the somersault that goes with it
 export const DODGE_FRAMES = 22, DODGE_SPEED = 11;   // crouch roll: cannot be hit, passes through
 export const DODGE_RECOVERY = 10;                   // then open for this long
-export const WALK_SPEED = 5.2, BACK_SPEED = 4, WALK_ACCELERATION = 0.6, FRICTION = 0.3, JUMP_DRIFT = 5.2;
+export const WALK_SPEED = 5.2, BACK_SPEED = 4, WALK_ACCELERATION = 0.35, FRICTION = 0.5, JUMP_DRIFT = 5.2;
 
+export const RUN_ACCELERATION = 0.35;
+export const FALL_GRAVITY = 1.25;        // a jump comes down faster than it went up
+export const STEP_PER_PIXEL = Math.PI / 94;   // a foot covers about 94 px per half step, so it does not slide
 export const BODY_WIDTH = 72;
 export const CHAR_DEFAULTS = { signature: 'barbell', superAbility: 'placeholder', skin: '#e0ac80', gloves: '#151515', shorts: '#1e3a8a', trim: '#f5c518', locked: 0 };

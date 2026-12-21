@@ -94,6 +94,18 @@ Timing is counted in **frames**, never milliseconds.
 
 Hit stun is capped: in `launchOrStun` (`engine/combat.js`) the `COMBO_LIMIT`th hit in a row knocks down with no juggle follow-up. `endStun` sets the guard again, so a held block works on the first free frame.
 
+### Guard
+
+`blockHit` in `engine/combat.js` drains `fighter.guardMeter`; at zero the guard breaks into `dazed`. `isPerfect` (`fighterReactions.js`) reads the command history: a fresh tap of back just before the blow is a perfect block. Numbers are in `constants/fighter.js`.
+
+### Hit boxes
+
+A fighter is hit on capsules along the bones (`BODY_PARTS` in `fighterGeometry.js`), and an attack is a capsule along the forearm or foot; `capsulesTouch` in `utils/collisions.js` compares them. `hurtbox()` is only the surrounding rectangle, for effects and props.
+
+### Camera
+
+`engine/Camera.js` follows the middle and zooms in when the fighters are close. It only changes drawing (`G.cam`, `G.zoom`), so nothing in the fight may read it.
+
 ### Training
 
 `SEL.training` is picked on the title screen and becomes `G.training` when the match starts (never online). `state/trainingState.js` holds the rules, `engine/controllers/dummyController.js` the dummy's modes (add one to `DUMMY_MODES`) and `entities/overlays/TrainingPanel.js` the read-out.
