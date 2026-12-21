@@ -1,6 +1,6 @@
 # Architecture
 
-A browser fighting game in plain JavaScript and Canvas 2D. ES modules bundled by Vite, no runtime dependencies.
+A browser fighting game in plain JavaScript and Canvas 2D. ES modules bundled by Vite, no runtime dependencies. Online play runs on Cloudflare Workers.
 
 ```powershell
 npm install       # once
@@ -8,6 +8,8 @@ npm run dev       # play while editing; the page reloads on save
 npm run build     # dist/index.html, which opens straight from disk
 npm test
 npm run lint
+npx wrangler dev  # the built game with the room server, for online play
+npm run deploy    # see README.md before the first one
 ```
 
 To share the game, send the whole `dist/` folder. Opening the root `index.html` from disk does **not** work: browsers block modules on `file://`.
@@ -19,20 +21,23 @@ The folder layout and file naming follow [iuritorres/street-fighter-2-javascript
 ```
 index.html                 page markup, one stylesheet, one script
 vite.config.js             builds a classic script so dist/ opens from disk
+wrangler.jsonc             Cloudflare: serves dist/ and runs the room server
+server/                    worker.js (rooms) and the placeholder page for the first deploy
 public/                    copied into dist/ unchanged
   images/fighters/         one picture per fighter
   sounds/                  optional voice and music files
 src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
-  styles/                  main.css imports base.css and help.css
+  styles/                  main.css imports base.css, help.css and online.css
   config/                  what a person edits: characters, controls, voices
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
   state/                   gameState (G), selectionState (picked fighters), fighterState (state table),
-                           roundState (how a round ends), matchState (round phases)
+                           roundState (how a round ends), matchState (round phases), fingerprint
   engine/                  input, control history, combat, camera, sound, voice, music
-    controllers/           who drives a fighter: local player or CPU
+    controllers/           who drives a fighter: a person or the CPU
+    online/                session (room and messages), lockstep (ticks)
   scenes/                  registry, Title, Select, Versus, Battle
   entities/
     fighters/              Fighter and its fighter*.js behaviour files, roster, skeleton, rendering
@@ -42,7 +47,7 @@ src/
     effects/               particles and their rendering
     props/                 static (cached) and live props
     stage/                 background painting and ambience
-    overlays/              HUD, text, banners, help
+    overlays/              HUD, text, banners, help, online dialog
 tests/                     harness.js plus tests that drive the built game
 ```
 
@@ -123,7 +128,7 @@ Switch scenes only with `changeScene`; never assign `G.scene`.
 
 ### Controller: `engine/controllers/`
 
-A controller is `{ isHuman, read(fighter, opponent) }` and returns an object shaped like `BLANK` (`config/controls.js`). `Fighter` does not know who drives it. Network play would be one more controller.
+A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` returns an object shaped like `BLANK` (`config/controls.js`). A person adds `isLocal`, `typed()` and `wantsRematch()`; `humanController.js` builds all of that from one input packet per frame (`sampleFrame()` in `InputHandler.js`), whether it comes from this keyboard or the network. `Fighter` does not know which drives it.
 
 ### Command history: `engine/ControlHistory.js`
 
@@ -136,6 +141,23 @@ Stores recent taps and clicks with the fighter's own clock. The clock stops duri
 ### Sprite cache: `utils/cache.js`
 
 Anything expensive and unchanging is painted once and then copied: `cachedSprite`, `textSprite`, `makeLayer`, `drawGlow`.
+
+## Online play
+
+Both browsers run the whole fight. Only inputs cross the network.
+
+1. `session.js` joins `/room/<name>`. `server/worker.js` gives each player a seat and relays messages; it knows nothing about the game.
+2. Each picks a fighter. Seat 0 sends `start` with the picks and the input delay it worked out from a ping.
+3. `lockstep.js` runs a tick only when both inputs for it have arrived. `BattleScene` skips the step otherwise.
+4. Every 60 ticks the two compare `fingerprint()`; a difference stops the match.
+
+**The fight must come out the same on both machines.** In anything that affects positions, health or hit boxes:
+
+- no `Math.random()`, clock time or screen size (particles, shake and sounds may use them);
+- nothing that depends on what happened in menus or an earlier match: reset it in `newMatch()`. `G.frame` is reset there because it times the breathing pose, which moves hit boxes;
+- nothing read from this computer only (keyboard, unlocks, settings).
+
+`tests/lockstep.test.js` runs two copies with different random numbers and compares their hit boxes; `tests/online.test.js` does it over the real room server.
 
 ## Recipes
 
@@ -163,11 +185,12 @@ Anything expensive and unchanging is painted once and then copied: `cachedSprite
 npm test
 ```
 
-`tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. The tests cover controls, music tempo, fatalities and import loops. How things look and sound still needs a browser check.
+`tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. `tests/roomServer.js` runs the Worker in the local Cloudflare runtime. The tests cover controls, music tempo, fatalities, import loops and online play. How things look and sound still needs a browser check.
 
-Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight')`, `__game`, `__chars`, `__sel`.
+Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight')`, `__game`, `__chars`, `__sel`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
 
 ## Known rough edges
 
 - `G` is one mutable global that most modules read and write.
 - No type checking.
+- Online play is untested between different browser engines; tiny math differences could stop a match.

@@ -4,7 +4,7 @@ A 2D fighting game starring the NTP crew, played in the browser. Plain JavaScrip
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20.19+ or 22.12+.
+You need [Node.js](https://nodejs.org) 22.19+.
 
 ```powershell
 npm install       # once
@@ -16,6 +16,7 @@ npm run dev       # open the address it prints; reloads on save
 | `npm run build` | makes `dist\`; open `dist\index.html` by double-click |
 | `npm test` | runs the tests |
 | `npm run lint` | checks the code |
+| `npm run deploy` | builds and puts the game online (see below) |
 
 To give the game to someone without Node, send them the whole `dist\` folder.
 
@@ -28,6 +29,19 @@ The game has real coworkers' photos, so lock the address before the game goes up
 3. In Cloudflare: Zero Trust > Access controls > Applications > add a **self-hosted** application for that address, with an **Allow** policy whose **Emails** rule lists your team. Do not use the Worker's own "Protect behind Access" switch: it blocks the connections multiplayer needs.
 4. Open the address in a private window. It must ask you to sign in.
 5. `npm run deploy` puts up the game. Repeat this step for every update.
+
+## Play online
+
+Press **Play online** on the title screen, send the link, and each of you picks a fighter. `Esc` leaves the match, `P` shows help without pausing, and a rematch starts once both ask.
+
+To try it on your own machine, open two browser windows:
+
+```powershell
+npm run build
+npx wrangler dev      # open the address it prints
+```
+
+The button is missing when `dist\index.html` is opened from disk, and `npm run dev` has no room server.
 
 ## Controls
 

@@ -10,6 +10,7 @@ Read @ARCHITECTURE.md before changing code: layout, load order, patterns, recipe
 - No dependencies without asking.
 - ES modules with explicit imports, and no import loops.
 - Put new code where ARCHITECTURE.md says it goes, and extend the existing registry or table.
+- The fight must be deterministic, or online matches stop. See "Online play" in ARCHITECTURE.md.
 - Count time in frames. Time buffered input with the fighter's `history.clock`, not `G.frame`.
 - Do not add `shadowBlur` or new gradients to per-frame drawing; cache them with `utils/cache.js`. Some menus and the body shading still use them.
 - Small, verb-named functions. Comment only what the code cannot say.
