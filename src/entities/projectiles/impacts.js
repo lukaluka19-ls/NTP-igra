@@ -20,7 +20,7 @@ function smashTable(p, y) {
 }
 
 function smashHeavy(p, y) {
-  sfx(p.kind === 'barbell' ? 'thud' : 'crash');
+  sfx('crash');
   G.shake = Math.max(G.shake, 14);
   puffDust(12, p.x, 50);
   for (let i = 0; i < 8; i++) plate(p.x, y - 10, rnd(-7, 7), rnd(-10, -3), 0, rnd(-0.4, 0.4), rnd(6, 18), rnd(5, 10), 60, '#2b2b2b');
@@ -50,7 +50,7 @@ function burstMind(p) {
 }
 
 const IMPACTS = {
-  table: smashTable, chair: smashHeavy, barbell: smashHeavy, book: scatterPages, swarm: burstSwarm,
+  table: smashTable, chair: smashHeavy, book: scatterPages, swarm: burstSwarm,
   pumpkin: p => splatPumpkin(p.x, p.y, 14), football: bounceBall, psychic: burstMind,
 };
 export function projImpact(p) { IMPACTS[p.kind](p, Math.min(p.y, GROUND)); }

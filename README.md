@@ -59,6 +59,8 @@ The button is missing when `dist\index.html` is opened from disk, and `npm run d
 | Music / voice on or off | `M` / `V` (voice: title screen) |
 | Rematch | `Enter` or click |
 
+The fourth hit in a row knocks the opponent down, so nobody can be stun locked.
+
 | Move | Input |
 |---|---|
 | Signature | L R R L |
@@ -79,7 +81,7 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 |---|---|---|
 | Zebi | Herman Miller chair | giant chair from the sky |
 | Slavko | Foosball table | giant foosball shot |
-| Djox | 200 kg barbell | a very long German word lands on the loser |
+| Djox | spinning 200 kg barbell, walk while it spins | a very long German word lands on the loser |
 | Gari | PROOOBAJJ kick | kicks the loser into the moon |
 | Luka | AI Amaterasu | turns into Claude and takes over the screen |
 | Saki | History book | a joke that pops the loser's head |

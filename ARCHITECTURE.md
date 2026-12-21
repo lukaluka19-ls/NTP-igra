@@ -83,6 +83,8 @@ Every file is an ES module that imports what it uses.
 
 Timing is counted in **frames**, never milliseconds.
 
+Hit stun is capped: in `launchOrStun` (`engine/combat.js`) the `COMBO_LIMIT`th hit in a row knocks down with no juggle follow-up. `endStun` sets the guard again, so a held block works on the first free frame.
+
 ## Patterns
 
 ### State: `state/fighterState.js`
@@ -103,6 +105,7 @@ registerSignature('book', {
   pose(fighter) {},
   drawProp(fighter, hands) {},
   fatality: 'foosball',                      // optional, default is 'launch'
+  spins: true,                               // optional: steered by the fighter, only knockdowns and dazes stop it
 });
 
 registerFatality('chair', {

@@ -24,15 +24,19 @@ export const movementMethods = {
     if (this.history.endsWithTaps('FF')) { this.startRun(); return; }
     if (this.history.endsWithTaps('BB')) { this.startBackdash(); return; }
     const forward = this.heldDirection(), back = forward !== 0 && forward !== this.facing;
-    this.guard = back ? (I.down ? 'low' : 'high') : null;
+    this.guard = this.heldGuard();
     if (this.wantsJump()) this.startJump(forward);
     else if (I.down) this.holdPosition(this.guard && this.isThreatened(o) ? 'crouchblock' : 'crouch');
     else if (this.guard && this.isThreatened(o)) this.holdPosition('block');
     else if (forward) this.walk(forward, back);
     else this.stand();
   },
+  heldGuard() {
+    if (this.heldDirection() !== -this.facing) return null;
+    return this.input.down ? 'low' : 'high';
+  },
   isThreatened(o) {
-    return (o.state === 'attack' && Math.abs(o.x - this.x) < 330) || o.state === 'throw' ||
+    return (o.state === 'attack' && Math.abs(o.x - this.x) < 330) || o.state === 'throw' || (o.isSpinning() && Math.abs(o.x - this.x) < 330) ||
            G.projectiles.some(p => p.owner === o && Math.abs(p.x - this.x) < 380);
   },
   startRun() {

@@ -57,10 +57,10 @@ test('Ludaja and Kare hit from range', () => {
 });
 
 // damage the opponent takes from one signature, armour off
-function signatureDamage(name) {
+function signatureDamage(name, distance = 400) {
   const p1 = ROSTER.indexOf(name);
   const { player, opponent, step } = startFight({ p1, cpu: p1 === 0 ? 1 : 0 });
-  player.x = opponent.x - 400;
+  player.x = opponent.x - distance;
   opponent.armor = 0;
   player.startSig();
   step(400);
@@ -69,7 +69,7 @@ function signatureDamage(name) {
 
 test('every signature that hits does the same damage', () => {
   for (const name of ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Ludaja', 'Kare']) {
-    const damage = signatureDamage(name);
+    const damage = signatureDamage(name, name === 'Djox' ? 100 : 400);   // the spin only hits up close
     assert.ok(Math.abs(damage - 14) < 0.2, `${name} did ${damage.toFixed(1)} damage`);
   }
 });

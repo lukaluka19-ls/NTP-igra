@@ -23,7 +23,10 @@ export const reactionMethods = {
       this.dizzyNext = false;
       this.setState('dizzy');
       this.vx = 0;
-    } else this.setState(this.grounded ? 'idle' : 'jump');
+    } else {
+      this.setState(this.grounded ? 'idle' : 'jump');
+      this.guard = this.grounded ? this.heldGuard() : null;   // no unblockable frame on recovery
+    }
   },
   isBlocking(type) {
     if (type === 'unblockable' || type === 'throw') return false;

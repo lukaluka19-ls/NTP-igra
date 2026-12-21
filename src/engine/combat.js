@@ -2,6 +2,7 @@
 
 import { GROUND, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../constants/game.js';
 import { BODY_WIDTH } from '../constants/fighter.js';
+import { COMBO_LIMIT, MAX_JUGGLES } from '../constants/moves.js';
 import { rnd, clamp } from '../utils/math.js';
 import { circleHitsBox } from '../utils/collisions.js';
 import { G } from '../state/gameState.js';
@@ -67,6 +68,7 @@ function dealDamage(attacker, defender, move, point, counter) {
   const damage = absorbWithArmor(defender, move, raw, point);
   defender.hp = Math.max(0, defender.hp - damage);
   defender.combo++;
+  if (move.burn) defender.burn = move.burn;
   defender.lastHit = G.frame;
   if (defender.combo >= 2) G.combos[attacker.idx] = { n: defender.combo, t: 90 };
   if (counter) popText(defender.x, GROUND - 300, 'COUNTER', 34, 'red');
@@ -86,21 +88,35 @@ function interrupt(defender, move) {
   defender.queue = null;
   if (defender.state === 'heal') popText(defender.x, GROUND - 330, 'CORBA SPILLED!', 32, 'red');
   dropGrab(defender);
-  if (move.burn) defender.burn = move.burn;
   defender.headSnap = (move.type === 'high' ? 0.45 : 0.2) * -1;
   if (VO[defender.char.key + '_hit'] && (move.heavy || move.big)) voice(defender.char.key + '_hit');
 }
 
+// a hit that only costs health: it never staggers, or the defender spins through it
+function isShrugged(defender, move) {
+  if (defender.hp <= 0) return false;
+  return move.graze || (defender.isSpinning() && !move.knockdown && !move.daze);
+}
+
+function knockDown(defender, move, dirX) {
+  defender.setState('fall');
+  defender.vy = move.launch || -9;
+  defender.vx = dirX * (move.kb || 6);
+  defender.juggles++;
+  if (move.spin) defender.spin = true;
+}
+
+function breakCombo(defender, move, dirX) {
+  knockDown(defender, move, dirX);
+  defender.juggles = MAX_JUGGLES;
+}
+
 function launchOrStun(defender, move, dirX) {
   const airborne = !defender.grounded || defender.state === 'fall' || defender.state === 'held';
-  if (move.knockdown || airborne || defender.hp <= 0) {
-    defender.setState('fall');
-    defender.vy = move.launch || -9;
-    defender.vx = dirX * (move.kb || 6);
-    defender.juggles++;
-    if (move.spin) defender.spin = true;
-  } else if (move.daze) daze(defender, move.daze, dirX * move.kb);
+  if (move.knockdown || airborne || defender.hp <= 0) knockDown(defender, move, dirX);
+  else if (move.daze) daze(defender, move.daze, dirX * move.kb);
   else if (defender.state === 'dazed') defender.vx = dirX * move.kb;   // still dazed: free hits
+  else if (defender.combo >= COMBO_LIMIT) breakCombo(defender, move, dirX);
   else {
     defender.setState('hit');
     defender.stun = move.stun || 16;
@@ -152,8 +168,10 @@ export function hitReact(attacker, defender, move, point) {
   if (defender.state === 'dizzy') { finishingBlow(attacker, defender, point, dirX); return; }
   const counter = defender.state === 'attack' && defender.attack && defender.attack.f <= defender.attack.startup;
   dealDamage(attacker, defender, move, point, counter);
-  interrupt(defender, move);
-  launchOrStun(defender, move, dirX);
+  if (!isShrugged(defender, move)) {
+    interrupt(defender, move);
+    launchOrStun(defender, move, dirX);
+  }
   pushBackAttacker(attacker, defender, move);
   if (move.big) bigImpact(point, dirX);
   else normalImpact(move, point, dirX);

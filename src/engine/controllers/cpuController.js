@@ -64,6 +64,7 @@ function choosePlan(ai, f, o) {
   const incomingAttack = o.state === 'attack' && o.attack;
   const wantsSignature = likesSignature(f, distance);
   if (G.phase === 'finish') planFinish(ai, distance, toward);
+  else if (f.isSpinning()) plan(ai, { [toward]: true }, 8);
   else if (o.invuln()) plan(ai, { [away]: roll < 0.3 }, 12);
   else if (o.state === 'heal' && distance < 520) plan(ai, { [toward]: true }, 10, distance < 170 ? ['lp', 'rp'] : [], 1, 6);
   else if (incomingProjectile(f, o) && roll < 0.6) plan(ai, roll < 0.3 ? { up: true, [toward]: true } : { [away]: true }, 18);

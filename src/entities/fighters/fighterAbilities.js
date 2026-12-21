@@ -49,6 +49,7 @@ export const abilityMethods = {
   updateSig(o) {
     if (signatureOf(this.char).update(this, o)) this.setState(this.grounded ? 'idle' : 'jump');
   },
+  isSpinning() { return this.state === 'sig' && Boolean(signatureOf(this.char).spins); },
   tickBuff() {
     if (this.buff <= 0) return;
     this.buff--;

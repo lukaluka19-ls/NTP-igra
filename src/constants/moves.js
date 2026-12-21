@@ -19,6 +19,9 @@ export const ATTACKS = {
   jpunch:     { pose: 'jpunch',     startup: 4,  active: 10, recover: 6,  dmg: 7,  limb: 'fHand', kb: 5,  stun: 16, type: 'overhead', air: true },
   jkick:      { pose: 'jkick',      startup: 5,  active: 12, recover: 6,  dmg: 10, limb: 'fToe',  kb: 7,  stun: 18, type: 'overhead', air: true, heavy: true },
 };
+// stun lock guard: this many hits in a row knock the defender down, out of reach
+export const COMBO_LIMIT = 4;
+export const MAX_JUGGLES = 3;
 export const THROW = { dmg: 12, kb: -9, launch: -12, knockdown: true, type: 'throw', heavy: true };
 // every signature that hits does the same damage; the ones that stun (daze) do none
 export const SIGNATURE_DAMAGE = 14;
@@ -28,11 +31,14 @@ export const PROBAJ = { dmg: SIGNATURE_DAMAGE, kb: 24, launch: -16, knockdown: t
 // daze = frames the opponent stands stunned (stars) and cannot act
 export const HEADBUTT = { dmg: 0, kb: 4, daze: 150, heavy: true, big: true, type: 'mid' };
 
+// Djox's whirlwind: small hits all around him that never stagger
+export const SPIN = { hits: 7, every: 20, speed: 5, reach: 170, height: 110, turn: 6 };
+export const SPIN_HIT = { dmg: SIGNATURE_DAMAGE / SPIN.hits, kb: 0, graze: true, type: 'mid' };
+
 export const PROJ = {
   chair:   { dmg: SIGNATURE_DAMAGE, kb: 11, launch: -10, knockdown: true, r: 58, vx: 11,   vy: -4,   g: 0.35, vr: 0.2,  heavy: true, big: true, type: 'mid' },
   table:   { dmg: SIGNATURE_DAMAGE, kb: 12, launch: -11, knockdown: true, r: 72, vx: 10.5, vy: -9.5, g: 0.5,  vr: 0.12, heavy: true, big: true, type: 'mid' },
   book:    { dmg: SIGNATURE_DAMAGE, kb: 7,  stun: 24,                     r: 22, vx: 17,   vy: -1.5, g: 0.05, vr: 0.35, type: 'mid' },
-  barbell: { dmg: SIGNATURE_DAMAGE, kb: 12, launch: -9,  knockdown: true, r: 40, vx: 10,   vy: -9,   g: 0.55, vr: 0.2,  heavy: true, big: true, type: 'mid' },
   // the burn afterwards is part of the swarm's damage
   swarm:   { dmg: SIGNATURE_DAMAGE - SWARM_BURN * BURN_PER_FRAME, kb: 2, stun: 14, r: 32, vx: 8.5, vy: 0, g: 0, vr: 0, type: 'unblockable', burn: SWARM_BURN },
   pumpkin: { dmg: SIGNATURE_DAMAGE, kb: 9,  launch: -8,  knockdown: true, r: 34, vx: 12,   vy: -7,   g: 0.4,  vr: 0.22, heavy: true, type: 'mid' },
@@ -41,5 +47,5 @@ export const PROJ = {
 };
 
 export const SWARM_HEIGHT = GROUND - 150;
-export const TWO_HANDED = { chair: 5, barbell: 40, table: 40 };   // how far above the hands it leaves
+export const TWO_HANDED = { chair: 5, table: 40 };   // how far above the hands it leaves
 export const LAUNCH_POINT = { swarm: 'head', psychic: 'head', football: 'fToe' };   // thrown from here instead of the front hand

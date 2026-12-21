@@ -3,6 +3,7 @@
 
 import { GROUND, STAGE_W } from '../../constants/game.js';
 import { MAX_HP, MAX_ARMOR } from '../../constants/fighter.js';
+import { MAX_JUGGLES } from '../../constants/moves.js';
 import { POSES, PKEYS } from '../../constants/poses.js';
 import { BLANK } from '../../config/controls.js';
 import { G } from '../../state/gameState.js';
@@ -64,7 +65,7 @@ export class Fighter {
   setState(state) { this.state = state; this.t = 0; }
   faceOpp(o) { if (Math.abs(o.x - this.x) > 4) this.facing = o.x > this.x ? 1 : -1; }
   invuln() {
-    return this.ko || this.gone || this.is('untouchable') || (this.state === 'fall' && this.juggles >= 3);
+    return this.ko || this.gone || this.is('untouchable') || (this.state === 'fall' && this.juggles >= MAX_JUGGLES);
   }
   update(o) {
     if (this.gone) return;
