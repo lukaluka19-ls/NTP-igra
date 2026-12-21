@@ -13,6 +13,8 @@ import.meta.glob([
   './scenes/*.js',
 ], { eager: true });
 import { SEL } from './state/selectionState.js';
+import { online, hostRoom, joinRoom, quitOnline, ROOM_NAME } from './engine/online/session.js';
+import { setUpOnlinePanel } from './entities/overlays/OnlinePanel.js';
 
 addEventListener('resize', fit);
 fit();
@@ -21,6 +23,7 @@ fit();
 window.__game = G;
 window.__chars = CHARS;
 window.__sel = SEL;
+window.__online = online;
 
 function setKeys(codes, down) {
   for (const code of codes) keys[code] = down;
@@ -39,4 +42,8 @@ window.__step = (count = 1, press = [], typed = '') => {
   render();
 };
 window.__go = changeScene;
+
+setUpOnlinePanel({ host: hostRoom, leave: quitOnline });
+const invitedTo = new URLSearchParams(location.search).get('room');
+if (invitedTo && ROOM_NAME.test(invitedTo)) joinRoom(invitedTo);
 requestAnimationFrame(loop);

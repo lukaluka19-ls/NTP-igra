@@ -24,6 +24,7 @@ import { goldFrame, drawButton } from '../entities/overlays/widgets.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { registerScene, changeScene } from './registry.js';
 import { SEL } from '../state/selectionState.js';
+import { online, pickFighter, quitOnline } from '../engine/online/session.js';
 
 const TW = 112, TH = 132, TG = 14, PER_ROW = 4;
 const SB = { back: { x: 24, y: 20, w: 130, h: 46 } };
@@ -59,15 +60,18 @@ function enterSelect() {
 
 function lockP1() {
   const character = CHARS[SEL.cur];
+  if (SEL.phase !== 'p1') return;
   if (!playable(character)) { sfx('nope'); return; }
   SEL.p1 = SEL.cur;
-  SEL.phase = 'cpu';
+  SEL.phase = online.active ? 'waiting' : 'cpu';
   SEL.t = 0;
   sfx('lock');
   voice(character.key, character.name, 0.85, 0.3);
+  if (online.active) pickFighter(SEL.cur);
 }
 
 function goBack() {
+  if (online.active) { quitOnline(); return; }
   if (SEL.phase === 'p1') { changeScene('title'); return; }
   Object.assign(SEL, { phase: 'p1', p1: -1, cpu: -1 });
   sfx('tick');
@@ -128,12 +132,19 @@ function posePreview(f, locked) {
   f.computeSkeleton();
 }
 
+// roster index shown on the right, or null while nobody is known
+function rivalIndex() {
+  if (online.active) return online.picks[1 - online.seat];
+  return SEL.phase === 'p1' ? null : SEL.cpuCur;
+}
+
 function updatePreviews() {
   const choosing = SEL.phase === 'p1';
+  const rival = rivalIndex();
   SEL.left = previewOf(CHARS[choosing ? SEL.cur : SEL.p1], 'L');
-  SEL.right = choosing ? null : previewOf(CHARS[SEL.cpuCur], 'R');
+  SEL.right = rival === null ? null : previewOf(CHARS[rival], 'R');
   posePreview(SEL.left, !choosing);
-  posePreview(SEL.right, SEL.phase === 'done');
+  posePreview(SEL.right, SEL.phase === 'done' || online.active);
 }
 
 function selectStep() {
@@ -144,7 +155,7 @@ function selectStep() {
   if (pressed.Escape || clicked(SB.back)) { goBack(); return; }
   if (SEL.phase === 'p1') choosePlayer();
   else if (SEL.phase === 'cpu') chooseOpponent();
-  else if (SEL.t >= 70) { changeScene('vs'); return; }
+  else if (SEL.phase === 'done' && SEL.t >= 70) { changeScene('vs'); return; }
   updatePreviews();
   updateEmbers(0.4);
 }
@@ -165,18 +176,29 @@ function pedestal(x, glow) {
 function drawPreview(f, side) {
   const character = f.char, x = f.x;
   pedestal(x, side === 'L' ? 'rgba(255,200,40,0.45)' : 'rgba(255,40,20,0.45)');
-  if (!playable(character)) ctx.filter = 'grayscale(1) brightness(0.3)';
+  // the other player may bring a fighter that is still locked here
+  const unavailable = !playable(character) && !(online.active && side === 'R');
+  if (unavailable) ctx.filter = 'grayscale(1) brightness(0.3)';
   drawFighter(f);
   ctx.filter = 'none';
   if (!character.enabled) mkText('COMING SOON', x, 420, 40, 'gray');
-  else if (isLocked(character)) mkText('LOCKED', x, 420, 44, 'gray');
+  else if (unavailable && isLocked(character)) mkText('LOCKED', x, 420, 44, 'gray');
   mkText(character.name.toUpperCase(), x, 688, 46, side === 'L' ? 'gold' : 'red');
+}
+
+const rivalName = () => online.active ? 'OPPONENT' : 'CPU';
+const playerName = () => online.active ? 'YOU' : 'PLAYER 1';
+
+function selectStatus() {
+  if (SEL.phase === 'p1') return playerName();
+  if (SEL.phase === 'waiting') return 'WAITING FOR YOUR OPPONENT...';
+  return SEL.phase === 'cpu' ? 'CPU IS CHOOSING...' : 'GET READY!';
 }
 
 function drawUnknownOpponent() {
   pedestal(W - 205, 'rgba(255,40,20,0.3)');
   mkText('?', W - 205, 440, 260, 'gray');
-  mkText('CPU', W - 205, 688, 46, 'gray');
+  mkText(rivalName(), W - 205, 688, 46, 'gray');
 }
 
 function drawTile(character, i) {
@@ -229,16 +251,15 @@ function renderSelect() {
   const choosing = SEL.phase === 'p1';
   ctx.drawImage(LAYERS.stone, 0, 0, W, H);
   mkText('CHOOSE YOUR FIGHTER', W / 2, 70, 66, 'gold');
-  const status = choosing ? 'PLAYER 1' : SEL.phase === 'cpu' ? 'CPU IS CHOOSING...' : 'GET READY!';
-  mkText(status, W / 2, 116, 24, choosing ? 'green' : 'red');
+  mkText(selectStatus(), W / 2, 116, 24, choosing ? 'green' : 'red');
   if (SEL.left) drawPreview(SEL.left, 'L');
   if (SEL.right) drawPreview(SEL.right, 'R');
   else drawUnknownOpponent();
-  plainText('PLAYER 1', 205, 160, 18, '#7dff9a');
-  plainText('CPU', W - 205, 160, 18, '#ff6b5a');
+  plainText(playerName(), 205, 160, 18, '#7dff9a');
+  plainText(rivalName(), W - 205, 160, 18, '#ff6b5a');
   CHARS.forEach(drawTile);
-  drawCursor(choosing ? SEL.cur : SEL.p1, '#3dff5a', 'P1');
-  if (!choosing) drawCursor(SEL.cpuCur, '#ff2a2a', 'CPU');
+  drawCursor(choosing ? SEL.cur : SEL.p1, '#3dff5a', online.active ? 'YOU' : 'P1');
+  if (!choosing && !online.active) drawCursor(SEL.cpuCur, '#ff2a2a', 'CPU');
   drawInfoPanel(CHARS[choosing ? SEL.cur : SEL.p1]);
   drawButton(SB.back, 'BACK', 24);
   plainText('Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER   ·   ESC: back', W / 2, 640, 13, 'rgba(255,220,180,0.75)', 'center', 'normal');

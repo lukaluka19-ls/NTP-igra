@@ -8,14 +8,25 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="1280" height="720"></canvas>
+  <button id="playOnline" type="button" hidden>Play online</button>
   <div id="help">
     <div class="hbox">
       <div class="htop"><h2>HELP — ALL COMMANDS</h2><button id="helpClose">✕ CLOSE</button></div>
       <div id="helpBody"></div>
-      <div class="hfoot">Close: <kbd>Esc</kbd> or <kbd>P</kbd> · In a fight, <kbd>P</kbd> pauses the game and opens this help</div>
+      <div class="hfoot">Close: <kbd>Esc</kbd> or <kbd>P</kbd> · In a fight, <kbd>P</kbd> opens this help; it pauses the game unless you are playing online</div>
     </div>
   </div>
 </div>
+<dialog id="online" aria-labelledby="onlineTitle">
+  <h2 id="onlineTitle">Play online</h2>
+  <p id="onlineStatus" role="status"></p>
+  <div id="onlineInvite">
+    <label for="onlineLink">Send this link to your opponent</label>
+    <input id="onlineLink" type="text" readonly>
+    <button id="onlineCopy" type="button">Copy link</button>
+  </div>
+  <button id="onlineClose" type="button">Cancel</button>
+</dialog>
 <script type="module" src="./src/index.js"></script>
 </body>
 </html>

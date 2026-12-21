@@ -1,5 +1,6 @@
 // Big announcements.
 
+import { SEL } from '../../state/selectionState.js';
 import { W, H } from '../../constants/game.js';
 import { rnd, seedRandom, seededRange } from '../../utils/math.js';
 import { ctx } from '../../utils/context.js';
@@ -25,7 +26,8 @@ function drawMatchOver() {
   if (G.newUnlock) mkText('NEW FIGHTER UNLOCKED: ' + G.newUnlock.toUpperCase(), 0, 150, 34, 'red');
   if (G.phaseT <= 30) return;
   const waiting = G.fighters.some(f => f.local && f.askedRematch);
-  plainText(waiting ? 'Waiting for your opponent...     ESC: leave' : 'CLICK or ENTER: rematch     ESC: choose fighter', 0, 200, 20, '#fff');
+  const escape = SEL.online ? 'ESC: leave' : 'ESC: choose fighter';
+  plainText(waiting ? 'Waiting for your opponent...     ESC: leave' : 'CLICK or ENTER: rematch     ' + escape, 0, 200, 20, '#fff');
 }
 
 export function drawBanner() {

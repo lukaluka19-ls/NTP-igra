@@ -16,7 +16,11 @@ export function typeLetters(text) { typedQ = text.split(''); }
 const isHeld = codes => codes.some(code => keys[code]);
 export const isPressed = codes => codes.some(code => pressed[code]);
 
+// presses on the page's own buttons and dialog are theirs, not the game's
+const isForPage = event => Boolean(event.target?.closest?.('#playOnline, dialog'));
+
 function pressKey(event) {
+  if (isForPage(event)) return;
   if (!event.repeat) {
     pressed[event.code] = true;
     if (/^[a-z]$/i.test(event.key)) typedQ.push(event.key.toLowerCase());
@@ -38,7 +42,7 @@ function toGamePoint(event) {
 
 // listens on the whole window, so clicks in the black bars still punch
 function pressMouse(event) {
-  if (G.helpOpen) return;
+  if (G.helpOpen || isForPage(event)) return;
   [mouse.x, mouse.y] = toGamePoint(event);
   pressed['Mouse' + event.button] = true;
   keys['Mouse' + event.button] = true;

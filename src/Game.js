@@ -9,6 +9,7 @@ import { audio } from './engine/soundHandler.js';
 import { Music, musicMode } from './engine/musicHandler.js';
 import { buildLayers } from './entities/stage/layers.js';
 import { SCENES } from './scenes/registry.js';
+import { showOnlineButton } from './entities/overlays/OnlinePanel.js';
 
 function showCursor() {
   const cursor = G.hover ? 'pointer' : G.scene === 'fight' ? 'crosshair' : 'default';
@@ -21,6 +22,8 @@ export function render() {
   G.hover = false;
   SCENES[G.scene].render();
   showCursor();
+  // a page opened from disk has no server to meet on
+  showOnlineButton(G.scene === 'title' && !G.helpOpen && location.protocol !== 'file:');
 }
 
 function unlockAudio() {

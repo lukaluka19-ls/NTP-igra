@@ -8,7 +8,8 @@ function onlineMatch(options) {
   const controllers = inbox.map((mail, seat) => ({
     isHuman: true, isLocal: seat === 0, read: () => ({}), typed: () => '', wantsRematch: () => mail.rematch,
   }));
-  return { ...startFight({ online: { controllers }, ...options }), inbox, controllers };
+  const match = { controllers, advance: () => true, check: () => {}, leave: () => {} };
+  return { ...startFight({ online: match, ...options }), inbox, controllers };
 }
 
 // the clock runs out on a player one round from losing

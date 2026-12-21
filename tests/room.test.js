@@ -1,22 +1,12 @@
 // Runs server/worker.js in the local Cloudflare runtime and talks to it like two browsers would.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert';
-import fs from 'node:fs';
-import path from 'node:path';
 import http from 'node:http';
-import { unstable_dev } from 'wrangler';
+import { startRoomServer } from './roomServer.js';
 
-const ROOT = path.join(import.meta.dirname, '..');
 let server;
 
-before(async () => {
-  fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });      // wrangler needs the folder, not the game
-  server = await unstable_dev(path.join(ROOT, 'server/worker.js'), {
-    config: path.join(ROOT, 'wrangler.jsonc'),
-    logLevel: 'error',
-    experimental: { disableExperimentalWarning: true },
-  });
-});
+before(async () => { server = await startRoomServer(); });
 after(() => server.stop());
 
 function join(room) {

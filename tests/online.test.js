@@ -1,0 +1,98 @@
+// Two copies of the built game, joined through the local room server.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert';
+import { loadGame } from './harness.js';
+import { startRoomServer } from './roomServer.js';
+
+let server;
+before(async () => { server = await startRoomServer(); });
+after(() => server.stop());
+
+const pause = () => new Promise(resolve => setTimeout(resolve, 1));
+
+function open(room) {
+  const address = { protocol: 'http:', host: `${server.address}:${server.port}`, search: '?room=' + room, pathname: '/' };
+  const game = loadGame({ address });
+  const { sandbox, emit } = game;
+  return {
+    ...game,
+    G: sandbox.__game,
+    online: sandbox.__online,
+    step: () => sandbox.__step(1),
+    down: code => emit('keydown', { code, key: code.replace('Key', '').toLowerCase(), repeat: false }),
+    up: code => emit('keyup', { code }),
+  };
+}
+
+async function runUntil(games, condition, limit = 3000) {
+  for (let i = 0; i < limit && !condition(); i++) {
+    games.forEach(game => game.step());
+    await pause();
+  }
+  assert.ok(condition(), 'condition was never reached');
+}
+
+async function tap(games, game, code) {
+  game.down(code);
+  games.forEach(each => each.step());
+  game.up(code);
+  await pause();
+}
+
+async function startOnlineFight(room) {
+  const host = open(room);
+  await runUntil([host], () => host.online.seat === 0);
+  for (let i = 0; i < 400; i++) host.step();       // time spent waiting on the title screen
+  const guest = open(room);
+  const games = [host, guest];
+  await runUntil(games, () => games.every(game => game.G.scene === 'select'));
+  await tap(games, guest, 'KeyD');
+  await tap(games, guest, 'Enter');
+  await tap(games, host, 'Enter');
+  await runUntil(games, () => games.every(game => game.G.scene === 'fight' && game.G.phase === 'fight'));
+  return { games, host, guest };
+}
+
+const snapshot = ({ G }) => JSON.stringify([G.phase, G.time, G.fighters.map(f => [f.state, f.x, f.y, f.hp, f.facing, f.hurtbox()])]);
+
+test('two players pick their fighters and fight the same fight', async () => {
+  const { games, host, guest } = await startOnlineFight('samefight');
+  const names = game => game.G.fighters.map(f => f.char.name).join(' v ');
+  assert.strictEqual(names(host), 'Zebi v Slavko');
+  assert.strictEqual(names(guest), 'Zebi v Slavko');
+
+  const seen = games.map(() => new Map());
+  host.down('KeyD');
+  guest.down('KeyA');
+  for (let i = 0; i < 500; i++) {
+    if (i % 25 === 0) host.down('KeyJ');
+    if (i % 31 === 0) guest.down('KeyK');
+    games.forEach((game, side) => {
+      // the guest draws and steps less often for a while, like a slower machine
+      if (side === 1 && i < 200 && i % 3 === 0) return;
+      game.step();
+      seen[side].set(game.online.tick, snapshot(game));
+    });
+    host.up('KeyJ');
+    guest.up('KeyK');
+    await pause();
+  }
+  const shared = [...seen[0].keys()].filter(tick => seen[1].has(tick));
+  assert.ok(shared.length > 250, `only ${shared.length} ticks to compare`);
+  for (const tick of shared) assert.strictEqual(seen[1].get(tick), seen[0].get(tick), 'tick ' + tick);
+  assert.ok(host.G.fighters.some(f => f.hp < 100), 'nobody was hit');
+  host.online.leave();
+});
+
+test('when one player leaves, the other is sent back to the title', async () => {
+  const { games, host, guest } = await startOnlineFight('leaver');
+  await tap(games, host, 'Escape');
+  await runUntil(games, () => guest.G.scene === 'title');
+  assert.deepStrictEqual(games.map(game => [game.G.scene, game.online.active]), [['title', false], ['title', false]]);
+});
+
+test('a match whose two games disagree is stopped', async () => {
+  const { games } = await startOnlineFight('drifting');
+  games[0].G.fighters[0].hp -= 1;
+  await runUntil(games, () => games.every(game => !game.online.active));
+});

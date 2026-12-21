@@ -44,7 +44,8 @@ function newMatch() {
   G.wins = [0, 0];
   G.round = 1;
   G.newUnlock = null;
-  Object.assign(G, { hitstop: 0, slowmo: 0, shake: 0, flash: 0 });    // left over if the last match was abandoned
+  // left over from menus or an abandoned match; frame also times the breathing pose, which moves hit boxes
+  Object.assign(G, { frame: 0, hitstop: 0, slowmo: 0, shake: 0, flash: 0 });
   G.fighters.forEach(f => Object.assign(f, { healUsed: false, askedRematch: false }));
   Music.start('fight');
   startRound();
@@ -233,13 +234,18 @@ function toggleHelp(typing) {
   return true;
 }
 
+function leaveFight() {
+  if (SEL.online) SEL.online.leave();
+  else changeScene('select');
+}
+
 export function updateFight() {
   const typing = G.phase === 'finish';
   const spentOnHelp = toggleHelp(typing);
   // help pauses a match against the CPU, but the other person online cannot be frozen
   if (!SEL.online && (spentOnHelp || G.helpOpen)) return;
   G.frame++;
-  if (pressed.Escape && !spentOnHelp) { changeScene('select'); return; }
+  if (pressed.Escape && !spentOnHelp) { leaveFight(); return; }
   if (pressed.KeyM && !typing) toggleMusic();
   updateScreenEffects();
   if (wantsRematch()) { rematch(); return; }

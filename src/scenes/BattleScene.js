@@ -15,6 +15,11 @@ import { drawHUD } from '../entities/overlays/StatusBar.js';
 import { drawBanner } from '../entities/overlays/Banner.js';
 import { drawFinishUI } from '../entities/overlays/FinishHimPanel.js';
 import { startMatch, updateFight } from '../state/matchState.js';
+import { fingerprint } from '../state/fingerprint.js';
+import { SEL } from '../state/selectionState.js';
+import { pressed } from '../engine/InputHandler.js';
+import { online } from '../engine/online/session.js';
+import { mkText } from '../entities/overlays/text.js';
 import { registerScene, changeScene } from './registry.js';
 
 // busy fighters are drawn last, so their attack stays on top
@@ -68,13 +73,21 @@ function renderFight() {
   drawFatalityScreen();
   drawBanner();
   drawFinishUI();
+  if (SEL.online && online.stalled > 30) mkText('WAITING FOR YOUR OPPONENT...', W / 2, 200, 40, 'white');
 }
 
 function enterBattle() {
   if (!startMatch()) changeScene('select');
 }
 function battleStep() {
+  const match = SEL.online;
+  // online, a step runs only once the other player's input for it has arrived
+  if (match && !match.advance()) {
+    if (pressed.Escape) match.leave();
+    return;
+  }
   updateFight();
+  if (match) match.check(fingerprint());
   updateEmbers(0.3);
 }
 registerScene('fight', { enter: enterBattle, update: battleStep, render: renderFight });

@@ -1,5 +1,6 @@
 // Health, armour, timer and combo counters.
 
+import { SEL } from '../../state/selectionState.js';
 import { W } from '../../constants/game.js';
 import { MAX_HP, MAX_ARMOR, SIG_CD } from '../../constants/fighter.js';
 import { clamp } from '../../utils/math.js';
@@ -119,6 +120,6 @@ export function drawHUD() {
   drawTimer();
   infoRow(a, false);
   infoRow(b, true);
-  plainText('P: pause / help   ·   Esc: fighter select', 640, 100, 11, 'rgba(255,255,255,0.45)');
+  plainText(SEL.online ? 'P: help   ·   Esc: leave' : 'P: pause / help   ·   Esc: fighter select', 640, 100, 11, 'rgba(255,255,255,0.45)');
   G.combos.forEach(drawComboCounter);
 }

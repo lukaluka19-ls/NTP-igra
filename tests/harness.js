@@ -19,7 +19,8 @@ function blankObject(values = {}) {
   });
 }
 
-function loadGame({ seed, wins = 3 } = {}) {
+// address: the page's address, which decides whether online play is possible
+export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: '', search: '', pathname: '/index.html' } } = {}) {
   const stored = {};
   const spoken = [];
   const listeners = {};
@@ -38,6 +39,12 @@ function loadGame({ seed, wins = 3 } = {}) {
     innerWidth: 1280,
     innerHeight: 720,
     performance: { now: () => 0 },
+    location: address,
+    history: { replaceState: () => {} },
+    navigator: {},
+    WebSocket,
+    URLSearchParams,
+    crypto,
     // three wins already by default, so the locked fighter can be picked
     localStorage: { getItem: key => (key === 'ntp_wins' ? String(wins) : null), setItem: (key, value) => { stored[key] = value; } },
     speechSynthesis: { getVoices: () => [], speak: utterance => spoken.push(utterance), cancel: () => {} },
