@@ -51,12 +51,22 @@ function toGamePoint(event) {
 // listens on the whole window, so clicks in the black bars still punch
 function pressMouse(event) {
   if (G.helpOpen || isForPage(event)) return;
+  if (event.type === 'mousedown' && event.timeStamp - lastTouch < 1000) return;   // Android repeats a tap as a click
   [mouse.x, mouse.y] = toGamePoint(event);
   pressed['Mouse' + event.button] = true;
   keys['Mouse' + event.button] = true;
   event.preventDefault();
 }
 function releaseMouse(event) { keys['Mouse' + event.button] = false; }
+
+// iPhones send no mouse events for taps on a page like this one, so a tap is read as a left click here
+let lastTouch = -Infinity;
+function pressTouch(event) {
+  if (event.pointerType === 'mouse') return;
+  lastTouch = event.timeStamp;
+  pressMouse(event);
+}
+function releaseTouch(event) { if (event.pointerType !== 'mouse') releaseMouse(event); }
 
 function moveMouse(event) {
   [mouse.x, mouse.y] = toGamePoint(event);
@@ -68,6 +78,9 @@ addEventListener('blur', releaseAll);
 addEventListener('mouseup', releaseMouse);
 addEventListener('mousedown', pressMouse);
 addEventListener('mousemove', moveMouse);
+addEventListener('pointerdown', pressTouch);
+addEventListener('pointerup', releaseTouch);
+addEventListener('pointercancel', releaseTouch);
 addEventListener('contextmenu', event => { if (!isForPage(event)) event.preventDefault(); });   // right-click can paste a party code
 export const hitBox = box => mouse.x >= box.x && mouse.x <= box.x + box.w && mouse.y >= box.y && mouse.y <= box.y + box.h;
 export const clicked = box => pressed.Mouse0 && hitBox(box);

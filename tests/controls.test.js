@@ -1,7 +1,7 @@
 // Run with: npm test
 import test from 'node:test';
 import assert from 'node:assert';
-import { startFight } from './harness.js';
+import { startFight, loadGame } from './harness.js';
 
 test('a punch pressed during hit-stop is not lost', () => {
   const { G, player, step, tap, stepUntil, attackName } = startFight();
@@ -65,6 +65,17 @@ test('a click in the black bars around the canvas still punches', () => {
   emit('mousedown', { button: 0, clientX: -50, clientY: 300 });
   step();
   assert.strictEqual(attackName(), 'jab');
+});
+
+test('a tap on a phone presses PLAY, and the click a phone repeats afterwards is ignored', () => {
+  const { sandbox, emit } = loadGame();
+  sandbox.__go('title');
+  emit('pointerdown', { pointerType: 'touch', button: 0, clientX: 640, clientY: 625, timeStamp: 5000 });
+  sandbox.__step(1);
+  assert.strictEqual(sandbox.__game.scene, 'select');
+  emit('mousedown', { button: 0, clientX: 640, clientY: 625, timeStamp: 5300 });
+  sandbox.__step(1);
+  assert.strictEqual(sandbox.__sel.p1, -1, 'the repeated click did not pick a fighter');
 });
 
 test('slightly uneven display frames still run exactly one game step each', () => {

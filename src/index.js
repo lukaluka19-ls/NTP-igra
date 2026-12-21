@@ -5,6 +5,7 @@ import { keys, pressed, typeLetters } from './engine/InputHandler.js';
 import { CHARS } from './entities/fighters/roster.js';
 import { changeScene } from './scenes/registry.js';
 import { render, step, loop, fit } from './Game.js';
+import { audio } from './engine/soundHandler.js';
 
 // each file in these folders registers itself when loaded
 import.meta.glob([
@@ -21,6 +22,8 @@ addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 250));   // some phones report the new size late
 fit();
 setUpTouchControls();
+// iPhones only let sound start inside a tap or key press, not later in the game loop
+for (const type of ['touchend', 'pointerup', 'keydown']) addEventListener(type, audio, { passive: true });
 
 // debug hooks (used for testing)
 window.__game = G;
