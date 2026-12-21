@@ -5,7 +5,7 @@ import { ctx } from '../utils/context.js';
 import { G } from '../state/gameState.js';
 import { shakeScreen } from '../engine/Camera.js';
 import { drawFighter, drawFighterTrail } from '../entities/fighters/fighterRenderer.js';
-import { drawFatalityProps } from '../entities/fatalities/registry.js';
+import { drawFatalityProps, drawFatalityScreen } from '../entities/fatalities/registry.js';
 import { drawProjectiles } from '../entities/projectiles/projectileRenderer.js';
 import { drawEffects } from '../entities/effects/particleRenderer.js';
 import { drawProps, drawFighterFX } from '../entities/props/liveProps.js';
@@ -65,6 +65,7 @@ function renderFight() {
   ctx.restore();
   flashScreen();
   drawHUD();
+  drawFatalityScreen();
   drawBanner();
   drawFinishUI();
 }

@@ -28,11 +28,14 @@ if (window.speechSynthesis) {
   speechSynthesis.onvoiceschanged = pickVoice;
 }
 
-export function say(text, rate = 0.85, pitch = 0.3) {
+// lang, e.g. 'de-DE', picks a matching voice when the computer has one
+export function say(text, rate = 0.85, pitch = 0.3, lang) {
   if (!settings.voice || !window.speechSynthesis || !text) return;
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  if (VOICE) utterance.voice = VOICE;
+  const speaker = lang ? speechSynthesis.getVoices().find(voice => voice.lang.startsWith(lang.slice(0, 2))) : VOICE;
+  if (lang) utterance.lang = lang;
+  if (speaker) utterance.voice = speaker;
   utterance.rate = rate;
   utterance.pitch = pitch;
   utterance.volume = 1;
@@ -40,11 +43,11 @@ export function say(text, rate = 0.85, pitch = 0.3) {
 }
 
 // play the voice file for `key` if there is one, otherwise speak `text` (if given)
-export function voice(key, text, rate = 0.75, pitch = 0.15) {
+export function voice(key, text, rate = 0.75, pitch = 0.15, lang) {
   if (!settings.voice) return;
   const clip = VO[key];
   if (clip) clip.cloneNode().play().catch(warnPlayback);
-  else say(text, rate, pitch);
+  else say(text, rate, pitch, lang);
 }
 
 export function voiceWins(character) {

@@ -5,7 +5,8 @@ import { registerSignature, throwAt } from './registry.js';
 import { drawBook } from '../../props/staticProps.js';
 
 registerSignature('book', {
-  name: 'HISTORY BOOK', shout: 'HISTORY LESSON!', voice: 'History lesson!', fatal: 'Rocket uppercut', desc: 'Throws the HISTORY book.',
+  fatality: 'joke',
+  name: 'HISTORY BOOK', shout: 'HISTORY LESSON!', voice: 'History lesson!', fatal: 'Tells a joke so good your head explodes.', desc: 'Throws the HISTORY book.',
   ranged: true,
   update(fighter, opponent) {
     throwAt(fighter, 14, 'book', opponent);

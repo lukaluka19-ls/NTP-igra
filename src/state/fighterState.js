@@ -11,7 +11,7 @@ import {
   winTarget,
 } from '../entities/fighters/fighterAnimation.js';
 import { signatureOf } from '../entities/fighters/signatures/registry.js';
-import { fatalityPose } from '../entities/fatalities/registry.js';
+import { fatalityPose, fatalityRotation } from '../entities/fatalities/registry.js';
 
 // update(fighter, opponent)  behaviour for one frame
 // pose(fighter)              [target pose, spring stiffness, body rotation]
@@ -48,6 +48,6 @@ export const FIGHTER_STATES = {
   held: { pose: () => [POSES.hit, 0.55], stunned: true, untouchable: true, passable: true },
   dizzy: { update: slowDown, pose: dizzyTarget },
   victim: { update: slowDown, pose: dizzyTarget, untouchable: true, passable: true },
-  fat: { update: slowDown, pose: () => [fatalityPose(), 0.35], untouchable: true, busy: true, trails: always, winReady: true },
+  fat: { update: slowDown, pose: () => [fatalityPose(), 0.35, fatalityRotation()], untouchable: true, busy: true, trails: always, winReady: true },
   win: { update: f => { f.vx = 0; }, pose: winTarget },
 };

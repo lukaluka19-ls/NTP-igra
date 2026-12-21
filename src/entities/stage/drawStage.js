@@ -2,10 +2,11 @@
 
 import { W, H, GROUND, FLOOR_Y, STAGE_W, TAU } from '../../constants/game.js';
 import { ctx } from '../../utils/context.js';
-import { drawGlow } from '../../utils/cache.js';
+import { drawGlow, cachedSprite, makeLayer } from '../../utils/cache.js';
 import { G } from '../../state/gameState.js';
 import { LAYERS, FLOOR_BLEED, EMBLEM_W, EMBLEM_H } from './layers.js';
 import { TORCHES } from './paintWall.js';
+import { paintMoonlessSky } from './paintSky.js';
 
 // ---------- live parts ----------
 function drawFlameTongue(x, y, s, t, seed, i, color) {
@@ -67,10 +68,12 @@ function drawFloor() {
   ctx.drawImage(LAYERS.floorShadow, -FLOOR_BLEED, FLOOR_Y, LAYERS.floorShadow.lw, LAYERS.floorShadow.lh);
 }
 
+const moonlessSky = () => cachedSprite('moonless-sky', () => makeLayer(W, H, paintMoonlessSky));
+
 export function drawStage() {
   ctx.fillStyle = '#000';
   ctx.fillRect(-40, -40, W + 80, H + 80);
-  ctx.drawImage(LAYERS.sky, 0, 0, W, H);
+  ctx.drawImage(G.moonBroken ? moonlessSky() : LAYERS.sky, 0, 0, W, H);
   ctx.drawImage(LAYERS.mount, -(G.cam - W / 2) * 0.3, 0, LAYERS.mount.lw, H);
   const offset = wallOffset();
   ctx.drawImage(LAYERS.wall, offset, 0, LAYERS.wall.lw, H);

@@ -10,6 +10,8 @@
 //              zebi_special, slavko_special - shout when doing the signature ability
 //              zebi_heal, slavko_heal       - when drinking CORBA
 //              zebi_hit, slavko_hit         - grunt when hit (optional)
+//              djox_fatality, gari_fatality - the line said during the fatality
+//              saki_punchline, gari_siu     - second line of a fatality
 // Music:       music (loops during fights), title_music (loops on the title / select screens)
 //
 // Example:

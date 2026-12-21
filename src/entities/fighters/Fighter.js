@@ -49,7 +49,7 @@ export class Fighter {
     });
   }
   resetAnimation() {
-    Object.assign(this, { rot: 0, lift: 0, spin: false, walkPhase: 0, scale: 1, squash: 1, squashT: 1, headSnap: 0, trail: [], gone: false });
+    Object.assign(this, { rot: 0, lift: 0, spin: false, walkPhase: 0, scale: 1, squash: 1, squashT: 1, headSnap: 0, trail: [], gone: false, hidden: false, headless: false });
     this.pose = Object.assign({ bob: 0 }, POSES.idle);
     this.pv = {};
     for (const k of PKEYS) this.pv[k] = 0;

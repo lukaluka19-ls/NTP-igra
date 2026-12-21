@@ -7,7 +7,9 @@ import { voice } from '../../engine/voiceHandler.js';
 import { signatureOf } from '../fighters/signatures/registry.js';
 import { roundOver } from '../../state/roundState.js';
 
-// { update(fatality, facing), pose(fatality), draw?(object) }
+// { update(fatality, facing), pose(fatality),
+//   rotation?(fatality), draw?(object) in stage space, drawScreen?(fatality) over everything,
+//   holdsPose?, announceAt? and length? in frames }
 const FATALITIES = {};
 export function registerFatality(kind, fatality) { FATALITIES[kind] = fatality; }
 export function matchProgress(typed, target) {
@@ -38,13 +40,14 @@ export function updateFatality() {
   const fatality = G.fat, t = ++fatality.t;
   const facing = fatality.l.x > fatality.w.x ? 1 : -1;
   fatality.w.facing = facing;
-  FATALITIES[fatality.kind].update(fatality, facing);
-  if (t === 150) {
+  const { update, announceAt = 150, length = 330 } = FATALITIES[fatality.kind];
+  update(fatality, facing);
+  if (t === announceAt) {
     G.banner = { text: 'FATALITY', t: 0, big: true, style: 'blood', stay: true };
     voice('fatality', 'Fatality', 0.6, 0.1);
     sfx('stinger');
   }
-  if (t === 330) roundOver(fatality.wi, 1 - fatality.wi, 'fatality');
+  if (t === length) roundOver(fatality.wi, 1 - fatality.wi, 'fatality');
 }
 
 export function fatalityPose() {
@@ -55,4 +58,14 @@ export function drawFatalityProps() {
   if (!fatality || !fatality.obj) return;
   const { draw } = FATALITIES[fatality.kind];
   if (draw) draw(fatality.obj);
+}
+export function fatalityRotation() {
+  const rotation = G.fat && FATALITIES[G.fat.kind].rotation;
+  return rotation ? rotation(G.fat) : 0;
+}
+// true when the winner should not switch to the usual win pose
+export function holdsFinalPose() { return Boolean(G.fat && FATALITIES[G.fat.kind].holdsPose); }
+export function drawFatalityScreen() {
+  const drawScreen = G.fat && FATALITIES[G.fat.kind].drawScreen;
+  if (drawScreen) drawScreen(G.fat);
 }

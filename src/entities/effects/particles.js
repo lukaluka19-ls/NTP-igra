@@ -28,6 +28,13 @@ export function bleed(point, count, dirX) {
   }
 }
 
+export function showerConfetti(x) {
+  const colors = ['#ff1744', '#ffea00', '#00e676', '#2979ff', '#ffffff', '#ff9100'];
+  for (let i = 0; i < 120; i++) {
+    G.effects.push({ type: 'confetti', x: x + rnd(-200, 200), y: GROUND - rnd(200, 500), vx: rnd(-6, 6), vy: rnd(-9, -2), rot: rnd(0, 6), vr: rnd(-0.3, 0.3), life: 220, max: 220, color: colors[i % colors.length] });
+  }
+}
+
 export function sweat(point, dirX) {
   for (let i = 0; i < 7; i++) {
     G.effects.push({ type: 'sweat', x: point[0], y: point[1], vx: dirX * rnd(1, 5), vy: rnd(-5, -1), life: 26, max: 26, size: rnd(1.5, 3) });

@@ -14,7 +14,7 @@ import { localController } from '../engine/controllers/localController.js';
 import { createCpuController } from '../engine/controllers/cpuController.js';
 import { CHARS, isLocked, playable } from '../entities/fighters/roster.js';
 import { Fighter } from '../entities/fighters/Fighter.js';
-import { matchProgress, startFatality, updateFatality } from '../entities/fatalities/registry.js';
+import { matchProgress, startFatality, updateFatality, holdsFinalPose } from '../entities/fatalities/registry.js';
 import { updateProjectiles } from '../entities/projectiles/projectiles.js';
 import { updateEffects } from '../entities/effects/particles.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
@@ -56,7 +56,7 @@ function startRound() {
   Object.assign(G, {
     effects: [], projectiles: [], decals: [], combos: [null, null],
     phase: 'intro', phaseT: 0, time: 60 * 60, winner: -1, finisher: -1,
-    cam: STAGE_W / 2, dark: 0, darkT: 0, fat: null, typed: '',
+    cam: STAGE_W / 2, dark: 0, darkT: 0, fat: null, typed: '', moonBroken: false,
   });
   announceRound();
 }
@@ -136,6 +136,7 @@ function updateFinishHim() {
 }
 
 function strikeWinPose() {
+  if (holdsFinalPose()) return;
   const winner = G.fighters[G.winner];
   if (winner.grounded && winner.is('winReady')) winner.setState('win');
 }

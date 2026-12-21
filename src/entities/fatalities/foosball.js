@@ -2,13 +2,12 @@
 
 import { GROUND } from '../../constants/game.js';
 import { POSES } from '../../constants/poses.js';
-import { rnd } from '../../utils/math.js';
 import { drawGlow } from '../../utils/cache.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { registerFatality, launchLoser } from './registry.js';
-import { popText, sparks, bleed } from '../effects/particles.js';
+import { popText, sparks, bleed, showerConfetti } from '../effects/particles.js';
 import { drawBall } from '../props/staticProps.js';
 
 // ---------- foosball ----------
@@ -19,13 +18,6 @@ function growBall(fatality, facing) {
   ball.x = winner.x + facing * (60 + ball.r);
   ball.y = GROUND - ball.r;
   ball.rot += 0.1;
-}
-
-function showerConfetti(x) {
-  const colors = ['#ff1744', '#ffea00', '#00e676', '#2979ff', '#ffffff', '#ff9100'];
-  for (let i = 0; i < 120; i++) {
-    G.effects.push({ type: 'confetti', x: x + rnd(-200, 200), y: GROUND - rnd(200, 500), vx: rnd(-6, 6), vy: rnd(-9, -2), rot: rnd(0, 6), vr: rnd(-0.3, 0.3), life: 220, max: 220, color: colors[i % colors.length] });
-  }
 }
 
 function scoreGoal(fatality, ball, facing) {

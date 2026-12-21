@@ -171,7 +171,7 @@ function drawNeckAndHead({ sk, lean, colors }, fighter) {
   const neckTop = [sk.sh[0] + Math.sin(lean) * 22 + Math.cos(lean) * 3, sk.sh[1] - Math.cos(lean) * 22 + Math.sin(lean) * 3];
   capsuleOutline(sk.sh, neckTop, 11, 9, 10);
   capsule(sk.sh, neckTop, 11, 9, 10, colors.skin, -0.05);
-  drawHead(fighter.char, sk.head[0], sk.head[1], lean * 0.4 + fighter.headSnap);
+  if (!fighter.headless) drawHead(fighter.char, sk.head[0], sk.head[1], lean * 0.4 + fighter.headSnap);
 }
 
 function drawGlowingEyes(head) {
@@ -269,7 +269,7 @@ function drawDizzyStars(f) {
 }
 
 export function drawFighter(f) {
-  if (f.gone) return;
+  if (f.gone || f.hidden) return;
   drawGroundShadow(f);
   if (f.buff > 0) drawPowerGlow(f);
   ctx.save();
@@ -313,7 +313,7 @@ function drawGhost(ghost, color, alpha) {
 }
 
 export function drawFighterTrail(f) {
-  if (f.gone) return;
+  if (f.gone || f.hidden) return;
   const count = f.trail.length;
   f.trail.forEach((ghost, i) => drawGhost(ghost, f.colors.skin, 0.07 + 0.2 * (i / Math.max(1, count))));
 }

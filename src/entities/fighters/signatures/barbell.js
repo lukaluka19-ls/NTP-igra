@@ -5,7 +5,8 @@ import { registerSignature, rumble, throwAt, trembling } from './registry.js';
 import { drawBarbell } from '../../props/staticProps.js';
 
 registerSignature('barbell', {
-  name: '200 KG BARBELL', shout: '200 KG!', voice: 'Two hundred kilos!', fatal: 'Rocket uppercut', desc: 'Lifts a 200 kg barbell and throws it.',
+  fatality: 'german',
+  name: '200 KG BARBELL', shout: '200 KG!', voice: 'Two hundred kilos!', fatal: 'Says one very long German word. It lands on you.', desc: 'Lifts a 200 kg barbell and throws it.',
   ranged: true,
   update(fighter, opponent) {
     rumble(fighter, 30, 6, 2);

@@ -1,5 +1,6 @@
 // Sky, moon and mountains.
 
+import { MOON } from '../../constants/game.js';
 import { TAU } from '../../constants/game.js';
 import { seedRandom, seededRange } from '../../utils/math.js';
 import { linearGradient, radialGradient, fillRectWith, fillCircleWith } from '../../utils/canvas.js';
@@ -13,9 +14,9 @@ function paintStars(b, w, h) {
 }
 
 function paintMoon(b, w, h) {
-  const x = w * 0.72, y = 140;
+  const { x, y, r } = MOON;
   fillRectWith(b, radialGradient(b, x, y, 40, x, y, 300, [[0, 'rgba(255,140,70,0.35)'], [1, 'rgba(255,80,30,0)']]), 0, 0, w, h);
-  fillCircleWith(b, radialGradient(b, x - 18, y - 18, 5, x, y, 66, [[0, '#fff6e0'], [0.7, '#f2c08a'], [1, '#d9824a']]), x, y, 64);
+  fillCircleWith(b, radialGradient(b, x - 18, y - 18, 5, x, y, 66, [[0, '#fff6e0'], [0.7, '#f2c08a'], [1, '#d9824a']]), x, y, r);
   for (let i = 0; i < 9; i++) fillCircleWith(b, 'rgba(150,70,30,0.18)', x + seededRange(-40, 40), y + seededRange(-40, 40), seededRange(4, 12));
 }
 
@@ -29,13 +30,18 @@ function paintCloud(b, w) {
   }
 }
 
-export function paintSky(b, w, h) {
+function paintNightSky(b, w, h, moonAlpha) {
   seedRandom(11);
   fillRectWith(b, linearGradient(b, 0, 0, 0, h, [[0, '#07030a'], [0.3, '#1d0a17'], [0.55, '#4a1410'], [0.72, '#7a2a10'], [1, '#1a0a06']]), 0, 0, w, h);
   paintStars(b, w, h);
+  b.globalAlpha = moonAlpha;        // still painted when invisible, so the clouds stay where they were
   paintMoon(b, w, h);
+  b.globalAlpha = 1;
   for (let i = 0; i < 10; i++) paintCloud(b, w);
 }
+
+export const paintSky = (b, w, h) => paintNightSky(b, w, h, 1);
+export const paintMoonlessSky = (b, w, h) => paintNightSky(b, w, h, 0);
 
 // ---------- mountains ----------
 function paintRange(b, w, h, base, height, color, step) {
