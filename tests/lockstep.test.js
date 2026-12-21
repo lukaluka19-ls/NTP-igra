@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const MATCHUPS = [[0, 1], [2, 3], [4, 5], [6, 0]];
+const MATCHUPS = [[0, 1], [2, 3], [4, 5], [6, 0], [7, 8], [9, 10], [8, 9], [10, 7]];
 const FRAMES = 2400, CHECK_EVERY = 60;
 const SIGNATURE_TAPS = { 0: 'lp', 6: 'rp', 12: 'rp', 18: 'lp' };
 
