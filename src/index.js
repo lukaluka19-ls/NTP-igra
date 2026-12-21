@@ -5,7 +5,6 @@ import { keys, pressed, typeLetters } from './engine/InputHandler.js';
 import { CHARS } from './entities/fighters/roster.js';
 import { changeScene } from './scenes/registry.js';
 import { render, step, loop, fit } from './Game.js';
-import { SEL } from './scenes/SelectScene.js';
 
 // each file in these folders registers itself when loaded
 import.meta.glob([
@@ -13,6 +12,7 @@ import.meta.glob([
   './entities/fatalities/*.js',
   './scenes/*.js',
 ], { eager: true });
+import { SEL } from './state/selectionState.js';
 
 addEventListener('resize', fit);
 fit();

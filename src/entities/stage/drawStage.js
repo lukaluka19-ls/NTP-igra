@@ -4,7 +4,8 @@ import { W, H, GROUND, FLOOR_Y, STAGE_W, TAU } from '../../constants/game.js';
 import { ctx } from '../../utils/context.js';
 import { drawGlow } from '../../utils/cache.js';
 import { G } from '../../state/gameState.js';
-import { LAYERS, FLOOR_BLEED, EMBLEM_W, EMBLEM_H, TORCHES } from './layers.js';
+import { LAYERS, FLOOR_BLEED, EMBLEM_W, EMBLEM_H } from './layers.js';
+import { TORCHES } from './paintWall.js';
 
 // ---------- live parts ----------
 function drawFlameTongue(x, y, s, t, seed, i, color) {

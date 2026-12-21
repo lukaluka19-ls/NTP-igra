@@ -3,9 +3,9 @@
 import { SIG_CD } from '../../constants/fighter.js';
 import { CHARS, isLocked, playable } from '../fighters/roster.js';
 import { signatureOf } from '../fighters/signatures/registry.js';
+import { G } from '../../state/gameState.js';
 
 const helpEl = document.getElementById('help'), helpBody = document.getElementById('helpBody');
-export let helpOpen = false;
 const keyCaps = names => names.split(' ').map(name => `<kbd>${name}</kbd>`).join(' ');
 const helpTable = rows => '<table>' + rows.map(([label, value]) => `<tr><td>${label}</td><td>${value}</td></tr>`).join('') + '</table>';
 
@@ -78,13 +78,13 @@ function buildHelp() {
 
 export function openHelp() {
   buildHelp();
-  helpOpen = true;
+  G.helpOpen = true;
   helpEl.classList.add('open');
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 
 export function closeHelp() {
-  helpOpen = false;
+  G.helpOpen = false;
   helpEl.classList.remove('open');
 }
 document.getElementById('helpClose').addEventListener('click', closeHelp);

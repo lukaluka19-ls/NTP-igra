@@ -10,7 +10,6 @@ import {
   strokeCircle,
   fillPolygon,
 } from '../../utils/canvas.js';
-import { TORCHES } from './layers.js';
 
 // ---------- temple wall ----------
 const WALL_TOP = 262, GATE_WIDTH = 230, GATE_TOP = 330;
@@ -96,6 +95,8 @@ function paintBanner(b, x) {
   paintLetters(b, '#e0b040', 22, x, 361);
   b.fillRect(x - 30, 410, 60, 3);
 }
+
+export const TORCHES = [];
 
 function paintTorchBracket(b, x, y) {
   fillRectWith(b, '#111', x - 4, y, 8, 26);

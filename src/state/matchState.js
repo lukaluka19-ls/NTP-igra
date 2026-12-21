@@ -1,7 +1,6 @@
 // Rounds, match phases and the fight update.
 
 import { STAGE_W } from '../constants/game.js';
-import { MAX_HP } from '../constants/fighter.js';
 import { BLANK } from '../config/controls.js';
 import { store } from '../utils/storage.js';
 import { totalWins, countWin, G } from './gameState.js';
@@ -18,9 +17,10 @@ import { Fighter } from '../entities/fighters/Fighter.js';
 import { matchProgress, startFatality, updateFatality } from '../entities/fatalities/registry.js';
 import { updateProjectiles } from '../entities/projectiles/projectiles.js';
 import { updateEffects } from '../entities/effects/particles.js';
-import { helpOpen, openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
+import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { changeScene } from '../scenes/registry.js';
-import { SEL } from '../scenes/SelectScene.js';
+import { SEL } from './selectionState.js';
+import { roundOver } from './roundState.js';
 
 export function startMatch() {
   const player = CHARS[SEL.p1], opponent = CHARS[SEL.cpu];
@@ -62,33 +62,6 @@ function startRound() {
 }
 
 // ---------- end of a round ----------
-function announceKnockout(winnerIndex) {
-  G.slowmo = 70;
-  const perfect = winnerIndex >= 0 && G.fighters[winnerIndex].hp >= MAX_HP;
-  G.banner = { text: 'K.O.', sub: perfect ? 'PERFECT' : null, t: 0, big: true };
-  sfx('ko');
-  if (perfect) voice('perfect', 'Perfect');
-  else voice('ko', 'K O');
-}
-
-function announceFinished() {
-  G.banner = { text: 'FINISHED!', t: 0, big: true, style: 'red' };
-  sfx('stinger');
-}
-
-function announceTimeUp(winnerIndex) {
-  G.banner = { text: winnerIndex < 0 ? 'DRAW' : 'TIME!', t: 0, big: true };
-  voice('time', 'Time', 0.8, 0.2);
-}
-
-export function roundOver(winnerIndex, loserIndex, how) {
-  Object.assign(G, { phase: 'ko', phaseT: 0, winner: winnerIndex, lastHow: how });
-  if (winnerIndex >= 0) G.wins[winnerIndex]++;
-  if (how === 'ko' || how === 'fatality') G.fighters[loserIndex].ko = true;
-  if (how === 'ko') announceKnockout(winnerIndex);
-  else if (how === 'finish') announceFinished();
-  else if (how !== 'fatality') announceTimeUp(winnerIndex);
-}
 
 function recordWin() {
   const lockedBefore = CHARS.filter(isLocked);
@@ -238,7 +211,7 @@ function wantsRematch() {
 }
 
 export function updateFight() {
-  if (helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
+  if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   const typing = G.phase === 'finish';
   if (pressed.KeyP && !typing) { openHelp(); return; }
   G.frame++;

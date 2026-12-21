@@ -5,7 +5,7 @@ import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { signatureOf } from '../fighters/signatures/registry.js';
-import { roundOver } from '../../state/matchState.js';
+import { roundOver } from '../../state/roundState.js';
 
 // { update(fatality, facing), pose(fatality), draw?(object) }
 const FATALITIES = {};

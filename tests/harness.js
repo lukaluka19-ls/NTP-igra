@@ -1,0 +1,85 @@
+// Runs the real bundle in a sandbox with a fake canvas, audio and speech.
+import path from 'node:path';
+import assert from 'node:assert';
+import vm from 'node:vm';
+import { build } from 'vite';
+
+const ROOT = path.join(import.meta.dirname, '..');
+const { output } = await build({ root: ROOT, logLevel: 'silent', build: { write: false, minify: false } });
+const BUNDLE = output.find(item => item.type === 'chunk').code;
+
+// accepts any property access or call, so drawing code runs without a real canvas
+function blankObject(values = {}) {
+  const target = function () {};
+  Object.assign(target, values);
+  return new Proxy(target, {
+    get: (object, key) => (key in values ? object[key] : blankObject()),
+    set: (object, key, value) => { object[key] = values[key] = value; return true; },
+    apply: () => blankObject(),
+  });
+}
+
+function loadGame() {
+  const spoken = [];
+  const listeners = {};
+  const frames = [];
+  const context2d = blankObject({
+    measureText: () => ({ width: 10 }),
+    drawImage: image => assert.ok(image, 'drawImage was called without an image'),
+  });
+  const element = () => blankObject({ getContext: () => context2d, width: 0, height: 0, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
+  // same starting size as the canvas in index.html
+  const elements = { game: Object.assign(element(), { width: 1280, height: 720 }) };
+  const music = { context: null, tick: null, noteTimes: [] };
+  const soundSource = () => blankObject({ start: time => music.noteTimes.push(time) });
+  const sandbox = {
+    console,
+    innerWidth: 1280,
+    innerHeight: 720,
+    performance: { now: () => 0 },
+    // three wins already, so the locked fighter can be picked
+    localStorage: { getItem: key => (key === 'ntp_wins' ? '3' : null), setItem: () => {} },
+    speechSynthesis: { getVoices: () => [], speak: utterance => spoken.push(utterance), cancel: () => {} },
+    SpeechSynthesisUtterance: class { constructor(words) { this.text = words; } },
+    document: { getElementById: id => (elements[id] ||= element()), createElement: element },
+    Image: class {},
+    Audio: class {},
+    AudioContext: function AudioContext() {
+      music.context = blankObject({ state: 'suspended', currentTime: 0, sampleRate: 1, createBuffer: () => ({ getChannelData: () => [] }), createOscillator: soundSource, createBufferSource: soundSource });
+      return music.context;
+    },
+    addEventListener: (type, listener) => { (listeners[type] ||= []).push(listener); },
+    requestAnimationFrame: callback => { frames.push(callback); },
+    setTimeout: () => {},
+    setInterval: callback => { music.tick = callback; },
+    clearInterval: () => {},
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(BUNDLE, sandbox, { filename: 'bundle.js' });
+  const emit = (type, event) => (listeners[type] || []).forEach(listener => listener({ preventDefault() {}, ...event }));
+  return { sandbox, emit, frames, music, spoken };
+}
+
+export function startFight({ p1 = 0, cpu = 1 } = {}) {
+  const game = loadGame();
+  const { sandbox, emit } = game;
+  sandbox.__sel.p1 = p1;
+  sandbox.__sel.cpu = cpu;
+  sandbox.__go('fight');
+  const G = sandbox.__game;
+  const [player, opponent] = G.fighters;
+  opponent.controller = { isHuman: false, read: () => ({}) };
+  const step = (frames = 1) => sandbox.__step(frames);
+  step(120);
+  assert.strictEqual(G.phase, 'fight');
+  const down = code => emit('keydown', { code, key: code.replace('Key', '').toLowerCase(), repeat: false });
+  const up = code => emit('keyup', { code });
+  const tap = code => { down(code); step(); up(code); };
+  const stepUntil = (condition, limit = 90) => {
+    for (let i = 0; i < limit && !condition(); i++) step();
+    assert.ok(condition(), 'condition was never reached');
+  };
+  const attackName = () => player.attack && player.attack.name;
+  return { ...game, G, player, opponent, step, down, up, tap, stepUntil, attackName };
+}

@@ -167,7 +167,7 @@ function drawFrontLeg(body) {
   seg([middle[0] - 2, middle[1] - 4], [middle[0] + 2, middle[1] + 4]);
 }
 
-function drawNeckAndHead({ sk, at, lean, colors }, fighter) {
+function drawNeckAndHead({ sk, lean, colors }, fighter) {
   const neckTop = [sk.sh[0] + Math.sin(lean) * 22 + Math.cos(lean) * 3, sk.sh[1] - Math.cos(lean) * 22 + Math.sin(lean) * 3];
   capsuleOutline(sk.sh, neckTop, 11, 9, 10);
   capsule(sk.sh, neckTop, 11, 9, 10, colors.skin, -0.05);

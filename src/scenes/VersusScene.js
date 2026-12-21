@@ -14,7 +14,7 @@ import { signatureOf } from '../entities/fighters/signatures/registry.js';
 import { updateEmbers, drawEmbers, updateFire, drawFire } from '../entities/stage/ambience.js';
 import { mkText, plainText } from '../entities/overlays/text.js';
 import { registerScene, changeScene } from './registry.js';
-import { SEL } from './SelectScene.js';
+import { SEL } from '../state/selectionState.js';
 
 const VS = { t: 0 };
 

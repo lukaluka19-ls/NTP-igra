@@ -2,7 +2,6 @@
 
 import { POSES, PKEYS } from '../../constants/poses.js';
 import { G } from '../../state/gameState.js';
-import { FIGHTER_STATES } from '../../state/fighterState.js';
 
 export const posed = (name, extra) => Object.assign({}, POSES[name], extra);
 
@@ -36,32 +35,28 @@ export function winTarget() {
   return [posed('win', { fEl: Math.sin(G.frame * 0.25) * 20, bob: -Math.abs(Math.sin(G.frame * 0.12)) * 10 }), 0.3];
 }
 
-// a function, not a top-level statement, so it works inside an import loop
-export function addAnimationMethods(prototype) {
-  Object.assign(prototype, {
-    updatePose() {
-      const [target, stiffness, rotation = 0] = FIGHTER_STATES[this.state].pose(this);
-      this.springTowards(target, stiffness);
-      this.pose.bob += ((target.bob || 0) - this.pose.bob) * 0.3;
-      this.turnBody(rotation);
-      this.lift = 24 * Math.abs(Math.sin(this.rot));
-    },
-    springTowards(target, stiffness) {
-      for (const k of PKEYS) {
-        if (stiffness >= 0.95) {
-          this.pose[k] = target[k];
-          this.pv[k] = 0;
-        } else {
-          this.pv[k] = this.pv[k] * 0.35 + (target[k] - this.pose[k]) * stiffness;
-          this.pose[k] += this.pv[k];
-        }
+export const animationMethods = {
+  updatePose([target, stiffness, rotation = 0]) {
+    this.springTowards(target, stiffness);
+    this.pose.bob += ((target.bob || 0) - this.pose.bob) * 0.3;
+    this.turnBody(rotation);
+    this.lift = 24 * Math.abs(Math.sin(this.rot));
+  },
+  springTowards(target, stiffness) {
+    for (const k of PKEYS) {
+      if (stiffness >= 0.95) {
+        this.pose[k] = target[k];
+        this.pv[k] = 0;
+      } else {
+        this.pv[k] = this.pv[k] * 0.35 + (target[k] - this.pose[k]) * stiffness;
+        this.pose[k] += this.pv[k];
       }
-    },
-    turnBody(rotation) {
-      const rotatedElsewhere = this.state === 'held' || (this.state === 'sig' && this.sig === 'probaj' && this.pj === 3) || (this.state === 'fall' && this.spin);
-      if (rotatedElsewhere) return;
-      if (this.state === 'down') this.rot = rotation;
-      else this.rot += (rotation - this.rot) * (this.state === 'fall' ? 0.12 : 0.2);
-    },
-  });
-}
+    }
+  },
+  turnBody(rotation) {
+    const rotatedElsewhere = this.state === 'held' || (this.state === 'sig' && this.sig === 'probaj' && this.pj === 3) || (this.state === 'fall' && this.spin);
+    if (rotatedElsewhere) return;
+    if (this.state === 'down') this.rot = rotation;
+    else this.rot += (rotation - this.rot) * (this.state === 'fall' ? 0.12 : 0.2);
+  },
+};

@@ -21,10 +21,10 @@ import { LAYERS } from '../entities/stage/layers.js';
 import { updateEmbers, drawEmbers } from '../entities/stage/ambience.js';
 import { mkText, plainText, wrapText } from '../entities/overlays/text.js';
 import { goldFrame, drawButton } from '../entities/overlays/widgets.js';
-import { helpOpen, openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
+import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { registerScene, changeScene } from './registry.js';
+import { SEL } from '../state/selectionState.js';
 
-export const SEL = { cur: 0, p1: -1, cpu: -1, cpuCur: 0, phase: 'p1', t: 0, left: null, right: null, cache: {} };
 const TW = 112, TH = 132, TG = 14, PER_ROW = 4;
 const SB = { back: { x: 24, y: 20, w: 130, h: 46 } };
 
@@ -124,7 +124,7 @@ function posePreview(f, locked) {
   if (!f) return;
   const wanted = locked ? 'win' : 'idle';
   if (f.state !== wanted) f.setState(wanted);
-  f.updatePose();
+  f.animate();
   f.computeSkeleton();
 }
 
@@ -139,7 +139,7 @@ function updatePreviews() {
 function selectStep() {
   G.frame++;
   SEL.t++;
-  if (helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
+  if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   if (pressed.KeyP) openHelp();
   if (pressed.Escape || clicked(SB.back)) { goBack(); return; }
   if (SEL.phase === 'p1') choosePlayer();

@@ -1,0 +1,133 @@
+// Walking, dashing, jumping, landing and physics.
+
+import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
+import {
+  STEER_FRAMES,
+  LANDING_FRAMES,
+  WALK_SPEED,
+  BACK_SPEED,
+  WALK_ACCELERATION,
+  FRICTION,
+  JUMP_DRIFT,
+} from '../../constants/fighter.js';
+import { clamp } from '../../utils/math.js';
+import { G } from '../../state/gameState.js';
+import { sfx } from '../../engine/soundHandler.js';
+import { dust, puffDust } from '../effects/particles.js';
+
+export const movementMethods = {
+  groundControl(o) {
+    this.faceOpp(o);
+    if (this.tryAct(o, 'ground')) return;
+    const I = this.input;
+    if (this.healReq && !this.healUsed && G.phase === 'fight') { this.healReq = 0; this.startCorba(); return; }
+    if (this.history.endsWithTaps('FF')) { this.startRun(); return; }
+    if (this.history.endsWithTaps('BB')) { this.startBackdash(); return; }
+    const forward = this.heldDirection(), back = forward !== 0 && forward !== this.facing;
+    this.guard = back ? (I.down ? 'low' : 'high') : null;
+    if (this.wantsJump()) this.startJump(forward);
+    else if (I.down) this.holdPosition(this.guard && this.isThreatened(o) ? 'crouchblock' : 'crouch');
+    else if (this.guard && this.isThreatened(o)) this.holdPosition('block');
+    else if (forward) this.walk(forward, back);
+    else this.stand();
+  },
+  isThreatened(o) {
+    return (o.state === 'attack' && Math.abs(o.x - this.x) < 330) || o.state === 'throw' ||
+           G.projectiles.some(p => p.owner === o && Math.abs(p.x - this.x) < 380);
+  },
+  startRun() {
+    this.history.clearDirections();
+    this.setState('run');
+    sfx('step');
+  },
+  startBackdash() {
+    this.history.clearDirections();
+    this.setState('backdash');
+    this.vy = -6;
+    this.vx = -this.facing * 9;
+    sfx('jump');
+  },
+  startJump(forward) {
+    this.setState('jump');
+    this.vy = JUMP_VELOCITY;
+    this.vx = forward * JUMP_DRIFT;
+    this.jumpReq = 0;
+    this.airAttacked = false;
+    this.guard = null;
+    sfx('jump');
+    puffDust(4, this.x, 20);
+  },
+  holdPosition(state) {
+    this.state = state;
+    this.vx *= FRICTION;
+  },
+  walk(forward, back) {
+    this.state = 'walk';
+    const target = forward * (back ? BACK_SPEED : WALK_SPEED) * (this.buff > 0 ? 1.15 : 1);
+    this.vx += (target - this.vx) * WALK_ACCELERATION;
+    const phase = this.walkPhase;
+    this.walkPhase += this.vx * this.facing * 0.045;
+    if (Math.floor(phase / Math.PI) !== Math.floor(this.walkPhase / Math.PI)) sfx('step');
+  },
+  stand() {
+    this.state = 'idle';
+    this.vx *= FRICTION;
+    if (Math.abs(this.vx) < 0.1) this.vx = 0;
+  },
+  wantsJump() { return (this.input.up || this.jumpReq > 0) && !this.input.down; },
+  updateJump(o) {
+    const forward = this.heldDirection();
+    if (this.t <= STEER_FRAMES && this.vx === 0 && forward) this.vx = forward * JUMP_DRIFT;
+    this.tryAct(o, 'air');
+  },
+  updateRun(o) {
+    this.vx = this.facing * 10.5;
+    if (G.frame % 3 === 0) G.effects.push(dust(this.x - this.facing * 20, GROUND));
+    if (this.tryAct(o, 'run')) return;
+    if (this.wantsJump()) this.startJump(this.facing);
+    else if (this.t > 16 || this.heldDirection() === -this.facing) this.setState('idle');
+  },
+  updateLanding(o) {
+    this.vx *= 0.6;
+    if (this.t < LANDING_FRAMES) return;
+    this.setState('idle');
+    this.groundControl(o);
+  },
+  applyPhysics(wasAir) {
+    if (this.state !== 'held') {
+      this.vy += GRAVITY;
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.y >= GROUND) {
+        this.y = GROUND;
+        if (wasAir && this.vy > 0) this.land();
+        this.vy = 0;
+      }
+      if (!(this.ko && this.y < GROUND - 200)) this.x = clamp(this.x, WALL_MARGIN, STAGE_W - WALL_MARGIN);
+    }
+    if (this.ko && this.y < -300) this.gone = true;
+  },
+  land() {
+    const landedOnFeet = this.state === 'jump' || this.state === 'backdash' || (this.state === 'attack' && this.attack && this.attack.air);
+    if (landedOnFeet) this.landOnFeet();
+    else if (this.state === 'fall') this.landOnBack();
+    else if (this.state === 'hit') this.vx *= 0.5;
+    else if (this.state === 'sig' && this.sig === 'probaj') this.vx = 0;
+  },
+  landOnFeet() {
+    this.attack = null;
+    this.setState('land');
+    this.vx *= 0.3;
+    sfx('step');
+    puffDust(4, this.x, 30);
+  },
+  landOnBack() {
+    this.setState('down');
+    this.vx *= 0.3;
+    this.rot = -this.facing * Math.PI / 2;
+    this.spin = false;
+    sfx('thud');
+    G.shake = Math.max(G.shake, 7);
+    puffDust(12, this.x, 60);
+  },
+};

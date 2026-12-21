@@ -10,7 +10,7 @@ import { Music, toggleMusic } from '../engine/musicHandler.js';
 import { LAYERS } from '../entities/stage/layers.js';
 import { mkText } from '../entities/overlays/text.js';
 import { drawButton } from '../entities/overlays/widgets.js';
-import { helpOpen, openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
+import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { registerScene, changeScene } from './registry.js';
 
 const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 } };
@@ -45,7 +45,7 @@ function toggleVoice() {
 
 function titleStep() {
   G.frame++;
-  if (helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
+  if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   if (pressed.Enter || pressed.Space || clicked(TB.play)) { sfx('gong'); changeScene('select'); return; }
   // no buttons besides PLAY: P = help, M = music on/off, V = voice on/off
   if (pressed.KeyP) openHelp();

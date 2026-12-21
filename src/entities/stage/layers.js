@@ -18,7 +18,6 @@ export const LAYERS = {};
 const MOUNT_W = W + (STAGE_W - W) * 0.3, WALL_W = W + (STAGE_W - W) * 0.65;
 export const FLOOR_BLEED = 40;                    // extra floor around the screen so shaking shows no gaps
 export const EMBLEM_W = 720, EMBLEM_H = 140;
-export const TORCHES = [];
 
 export function buildLayers() {
   SPRITES.clear();

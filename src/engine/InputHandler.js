@@ -3,7 +3,7 @@
 import { W, H } from '../constants/game.js';
 import { KEYMAP } from '../config/controls.js';
 import { cv } from '../utils/context.js';
-import { helpOpen } from '../entities/overlays/HelpOverlay.js';
+import { G } from '../state/gameState.js';
 
 // ============================================================
 //  INPUT  (mouse: left = left punch, right = right punch)
@@ -38,7 +38,7 @@ function toGamePoint(event) {
 
 // listens on the whole window, so clicks in the black bars still punch
 function pressMouse(event) {
-  if (helpOpen) return;
+  if (G.helpOpen) return;
   [mouse.x, mouse.y] = toGamePoint(event);
   pressed['Mouse' + event.button] = true;
   keys['Mouse' + event.button] = true;

@@ -8,7 +8,7 @@ import { G } from '../state/gameState.js';
 import { sfx } from './soundHandler.js';
 import { VO, voice } from './voiceHandler.js';
 import { popText, ring, sparks, bleed, sweat } from '../entities/effects/particles.js';
-import { roundOver } from '../state/matchState.js';
+import { roundOver, startFinishHim } from '../state/roundState.js';
 
 export function tryHit(attacker, defender, move, point, radius) {
   if (defender.invuln()) return false;
@@ -130,15 +130,6 @@ function normalImpact(move, point, dirX) {
   sfx(move.heavy ? 'heavy' : 'hit');
   G.hitstop = move.heavy ? 7 : 4;
   G.shake = Math.max(G.shake, move.heavy ? 10 : 5);
-}
-
-function startFinishHim(attacker, defender) {
-  defender.dizzyNext = true;
-  Object.assign(G, { phase: 'finish', phaseT: 0, finishT: 600, finisher: attacker.idx, typed: '' });
-  G.cpuType = attacker.cpu && Math.random() < 0.8;
-  G.banner = { text: 'FINISH HIM!', t: 0, big: true, style: 'red' };
-  sfx('stinger');
-  voice('finish_him', 'Finish him!');
 }
 
 function checkKnockout(attacker, defender) {

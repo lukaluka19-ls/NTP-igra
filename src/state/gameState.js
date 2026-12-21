@@ -14,5 +14,5 @@ export const G = {
   fighters: [], effects: [], projectiles: [], decals: [], combos: [null, null], banner: null,
   hitstop: 0, slowmo: 0, shake: 0, flash: 0, flashColor: '#fff', dark: 0, darkT: 0,
   winner: -1, lastHow: '', newUnlock: null, finisher: -1, finishT: 0, fat: null,
-  cam: STAGE_W / 2, typed: '', cpuType: false, audioOn: false, hover: false,
+  cam: STAGE_W / 2, typed: '', cpuType: false, audioOn: false, hover: false, helpOpen: false,
 };
