@@ -1,7 +1,10 @@
 // Health, cooldowns and movement feel. Frames are 1/60 s.
 
 export const MAX_HP = 100, MAX_ARMOR = 30;
-export const SIG_CD = 300;      // frames between signature moves
+// the ability meter fills from damage dealt and, faster, from damage taken
+export const METER_MAX = 100, SIGNATURE_COST = 50, SUPER_COST = 100, BURST_COST = 35;
+export const METER_PER_DAMAGE_DEALT = 0.7, METER_PER_DAMAGE_TAKEN = 1.2;
+export const BURST_BUFFER = 10, BURST_RANGE = 280;
 export const CORBA_TIME = 60;   // frames spent drinking (a hit interrupts it)
 export const CORBA_HEAL = 25;   // 25% of max HP, once per match
 
@@ -15,4 +18,4 @@ export const LANDING_FRAMES = 3;
 export const WALK_SPEED = 5.2, BACK_SPEED = 4, WALK_ACCELERATION = 0.6, FRICTION = 0.3, JUMP_DRIFT = 5.2;
 
 export const BODY_WIDTH = 72;
-export const CHAR_DEFAULTS = { signature: 'barbell', skin: '#e0ac80', gloves: '#151515', shorts: '#1e3a8a', trim: '#f5c518', locked: 0 };
+export const CHAR_DEFAULTS = { signature: 'barbell', superAbility: 'placeholder', skin: '#e0ac80', gloves: '#151515', shorts: '#1e3a8a', trim: '#f5c518', locked: 0 };

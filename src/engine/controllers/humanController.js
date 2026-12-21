@@ -7,10 +7,10 @@ import { G } from '../../state/gameState.js';
 
 // during FINISH HIM the punch keys are letters for typing the name, so only clicks punch
 function toControls(frame, clicksOnly) {
-  const { left, right, up, down, heal, tLeft, tRight, tDown, tUp } = frame;
+  const { left, right, up, down, heal, burst, tLeft, tRight, tDown, tUp } = frame;
   const lp = frame.lp || (!clicksOnly && frame.keyLp);
   const rp = frame.rp || (!clicksOnly && frame.keyRp);
-  return { left, right, up, down, lp, rp, heal, tLeft, tRight, tDown, tUp };
+  return { left, right, up, down, lp, rp, heal, burst, tLeft, tRight, tDown, tUp };
 }
 
 export function createHumanController(nextFrame, { isLocal }) {

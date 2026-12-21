@@ -17,7 +17,7 @@ function inputsAt(frame, seat) {
   return {
     left, right, up: phase === 6 && roll < 30, down: phase === 7,
     tLeft: left && frame % 16 === 0, tRight: right && frame % 16 === 0, tDown: phase === 7 && frame % 16 === 0, tUp: false,
-    lp: signature === 'lp' || roll < 6, rp: signature === 'rp' || (roll >= 6 && roll < 10), heal: roll === 50,
+    lp: signature === 'lp' || roll < 6, rp: signature === 'rp' || (roll >= 6 && roll < 10), heal: roll === 50, burst: roll === 77,
   };
 }
 

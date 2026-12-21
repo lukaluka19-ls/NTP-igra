@@ -12,8 +12,9 @@ function capture(element, event) {
   try { element.setPointerCapture(event.pointerId); } catch { /* the pointer is already gone */ }
 }
 
-const BUTTONS = { touchLeft: 'Mouse0', touchRight: 'Mouse2', touchHeal: 'KeyE', touchPause: 'KeyP', touchExit: 'Escape' };
+const BUTTONS = { touchLeft: 'Mouse0', touchRight: 'Mouse2', touchHeal: 'KeyE', touchBreak: 'KeyQ', touchPause: 'KeyP', touchExit: 'Escape', touchDummy: 'KeyT', touchReset: 'KeyR' };
 const SPECIAL = ['Mouse0', 'Mouse2', 'Mouse2', 'Mouse0'];
+const SUPER = ['Mouse2', 'Mouse0', 'Mouse0', 'Mouse2'];
 const SPECIAL_GAP_MS = 70;                 // about 4 frames between the clicks of L R R L
 const PAD = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const DEAD_ZONE = 0.3, AXIS = 0.38;        // fractions of the pad's radius
@@ -37,10 +38,10 @@ function tapCode(code) {
   setTimeout(() => releaseCode(code), SPECIAL_GAP_MS / 2);
 }
 
-function bindSpecial() {
-  byId('touchSpecial').addEventListener('pointerdown', event => {
+function bindSequence(id, codes) {
+  byId(id).addEventListener('pointerdown', event => {
     event.preventDefault();
-    SPECIAL.forEach((code, i) => setTimeout(() => tapCode(code), i * SPECIAL_GAP_MS));
+    codes.forEach((code, i) => setTimeout(() => tapCode(code), i * SPECIAL_GAP_MS));
   });
 }
 
@@ -115,7 +116,8 @@ function goFullscreenOnce() {
 export function setUpTouchControls() {
   if (!isTouchDevice()) return;
   for (const [id, code] of Object.entries(BUTTONS)) bindButton(id, code);
-  bindSpecial();
+  bindSequence('touchSpecial', SPECIAL);
+  bindSequence('touchSuper', SUPER);
   bindPad();
   bindNameInput();
   goFullscreenOnce();
@@ -127,6 +129,7 @@ export function showTouchControls(inFight) {
   if (!isTouchDevice()) return;
   const visible = inFight && !G.helpOpen;
   if (panel.hidden === visible) panel.hidden = !visible;
+  for (const id of ['touchDummy', 'touchReset']) byId(id).hidden = !G.training;
   const typing = visible && typingHere();
   if (typeButton.hidden === typing) typeButton.hidden = !typing;
   if (!typing && document.activeElement === nameInput) nameInput.blur();

@@ -79,6 +79,17 @@
   border-radius: 42px;
 }
 
+#touchSuper,
+#touchBreak {
+  left: 820px;
+  width: 128px;
+  height: 84px;
+  font-size: 26px;
+  border-radius: 42px;
+}
+#touchSuper { top: 616px; }
+#touchBreak { top: 520px; }
+
 #touch .small {
   top: 112px;
   width: 64px;
@@ -87,6 +98,9 @@
 }
 #touchPause { left: 560px; }
 #touchExit  { left: 656px; }
+#touchDummy { left: 464px; }
+#touchReset { left: 752px; }
+#touch > [hidden] { display: none; }
 
 #touchType {
   left: 460px;

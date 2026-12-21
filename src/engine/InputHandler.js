@@ -98,7 +98,7 @@ export function sampleFrame() {
     left: isHeld(KEYMAP.left), right: isHeld(KEYMAP.right), up: isHeld(KEYMAP.up), down: isHeld(KEYMAP.down),
     tLeft: isPressed(KEYMAP.left), tRight: isPressed(KEYMAP.right), tDown: isPressed(KEYMAP.down), tUp: isPressed(KEYMAP.up),
     lp: click(KEYMAP.lp), rp: click(KEYMAP.rp), keyLp: punchKey(KEYMAP.lp), keyRp: punchKey(KEYMAP.rp),
-    heal: isPressed(KEYMAP.heal), typed: typedQ.join(''),
+    heal: isPressed(KEYMAP.heal), burst: isPressed(KEYMAP.burst), typed: typedQ.join(''),
     rematch: Boolean(pressed.Enter || pressed.Space || pressed.Mouse0),
   };
 }

@@ -11,14 +11,6 @@ function plate(x, y, vx, vy, rot, vr, w, h, life, color) {
   G.effects.push({ type: 'plate', x, y, vx, vy, rot, vr, w, h, life, max: life, color });
 }
 
-function smashTable(p, y) {
-  sfx('crash');
-  G.shake = Math.max(G.shake, 18);
-  puffDust(14, p.x, 80);
-  for (let i = 0; i < 12; i++) plate(p.x + rnd(-60, 60), y - 20, rnd(-8, 8), rnd(-12, -4), rnd(0, 3), rnd(-0.4, 0.4), rnd(14, 40), rnd(5, 9), 80, i % 3 ? '#6d4524' : '#1f8a3a');
-  for (let i = 0; i < 6; i++) G.effects.push({ type: 'ball', x: p.x + rnd(-30, 30), y: y - 30, vx: rnd(-9, 9), vy: rnd(-14, -6), life: 150, max: 150 });
-}
-
 function smashHeavy(p, y) {
   sfx('crash');
   G.shake = Math.max(G.shake, 14);
@@ -50,7 +42,7 @@ function burstMind(p) {
 }
 
 const IMPACTS = {
-  table: smashTable, chair: smashHeavy, book: scatterPages, swarm: burstSwarm,
+  chair: smashHeavy, book: scatterPages, swarm: burstSwarm,
   pumpkin: p => splatPumpkin(p.x, p.y, 14), football: bounceBall, psychic: burstMind,
 };
 export function projImpact(p) { IMPACTS[p.kind](p, Math.min(p.y, GROUND)); }

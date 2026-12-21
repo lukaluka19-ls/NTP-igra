@@ -5,7 +5,7 @@ import { ctx } from '../../utils/context.js';
 import { cachedSprite, textSprite, drawTextSprite, drawGlow } from '../../utils/cache.js';
 import { outline, verticalGradient, beginProp } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';
-import { signatureOf } from '../fighters/signatures/registry.js';
+import { abilityOf } from '../fighters/signatures/registry.js';
 import { TOKENS } from '../effects/particles.js';
 
 // ---------- token swarm ----------
@@ -98,7 +98,7 @@ function handPositions(f) {
 }
 
 export function drawProps(f) {
-  if (f.state === 'sig') signatureOf(f.char).drawProp(f, handPositions(f));
+  if (f.state === 'sig') abilityOf(f).drawProp(f, handPositions(f));
 }
 
 export function drawFighterFX(f) {

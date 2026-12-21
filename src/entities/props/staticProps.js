@@ -59,75 +59,22 @@ function paintChair() {
   ctx.fillRect(-20, -26, 40, 5);
 }
 
-// ---------- foosball table ----------
-function drawTableLegs() {
-  ctx.fillStyle = '#24160b';
-  for (const x of [-96, -70, 70, 96]) {
-    ctx.fillRect(x - 6, 18, 12, 74);
-    ctx.fillRect(x - 10, 88, 20, 8);
-  }
-  ctx.fillRect(-96, 66, 192, 7);
-}
-
-function drawTableBox() {
-  roundedBox(-118, -22, 236, 48, 6, verticalGradient(-22, 26, [[0, '#94613a'], [0.5, '#5e3a1c'], [1, '#2e1a0b']]));
-  outline('#120802', 3);
-  ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-  ctx.lineWidth = 1;
-  for (const y of [-8, 4, 14]) seg([-112, y], [112, y]);
-}
-
-function drawPitch() {
-  ctx.beginPath();
-  ctx.moveTo(-112, -22);
-  ctx.lineTo(112, -22);
-  ctx.lineTo(96, -50);
-  ctx.lineTo(-96, -50);
-  ctx.closePath();
-  ctx.fillStyle = verticalGradient(-50, -22, [[0, '#1d7a35'], [1, '#33b556']]);
-  ctx.fill();
-  outline('#0b3d18', 2.5);
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-  ctx.lineWidth = 1.5;
-  seg([0, -22], [0, -50]);
-  ctx.beginPath();
-  ctx.ellipse(0, -36, 14, 6, 0, 0, TAU);
-  ctx.stroke();
-  ctx.fillStyle = '#111';
-  ctx.fillRect(-112, -42, 8, 14);
-  ctx.fillRect(104, -42, 8, 14);
-}
-
-function drawPlayerFigure(x, y, shirt) {
-  ctx.fillStyle = shirt;
-  ctx.fillRect(x - 3.5, y - 2, 7, 11);
+// ---------- table footballer on its rod, origin at floor level ----------
+function paintFoosMan() {
+  ctx.fillStyle = '#d5dade';
+  ctx.fillRect(-5, -70, 10, 70);
+  roundedBox(-22, -128, 44, 62, 8, '#d32f2f');
+  outline('#000', 3);
+  roundedBox(-15, -68, 30, 26, 5, '#222');
+  outline('#000', 3);
+  circlePath(0, -145, 18);
   ctx.fillStyle = '#f2c9a0';
-  circlePath(x, y - 5, 3.5);
   ctx.fill();
+  outline('#000', 3);
   ctx.fillStyle = '#111';
-  ctx.fillRect(x - 3, y + 9, 6, 4);
-}
-
-function drawRod(i) {
-  const x = -84 + i * 24;
-  ctx.strokeStyle = '#d5dade';
-  ctx.lineWidth = 3;
-  seg([x + 9, -56], [x - 6, 22]);
-  ctx.strokeStyle = '#111';
-  ctx.lineWidth = 7;
-  seg([x - 5, 14], [x - 7, 28]);
-  for (const k of [0.3, 0.55]) drawPlayerFigure(x + 9 - 15 * k, -56 + 78 * k * 0.5, i % 2 ? '#d32f2f' : '#1565c0');
-}
-
-function paintFoosTable() {
-  ctx.lineJoin = 'round';
-  drawTableLegs();
-  drawTableBox();
-  drawPitch();
-  for (let i = 0; i < 8; i++) drawRod(i);
+  ctx.fillRect(4, -149, 5, 5);
   ctx.fillStyle = '#fff';
-  circlePath(10, -36, 3.5);
-  ctx.fill();
+  ctx.fillRect(-22, -104, 44, 8);
 }
 
 // ---------- book, barbell, ball, barrel ----------
@@ -302,7 +249,7 @@ function paintTank() {
 // box = area covered around the prop's origin; detail = extra resolution for props drawn enlarged
 const PROPS = {
   chair:   { x: -44,  y: -72, w: 88,  h: 134, detail: 3,   paint: paintChair },
-  table:   { x: -122, y: -60, w: 244, h: 160, detail: 1.2, paint: paintFoosTable },
+  foosman: { x: -28,  y: -168, w: 56,  h: 170, detail: 1.5, paint: paintFoosMan },
   book:    { x: -32,  y: -24, w: 66,  h: 48,  detail: 1.2, paint: paintBook },
   barbell: { x: -108, y: -42, w: 216, h: 84,  detail: 1.2, paint: paintBarbell },
   barrel:  { x: -30,  y: -36, w: 60,  h: 72,  detail: 1.5, paint: paintBarrel },
@@ -326,7 +273,7 @@ function drawProp(name, x, y, rot, scaleX, scaleY) {
   ctx.restore();
 }
 export const drawChair = (x, y, rot, s, flip) => drawProp('chair', x, y, rot, s * flip, s);
-export const drawFoosTable = (x, y, rot, s, flip) => drawProp('table', x, y, rot, s * flip, s);
+export const drawFoosMan = (x, y, rot, s, flip) => drawProp('foosman', x, y, rot, s * flip, s);
 export const drawBook = (x, y, rot, s) => drawProp('book', x, y, rot, s, s);
 export const drawBarbell = (x, y, rot, s) => drawProp('barbell', x, y, rot, s, s);
 export const drawBarrel = (x, y, rot, s) => drawProp('barrel', x, y, rot, s, s);

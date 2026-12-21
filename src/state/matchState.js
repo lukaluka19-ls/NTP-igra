@@ -21,14 +21,20 @@ import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { changeScene } from '../scenes/registry.js';
 import { SEL } from './selectionState.js';
 import { roundOver } from './roundState.js';
+import { createDummyController } from '../engine/controllers/dummyController.js';
+import { resetTraining, updateTraining } from './trainingState.js';
 
 // SEL.online is set when two people play over the network; otherwise the opponent is the CPU
-const createControllers = () => SEL.online ? SEL.online.controllers : [localController, createCpuController()];
+function createControllers() {
+  if (SEL.online) return SEL.online.controllers;
+  return [localController, G.training ? createDummyController() : createCpuController()];
+}
 
 export function startMatch() {
   const player = CHARS[SEL.p1], opponent = CHARS[SEL.cpu];
   // the other person picks from what they have unlocked, not from what is unlocked here
   if (!SEL.online && (!playable(player) || !playable(opponent))) return false;
+  G.training = SEL.training && !SEL.online;
   const [first, second] = createControllers();
   G.fighters = [new Fighter(player, 0, first), new Fighter(opponent, 1, second)];
   if (player === opponent) Object.assign(G.fighters[1].colors, { shorts: '#455a64', trim: '#ffeb3b', gloves: '#f5f5f5' });
@@ -46,9 +52,16 @@ function newMatch() {
   G.newUnlock = null;
   // left over from menus or an abandoned match; frame also times the breathing pose, which moves hit boxes
   Object.assign(G, { frame: 0, hitstop: 0, slowmo: 0, shake: 0, flash: 0 });
-  G.fighters.forEach(f => Object.assign(f, { healUsed: false, askedRematch: false }));
+  G.fighters.forEach(f => Object.assign(f, { healUsed: false, meter: 0, askedRematch: false }));
   Music.start('fight');
   startRound();
+  if (G.training) startPractice();
+}
+
+// training has no announcements: straight to fighting
+function startPractice() {
+  resetTraining();
+  Object.assign(G, { phase: 'fight', banner: null });
 }
 
 function announceRound() {
@@ -251,6 +264,7 @@ export function updateFight() {
   if (wantsRematch()) { rematch(); return; }
   if (consumeFreezeFrame()) { bufferPlayerInput(); return; }
   G.phaseT++;
+  if (G.training) updateTraining();
   PHASE_UPDATES[G.phase]();
   updateFighters();
   updateProjectiles();

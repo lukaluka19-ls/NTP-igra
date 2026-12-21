@@ -43,6 +43,10 @@ npx wrangler dev      # open the address it prints
 
 The button is missing when `dist\index.html` is opened from disk, and `npm run dev` has no room server.
 
+## Training
+
+Press **Training** on the title screen (or `T`), pick your fighter, then the dummy. There is no timer, nobody gets knocked out, the meter stays full and health comes back after a moment. `T` changes what the dummy does (stands, blocks, blocks low, jumps, punches, fights back), `R` resets positions and `F2` shows hit boxes. The top of the screen shows your clicks and the damage of the last combo.
+
 ## Controls
 
 | Action | Keys |
@@ -54,16 +58,21 @@ The button is missing when `dist\index.html` is opened from disk, and `npm run d
 | Left punch (L) | left click or `J` |
 | Right punch (R) | right click or `K` |
 | Heal (CORBA), once per match | `E` |
+| Break away (35% of the meter) | `Q` |
 | Pause and help | `P` |
 | Back to fighter select | `Esc` |
+| Show hit boxes and move phases (for tuning) | `F2` |
 | Music / voice on or off | `M` / `V` (voice: title screen) |
 | Rematch | `Enter` or click |
+
+The ability meter fills when you hit or get hit, faster when you get hit, and carries over between rounds. The super is a separate move per fighter; for now everyone has the same stand-in, a ground slam. Break away knocks the opponent off you while you are being hit or blocking.
 
 The fourth hit in a row knocks the opponent down, so nobody can be stun locked.
 
 | Move | Input |
 |---|---|
-| Signature | L R R L |
+| Signature (half meter) | L R R L |
+| Super signature (full meter) | R L L R |
 | Roundhouse | L L R |
 | Hook | L R L |
 | Body kick | R R |
@@ -80,7 +89,7 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 | Fighter | Signature | Fatality |
 |---|---|---|
 | Zebi | Herman Miller chair | giant chair from the sky |
-| Slavko | Foosball table | giant foosball shot |
+| Slavko | footballer popping up from the floor | giant foosball shot |
 | Djox | spinning 200 kg barbell, walk while it spins | a very long German word lands on the loser |
 | Gari | PROOOBAJJ kick | kicks the loser into the moon |
 | Luka | AI Amaterasu | turns into Claude and takes over the screen |

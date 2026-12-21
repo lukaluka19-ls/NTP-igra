@@ -10,7 +10,7 @@ import {
   dizzyTarget,
   winTarget,
 } from '../entities/fighters/fighterAnimation.js';
-import { signatureOf } from '../entities/fighters/signatures/registry.js';
+import { abilityOf } from '../entities/fighters/signatures/registry.js';
 import { fatalityPose, fatalityRotation } from '../entities/fatalities/registry.js';
 
 // update(fighter, opponent)  behaviour for one frame
@@ -36,7 +36,7 @@ export const FIGHTER_STATES = {
   attack: { update: (f, o) => f.updateAttack(o), pose: attackTarget, busy: true, trails: f => f.attack.heavy },
   throw: { update: f => f.updateThrow(), pose: f => [f.t < 10 ? POSES.grab : POSES.liftUp, 0.4], busy: true },
   heal: { update: f => f.updateCorba(), pose: f => [posed('sip', { tA: -14 - Math.sin(f.t * 0.15) * 6 }), 0.3], busy: true },
-  sig: { update: (f, o) => f.updateSig(o), pose: f => [signatureOf(f.char).pose(f), 0.35], busy: true, trails: always },
+  sig: { update: (f, o) => f.updateSig(o), pose: f => [abilityOf(f).pose(f), 0.35], busy: true, trails: always },
   hit: { update: f => f.updateHitStun(), pose: () => [POSES.hit, 0.55], stunned: true },
   dazed: { update: f => f.updateHitStun(), pose: dizzyTarget, stunned: true, stars: true },
   blockstun: { update: f => f.updateBlockStun(), pose: f => [f.wasCrouch ? POSES.cblock : POSES.block, 0.45], stunned: true },

@@ -1,9 +1,10 @@
 // CPU opponent: produces the same input object a player does.
 
 import { GROUND } from '../../constants/game.js';
+import { SIGNATURE_COST, SUPER_COST, BURST_COST } from '../../constants/fighter.js';
 import { BLANK } from '../../config/controls.js';
 import { G } from '../../state/gameState.js';
-import { signatureOf } from '../../entities/fighters/signatures/registry.js';
+import { signatureOf, superOf } from '../../entities/fighters/signatures/registry.js';
 
 // hold = keys held for `duration` frames; taps = buttons pressed one after another
 function plan(ai, hold, duration, taps = [], firstGap = 1, tapGap = 5) {
@@ -15,11 +16,12 @@ function plan(ai, hold, duration, taps = [], firstGap = 1, tapGap = 5) {
 }
 
 function likesSignature(f, distance) {
-  if (f.sigCd !== 0) return false;
-  const signature = signatureOf(f.char);
+  if (f.meter < SIGNATURE_COST) return false;
+  if (f.meter >= 80 && f.meter < SUPER_COST) return false;     // almost full: save for the super
+  const signature = (f.meter >= SUPER_COST ? superOf : signatureOf)(f.char);
   if (signature.ranged) return distance > 280;
   if (signature.reach) return distance > signature.reach[0] && distance < signature.reach[1];
-  return f.sig === 'beer' && f.buff === 0 && distance > 330;
+  return signature === signatureOf(f.char) && f.sig === 'beer' && f.buff === 0 && distance > 330;
 }
 
 function planFinish(ai, distance, toward) {
@@ -70,7 +72,7 @@ function choosePlan(ai, f, o) {
   else if (incomingProjectile(f, o) && roll < 0.6) plan(ai, roll < 0.3 ? { up: true, [toward]: true } : { [away]: true }, 18);
   else if (incomingAttack && distance < 240 && roll < 0.45) plan(ai, { [away]: true, down: o.attack.type === 'low' }, 16);
   else if (o.y < GROUND - 60 && distance < 200 && roll < 0.35) plan(ai, { down: true }, 8, ['lp']);
-  else if (wantsSignature && roll < 0.05) plan(ai, {}, 4, ['lp', 'rp', 'rp', 'lp'], 1, 4);
+  else if (wantsSignature && roll < 0.05) plan(ai, {}, 4, f.meter >= SUPER_COST ? ['rp', 'lp', 'lp', 'rp'] : ['lp', 'rp', 'rp', 'lp'], 1, 4);
   else if (!f.healUsed && f.hp < 45 && distance > 300 && roll < 0.06) plan(ai, {}, 10, ['heal']);
   else if (distance > 190) planApproach(ai, roll, toward);
   else planCloseRange(ai, toward, away);
@@ -82,8 +84,14 @@ function tapNext(ai, input) {
   ai.gap = ai.tapGap;
 }
 
+// while being hit it sometimes breaks away
+function wantsBurst(f) {
+  return f.is('stunned') && f.meter >= BURST_COST && Math.random() < 0.03;
+}
+
 function aiThink(ai, f, o) {
   const input = Object.assign({}, BLANK, ai.hold);
+  if (wantsBurst(f)) input.burst = true;
   if (ai.taps.length) tapNext(ai, input);
   else if (ai.t > 0) ai.t--;
   else choosePlan(ai, f, o);

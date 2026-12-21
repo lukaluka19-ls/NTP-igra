@@ -1,13 +1,14 @@
 // CORBA, the signature move and lasting effects.
 
 import { GROUND } from '../../constants/game.js';
-import { MAX_HP, SIG_CD, CORBA_TIME, CORBA_HEAL } from '../../constants/fighter.js';
-import { BURN_PER_FRAME } from '../../constants/moves.js';
+import { MAX_HP, CORBA_TIME, CORBA_HEAL, BURST_COST, BURST_RANGE } from '../../constants/fighter.js';
+import { BURN_PER_FRAME, BURST } from '../../constants/moves.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
-import { signatureOf } from './signatures/registry.js';
-import { popText, aura, healBit, tokenBit } from '../effects/particles.js';
+import { hitReact } from '../../engine/combat.js';
+import { abilityOf } from './signatures/registry.js';
+import { popText, ring, aura, healBit, tokenBit } from '../effects/particles.js';
 
 export const abilityMethods = {
   startCorba() {
@@ -38,18 +39,44 @@ export const abilityMethods = {
     popText(this.x, GROUND - 330, '+' + Math.round(this.healed) + ' HP', 40, 'green');
     this.setState('idle');
   },
-  startSig() {
+  // the caller takes the meter; superMove picks the full-meter ability
+  startSig(superMove = false) {
     this.setState('sig');
-    Object.assign(this, { sigCd: SIG_CD, sigHit: false, vx: 0, attack: null, pj: 0, pjT: 0 });
-    const signature = signatureOf(this.char);
-    popText(this.x, GROUND - 360, signature.shout, 54, signature.shoutStyle || 'gold');
+    Object.assign(this, { superMove, sigHit: false, vx: 0, attack: null, pj: 0, pjT: 0 });
+    const signature = abilityOf(this);
+    if (signature.spins) this.burn = 0;
+    popText(this.x, GROUND - 360, signature.shout, superMove ? 68 : 54, signature.shoutStyle || 'gold');
+    if (superMove) {
+      popText(this.x, GROUND - 420, 'SUPER!', 44, 'red');
+      Object.assign(G, { flash: 0.5, flashColor: '#ffcc00', shake: 16 });
+    }
     voice(this.char.key + '_special', signature.voice, signature.voiceRate || 0.95, signature.voicePitch || 0.6);
     sfx('bigwhoosh');
   },
-  updateSig(o) {
-    if (signatureOf(this.char).update(this, o)) this.setState(this.grounded ? 'idle' : 'jump');
+  // break out of pressure: works while being hit or blocking, not while attacking, held or downed
+  canBurst() {
+    if (G.phase !== 'fight' || this.meter < BURST_COST || this.hp <= 0) return false;
+    return this.is('free') || ['hit', 'blockstun', 'dazed', 'fall'].includes(this.state);
   },
-  isSpinning() { return this.state === 'sig' && Boolean(signatureOf(this.char).spins); },
+  tryBurst(o) {
+    if (!this.burstReq || !this.canBurst()) return;
+    this.burstReq = 0;
+    this.meter -= BURST_COST;
+    Object.assign(this, { stun: 0, combo: 0, juggles: 0, attack: null, queue: null, spin: false, vx: 0, airAttacked: true });
+    this.setState(this.grounded ? 'idle' : 'jump');
+    this.faceOpp(o);
+    const center = [this.x, this.y - 110];
+    for (let i = 0; i < 3; i++) ring(center, 20, 14 + i * 6, 22, '#7fd8ff');
+    popText(this.x, GROUND - 360, 'BREAK!', 48, 'white');
+    sfx('blast');
+    if (Math.abs(o.x - this.x) <= BURST_RANGE && !o.invuln()) hitReact(this, o, { ...BURST, dirX: this.facing }, [o.x, o.y - 110]);
+  },
+  updateSig(o) {
+    if (abilityOf(this).update(this, o)) this.setState(this.grounded ? 'idle' : 'jump');
+  },
+  // some moves keep going through light hits for part of the way
+  isBracing() { return this.state === 'sig' && Boolean(abilityOf(this).braces?.(this)); },
+  isSpinning() { return this.state === 'sig' && Boolean(abilityOf(this).spins); },
   tickBuff() {
     if (this.buff <= 0) return;
     this.buff--;

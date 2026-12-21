@@ -23,11 +23,22 @@ export function runTarget(f) {
   return [posed('dashR', { fSh: 55, fEl: 110, rSh: 40, rEl: 120, tA: 25, fTh: 40 + s * 40, rTh: -30 - s * 40 }), 0.5];
 }
 
+const FOLLOW_SHARE = 0.45;    // how much of the recovery the follow-through is held
+
+// one pose per phase; a move without a wind-up or follow-through pose skips it
+const ATTACK_POSES = {
+  startup: a => POSES[a.pose + 'Wind'] ? [POSES[a.pose + 'Wind'], 0.6] : [POSES[a.pose], 0.55],
+  active: a => [POSES[a.pose], 1],
+  recover: a => {
+    const follow = POSES[a.pose + 'Follow'];
+    if (follow && a.f - a.startup - a.active <= a.recover * FOLLOW_SHARE) return [follow, 0.5];
+    if (a.air) return [POSES.jump, 0.18];
+    return [a.name === 'uppercut' || a.name === 'sweep' ? POSES.crouch : POSES.idle, 0.18];
+  },
+};
+
 export function attackTarget(f) {
-  const a = f.attack;
-  if (a.f <= a.startup + a.active) return [POSES[a.pose], a.f > a.startup ? 1 : 0.55];
-  if (a.air) return [POSES.jump, 0.18];
-  return [a.name === 'uppercut' || a.name === 'sweep' ? POSES.crouch : POSES.idle, 0.18];
+  return ATTACK_POSES[f.attackPhase()](f.attack);
 }
 export function dizzyTarget() { return [posed('dizzy', { tA: 10 + Math.sin(G.frame * 0.09) * 14 }), 0.2]; }
 

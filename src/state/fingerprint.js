@@ -5,6 +5,6 @@ import { G } from './gameState.js';
 const round = value => Math.round(value * 100) / 100;
 
 export function fingerprint() {
-  const fighters = G.fighters.map(f => [f.state, round(f.x), round(f.y), round(f.hp), f.facing]);
+  const fighters = G.fighters.map(f => [f.state, round(f.x), round(f.y), round(f.hp), round(f.meter), f.facing]);
   return JSON.stringify([G.phase, G.round, G.wins, G.time, fighters]);
 }

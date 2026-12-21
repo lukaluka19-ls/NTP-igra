@@ -1,6 +1,6 @@
 // How a fighter records what its controller asks for.
 
-import { JUMP_BUFFER } from '../../constants/fighter.js';
+import { JUMP_BUFFER, BURST_BUFFER } from '../../constants/fighter.js';
 
 export const inputMethods = {
   // -1, 0 or 1: the direction the player is holding
@@ -23,11 +23,13 @@ export const inputMethods = {
     if (I.lp) this.onClick('L');
     if (I.rp) this.onClick('R');
     if (I.heal) this.healReq = 10;
+    if (I.burst) this.burstReq = BURST_BUFFER;
     if (I.tUp) this.jumpReq = JUMP_BUFFER;
   },
   ageRequests() {
     this.history.tick();
     if (this.healReq > 0) this.healReq--;
+    if (this.burstReq > 0) this.burstReq--;
     if (this.jumpReq > 0) this.jumpReq--;
   },
 };

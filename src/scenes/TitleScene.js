@@ -11,9 +11,10 @@ import { LAYERS } from '../entities/stage/layers.js';
 import { mkText } from '../entities/overlays/text.js';
 import { drawButton } from '../entities/overlays/widgets.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
+import { SEL } from '../state/selectionState.js';
 import { registerScene, changeScene } from './registry.js';
 
-const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 } };
+const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 }, training: { x: W / 2 - 360, y: 599, w: 200, h: 52 } };
 
 // drawn once into a cached image (redrawn only on resize), so it costs nothing per frame
 const TITLE = { img: null, res: 0 };
@@ -43,11 +44,18 @@ function toggleVoice() {
   saveSettings();
 }
 
+function openSelect(training) {
+  SEL.training = training;
+  sfx('gong');
+  changeScene('select');
+}
+
 function titleStep() {
   G.frame++;
   if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
-  if (pressed.Enter || pressed.Space || clicked(TB.play)) { sfx('gong'); changeScene('select'); return; }
-  // no buttons besides PLAY: P = help, M = music on/off, V = voice on/off
+  if (pressed.Enter || pressed.Space || clicked(TB.play)) { openSelect(false); return; }
+  if (pressed.KeyT || clicked(TB.training)) { openSelect(true); return; }
+  // no buttons for these: P = help, M = music on/off, V = voice on/off
   if (pressed.KeyP) openHelp();
   if (pressed.KeyM) toggleMusic();
   if (pressed.KeyV) toggleVoice();
@@ -60,6 +68,7 @@ function renderTitle() {
   }
   ctx.drawImage(TITLE.img, 0, 0, W, H);
   drawButton(TB.play, 'PLAY', 52, true);
+  drawButton(TB.training, 'TRAINING', 30);
 }
 
 registerScene('title', { enter: enterTitle, update: titleStep, render: renderTitle });

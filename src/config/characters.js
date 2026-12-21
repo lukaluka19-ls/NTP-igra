@@ -5,9 +5,10 @@
 // enabled   : false = shown as "COMING SOON" on the select screen (all fighters are enabled now)
 // signature : the fighter's own ability (mouse combo LEFT, RIGHT, RIGHT, LEFT)
 //             "chair"    - throws a (big) Herman Miller chair      -> chair fatality
-//             "foosball" - throws the whole foosball table         -> foosball fatality
+//             "foosball" - a footballer pops up under the opponent -> foosball fatality
 //             "barbell", "probaj", "tokens", "book", "beer"        (Djox, Gari, Luka, Saki, Dragan)
 //             "pumpkin", "headbutt", "psychic", "football"         (Ludaja, Zoki, Kosmajac, Kare)
+// superAbility : the full-meter move (RIGHT, LEFT, LEFT, RIGHT). Left out = the stand-in "placeholder"
 // face      : where the face is in the picture, in pixels:
 //             x, y = centre of the face, h = height from top of hair to chin
 // locked    : number of fights you must win to unlock the fighter

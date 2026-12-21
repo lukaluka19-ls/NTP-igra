@@ -11,7 +11,7 @@ import { drawBarrel } from '../../props/staticProps.js';
 function drinkBeer(fighter) {
   if (fighter.t < 75 && fighter.t % 14 === 0) sfx('glug');
   if (fighter.t === 75) {
-    fighter.buff = 600;
+    fighter.buff = 360;
     sfx('burp');
     G.shake = 8;
     popText(fighter.x, GROUND - 380, 'BURP! POWER UP!', 44, 'gold');
@@ -22,7 +22,7 @@ function drinkBeer(fighter) {
 
 registerSignature('beer', {
   fatality: 'drunk',
-  name: 'BARREL OF BEER', shout: 'GLUG GLUG GLUG', voice: 'Cheers!', fatal: 'Falls down drunk. That is the whole fatality.', desc: 'Drinks a barrel of beer: bigger and stronger for 10 s.',
+  name: 'BARREL OF BEER', shout: 'GLUG GLUG GLUG', voice: 'Cheers!', fatal: 'Falls down drunk. That is the whole fatality.', desc: 'Drinks a barrel of beer: bigger and stronger for 6 s.',
   ranged: false,
   update: drinkBeer,
   pose: fighter => fighter.t < 75 ? POSES.drink : POSES.flex,

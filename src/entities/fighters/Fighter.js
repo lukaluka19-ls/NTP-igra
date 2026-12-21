@@ -24,6 +24,7 @@ export class Fighter {
     this.controller = controller;
     this.colors = { skin: char.skin, shorts: char.shorts, trim: char.trim, gloves: char.gloves };
     this.healUsed = false;                       // CORBA: once per match
+    this.meter = 0;                              // ability meter, kept between rounds
     this.reset();
   }
   reset() {
@@ -43,10 +44,10 @@ export class Fighter {
   resetCombat() {
     Object.assign(this, {
       hp: MAX_HP, dispHp: MAX_HP, lastHit: -999, armor: MAX_ARMOR,
-      state: 'idle', t: 0, stun: 0, attack: null, ko: false, juggles: 0, combo: 0,
-      input: BLANK, history: new ControlHistory(), queue: null, healReq: 0, jumpReq: 0,
+      state: 'idle', t: 0, stun: 0, dazeHits: 0, attack: null, ko: false, juggles: 0, combo: 0,
+      input: BLANK, history: new ControlHistory(), queue: null, healReq: 0, burstReq: 0, jumpReq: 0,
       wasCrouch: false, guard: null, airAttacked: false,
-      sigCd: 0, sigHit: false, buff: 0, burn: 0, grab: null, heldBy: null, dizzyNext: false,
+      superMove: false, sigHit: false, buff: 0, burn: 0, grab: null, heldBy: null, dizzyNext: false,
     });
   }
   resetAnimation() {
@@ -72,6 +73,7 @@ export class Fighter {
     this.ageRequests();
     this.recordInput();
     this.tickTimers();
+    this.tryBurst(o);
     if (!this.is('free') && this.state !== 'blockstun') this.guard = null;
     const wasAir = !this.grounded;
     const { update } = FIGHTER_STATES[this.state];
@@ -86,7 +88,6 @@ export class Fighter {
   }
   tickTimers() {
     this.t++;
-    if (this.sigCd > 0) this.sigCd--;
     this.tickBuff();
     this.scale += ((this.buff > 0 ? 1.25 : 1) - this.scale) * 0.06;
     this.squash += (this.squashT - this.squash) * 0.35;

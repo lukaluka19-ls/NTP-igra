@@ -11,18 +11,20 @@ import { registerSignature } from './registry.js';
 import { popText, dust } from '../../effects/particles.js';
 
 // ---------- PROOOBAJJ: stance -> run-up -> kick -> celebrate ----------
+const STANCE_FRAMES = 14, RUN_SPEED = 14, RUN_FRAMES = 27;    // under 400 px
+
 function setKickStage(fighter, stage) { fighter.pj = stage; fighter.pjT = 0; }
 
 function backOff(fighter, facing) {
-  fighter.vx = fighter.pjT < 14 ? -facing * 1.6 : 0;
-  if (fighter.pjT >= 26) setKickStage(fighter, 1);
+  fighter.vx = fighter.pjT < 8 ? -facing * 1.6 : 0;
+  if (fighter.pjT >= STANCE_FRAMES) setKickStage(fighter, 1);
 }
 
 function runUp(fighter, opponent) {
   fighter.faceOpp(opponent);
-  fighter.vx = fighter.facing * 10;
+  fighter.vx = fighter.facing * RUN_SPEED;
   if (fighter.pjT % 3 === 0) G.effects.push(dust(fighter.x - fighter.facing * 20, GROUND));
-  if (Math.abs(opponent.x - fighter.x) < 150 || fighter.pjT > 55) setKickStage(fighter, 2);
+  if (Math.abs(opponent.x - fighter.x) < 150 || fighter.pjT >= RUN_FRAMES) setKickStage(fighter, 2);
 }
 
 function powerKick(fighter, opponent) {
@@ -70,9 +72,10 @@ function probajPose(fighter) {
 
 registerSignature('probaj', {
   fatality: 'moon',
-  name: 'PROOOBAJJ KICK', shout: 'PROOOBAJJ!', voice: 'Prooooobaj!', fatal: 'PROOOBAJJ to the moon. The moon does not survive.', desc: 'Ronaldo stance, run-up and a power kick. SIUUU!',
-  ranged: false, reach: [200, 520], voiceRate: 0.6, voicePitch: 0.2,
+  name: 'PROOOBAJJ KICK', shout: 'PROOOBAJJ!', voice: 'Prooooobaj!', fatal: 'PROOOBAJJ to the moon. The moon does not survive.', desc: 'Ronaldo stance, run-up and a heavy power kick. Punches do not stop the run. SIUUU!',
+  ranged: false, reach: [200, 480], voiceRate: 0.6, voicePitch: 0.2,
   update: updateProbaj,
+  braces: fighter => fighter.pj < 3,
   pose: probajPose,
   drawProp() {},
 });

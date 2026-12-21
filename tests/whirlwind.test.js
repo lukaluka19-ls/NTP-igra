@@ -50,17 +50,29 @@ test('a punch hurts Djox but does not stop the spin', () => {
   assert.strictEqual(player.state, 'sig');
 });
 
-test('a knockdown stops the spin', () => {
-  const { player, opponent, step, stepUntil } = startSpin();
+test('nothing knocks Djox down or burns him while he spins', () => {
+  const { player, opponent, step } = startSpin();
   step(5);
   pressOnce(opponent, { down: true, tDown: true, rp: true });
-  stepUntil(() => player.state === 'fall', 40);
+  player.burn = 0;
+  step(40);
+  assert.ok(player.hp < 100, 'the sweep landed');
+  assert.strictEqual(player.state, 'sig');
+  assert.strictEqual(player.burn, 0);
 });
 
 test('holding back blocks the spin', () => {
   const { opponent, stepUntil } = startSpin();
   opponent.controller.read = () => ({ right: true });
   stepUntil(() => opponent.state === 'blockstun', 40);
+});
+
+test('walking into him does not push Djox', () => {
+  const { player, opponent, step } = startSpin(100);
+  const start = player.x;
+  opponent.controller.read = () => ({ left: true });
+  step(30);
+  assert.strictEqual(player.x, start);
 });
 
 test('the hit that wins the match does not also finish off the loser', () => {

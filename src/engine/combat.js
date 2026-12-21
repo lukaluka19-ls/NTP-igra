@@ -2,7 +2,8 @@
 
 import { GROUND, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../constants/game.js';
 import { BODY_WIDTH } from '../constants/fighter.js';
-import { COMBO_LIMIT, MAX_JUGGLES } from '../constants/moves.js';
+import { METER_MAX, METER_PER_DAMAGE_DEALT, METER_PER_DAMAGE_TAKEN } from '../constants/fighter.js';
+import { COMBO_LIMIT, MAX_JUGGLES, SPIN_DAMAGE_TAKEN } from '../constants/moves.js';
 import { rnd, clamp } from '../utils/math.js';
 import { circleHitsBox } from '../utils/collisions.js';
 import { G } from '../state/gameState.js';
@@ -19,9 +20,18 @@ export function tryHit(attacker, defender, move, point, radius) {
   return true;
 }
 
+// a signature does not refill its own user's meter
+function chargeMeters(attacker, defender, move, damage) {
+  const charge = (fighter, amount) => { fighter.meter = Math.min(METER_MAX, fighter.meter + amount); };
+  charge(defender, damage * METER_PER_DAMAGE_TAKEN);
+  if (!move.special) charge(attacker, damage * METER_PER_DAMAGE_DEALT);
+}
+
 function blockHit(attacker, defender, move, point) {
   defender.wasCrouch = defender.state === 'crouchblock' || defender.state === 'crouch' || (defender.state === 'blockstun' && defender.wasCrouch);
-  defender.hp = Math.max(1, defender.hp - move.dmg * (move.big ? 0.25 : 0.1));
+  const chip = move.dmg * (move.big ? 0.25 : 0.1);
+  defender.hp = Math.max(1, defender.hp - chip);
+  chargeMeters(attacker, defender, move, move.dmg * 0.4);
   defender.setState('blockstun');
   defender.stun = move.big ? 20 : 10;
   defender.vx = (move.dirX || attacker.facing) * (move.kb * 0.7 + 2);
@@ -65,10 +75,11 @@ function absorbWithArmor(defender, move, damage, point) {
 function dealDamage(attacker, defender, move, point, counter) {
   const comboScale = Math.max(0.4, 1 - defender.combo * 0.12);
   const raw = move.dmg * comboScale * (attacker.buff > 0 ? 1.5 : 1) * (counter ? 1.25 : 1);
-  const damage = absorbWithArmor(defender, move, raw, point);
-  defender.hp = Math.max(0, defender.hp - damage);
+  const damage = absorbWithArmor(defender, move, raw, point) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1);
+  defender.hp = Math.max(G.training ? 1 : 0, defender.hp - damage);   // nobody drops in training
+  chargeMeters(attacker, defender, move, damage);
   defender.combo++;
-  if (move.burn) defender.burn = move.burn;
+  if (move.burn && !defender.isSpinning()) defender.burn = move.burn;
   defender.lastHit = G.frame;
   if (defender.combo >= 2) G.combos[attacker.idx] = { n: defender.combo, t: 90 };
   if (counter) popText(defender.x, GROUND - 300, 'COUNTER', 34, 'red');
@@ -92,10 +103,11 @@ function interrupt(defender, move) {
   if (VO[defender.char.key + '_hit'] && (move.heavy || move.big)) voice(defender.char.key + '_hit');
 }
 
-// a hit that only costs health: it never staggers, or the defender spins through it
+// a hit that only costs health: it never staggers, or the defender goes on through it
 function isShrugged(defender, move) {
   if (defender.hp <= 0) return false;
-  return move.graze || (defender.isSpinning() && !move.knockdown && !move.daze);
+  if (move.graze || defender.isSpinning()) return true;
+  return defender.isBracing() && !move.knockdown && !move.daze;
 }
 
 function knockDown(defender, move, dirX) {
@@ -114,8 +126,8 @@ function breakCombo(defender, move, dirX) {
 function launchOrStun(defender, move, dirX) {
   const airborne = !defender.grounded || defender.state === 'fall' || defender.state === 'held';
   if (move.knockdown || airborne || defender.hp <= 0) knockDown(defender, move, dirX);
-  else if (move.daze) daze(defender, move.daze, dirX * move.kb);
-  else if (defender.state === 'dazed') defender.vx = dirX * move.kb;   // still dazed: free hits
+  else if (move.daze) daze(defender, move, dirX * move.kb);
+  else if (defender.state === 'dazed') hitWhileDazed(defender, move, dirX);
   else if (defender.combo >= COMBO_LIMIT) breakCombo(defender, move, dirX);
   else {
     defender.setState('hit');
@@ -124,9 +136,15 @@ function launchOrStun(defender, move, dirX) {
   }
 }
 
-function daze(defender, frames, vx) {
+// free hits, up to the number the stunning move allows
+function hitWhileDazed(defender, move, dirX) {
+  if (--defender.dazeHits <= 0) breakCombo(defender, move, dirX);
+  else defender.vx = dirX * move.kb;
+}
+
+function daze(defender, move, vx) {
   defender.setState('dazed');
-  Object.assign(defender, { stun: frames, vx });
+  Object.assign(defender, { stun: move.daze, dazeHits: move.dazeHits || Infinity, vx });
   popText(defender.x, GROUND - 330, 'STUNNED!', 36, 'gold');
 }
 
@@ -193,9 +211,11 @@ export function separate(a, b) {
   if (a.is('passable') || b.is('passable')) return;
   const distance = b.x - a.x;
   if (Math.abs(distance) >= BODY_WIDTH) return;
-  const push = (BODY_WIDTH - Math.abs(distance)) / 2, side = distance === 0 ? a.facing : Math.sign(distance);
-  a.x = clamp(a.x - side * push, WALL_MARGIN, STAGE_W - WALL_MARGIN);
-  b.x = clamp(b.x + side * push, WALL_MARGIN, STAGE_W - WALL_MARGIN);
+  const overlap = BODY_WIDTH - Math.abs(distance), side = distance === 0 ? a.facing : Math.sign(distance);
+  // a spinning fighter is not pushed: the other one gives way
+  const shareA = a.isSpinning() === b.isSpinning() ? 0.5 : a.isSpinning() ? 0 : 1;
+  a.x = clamp(a.x - side * overlap * shareA, WALL_MARGIN, STAGE_W - WALL_MARGIN);
+  b.x = clamp(b.x + side * overlap * (1 - shareA), WALL_MARGIN, STAGE_W - WALL_MARGIN);
 }
 
 // keep both fighters on one screen: whoever walks away gets stopped

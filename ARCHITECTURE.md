@@ -93,6 +93,18 @@ Timing is counted in **frames**, never milliseconds.
 
 Hit stun is capped: in `launchOrStun` (`engine/combat.js`) the `COMBO_LIMIT`th hit in a row knocks down with no juggle follow-up. `endStun` sets the guard again, so a held block works on the first free frame.
 
+### Training
+
+`SEL.training` is picked on the title screen and becomes `G.training` when the match starts (never online). `state/trainingState.js` holds the rules, `engine/controllers/dummyController.js` the dummy's modes (add one to `DUMMY_MODES`) and `entities/overlays/TrainingPanel.js` the read-out.
+
+### Ability meter
+
+`fighter.meter` is filled by `chargeMeters` in `engine/combat.js` and reset only in `newMatch()`. Moves marked `special` in `constants/moves.js` do not charge their user. The signature (`char.signature`) costs half a bar and the super (`char.superAbility`) a full one; both are entries in the signature registry, and `abilityOf(fighter)` is the one being performed. Numbers are in `constants/fighter.js`.
+
+### Attack animation
+
+`attackTarget` in `fighterAnimation.js` picks a pose by phase: `<pose>Wind` during startup, `<pose>` while active, then `<pose>Follow` for the first part of the recovery. Wind and Follow are optional. The attack circle follows the drawn limb, so the strike pose decides what a move can reach.
+
 ## Patterns
 
 ### State: `state/fighterState.js`
@@ -113,7 +125,8 @@ registerSignature('book', {
   pose(fighter) {},
   drawProp(fighter, hands) {},
   fatality: 'foosball',                      // optional, default is 'launch'
-  spins: true,                               // optional: steered by the fighter, only knockdowns and dazes stop it
+  spins: true,                               // optional: steered by the fighter; nothing stops, pushes or stuns them
+  braces(fighter) {},                        // optional: true while light hits must not interrupt
 });
 
 registerFatality('chair', {
@@ -128,6 +141,8 @@ registerFatality('chair', {
   length: 330,                  // frames until the match ends
 });
 ```
+
+*Add a super:* register it the same way, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`.
 
 *Add a signature:* new file in `entities/fighters/signatures/` that imports `registerSignature`, then `signature: 'key'` in `config/characters.js`. An unknown key silently falls back to `barbell`.
 
@@ -146,7 +161,7 @@ A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` ret
 
 ### Phones: `engine/TouchControls.js`
 
-On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap. Add `?touch` to the address to try the controls with a mouse.
+On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, SUPER taps R L L R, BREAK presses Q, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap. Add `?touch` to the address to try the controls with a mouse.
 
 ### Command history: `engine/ControlHistory.js`
 
@@ -186,7 +201,8 @@ Both browsers run the whole fight. Only inputs cross the network.
 | Rebind keys | `config/controls.js` |
 | Change damage or speed | `constants/moves.js` |
 | Change movement or input feel | `constants/fighter.js` |
-| Add an attack | `constants/moves.js`, a pose in `constants/poses.js`, `chooseGroundMove` in `fighterAttacks.js` |
+| Add an attack | `constants/moves.js`, a pose in `constants/poses.js` (plus optional `<pose>Wind` and `<pose>Follow`), `chooseGroundMove` in `fighterAttacks.js` |
+| Tune hit boxes and timing | press `F2` in a fight (`entities/overlays/BoxOverlay.js`) |
 | Add a fatality | new file in `entities/fatalities/`, then `fatality` and `fatal` in the signature file |
 | Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS` |
 | Add voice or music | files in `public/sounds/`, list them in `config/voices.js` |

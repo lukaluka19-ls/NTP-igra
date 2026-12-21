@@ -58,16 +58,31 @@ function enterSelect() {
   voice('choose', 'Choose your fighter');
 }
 
-function lockP1() {
+const training = () => SEL.training && !online.active;
+// the two phases in which the player is picking
+const picking = () => SEL.phase === 'p1' || SEL.phase === 'dummy';
+
+function nextPhase() {
+  if (online.active) return 'waiting';
+  return training() ? 'dummy' : 'cpu';
+}
+
+// takes the fighter under the cursor: yours first, then in training the dummy's
+function lockPick() {
   const character = CHARS[SEL.cur];
-  if (SEL.phase !== 'p1') return;
+  if (!picking()) return;
   if (!playable(character)) { sfx('nope'); return; }
-  SEL.p1 = SEL.cur;
-  SEL.phase = online.active ? 'waiting' : 'cpu';
+  if (SEL.phase === 'dummy') {
+    SEL.cpu = SEL.cpuCur = SEL.cur;
+    SEL.phase = 'done';
+  } else {
+    SEL.p1 = SEL.cur;
+    SEL.phase = nextPhase();
+    if (online.active) pickFighter(SEL.cur);
+  }
   SEL.t = 0;
   sfx('lock');
   voice(character.key, character.name, 0.85, 0.3);
-  if (online.active) pickFighter(SEL.cur);
 }
 
 function goBack() {
@@ -98,7 +113,7 @@ function hoverTile(i) {
 function clickTile(i) {
   if (!clicked(tileRect(i))) return;
   SEL.cur = i;
-  lockP1();
+  lockPick();
 }
 
 function choosePlayer() {
@@ -106,7 +121,7 @@ function choosePlayer() {
   if (mouse.moved) CHARS.forEach((c, i) => hoverTile(i));
   mouse.moved = false;
   CHARS.forEach((c, i) => clickTile(i));
-  if (pressed.Enter || pressed.Space || pressed.KeyJ) lockP1();
+  if (pressed.Enter || pressed.Space || pressed.KeyJ) lockPick();
 }
 
 function chooseOpponent() {
@@ -135,6 +150,7 @@ function posePreview(f, locked) {
 // roster index shown on the right, or null while nobody is known
 function rivalIndex() {
   if (online.active) return online.picks[1 - online.seat];
+  if (SEL.phase === 'dummy') return SEL.cur;
   return SEL.phase === 'p1' ? null : SEL.cpuCur;
 }
 
@@ -153,9 +169,9 @@ function selectStep() {
   if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   if (pressed.KeyP) openHelp();
   if (pressed.Escape || clicked(SB.back)) { goBack(); return; }
-  if (SEL.phase === 'p1') choosePlayer();
+  if (picking()) choosePlayer();
   else if (SEL.phase === 'cpu') chooseOpponent();
-  else if (SEL.phase === 'done' && SEL.t >= 70) { changeScene('vs'); return; }
+  else if (SEL.phase === 'done' && SEL.t >= 70) { changeScene(training() ? 'fight' : 'vs'); return; }
   updatePreviews();
   updateEmbers(0.4);
 }
@@ -186,11 +202,12 @@ function drawPreview(f, side) {
   mkText(character.name.toUpperCase(), x, 688, 46, side === 'L' ? 'gold' : 'red');
 }
 
-const rivalName = () => online.active ? 'OPPONENT' : 'CPU';
+const rivalName = () => online.active ? 'OPPONENT' : training() ? 'DUMMY' : 'CPU';
 const playerName = () => online.active ? 'YOU' : 'PLAYER 1';
 
 function selectStatus() {
   if (SEL.phase === 'p1') return playerName();
+  if (SEL.phase === 'dummy') return 'CHOOSE YOUR DUMMY';
   if (SEL.phase === 'waiting') return 'WAITING FOR YOUR OPPONENT...';
   return SEL.phase === 'cpu' ? 'CPU IS CHOOSING...' : 'GET READY!';
 }
@@ -259,8 +276,9 @@ function renderSelect() {
   plainText(rivalName(), W - 205, 160, 18, '#ff6b5a');
   CHARS.forEach(drawTile);
   drawCursor(choosing ? SEL.cur : SEL.p1, '#3dff5a', online.active ? 'YOU' : 'P1');
-  if (!choosing && !online.active) drawCursor(SEL.cpuCur, '#ff2a2a', 'CPU');
-  drawInfoPanel(CHARS[choosing ? SEL.cur : SEL.p1]);
+  if (SEL.phase === 'dummy') drawCursor(SEL.cur, '#ff2a2a', 'DUMMY');
+  else if (!choosing && !online.active) drawCursor(SEL.cpuCur, '#ff2a2a', rivalName());
+  drawInfoPanel(CHARS[picking() ? SEL.cur : SEL.p1]);
   drawButton(SB.back, 'BACK', 24);
   plainText('Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER   ·   ESC: back', W / 2, 640, 13, 'rgba(255,220,180,0.75)', 'center', 'normal');
   drawEmbers();

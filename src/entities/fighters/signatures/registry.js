@@ -1,13 +1,16 @@
-// Signature moves (L R R L). Each file in this folder registers one.
+// Signature (L R R L) and super (R L L R) moves. Each file in this folder registers one.
 
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
 import { spawnProj } from '../../projectiles/projectiles.js';
 
-// { name, shout, voice, fatal, desc, ranged, update(fighter, opponent) -> done, pose(fighter), drawProp(fighter, hands), fatality?, spins? }
+// { name, shout, voice, fatal, desc, ranged, update(fighter, opponent) -> done, pose(fighter), drawProp(fighter, hands), fatality?, spins?, braces?(fighter) }
 const SIGNATURES = {};
 export function registerSignature(key, signature) { SIGNATURES[key] = signature; }
 export const signatureOf = character => SIGNATURES[character.signature] || SIGNATURES.barbell;
+export const superOf = character => SIGNATURES[character.superAbility] || SIGNATURES.placeholder;
+// the one a fighter is performing right now
+export const abilityOf = fighter => (fighter.superMove ? superOf : signatureOf)(fighter.char);
 
 export function rumble(fighter, until, every, strength) {
   if (fighter.t < until && fighter.t % every === 0) G.shake = Math.max(G.shake, strength);

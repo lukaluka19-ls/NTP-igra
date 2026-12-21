@@ -13,13 +13,15 @@ import { posed } from '../fighterAnimation.js';
 // stages: 0 shout, 1 charge, 2 headbutt, 3 recover
 const SHOUT = 0, CHARGE = 1, BUTT = 2, RECOVER = 3;
 
+const CHARGE_FRAMES = 26;      // at 11 px a frame, under 300 px
+
 function setStage(fighter, stage) { fighter.pj = stage; fighter.pjT = 0; }
 
 function charge(fighter, opponent) {
   fighter.faceOpp(opponent);
   fighter.vx = fighter.facing * 11;
   if (fighter.pjT % 3 === 0) G.effects.push(dust(fighter.x - fighter.facing * 20, GROUND));
-  if (Math.abs(opponent.x - fighter.x) < 120 || fighter.pjT > 50) setStage(fighter, BUTT);
+  if (Math.abs(opponent.x - fighter.x) < 120 || fighter.pjT >= CHARGE_FRAMES) setStage(fighter, BUTT);
 }
 
 function butt(fighter, opponent) {
@@ -54,7 +56,7 @@ registerSignature('headbutt', {
   fatality: 'tank',
   name: 'KORNER HEADBUTT', shout: 'NE BIH JA IZ KORNERAAA!', voice: 'Ne bih ja iz korneraaa!', fatal: 'Climbs into a tank and fires.',
   desc: 'Yells, charges and headbutts. No damage, but stuns you for 2.5 seconds.',
-  ranged: false, reach: [160, 560],
+  ranged: false, reach: [160, 400],
   update: updateHeadbutt,
   pose: fighter => STAGE_POSES[fighter.pj || 0](fighter),
   drawProp() {},

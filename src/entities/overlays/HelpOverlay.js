@@ -1,8 +1,8 @@
 // The HTML help and pause screen.
 
-import { SIG_CD } from '../../constants/fighter.js';
+import { BURST_COST } from '../../constants/fighter.js';
 import { CHARS, isLocked, playable } from '../fighters/roster.js';
-import { signatureOf } from '../fighters/signatures/registry.js';
+import { signatureOf, superOf } from '../fighters/signatures/registry.js';
 import { G } from '../../state/gameState.js';
 
 const helpEl = document.getElementById('help'), helpBody = document.getElementById('helpBody');
@@ -25,13 +25,15 @@ function movementTable() {
     ['Crouch', keyCaps('S') + ' or ' + keyCaps('↓')], ['Block: hold BACK (away from him)', '+ ' + keyCaps('S') + ' = low block'],
     ['Dash / back-dash', 'double-tap forward / back'],
     ['🖱 Left punch', keyCaps('LEFT CLICK') + ' (or ' + keyCaps('J') + ')'], ['🖱 Right punch', keyCaps('RIGHT CLICK') + ' (or ' + keyCaps('K') + ')'],
+    ['💥 Break away (costs meter)', keyCaps('Q')],
     ['🍲 CORBA: heal 25% HP', keyCaps('E') + ' — once per match'],
   ]);
 }
 
 function comboTable() {
   return helpTable([
-    ['<b style="color:#ffcc00">★ Signature ability</b>', keyCaps('L R R L')],
+    ['<b style="color:#ffcc00">★ Signature (half meter)</b>', keyCaps('L R R L')],
+    ['<b style="color:#ff7043">★★ Super (full meter)</b>', keyCaps('R L L R')],
     ['Roundhouse kick (knocks down)', keyCaps('L L R')],
     ['Hook', keyCaps('L R L')], ['Body kick', keyCaps('R R')], ['One-two', keyCaps('L R')],
     ['Uppercut (launches)', keyCaps('S') + ' + ' + keyCaps('L')], ['Sweep (low, knocks down)', keyCaps('S') + ' + ' + keyCaps('R')],
@@ -53,7 +55,7 @@ function rulesText() {
     <p>Combos chain when a hit lands or is blocked. A missed move has to recover first.</p>
     <p><b>Blocking:</b> hold back. Standing block stops all but sweeps, low block stops all but jump attacks. Throws can't be blocked.</p>
     <p><b>CORBA</b> heals 25 HP over 1 second, <b>once per match</b>. Get hit while drinking and it's spilled (and gone).</p>
-    <p><b>Signature</b> recharges in ${SIG_CD / 60} s (yellow bar). <b>Armour</b> (silver bar) soaks damage until it shatters.</p>
+    <p><b>Meter</b> (yellow bar) fills when you hit or get hit, faster when you get hit. Half buys the signature, full buys the stronger super. <b>Break away</b> (${BURST_COST}% of the bar) knocks the opponent off you, even while you are being hit, but not while held in a throw. <b>Armour</b> (silver bar) soaks damage until it shatters.</p>
     <p><b>Best of 3.</b> On match point the loser is dizzy: <b style="color:#ff5252">FINISH HIM!</b><br>
        Type his <b>name</b> on the keyboard (e.g. <kbd>slavko</kbd>) for a <b style="color:#ff5252">FATALITY</b>, or hit him for a normal finish. You have 10 s.</p>`;
 }
@@ -62,7 +64,7 @@ function fighterCard(character, i) {
   const signature = signatureOf(character);
   const badge = !character.enabled ? ' — coming soon' : isLocked(character) ? ' 🔒' : '';
   return `<div class="fcard${playable(character) ? '' : ' off'}"><div class="fi" data-i="${i}"></div><div><b>${character.name}${badge}</b><br>
-    <span class="sg">★ ${signature.name}</span><br><span class="ds">${signature.desc}<br><i>Fatality:</i> ${signature.fatal}</span></div></div>`;
+    <span class="sg">★ ${signature.name}</span><br><span class="ds">${signature.desc}<br><i>Super:</i> ${superOf(character).name}<br><i>Fatality:</i> ${signature.fatal}</span></div></div>`;
 }
 
 function buildHelp() {

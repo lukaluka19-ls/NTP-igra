@@ -12,6 +12,8 @@ import { drawProps, drawFighterFX } from '../entities/props/liveProps.js';
 import { drawStage, drawFloorWorld } from '../entities/stage/drawStage.js';
 import { updateEmbers, drawEmbers, drawFog } from '../entities/stage/ambience.js';
 import { drawHUD } from '../entities/overlays/StatusBar.js';
+import { drawBoxes } from '../entities/overlays/BoxOverlay.js';
+import { drawTrainingPanel } from '../entities/overlays/TrainingPanel.js';
 import { drawBanner } from '../entities/overlays/Banner.js';
 import { drawFinishUI } from '../entities/overlays/FinishHimPanel.js';
 import { startMatch, updateFight } from '../state/matchState.js';
@@ -42,6 +44,7 @@ function renderWorld() {
   drawProjectiles();
   drawFatalityProps();
   drawEffects();
+  if (G.showBoxes) drawBoxes();
   ctx.restore();
 }
 
@@ -70,6 +73,7 @@ function renderFight() {
   ctx.restore();
   flashScreen();
   drawHUD();
+  if (G.training) drawTrainingPanel();
   drawFatalityScreen();
   drawBanner();
   drawFinishUI();
@@ -81,6 +85,7 @@ function enterBattle() {
 }
 function battleStep() {
   const match = SEL.online;
+  if (pressed.F2) G.showBoxes = !G.showBoxes;   // drawing only, so it is safe online
   // online, a step runs only once the other player's input for it has arrived
   if (match && !match.advance()) {
     if (pressed.Escape) match.leave();

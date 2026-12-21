@@ -1,19 +1,23 @@
 // Turning buffered clicks into attacks and throws.
 
 import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
-import { CLICK_BUFFER } from '../../constants/fighter.js';
-import { ATTACKS, THROW } from '../../constants/moves.js';
+import { CLICK_BUFFER, SIGNATURE_COST, SUPER_COST } from '../../constants/fighter.js';
+import { ATTACKS, THROW, HIT_RADIUS } from '../../constants/moves.js';
 import { clamp } from '../../utils/math.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { tryHit, hitReact } from '../../engine/combat.js';
 
 export const attackMethods = {
-  wantsSignature(mode) {
-    return this.queue.s.endsWith('LRRL') && this.sigCd === 0 && this.grounded && mode !== 'air';
+  // which signature the click string asks for and the meter can pay for: 'super', 'normal' or null
+  wantedSignature(mode) {
+    if (!this.grounded || mode === 'air') return null;
+    if (this.queue.s.endsWith('RLLR') && this.meter >= SUPER_COST) return 'super';
+    if (this.queue.s.endsWith('LRRL') && this.meter >= SIGNATURE_COST) return 'normal';
+    return null;
   },
   canThrow(o, mode) {
     const toward = this.queue.forward === this.facing;
-    return this.queue.k === 'R' && toward && mode !== 'cancel' && Math.abs(o.x - this.x) < 120 && o.grounded && !o.invuln() && o.state !== 'held';
+    return this.queue.k === 'R' && toward && mode !== 'cancel' && Math.abs(o.x - this.x) < 120 && o.grounded && !o.invuln() && !o.isSpinning() && o.state !== 'held';
   },
   chooseGroundMove() {
     const { k, s } = this.queue;
@@ -36,10 +40,12 @@ export const attackMethods = {
   tryAct(o, mode) {
     if (!this.queue) return false;
     if (this.history.clock - this.queue.f > CLICK_BUFFER) { this.queue = null; return false; }
-    if (this.wantsSignature(mode)) {
+    const signature = this.wantedSignature(mode);
+    if (signature) {
       this.queue = null;
       this.history.clearClicks();
-      this.startSig(o);
+      this.meter -= signature === 'super' ? SUPER_COST : SIGNATURE_COST;
+      this.startSig(signature === 'super');
       return true;
     }
     if (mode === 'cancel' && !this.attack.hit) return false;      // a whiffed move must recover fully
@@ -61,6 +67,11 @@ export const attackMethods = {
     if (!this.attack.air) this.vx = this.vx * 0.3 + this.facing * (this.attack.heavy ? 1.5 : 0.8);
     sfx('whoosh');
   },
+  attackPhase() {
+    const { f, startup, active } = this.attack;
+    if (f <= startup) return 'startup';
+    return f <= startup + active ? 'active' : 'recover';
+  },
   updateAttack(o) {
     const a = this.attack;
     a.f++;
@@ -74,8 +85,8 @@ export const attackMethods = {
   },
   checkAttack(o) {
     const a = this.attack;
-    if (a.hit || a.f <= a.startup || a.f > a.startup + a.active) return;
-    if (tryHit(this, o, a, this.limbWorld(a.limb), 17)) a.hit = true;
+    if (a.hit || this.attackPhase() !== 'active') return;
+    if (tryHit(this, o, a, this.limbWorld(a.limb), HIT_RADIUS)) a.hit = true;
   },
   startThrow(o) {
     this.setState('throw');

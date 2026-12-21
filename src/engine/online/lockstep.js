@@ -2,7 +2,7 @@
 // your own input takes effect `delay` ticks after you make it, which gives it time to reach the other side.
 
 const BATCH = 2;                 // ticks per message: fewer messages, at the cost of one tick of delay
-const PRESSES = ['tLeft', 'tRight', 'tDown', 'tUp', 'lp', 'rp', 'keyLp', 'keyRp', 'heal', 'rematch'];
+const PRESSES = ['tLeft', 'tRight', 'tDown', 'tUp', 'lp', 'rp', 'keyLp', 'keyRp', 'heal', 'burst', 'rematch'];
 const IDLE = Object.freeze({ typed: '' });
 
 // keys held now, plus every press and letter since the last input that was sent

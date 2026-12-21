@@ -67,13 +67,65 @@ function signatureDamage(name, distance = 400) {
   return 100 - opponent.hp;
 }
 
-test('every signature that hits does the same damage', () => {
-  for (const name of ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Ludaja', 'Kare']) {
+test('signatures that hit do the same damage, except the kick with the long run-up', () => {
+  for (const name of ['Zebi', 'Slavko', 'Djox', 'Luka', 'Saki', 'Ludaja', 'Kare']) {
     const damage = signatureDamage(name, name === 'Djox' ? 100 : 400);   // the spin only hits up close
     assert.ok(Math.abs(damage - 14) < 0.2, `${name} did ${damage.toFixed(1)} damage`);
   }
 });
 
+test("Gari's kick hits harder", () => {
+  assert.ok(Math.abs(signatureDamage('Gari') - 20) < 0.2);
+});
+
+test("Zoki's charge does not reach across the screen", () => {
+  const { player, opponent, step } = startFight({ p1: ROSTER.indexOf('Zoki'), cpu: 0 });
+  player.x = opponent.x - 550;
+  player.startSig();
+  step(200);
+  assert.notStrictEqual(opponent.state, 'dazed');
+});
+
+test("Slavko's pop-up can be walked off", () => {
+  const { player, opponent, step } = startFight({ p1: ROSTER.indexOf('Slavko'), cpu: 0 });
+  player.x = opponent.x - 450;
+  player.startSig();
+  step(10);
+  opponent.controller.read = () => ({ right: true });
+  step(80);
+  assert.strictEqual(opponent.hp, 100);
+});
+
+test("Kosmajac's stun ends on the third hit", () => {
+  const { player, opponent, tap, step, stepUntil } = dazeWith('Kosmajac', 450);
+  stepUntil(() => player.state === 'idle', 60);
+  let hits = 0;
+  for (let i = 0; i < 10 && opponent.state === 'dazed'; i++) {
+    player.x = opponent.x - 90;
+    const before = opponent.hp;
+    tap('KeyJ');
+    step(14);
+    if (opponent.hp < before) hits++;
+  }
+  assert.strictEqual(hits, 3);
+  assert.notStrictEqual(opponent.state, 'dazed');
+});
+
 test('Zoki and Kosmajac only stun', () => {
   for (const name of ['Zoki', 'Kosmajac']) assert.strictEqual(signatureDamage(name), 0, name);
+});
+
+test("Luka's tokens can be jumped", () => {
+  const { player, opponent, step } = startFight({ p1: ROSTER.indexOf('Luka'), cpu: 0 });
+  player.x = opponent.x - 400;
+  player.startSig();
+  step(55);
+  let jumped = false;
+  opponent.controller.read = () => {
+    const buttons = jumped ? { left: true } : { left: true, up: true, tUp: true };
+    jumped = true;
+    return buttons;
+  };
+  step(100);
+  assert.strictEqual(opponent.hp, 100);
 });

@@ -7,7 +7,7 @@ import { drawSwarm } from '../../props/liveProps.js';
 
 registerSignature('tokens', {
   fatality: 'claude',
-  name: 'AI AMATERASU', shout: 'AMATERASU.AI', voice: 'Amaterasu', fatal: 'Turns into Claude and takes over the whole screen.', desc: 'A swarm of Claude tokens. Unblockable, burns.',
+  name: 'AI AMATERASU', shout: 'AMATERASU.AI', voice: 'Amaterasu', fatal: 'Turns into Claude and takes over the whole screen.', desc: 'A low swarm of Claude tokens. Jump it or block it, or burn.',
   ranged: true, shoutStyle: 'red',
   update(fighter, opponent) {
     if (throwAt(fighter, 28, 'swarm', opponent)) sfx('swarm');

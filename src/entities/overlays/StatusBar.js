@@ -2,12 +2,12 @@
 
 import { SEL } from '../../state/selectionState.js';
 import { W } from '../../constants/game.js';
-import { MAX_HP, MAX_ARMOR, SIG_CD } from '../../constants/fighter.js';
+import { MAX_HP, MAX_ARMOR, METER_MAX, SIGNATURE_COST, SUPER_COST, BURST_COST } from '../../constants/fighter.js';
 import { clamp } from '../../utils/math.js';
 import { ctx } from '../../utils/context.js';
 import { circlePath, outline, roundedBox, verticalGradient, fillDot } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';
-import { signatureOf } from '../fighters/signatures/registry.js';
+import { signatureOf, superOf } from '../fighters/signatures/registry.js';
 import { drawBowl } from '../props/liveProps.js';
 import { FONT, mkText, plainText } from './text.js';
 import { goldFrame } from './widgets.js';
@@ -81,19 +81,29 @@ function drawCorbaRow(f, x, side, align) {
   plainText(label, x + side * 34, 104, 13, f.healUsed ? '#777' : '#7dff9a', align);
 }
 
-function drawSignatureRow(f, x, right, align) {
-  const ready = f.sigCd === 0;
-  smallBar(x, 122, 130, 5, 1 - f.sigCd / SIG_CD, right, ready ? '#ffcc00' : '#8a6a20');
-  const label = (ready ? '★ ' : '') + signatureOf(f.char).name + (ready && f.local ? '  ·  L R R L' : '');
-  plainText(label, x, 139, 12, ready ? '#ffcc00' : '#888', align);
+// what a meter this full buys, and how to ask for it
+function meterLabel(f) {
+  const name = signatureOf(f.char).name, keys = text => f.local ? '  ·  ' + text : '';
+  if (f.meter >= SUPER_COST) return ['★★ ' + superOf(f.char).name + keys('R L L R'), '#ff7043'];
+  if (f.meter >= SIGNATURE_COST) return ['★ ' + name + keys('L R R L'), '#ffcc00'];
+  return [name, '#888'];
+}
+
+function drawMeterRow(f, x, side, right, align) {
+  const [label, color] = meterLabel(f);
+  smallBar(x, 121, 200, 8, f.meter / METER_MAX, right, color === '#888' ? '#8a6a20' : color);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(x + side * 200 * SIGNATURE_COST / METER_MAX - 1, 119, 2, 12);
+  plainText(label, x, 141, 12, color, align);
+  if (f.meter >= BURST_COST) plainText(f.local ? 'Q · BREAK' : 'BREAK', x + side * 210, 125, 11, '#7fd8ff', align);
 }
 
 function infoRow(f, right) {
   const x = right ? W - 60 : 60, align = right ? 'right' : 'left', side = right ? -1 : 1;
   drawArmorRow(f, x, side, right);
   drawCorbaRow(f, x, side, align);
-  drawSignatureRow(f, x, right, align);
-  if (f.buff > 0) plainText('BEER POWER ' + Math.ceil(f.buff / 60) + 's', x, 156, 12, '#ff7043', align);
+  drawMeterRow(f, x, side, right, align);
+  if (f.buff > 0) plainText('BEER POWER ' + Math.ceil(f.buff / 60) + 's', x, 158, 12, '#ff7043', align);
 }
 
 function drawTimer() {
@@ -101,8 +111,8 @@ function drawTimer() {
   roundedBox(592, 14, 96, 70, 6, '#0a0505');
   goldFrame(592, 14, 96, 70, 6, 3);
   const seconds = Math.ceil((finishing ? G.finishT : G.time) / 60);
-  mkText(String(seconds), 640, 46, 50, G.time < 600 || finishing ? 'red' : 'gold');
-  plainText('ROUND ' + G.round, 640, 74, 11, '#d4af37');
+  mkText(G.training ? '∞' : String(seconds), 640, 46, 50, G.time < 600 || finishing ? 'red' : 'gold');
+  plainText(G.training ? 'TRAINING' : 'ROUND ' + G.round, 640, 74, 11, '#d4af37');
 }
 
 function drawComboCounter(combo, i) {

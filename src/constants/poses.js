@@ -16,6 +16,13 @@ export const POSES = {
   roundhouse: { tA: -28, fSh: 45,  fEl: 115, rSh: -20, rEl: 100, fTh: 125, fKn: -8,   rTh: -12, rKn: -4 },
   uppercut:   { tA: 4,   fSh: 150, fEl: 15,  rSh: 40,  rEl: 130, fTh: 50,  fKn: -60,  rTh: -12, rKn: -50 },
   sweep:      { tA: 50,  fSh: 60,  fEl: 60,  rSh: 20,  rEl: 90,  fTh: 95,  fKn: 0,    rTh: 20,  rKn: -140 },
+  // wind-up (startup) and follow-through (early recovery), named after the strike
+  jabWind:    { tA: 1,   fSh: 25,  fEl: 140, rSh: 45,  rEl: 135, fTh: 24,  fKn: -36,  rTh: -16, rKn: -20 },
+  jabFollow:  { tA: 17,  fSh: 90,  fEl: 14,  rSh: 45,  rEl: 135, fTh: 28,  fKn: -28,  rTh: -22, rKn: -8 },
+  crossWind:  { tA: -5,  fSh: 75,  fEl: 95,  rSh: -20, rEl: 135, fTh: 18,  fKn: -30,  rTh: -14, rKn: -26 },
+  crossFollow: { tA: 29, fSh: 35,  fEl: 135, rSh: 82,  rEl: 14,  fTh: 36,  fKn: -38,  rTh: -30, rKn: -4 },
+  roundhouseWind: { tA: -8, fSh: 65, fEl: 105, rSh: 30, rEl: 120, fTh: 80, fKn: -115, rTh: -10, rKn: -8 },
+  roundhouseFollow: { tA: -18, fSh: 30, fEl: 100, rSh: -10, rEl: 100, fTh: 92, fKn: -50, rTh: -12, rKn: -6 },
   jump:       { tA: 10,  fSh: 55,  fEl: 115, rSh: 40,  rEl: 130, fTh: 70,  fKn: -110, rTh: 20,  rKn: -110 },
   jpunch:     { tA: 20,  fSh: 60,  fEl: 0,   rSh: 30,  rEl: 130, fTh: 70,  fKn: -110, rTh: 20,  rKn: -110 },
   jkick:      { tA: -10, fSh: 50,  fEl: 100, rSh: 0,   rEl: 120, fTh: 55,  fKn: -5,   rTh: 10,  rKn: -100 },

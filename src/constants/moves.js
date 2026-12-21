@@ -19,33 +19,44 @@ export const ATTACKS = {
   jpunch:     { pose: 'jpunch',     startup: 4,  active: 10, recover: 6,  dmg: 7,  limb: 'fHand', kb: 5,  stun: 16, type: 'overhead', air: true },
   jkick:      { pose: 'jkick',      startup: 5,  active: 12, recover: 6,  dmg: 10, limb: 'fToe',  kb: 7,  stun: 18, type: 'overhead', air: true, heavy: true },
 };
+// how far from the fist or foot an attack still connects
+export const HIT_RADIUS = 17;
 // stun lock guard: this many hits in a row knock the defender down, out of reach
 export const COMBO_LIMIT = 4;
 export const MAX_JUGGLES = 3;
 export const THROW = { dmg: 12, kb: -9, launch: -12, knockdown: true, type: 'throw', heavy: true };
-// every signature that hits does the same damage; the ones that stun (daze) do none
+// what a signature that hits does; the ones that stun (daze) do none
 export const SIGNATURE_DAMAGE = 14;
 export const BURN_PER_FRAME = 0.07;
 const SWARM_BURN = 130;
-export const PROBAJ = { dmg: SIGNATURE_DAMAGE, kb: 24, launch: -16, knockdown: true, spin: true, heavy: true, big: true, type: 'mid' };
+// Slavko's footballer from the floor
+export const POPUP = { special: true, dmg: SIGNATURE_DAMAGE, kb: 4, launch: -17, knockdown: true, heavy: true, big: true, type: 'mid' };
+// stand-in super until each fighter gets their own
+export const SLAM = { special: true, dmg: 24, kb: 16, launch: -13, knockdown: true, heavy: true, big: true, type: 'mid' };
+// break-away: no damage, only room to breathe
+export const BURST = { dmg: 0, kb: 22, launch: -10, knockdown: true, heavy: true, big: true, special: true, type: 'unblockable' };
+// the long run-up pays for the harder hit
+export const PROBAJ = { special: true, dmg: 20, kb: 24, launch: -16, knockdown: true, spin: true, heavy: true, big: true, type: 'mid' };
 // daze = frames the opponent stands stunned (stars) and cannot act
-export const HEADBUTT = { dmg: 0, kb: 4, daze: 150, heavy: true, big: true, type: 'mid' };
+export const HEADBUTT = { special: true, dmg: 0, kb: 4, daze: 150, heavy: true, big: true, type: 'mid' };
 
 // Djox's whirlwind: small hits all around him that never stagger
-export const SPIN = { hits: 7, every: 20, speed: 5, reach: 170, height: 110, turn: 6 };
-export const SPIN_HIT = { dmg: SIGNATURE_DAMAGE / SPIN.hits, kb: 0, graze: true, type: 'mid' };
+// share of the damage Djox still takes while he spins
+export const SPIN_DAMAGE_TAKEN = 0.75;
+export const SPIN = { hits: 7, every: 20, speed: 3, reach: 170, height: 110, turn: 6 };
+export const SPIN_HIT = { special: true, dmg: SIGNATURE_DAMAGE / SPIN.hits, kb: 0, graze: true, type: 'mid' };
 
 export const PROJ = {
-  chair:   { dmg: SIGNATURE_DAMAGE, kb: 11, launch: -10, knockdown: true, r: 58, vx: 11,   vy: -4,   g: 0.35, vr: 0.2,  heavy: true, big: true, type: 'mid' },
-  table:   { dmg: SIGNATURE_DAMAGE, kb: 12, launch: -11, knockdown: true, r: 72, vx: 10.5, vy: -9.5, g: 0.5,  vr: 0.12, heavy: true, big: true, type: 'mid' },
-  book:    { dmg: SIGNATURE_DAMAGE, kb: 7,  stun: 24,                     r: 22, vx: 17,   vy: -1.5, g: 0.05, vr: 0.35, type: 'mid' },
+  chair:   { special: true, dmg: SIGNATURE_DAMAGE, kb: 11, launch: -10, knockdown: true, r: 58, vx: 11,   vy: -4,   g: 0.35, vr: 0.2,  heavy: true, big: true, type: 'mid' },
+  book:    { special: true, dmg: SIGNATURE_DAMAGE, kb: 7,  stun: 24,                     r: 22, vx: 17,   vy: -1.5, g: 0.05, vr: 0.35, type: 'mid' },
   // the burn afterwards is part of the swarm's damage
-  swarm:   { dmg: SIGNATURE_DAMAGE - SWARM_BURN * BURN_PER_FRAME, kb: 2, stun: 14, r: 32, vx: 8.5, vy: 0, g: 0, vr: 0, type: 'unblockable', burn: SWARM_BURN },
-  pumpkin: { dmg: SIGNATURE_DAMAGE, kb: 9,  launch: -8,  knockdown: true, r: 34, vx: 12,   vy: -7,   g: 0.4,  vr: 0.22, heavy: true, type: 'mid' },
-  football:{ dmg: SIGNATURE_DAMAGE, kb: 8,  stun: 22,                     r: 21, vx: 19,   vy: -2.5, g: 0.1,  vr: 0.5,  heavy: true, type: 'mid' },
-  psychic: { dmg: 0,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
+  swarm:   { special: true, dmg: SIGNATURE_DAMAGE - SWARM_BURN * BURN_PER_FRAME, kb: 2, stun: 14, r: 20, vx: 6.5, vy: 0, g: 0, vr: 0, type: 'mid', burn: SWARM_BURN },
+  pumpkin: { special: true, dmg: SIGNATURE_DAMAGE, kb: 9,  launch: -8,  knockdown: true, r: 34, vx: 12,   vy: -7,   g: 0.4,  vr: 0.22, heavy: true, type: 'mid' },
+  football:{ special: true, dmg: SIGNATURE_DAMAGE, kb: 8,  stun: 22,                     r: 21, vx: 19,   vy: -2.5, g: 0.1,  vr: 0.5,  heavy: true, type: 'mid' },
+  // dazeHits: the stun ends with a knockdown on this hit
+  psychic: { special: true, dazeHits: 3, dmg: 0,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
 };
 
-export const SWARM_HEIGHT = GROUND - 150;
-export const TWO_HANDED = { chair: 5, table: 40 };   // how far above the hands it leaves
+export const SWARM_HEIGHT = GROUND - 40;      // shin height, so it can be jumped
+export const TWO_HANDED = { chair: 5 };   // how far above the hands it leaves
 export const LAUNCH_POINT = { swarm: 'head', psychic: 'head', football: 'fToe' };   // thrown from here instead of the front hand
