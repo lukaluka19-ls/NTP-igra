@@ -55,6 +55,11 @@
   margin-top: 10px;
 }
 
+/* two wide cards, where the labels stay on one line and the explanation wraps */
+.hcols.two { grid-template-columns: 1fr 1fr; }
+.hcols.two td:first-child { white-space: nowrap; padding-right: 12px; }
+.hcols.two td:last-child { white-space: normal; }
+
 .hcard {
   background: rgba(255,255,255,.05);
   border: 1px solid #4a3a2a;

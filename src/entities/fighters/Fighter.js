@@ -44,9 +44,9 @@ export class Fighter {
   resetCombat() {
     Object.assign(this, {
       hp: MAX_HP, dispHp: MAX_HP, lastHit: -999, armor: MAX_ARMOR,
-      state: 'idle', t: 0, stun: 0, dazeHits: 0, attack: null, ko: false, juggles: 0, combo: 0,
+      state: 'idle', t: 0, stun: 0, dazeHits: 0, hitPose: 'hit', swipe: [], tumble: 0, attack: null, ko: false, juggles: 0, combo: 0,
       input: BLANK, history: new ControlHistory(), queue: null, healReq: 0, burstReq: 0, jumpReq: 0,
-      wasCrouch: false, guard: null, airAttacked: false,
+      wasCrouch: false, guard: null, airAttacked: false, airJumped: false, flip: 0,
       superMove: false, sigHit: false, buff: 0, burn: 0, grab: null, heldBy: null, dizzyNext: false,
     });
   }
@@ -84,10 +84,12 @@ export class Fighter {
     this.animate();
     this.computeSkeleton();
     this.updateTrail();
+    this.updateSwipe();
     if (this.state === 'attack') this.checkAttack(o);
   }
   tickTimers() {
     this.t++;
+    if (this.flip > 0) this.flip--;
     this.tickBuff();
     this.scale += ((this.buff > 0 ? 1.25 : 1) - this.scale) * 0.06;
     this.squash += (this.squashT - this.squash) * 0.35;
@@ -101,6 +103,13 @@ export class Fighter {
     if (fast && everyOther) this.trail.push({ x: this.x, y: this.y, lift: this.lift, rot: this.rot, facing: this.facing, scale: this.scale, squash: this.squash, sk: this.sk });
     else if (!fast && this.trail.length && everyOther) this.trail.shift();
     while (this.trail.length > 5) this.trail.shift();
+  }
+  // where the striking limb has just been, from the end of the wind-up into the follow-through
+  updateSwipe() {
+    const a = this.state === 'attack' ? this.attack : null;
+    if (a && a.f >= a.startup && a.f <= a.startup + a.active + 3) this.swipe.push(this.limbWorld(a.limb));
+    else this.swipe.shift();
+    while (this.swipe.length > 5) this.swipe.shift();
   }
   animate() {
     this.updatePose(FIGHTER_STATES[this.state].pose(this));

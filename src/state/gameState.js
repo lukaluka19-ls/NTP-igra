@@ -16,5 +16,6 @@ export const G = {
   winner: -1, lastHow: '', newUnlock: null, finisher: -1, finishT: 0, fat: null, moonBroken: false,
   cam: STAGE_W / 2, typed: '', cpuType: false, audioOn: false, hover: false, helpOpen: false,
   showBoxes: false,     // tuning view, F2
+  punch: 0, punchX: 0, punchY: 0,      // camera punch-in on hard hits
   training: false, dummyMode: 0, trainingStats: null,
 };

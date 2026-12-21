@@ -9,18 +9,19 @@ import { GROUND } from './game.js';
 //    S + L uppercut · S + R sweep · in the air L / R · forward + R up close = throw
 // ============================================================
 export const ATTACKS = {
-  jab:        { pose: 'jab',        startup: 3,  active: 3,  recover: 7,  dmg: 4,  limb: 'fHand', kb: 2,  stun: 14, type: 'high' },
-  cross:      { pose: 'cross',      startup: 4,  active: 3,  recover: 9,  dmg: 7,  limb: 'rHand', kb: 3,  stun: 17, type: 'high' },
-  hook:       { pose: 'hook',       startup: 5,  active: 4,  recover: 12, dmg: 9,  limb: 'fHand', kb: 7,  stun: 20, type: 'high', heavy: true },
-  bodykick:   { pose: 'kick',       startup: 7,  active: 4,  recover: 13, dmg: 9,  limb: 'fToe',  kb: 8,  stun: 20, type: 'mid', heavy: true },
-  roundhouse: { pose: 'roundhouse', startup: 9,  active: 5,  recover: 17, dmg: 13, limb: 'fToe',  kb: 12, launch: -10, knockdown: true, type: 'high', heavy: true },
-  uppercut:   { pose: 'uppercut',   startup: 5,  active: 5,  recover: 16, dmg: 11, limb: 'fHand', kb: 5,  launch: -15, knockdown: true, type: 'mid', heavy: true },
-  sweep:      { pose: 'sweep',      startup: 7,  active: 5,  recover: 16, dmg: 8,  limb: 'fToe',  kb: 3,  launch: -6, knockdown: true, type: 'low' },
-  jpunch:     { pose: 'jpunch',     startup: 4,  active: 10, recover: 6,  dmg: 7,  limb: 'fHand', kb: 5,  stun: 16, type: 'overhead', air: true },
-  jkick:      { pose: 'jkick',      startup: 5,  active: 12, recover: 6,  dmg: 10, limb: 'fToe',  kb: 7,  stun: 18, type: 'overhead', air: true, heavy: true },
+  jab:        { pose: 'jab',        startup: 3,  active: 3,  recover: 7,  dmg: 4,  limb: 'fHand', kb: 2,  stun: 14, type: 'high', hitstop: 5, blockstop: 4, blockstun: 10 },
+  cross:      { pose: 'cross',      startup: 4,  active: 3,  recover: 9,  dmg: 7,  limb: 'rHand', kb: 3,  stun: 17, type: 'high', hitstop: 6, blockstop: 4, blockstun: 12 },
+  hook:       { pose: 'hook',       startup: 5,  active: 4,  recover: 12, dmg: 9,  limb: 'fHand', kb: 7,  stun: 20, type: 'high', heavy: true, hitstop: 9, blockstop: 6, blockstun: 15 },
+  bodykick:   { pose: 'kick',       startup: 7,  active: 4,  recover: 13, dmg: 9,  limb: 'fToe',  kb: 8,  stun: 20, type: 'mid', heavy: true, hitstop: 9, blockstop: 6, blockstun: 15 },
+  roundhouse: { pose: 'roundhouse', startup: 9,  active: 5,  recover: 17, dmg: 13, limb: 'fToe',  kb: 12, launch: -10, knockdown: true, type: 'high', heavy: true, hitstop: 12, blockstop: 7, blockstun: 18 },
+  uppercut:   { pose: 'uppercut',   startup: 5,  active: 5,  recover: 16, dmg: 11, limb: 'fHand', kb: 5,  launch: -15, knockdown: true, type: 'mid', heavy: true, hitstop: 11, blockstop: 7, blockstun: 17 },
+  sweep:      { pose: 'sweep',      startup: 7,  active: 5,  recover: 16, dmg: 8,  limb: 'fToe',  kb: 3,  launch: -6, knockdown: true, type: 'low', hitstop: 9, blockstop: 6, blockstun: 15 },
+  jpunch:     { pose: 'jpunch',     startup: 4,  active: 10, recover: 6,  dmg: 7,  limb: 'fHand', kb: 5,  stun: 16, type: 'overhead', air: true, hitstop: 6, blockstop: 4, blockstun: 12 },
+  jkick:      { pose: 'jkick',      startup: 5,  active: 12, recover: 6,  dmg: 10, limb: 'fToe',  kb: 7,  stun: 18, type: 'overhead', air: true, heavy: true, hitstop: 9, blockstop: 6, blockstun: 14 },
 };
 // how far from the fist or foot an attack still connects
 export const HIT_RADIUS = 17;
+// hitstop / blockstop = frames both freeze on a hit / a block; blockstun = frames the blocker is held
 // stun lock guard: this many hits in a row knock the defender down, out of reach
 export const COMBO_LIMIT = 4;
 export const MAX_JUGGLES = 3;

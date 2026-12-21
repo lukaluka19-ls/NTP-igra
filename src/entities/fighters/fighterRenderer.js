@@ -1,7 +1,7 @@
 // Puts the body parts together, plus shadows, glow and after-images.
 
 import { GROUND, D2R, TAU } from '../../constants/game.js';
-import { MAX_ARMOR } from '../../constants/fighter.js';
+import { MAX_ARMOR, FLIP_FRAMES } from '../../constants/fighter.js';
 import { L } from '../../constants/poses.js';
 import { ctx } from '../../utils/context.js';
 import { shade, drawGlow } from '../../utils/cache.js';
@@ -9,6 +9,8 @@ import { circlePath, moveTo, lineTo, polyline, star } from '../../utils/canvas.j
 import { G } from '../../state/gameState.js';
 import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, glove, drawHead } from './bodyParts.js';
 import { drawArm, drawLeg, drawTorso } from './modelBody.js';
+
+const SWIPE_STEPS = 6, SWIPE_WIDTH = 13;
 
 // ---------- body ----------
 // at(up, out) = a point measured from the hip along the leaning spine
@@ -83,9 +85,9 @@ function drawPowerGlow(f) {
   ctx.restore();
 }
 
-function placeBody(pose) {
+function placeBody(pose, jitter = 0) {
   const squash = pose.squash || 1;
-  ctx.translate(pose.x, pose.y - pose.lift);
+  ctx.translate(pose.x + jitter, pose.y - pose.lift);
   ctx.rotate(pose.rot);
   ctx.scale(pose.facing * pose.scale * (1 + (1 - squash) * 0.9), pose.scale * squash);
 }
@@ -110,14 +112,76 @@ function drawDizzyStars(f) {
   }
 }
 
+const justHit = f => G.hitstop > 0 && f.is('stunned') && G.frame - f.lastHit <= 4;
+
+// the path between the recorded points, bent around the shoulder or hip like the limb swings
+function swipeCurve(f) {
+  const pivot = f.toWorld(f.attack?.limb.endsWith('Toe') ? f.sk.hip : f.sk.sh);
+  const polar = ([x, y]) => [Math.atan2(y - pivot[1], x - pivot[0]), Math.hypot(x - pivot[0], y - pivot[1])];
+  const curve = [];
+  for (let i = 1; i < f.swipe.length; i++) {
+    const [fromAngle, fromRadius] = polar(f.swipe[i - 1]), [toAngle, toRadius] = polar(f.swipe[i]);
+    const turn = Math.atan2(Math.sin(toAngle - fromAngle), Math.cos(toAngle - fromAngle));     // the short way round
+    for (let step = 0; step <= SWIPE_STEPS; step++) {
+      const part = step / SWIPE_STEPS, angle = fromAngle + turn * part, radius = fromRadius + (toRadius - fromRadius) * part;
+      curve.push([angle, radius]);
+    }
+  }
+  return { pivot, curve };
+}
+
+// one crescent, thin at the tail and wide at the fist or foot
+function drawSwipe(f) {
+  if (f.swipe.length < 2) return;
+  const { pivot, curve } = swipeCurve(f);
+  const edge = side => curve.map(([angle, radius], i) => {
+    const reach = radius + side * SWIPE_WIDTH * (i / (curve.length - 1));
+    return [pivot[0] + Math.cos(angle) * reach, pivot[1] + Math.sin(angle) * reach];
+  });
+  ctx.save();
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = f.attack?.heavy ? '#ffb300' : '#ffffff';
+  ctx.beginPath();
+  [...edge(1), ...edge(-1).reverse()].forEach(lineTo);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// how far round a somersault is: on the floor after a knockdown, or in a double jump
+function tumbleAngle(f) {
+  if (f.state === 'roll') return f.tumble;
+  if (f.state === 'jump' && f.flip > 0) return f.facing * TAU * (1 - f.flip / FLIP_FRAMES);
+  return 0;
+}
+
+// turns the body about its middle
+function tumble(f) {
+  const angle = tumbleAngle(f);
+  if (!angle) return;
+  ctx.translate(f.x, f.y - 55);
+  ctx.rotate(angle);
+  ctx.translate(-f.x, 55 - f.y);
+}
+
 export function drawFighter(f) {
   if (f.gone || f.hidden) return;
   drawGroundShadow(f);
   if (f.buff > 0) drawPowerGlow(f);
+  const hurt = justHit(f);
   ctx.save();
-  placeBody(f);
+  tumble(f);
+  placeBody(f, hurt ? (G.hitstop % 2 ? 5 : -5) : 0);    // the victim shakes while the hit freezes
   drawBody(f);
+  if (hurt) {
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    traceSilhouette(f.sk);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+  }
   ctx.restore();
+  drawSwipe(f);
   if (f.is('stars')) drawDizzyStars(f);
 }
 

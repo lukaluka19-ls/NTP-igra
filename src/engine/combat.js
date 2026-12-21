@@ -33,12 +33,13 @@ function blockHit(attacker, defender, move, point) {
   defender.hp = Math.max(1, defender.hp - chip);
   chargeMeters(attacker, defender, move, move.dmg * 0.4);
   defender.setState('blockstun');
-  defender.stun = move.big ? 20 : 10;
+  defender.stun = move.blockstun ?? (move.big ? 20 : 10);
   defender.vx = (move.dirX || attacker.facing) * (move.kb * 0.7 + 2);
   defender.lastHit = G.frame;
   sparks(point, '#9fd8ff', 10, 6);
   sfx('block');
-  G.hitstop = 3;
+  G.hitstop = move.blockstop ?? 3;
+  G.shake = Math.max(G.shake, move.heavy ? 5 : 2);
   ring(point, 8, 4, 10, '#9fd8ff');
 }
 
@@ -123,6 +124,9 @@ function breakCombo(defender, move, dirX) {
   defender.juggles = MAX_JUGGLES;
 }
 
+// head snaps back, body folds, or legs give way
+const HIT_POSES = { mid: 'hitMid', low: 'hitLow' };
+
 function launchOrStun(defender, move, dirX) {
   const airborne = !defender.grounded || defender.state === 'fall' || defender.state === 'held';
   if (move.knockdown || airborne || defender.hp <= 0) knockDown(defender, move, dirX);
@@ -131,6 +135,7 @@ function launchOrStun(defender, move, dirX) {
   else if (defender.combo >= COMBO_LIMIT) breakCombo(defender, move, dirX);
   else {
     defender.setState('hit');
+    defender.hitPose = HIT_POSES[move.type] || 'hit';
     defender.stun = move.stun || 16;
     defender.vx = dirX * move.kb;
   }
@@ -154,14 +159,20 @@ function pushBackAttacker(attacker, defender, move) {
   if (cornered) attacker.vx = -attacker.facing * Math.abs(move.kb) * 0.6;
 }
 
-function bigImpact(point, dirX) {
+// the camera jumps towards a hard hit; drawing only
+function punchIn(point, strength) {
+  if (strength > G.punch) Object.assign(G, { punch: strength, punchX: point[0], punchY: point[1] });
+}
+
+function bigImpact(move, point, dirX) {
   sparks(point, '#ffd54a', 30, 13);
   bleed(point, 10, dirX);
   for (let i = 0; i < 2; i++) ring(point, 8, 8 + i * 5, 18, '#fff2b0');
   sfx('heavy');
   sfx('blast');
-  G.hitstop = 10;
+  G.hitstop = move.hitstop ?? 10;
   G.shake = 18;
+  punchIn(point, 0.08);
 }
 
 function normalImpact(move, point, dirX) {
@@ -170,7 +181,8 @@ function normalImpact(move, point, dirX) {
   if (move.type === 'high') sweat(point, dirX);
   ring(point, 6, 5, 10, '#fff2b0');
   sfx(move.heavy ? 'heavy' : 'hit');
-  G.hitstop = move.heavy ? 7 : 4;
+  G.hitstop = move.hitstop ?? (move.heavy ? 7 : 4);
+  if (move.heavy) punchIn(point, move.hitstop >= 11 ? 0.06 : 0.035);
   G.shake = Math.max(G.shake, move.heavy ? 10 : 5);
 }
 
@@ -191,7 +203,7 @@ export function hitReact(attacker, defender, move, point) {
     launchOrStun(defender, move, dirX);
   }
   pushBackAttacker(attacker, defender, move);
-  if (move.big) bigImpact(point, dirX);
+  if (move.big) bigImpact(move, point, dirX);
   else normalImpact(move, point, dirX);
   checkKnockout(attacker, defender);
 }

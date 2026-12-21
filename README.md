@@ -53,6 +53,7 @@ Press **Training** on the title screen (or `T`), pick your fighter, then the dum
 |---|---|
 | Walk | `A` `D` or `←` `→` |
 | Jump / crouch | `W` / `S` or `↑` `↓` |
+| Double jump | press jump again in the air |
 | Block | hold away from the opponent (add `S` for low block) |
 | Dash / back-dash | double-tap forward / back |
 | Left punch (L) | left click or `J` |
@@ -81,6 +82,8 @@ The fourth hit in a row knocks the opponent down, so nobody can be stun locked.
 | Sweep | `S` + R |
 | Jump punch / kick | L / R in the air |
 | Throw | forward + R, up close |
+| Break a throw | R as you are grabbed |
+| Get up: roll away / stay down longer | hold back / hold down |
 
 A match is best of 3. On match point, type the dizzy opponent's name during **FINISH HIM** for a fatality, or hit them for a normal finish.
 

@@ -97,6 +97,10 @@ Hit stun is capped: in `launchOrStun` (`engine/combat.js`) the `COMBO_LIMIT`th h
 
 `SEL.training` is picked on the title screen and becomes `G.training` when the match starts (never online). `state/trainingState.js` holds the rules, `engine/controllers/dummyController.js` the dummy's modes (add one to `DUMMY_MODES`) and `entities/overlays/TrainingPanel.js` the read-out.
 
+### Impact
+
+Each move in `ATTACKS` sets `hitstop`, `blockstop` and `blockstun`; other hits use the defaults in `engine/combat.js`. Those change the fight. The camera punch (`G.punch`), the victim's flash and shake and the limb swipe only change the drawing.
+
 ### Ability meter
 
 `fighter.meter` is filled by `chargeMeters` in `engine/combat.js` and reset only in `newMatch()`. Moves marked `special` in `constants/moves.js` do not charge their user. The signature (`char.signature`) costs half a bar and the super (`char.superAbility`) a full one; both are entries in the signature registry, and `abilityOf(fighter)` is the one being performed. Numbers are in `constants/fighter.js`.

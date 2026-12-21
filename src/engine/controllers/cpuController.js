@@ -89,9 +89,19 @@ function wantsBurst(f) {
   return f.is('stunned') && f.meter >= BURST_COST && Math.random() < 0.03;
 }
 
+// now and then it breaks a throw, and it does not always get up the same way
+function defend(ai, f, o, input) {
+  if (f.state === 'held' && f.t === 4 && Math.random() < 0.3) input.rp = true;
+  if (f.state !== 'down') return;
+  if (f.t <= 1) ai.rise = Math.random();
+  if (ai.rise < 0.3) input[o.x > f.x ? 'left' : 'right'] = true;
+  else if (ai.rise < 0.45) input.down = f.t < 75;
+}
+
 function aiThink(ai, f, o) {
   const input = Object.assign({}, BLANK, ai.hold);
   if (wantsBurst(f)) input.burst = true;
+  defend(ai, f, o, input);
   if (ai.taps.length) tapNext(ai, input);
   else if (ai.t > 0) ai.t--;
   else choosePlan(ai, f, o);

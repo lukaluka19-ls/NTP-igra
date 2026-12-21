@@ -62,9 +62,19 @@ function flashScreen() {
   ctx.globalAlpha = 1;
 }
 
+// zooms towards the last hard hit
+function punchCamera() {
+  if (!G.punch) return;
+  const x = W / 2 - G.cam + G.punchX, y = G.punchY;
+  ctx.translate(x, y);
+  ctx.scale(1 + G.punch, 1 + G.punch);
+  ctx.translate(-x, -y);
+}
+
 function renderFight() {
   ctx.save();
   shakeScreen();
+  punchCamera();
   drawStage();
   darkenStage();
   renderWorld();

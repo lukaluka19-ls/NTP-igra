@@ -115,3 +115,17 @@ test('fight music speeds up in the deciding round', () => {
   game.G.wins = [1, 1];
   assertStep(game, 144 * 1.15);
 });
+
+test('jump can be pressed once more in the air, and only once', () => {
+  const { player, tap, step, stepUntil } = startFight();
+  const rise = () => { const before = player.y; step(2); return player.y < before; };
+  tap('KeyW');
+  stepUntil(() => player.vy > 0, 40);
+  tap('KeyW');
+  assert.ok(rise(), 'the second press goes up again');
+  stepUntil(() => player.vy > 0, 40);
+  tap('KeyW');
+  assert.ok(!rise(), 'the third does nothing');
+  stepUntil(() => player.grounded && player.state === 'idle', 90);
+  assert.strictEqual(player.airJumped, true);
+});

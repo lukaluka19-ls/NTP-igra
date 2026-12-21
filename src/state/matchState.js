@@ -51,7 +51,7 @@ function newMatch() {
   G.round = 1;
   G.newUnlock = null;
   // left over from menus or an abandoned match; frame also times the breathing pose, which moves hit boxes
-  Object.assign(G, { frame: 0, hitstop: 0, slowmo: 0, shake: 0, flash: 0 });
+  Object.assign(G, { frame: 0, hitstop: 0, slowmo: 0, shake: 0, flash: 0, punch: 0 });
   G.fighters.forEach(f => Object.assign(f, { healUsed: false, meter: 0, askedRematch: false }));
   Music.start('fight');
   startRound();
@@ -202,6 +202,7 @@ function updateScreenEffects() {
   G.shake *= 0.85;
   if (G.shake < 0.4) G.shake = 0;
   G.flash *= 0.88;
+  G.punch = G.punch < 0.004 ? 0 : G.punch * 0.86;
   G.dark += (G.darkT - G.dark) * 0.05;
   if (G.banner) G.banner.t++;
   for (const combo of G.combos) if (combo) combo.t--;

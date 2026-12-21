@@ -22,6 +22,7 @@ function iconStyle(element, character, width, height) {
 function movementTable() {
   return helpTable([
     ['Walk left / right', keyCaps('A D') + ' or ' + keyCaps('← →')], ['Jump (hold a direction to jump that way)', keyCaps('W') + ' or ' + keyCaps('↑')],
+    ['Double jump', 'press jump again in the air (somersault)'],
     ['Crouch', keyCaps('S') + ' or ' + keyCaps('↓')], ['Block: hold BACK (away from him)', '+ ' + keyCaps('S') + ' = low block'],
     ['Dash / back-dash', 'double-tap forward / back'],
     ['🖱 Left punch', keyCaps('LEFT CLICK') + ' (or ' + keyCaps('J') + ')'], ['🖱 Right punch', keyCaps('RIGHT CLICK') + ' (or ' + keyCaps('K') + ')'],
@@ -39,6 +40,8 @@ function comboTable() {
     ['Uppercut (launches)', keyCaps('S') + ' + ' + keyCaps('L')], ['Sweep (low, knocks down)', keyCaps('S') + ' + ' + keyCaps('R')],
     ['Jump punch / jump kick', 'in the air ' + keyCaps('L') + ' / ' + keyCaps('R')],
     ['Throw (up close)', 'forward + ' + keyCaps('R')],
+    ['Break a throw', keyCaps('R') + ' as you are grabbed'],
+    ['Get up: roll away / stay down', 'hold back / hold ' + keyCaps('S')],
   ]);
 }
 
@@ -46,13 +49,35 @@ function systemTable() {
   return helpTable([
     ['Pause + help', keyCaps('P')], ['Fighter select', keyCaps('Esc')], ['Music on / off', keyCaps('M')],
     ['Voice on / off (title screen)', keyCaps('V')], ['Rematch', keyCaps('Enter') + ' / click'],
+    ['Hit boxes and move phases', keyCaps('F2')],
+  ]);
+}
+
+function trainingTable() {
+  return helpTable([
+    ['Start', '<b>TRAINING</b> on the title screen (or ' + keyCaps('T') + '), pick your fighter, then the dummy'],
+    ['Change the dummy', keyCaps('T') + ' — stands, blocks, blocks low, jumps, punches, fights back'],
+    ['Reset positions', keyCaps('R')],
+    ['What is different', 'No timer or knockouts, the meter stays full, health comes back. Your clicks and last combo are shown.'],
+  ]);
+}
+
+function phoneTable() {
+  return helpTable([
+    ['Move, jump, crouch, block', 'the joystick'],
+    ['Punches', '<b>L</b> and <b>R</b>'],
+    ['Signature / super', '<b>SPECIAL</b> / <b>SUPER</b>'],
+    ['Break away / heal', '<b>BREAK</b> / <b>CORBA</b>'],
+    ['Pause and help / leave', '<b>❚❚</b> / <b>✕</b>'],
+    ['Training: dummy / reset', '<b>T</b> / <b>↺</b>'],
   ]);
 }
 
 function rulesText() {
   return `
     <p><b>L / R</b> = left / right mouse button. Click quickly (within ~0.4 s) for strings.</p>
-    <p>Combos chain when a hit lands or is blocked. A missed move has to recover first.</p>
+    <p>Combos chain when a hit lands or is blocked. A missed move has to recover first. The fourth hit in a row knocks down.</p>
+    <p><b>Stunned</b> (stars): free hits until it wears off, or until the third hit after the psychic blast. <b>Counter:</b> hitting a move as it starts does more damage.</p>
     <p><b>Blocking:</b> hold back. Standing block stops all but sweeps, low block stops all but jump attacks. Throws can't be blocked.</p>
     <p><b>CORBA</b> heals 25 HP over 1 second, <b>once per match</b>. Get hit while drinking and it's spilled (and gone).</p>
     <p><b>Meter</b> (yellow bar) fills when you hit or get hit, faster when you get hit. Half buys the signature, full buys the stronger super. <b>Break away</b> (${BURST_COST}% of the bar) knocks the opponent off you, even while you are being hit, but not while held in a throw. <b>Armour</b> (silver bar) soaks damage until it shatters.</p>
@@ -73,6 +98,10 @@ function buildHelp() {
       <div class="hcard"><h3>CONTROLS</h3>${movementTable()}<h3 style="margin-top:10px">GAME KEYS</h3>${systemTable()}</div>
       <div class="hcard"><h3>MOUSE COMBOS</h3>${comboTable()}</div>
       <div class="hcard"><h3>HOW IT WORKS</h3>${rulesText()}</div>
+    </div>
+    <div class="hcols two">
+      <div class="hcard"><h3>TRAINING</h3>${trainingTable()}</div>
+      <div class="hcard"><h3>ON A PHONE</h3>${phoneTable()}</div>
     </div>
     <div class="hcard" style="margin-top:12px"><h3>FIGHTERS</h3><div class="fighters">${CHARS.map(fighterCard).join('')}</div></div>`;
   helpBody.querySelectorAll('.fi').forEach(element => iconStyle(element, CHARS[Number(element.dataset.i)], 48, 56));

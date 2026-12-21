@@ -4,6 +4,8 @@ import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN } from '../../cons
 import {
   STEER_FRAMES,
   LANDING_FRAMES,
+  AIR_JUMP_POWER,
+  FLIP_FRAMES,
   WALK_SPEED,
   BACK_SPEED,
   WALK_ACCELERATION,
@@ -13,7 +15,7 @@ import {
 import { clamp } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
-import { dust, puffDust } from '../effects/particles.js';
+import { dust, puffDust, ring } from '../effects/particles.js';
 
 export const movementMethods = {
   groundControl(o) {
@@ -57,6 +59,7 @@ export const movementMethods = {
     this.vx = forward * JUMP_DRIFT;
     this.jumpReq = 0;
     this.airAttacked = false;
+    this.airJumped = false;
     this.guard = null;
     sfx('jump');
     puffDust(4, this.x, 20);
@@ -79,7 +82,20 @@ export const movementMethods = {
     if (Math.abs(this.vx) < 0.1) this.vx = 0;
   },
   wantsJump() { return (this.input.up || this.jumpReq > 0) && !this.input.down; },
+  // one more jump in the air, on a fresh press; it also gives back the air attack
+  startAirJump(forward) {
+    this.setState('jump');
+    this.vy = JUMP_VELOCITY * AIR_JUMP_POWER;
+    this.vx = forward * JUMP_DRIFT;
+    this.jumpReq = 0;
+    this.airJumped = true;
+    this.flip = FLIP_FRAMES;
+    this.airAttacked = false;
+    sfx('jump');
+    ring([this.x, this.y], 12, 5, 14, '#ffffff');
+  },
   updateJump(o) {
+    if (this.jumpReq > 0 && !this.airJumped) this.startAirJump(this.heldDirection());
     const forward = this.heldDirection();
     if (this.t <= STEER_FRAMES && this.vx === 0 && forward) this.vx = forward * JUMP_DRIFT;
     this.tryAct(o, 'air');
