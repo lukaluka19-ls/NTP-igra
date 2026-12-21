@@ -6,5 +6,5 @@ export default [
   js.configs.recommended,
   { files: ['src/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['server/**/*.js'], languageOptions: { globals: { ...globals.serviceworker, WebSocketPair: 'readonly' } } },
-  { files: ['tests/**/*.js', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['tests/**/*.js', 'tools/**/*.js', '*.config.js'], languageOptions: { globals: globals.node } },
 ];

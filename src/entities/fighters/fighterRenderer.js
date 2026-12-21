@@ -3,28 +3,12 @@
 import { GROUND, D2R, TAU } from '../../constants/game.js';
 import { MAX_ARMOR } from '../../constants/fighter.js';
 import { L } from '../../constants/poses.js';
-import { lerpPoint, dir, add } from '../../utils/math.js';
 import { ctx } from '../../utils/context.js';
 import { shade, drawGlow } from '../../utils/cache.js';
-import { circlePath, seg, outline, moveTo, lineTo, curveTo, polyline, star } from '../../utils/canvas.js';
+import { circlePath, moveTo, lineTo, polyline, star } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';
-import {
-  OUT,
-  THIGH,
-  SHIN,
-  UPPER_ARM,
-  FOREARM,
-  traceCapsule,
-  capsule,
-  capsuleOutline,
-  limb,
-  metalFill,
-  armorPiece,
-  kneeCap,
-  glove,
-  foot,
-  drawHead,
-} from './bodyParts.js';
+import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, glove, drawHead } from './bodyParts.js';
+import { drawArm, drawLeg, drawTorso } from './modelBody.js';
 
 // ---------- body ----------
 // at(up, out) = a point measured from the hip along the leaning spine
@@ -35,142 +19,35 @@ function bodyFrame(fighter) {
   return { sk, at, lean, colors: fighter.colors, armored: fighter.armor > 0 };
 }
 
-function shortsLeg(hip, knee, color) {
-  const middle = lerpPoint(hip, knee, 0.5);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = OUT;
-  ctx.lineWidth = 39;
-  seg(hip, middle);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 34;
-  seg(hip, middle);
-  return middle;
-}
-
 function drawRearLeg(body) {
-  const { sk, colors, armored } = body;
-  limb(sk.hip, sk.rKnee, sk.rAnk, THIGH, SHIN, colors.skin, -0.25);
-  foot(sk.rAnk, sk.rShin, colors.skin, -0.25);
-  if (armored) {
-    armorPiece(lerpPoint(sk.rKnee, sk.rAnk, 0.15), lerpPoint(sk.rKnee, sk.rAnk, 0.82), 11, 8.5, true);
-    kneeCap(sk.rKnee, 11, true);
-  }
-  shortsLeg(sk.hip, sk.rKnee, shade(colors.shorts, -0.3));
-}
-
-function drawRearArm(body) {
-  const { sk, colors, armored } = body;
-  limb(sk.rSh, sk.rElb, sk.rHand, UPPER_ARM, FOREARM, colors.skin, -0.25);
-  if (armored) armorPiece(lerpPoint(sk.rElb, sk.rHand, 0.25), lerpPoint(sk.rElb, sk.rHand, 0.78), 10, 8.5, true);
-  glove(sk.rHand, sk.rFA, colors.gloves, shade(colors.skin, -0.25));
-}
-
-function drawAbs(at) {
-  ctx.strokeStyle = 'rgba(80,40,20,0.35)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  moveTo(at(72, -4));
-  curveTo(at(56, 6), at(58, 24));
-  ctx.stroke();
-  for (const up of [44, 32, 20]) polyline([at(up, 6), at(up, 16)]);
-  polyline([at(50, 11), at(14, 11)]);
-}
-
-function drawTorso({ at, colors }) {
-  ctx.beginPath();
-  moveTo(at(0, -20));
-  lineTo(at(60, -25));
-  curveTo(at(94, -20), at(92, 2));
-  curveTo(at(90, 28), at(60, 27));
-  curveTo(at(36, 16), at(0, 20));
-  ctx.closePath();
-  const back = at(50, -25), front = at(50, 28);
-  const gradient = ctx.createLinearGradient(back[0], back[1], front[0], front[1]);
-  gradient.addColorStop(0, shade(colors.skin, -0.35));
-  gradient.addColorStop(0.6, colors.skin);
-  gradient.addColorStop(1, shade(colors.skin, 0.22));
-  ctx.fillStyle = gradient;
-  ctx.fill();
-  outline(OUT, 3);
-  drawAbs(at);
-}
-
-function traceChestPlate(at) {
-  ctx.beginPath();
-  moveTo(at(32, -23));
-  lineTo(at(62, -27));
-  curveTo(at(94, -22), at(91, 4));
-  curveTo(at(92, 31), at(60, 30));
-  curveTo(at(40, 25), at(30, 21));
-  ctx.closePath();
-}
-
-function detailChestPlate({ at, colors }) {
-  ctx.strokeStyle = 'rgba(40,45,50,0.6)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  moveTo(at(70, -12));
-  curveTo(at(58, 10), at(66, 28));
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-  seg(at(88, 12), at(36, 14));
-  ctx.strokeStyle = colors.trim;
-  ctx.lineWidth = 4;
-  seg(at(34, -22), at(32, 20));
-  ctx.fillStyle = '#e6e9ec';
-  for (const [up, out] of [[82, -16], [82, 22], [42, -18], [42, 18]]) {
-    const rivet = at(up, out);
-    circlePath(rivet[0], rivet[1], 2);
-    ctx.fill();
-  }
-}
-
-function drawChestArmor(body, damaged) {
-  const { at } = body;
-  traceChestPlate(at);
-  const left = at(60, -27), right = at(60, 30);
-  ctx.fillStyle = metalFill(left[0], left[1], right[0], right[1], false);
-  ctx.fill();
-  outline(OUT, 3);
-  detailChestPlate(body);
-  if (!damaged) return;
-  ctx.strokeStyle = 'rgba(20,20,20,0.8)';
-  ctx.lineWidth = 1.5;
-  polyline([at(80, -10), at(70, -2), at(66, 8), at(56, 4)]);
-}
-
-function drawShorts({ sk, at, colors }) {
-  circlePath(sk.hip[0], sk.hip[1] + 2, 24);
-  ctx.fillStyle = colors.shorts;
-  ctx.fill();
-  outline(OUT, 3);
-  ctx.lineCap = 'butt';
-  ctx.strokeStyle = OUT;
-  ctx.lineWidth = 13;
-  seg(at(16, -24), at(16, 23));
-  ctx.strokeStyle = colors.trim;
-  ctx.lineWidth = 9;
-  seg(at(16, -23), at(16, 22));
+  const { sk } = body;
+  drawLeg(body, { hip: sk.hip, knee: sk.rKnee, ankle: sk.rAnk }, true);
 }
 
 function drawFrontLeg(body) {
-  const { sk, colors, armored } = body;
-  limb(sk.hip, sk.fKnee, sk.fAnk, THIGH, SHIN, colors.skin, 0);
-  foot(sk.fAnk, sk.fShin, colors.skin, 0);
-  if (armored) {
-    armorPiece(lerpPoint(sk.fKnee, sk.fAnk, 0.15), lerpPoint(sk.fKnee, sk.fAnk, 0.82), 11, 8.5, false, colors.trim);
-    kneeCap(sk.fKnee, 12, false);
-  }
-  const middle = shortsLeg(sk.hip, sk.fKnee, colors.shorts);
-  ctx.strokeStyle = colors.trim;
-  ctx.lineWidth = 4;
-  seg([middle[0] - 2, middle[1] - 4], [middle[0] + 2, middle[1] + 4]);
+  const { sk } = body;
+  drawLeg(body, { hip: sk.hip, knee: sk.fKnee, ankle: sk.fAnk }, false);
 }
 
-function drawNeckAndHead({ sk, lean, colors }, fighter) {
-  const neckTop = [sk.sh[0] + Math.sin(lean) * 22 + Math.cos(lean) * 3, sk.sh[1] - Math.cos(lean) * 22 + Math.sin(lean) * 3];
-  capsuleOutline(sk.sh, neckTop, 11, 9, 10);
-  capsule(sk.sh, neckTop, 11, 9, 10, colors.skin, -0.05);
+function drawRearArm(body) {
+  const { sk, colors } = body;
+  drawArm(body, { shoulder: sk.rSh, elbow: sk.rElb, hand: sk.rHand }, true);
+  glove(sk.rHand, sk.rFA, colors.gloves, shade(colors.skin, -0.25));
+}
+
+function drawFrontArm(body) {
+  const { sk, colors } = body;
+  drawArm(body, { shoulder: sk.sh, elbow: sk.fElb, hand: sk.fHand }, false);
+  glove(sk.fHand, sk.fFA, colors.gloves, colors.skin);
+}
+
+function drawArmorCrack(at) {
+  ctx.strokeStyle = 'rgba(20,20,20,0.8)';
+  ctx.lineWidth = 1.5;
+  polyline([at(72, -6), at(62, 4), at(58, 16), at(48, 12)]);
+}
+
+function drawHeadUnlessLost({ sk, lean }, fighter) {
   if (!fighter.headless) drawHead(fighter.char, sk.head[0], sk.head[1], lean * 0.4 + fighter.headSnap);
 }
 
@@ -188,40 +65,6 @@ function drawGlowingEyes(head) {
     ctx.fill();
   }
   ctx.restore();
-}
-
-function ovalFill(x, rx, ry, fill) {
-  ctx.beginPath();
-  ctx.ellipse(x, 0, rx, ry, 0, 0, TAU);
-  ctx.fillStyle = fill;
-  ctx.fill();
-}
-
-function drawShoulderPlate(sk, trim) {
-  ctx.save();
-  const center = add(sk.sh, dir(sk.fUA), 7);
-  ctx.translate(center[0], center[1]);
-  ctx.rotate((90 - sk.fUA) * D2R);
-  ovalFill(0, 17, 18, OUT);
-  ovalFill(0, 15, 16, metalFill(-12, -14, 12, 14, false));
-  ovalFill(11, 8, 14, metalFill(4, -12, 18, 12, false));
-  outline(OUT, 2);
-  ctx.strokeStyle = trim;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 12, 13, 0, -1.2, 1.2);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawFrontArm(body) {
-  const { sk, colors, armored } = body;
-  limb(sk.sh, sk.fElb, sk.fHand, UPPER_ARM, FOREARM, colors.skin, 0);
-  if (armored) {
-    armorPiece(lerpPoint(sk.fElb, sk.fHand, 0.25), lerpPoint(sk.fElb, sk.fHand, 0.78), 10, 8.5, false, colors.trim);
-    drawShoulderPlate(sk, colors.trim);
-  }
-  glove(sk.fHand, sk.fFA, colors.gloves, colors.skin);
 }
 
 function drawGroundShadow(f) {
@@ -251,11 +94,10 @@ function drawBody(f) {
   const body = bodyFrame(f);
   drawRearLeg(body);
   drawRearArm(body);
-  drawTorso(body);
-  if (body.armored) drawChestArmor(body, f.armor < MAX_ARMOR * 0.5);
-  drawShorts(body);
+  drawTorso(body, { hip: body.sk.hip, shoulder: body.sk.sh });
+  if (body.armored && f.armor < MAX_ARMOR * 0.5) drawArmorCrack(body.at);
   drawFrontLeg(body);
-  drawNeckAndHead(body, f);
+  drawHeadUnlessLost(body, f);
   if (f.state === 'sig' && f.sig === 'tokens' && f.t < 46) drawGlowingEyes(body.sk.head);
   drawFrontArm(body);
 }

@@ -25,6 +25,7 @@ wrangler.jsonc             Cloudflare: serves dist/ and runs the room server
 server/                    worker.js (rooms) and the placeholder page for the first deploy
 public/                    copied into dist/ unchanged
   images/fighters/         one picture per fighter
+  images/bodies/           body parts shared by all fighters, made by tools/renderBody.js
   sounds/                  optional voice and music files
 src/
   index.js                 entry: starts the game, debug hooks
@@ -48,6 +49,7 @@ src/
     props/                 static (cached) and live props
     stage/                 background painting and ambience
     overlays/              HUD, text, banners, help, online dialog
+tools/                     renderBody.js and the 3D model it draws the body parts from
 tests/                     harness.js plus tests that drive the built game
 ```
 
@@ -72,6 +74,12 @@ Every file is an ES module that imports what it uses.
 | `fighterAbilities.js` | heal, signature, throw |
 | `fighterGeometry.js` | positions and hit boxes |
 | `fighterAnimation.js` | poses |
+
+## Bodies
+
+All fighters share one male body; faces and colours make them different. `tools/renderBody.js` cuts a rigged 3D model into one flat picture per body part (torso, upper arm, forearm, thigh, shin, foot), so the game stays 2D and has no 3D code. `modelBody.js` tints the gray layers with the fighter's skin, shorts and trim colours, adds the armour layers while the fighter has armour, and hangs each picture between two skeleton joints. Gloves and heads are still drawn by `bodyParts.js`.
+
+The pictures do not affect hit boxes; those come from the skeleton. After changing the model or the renderer, run `node tools/renderBody.js` and commit `images/bodies/male.png` together with `constants/bodySprites.js`.
 
 ## One frame
 
@@ -174,6 +182,7 @@ Both browsers run the whole fight. Only inputs cross the network.
 | Task | Touch |
 |---|---|
 | Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, check the select screen layout |
+| Change the body or armour look | `PARTS` and the shading in `tools/renderBody.js`, then run it |
 | Rebind keys | `config/controls.js` |
 | Change damage or speed | `constants/moves.js` |
 | Change movement or input feel | `constants/fighter.js` |
