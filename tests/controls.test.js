@@ -25,6 +25,8 @@ function loadGame() {
   const context2d = blankObject({ measureText: () => ({ width: 10 }) });
   const element = () => blankObject({ getContext: () => context2d, width: 0, height: 0, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
   const elements = {};
+  const music = { context: null, tick: null, noteTimes: [] };
+  const soundSource = () => blankObject({ start: time => music.noteTimes.push(time) });
   const sandbox = {
     console,
     innerWidth: 1280,
@@ -35,12 +37,13 @@ function loadGame() {
     Image: class {},
     Audio: class {},
     AudioContext: function AudioContext() {
-      return blankObject({ state: 'suspended', currentTime: 0, sampleRate: 1, createBuffer: () => ({ getChannelData: () => [] }) });
+      music.context = blankObject({ state: 'suspended', currentTime: 0, sampleRate: 1, createBuffer: () => ({ getChannelData: () => [] }), createOscillator: soundSource, createBufferSource: soundSource });
+      return music.context;
     },
     addEventListener: (type, listener) => { (listeners[type] ||= []).push(listener); },
     requestAnimationFrame: callback => { frames.push(callback); },
     setTimeout: () => {},
-    setInterval: () => {},
+    setInterval: callback => { music.tick = callback; },
     clearInterval: () => {},
   };
   sandbox.window = sandbox;
@@ -49,7 +52,7 @@ function loadGame() {
   for (const script of scripts) vm.runInContext(fs.readFileSync(path.join(ROOT, script), 'utf8'), sandbox, { filename: script });
   const read = expression => vm.runInContext(expression, sandbox);
   const emit = (type, event) => (listeners[type] || []).forEach(listener => listener({ preventDefault() {}, ...event }));
-  return { sandbox, read, emit, frames };
+  return { sandbox, read, emit, frames, music };
 }
 
 function startFight() {
@@ -152,4 +155,27 @@ test('slightly uneven display frames still run exactly one game step each', () =
     present(elapsed);
     assert.strictEqual(G.frame - before, 1);
   }
+});
+
+// the shortest gap between scheduled notes is the length of one music step
+function measureMusicStep({ music }) {
+  music.noteTimes.length = 0;
+  music.context.currentTime += 2;
+  music.tick();
+  const times = [...new Set(music.noteTimes)].sort((a, b) => a - b);
+  return Math.min(...times.slice(1).map((time, i) => time - times[i]));
+}
+const assertStep = (game, beatsPerMinute) => assert.ok(Math.abs(measureMusicStep(game) - 60 / beatsPerMinute / 4) < 1e-6);
+
+test('fight music speeds up while a fighter is low on health', () => {
+  const game = startFight();
+  assertStep(game, 144);
+  game.opponent.hp = 25;
+  assertStep(game, 144 * 1.15);
+});
+
+test('fight music speeds up in the deciding round', () => {
+  const game = startFight();
+  game.G.wins = [1, 1];
+  assertStep(game, 144 * 1.15);
 });

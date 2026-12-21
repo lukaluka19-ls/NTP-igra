@@ -56,6 +56,15 @@ function playFightStep(step, time, out) {
   if (bar < 4 && beat === 0) toneAt(time, 'triangle', midi(root + 24), midi(root + 24), 0.9, 0.05, out);
 }
 
+const TENSE_TEMPO = 1.15, LOW_HEALTH = MAX_HP * 0.25;
+
+function isTense() {
+  if (G.scene !== 'fight' || (G.phase !== 'fight' && G.phase !== 'finish')) return false;
+  const decidingRound = G.wins[0] === 1 && G.wins[1] === 1;
+  return decidingRound || G.fighters.some(fighter => fighter.hp <= LOW_HEALTH);
+}
+const musicTempo = () => isTense() ? TENSE_TEMPO : 1;
+
 const Music = {
   playing: false, mode: null, timer: null, step: 0, nextT: 0, out: null, file: null,
   start(mode) {
@@ -74,6 +83,7 @@ const Music = {
     clip.volume = 0.5;
     clip.currentTime = 0;
     clip.play().catch(warnPlayback);
+    this.timer = setInterval(() => { clip.playbackRate = musicTempo(); }, 250);
   },
   startSynth(mode) {
     this.out = AC.createGain();
@@ -101,7 +111,7 @@ const Music = {
     this.out = null;
   },
   schedule() {
-    const secondsPerStep = 60 / (this.mode === 'title' ? 92 : 144) / 4;
+    const secondsPerStep = 60 / (this.mode === 'title' ? 92 : 144) / 4 / musicTempo();
     const playStep = this.mode === 'title' ? playTitleStep : playFightStep;
     while (this.nextT < AC.currentTime + 0.15) {
       if (this.out) playStep(this.step, this.nextT, this.out);
