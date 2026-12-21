@@ -19,7 +19,7 @@ function blankObject(values = {}) {
   });
 }
 
-function loadGame() {
+function loadGame({ seed } = {}) {
   const spoken = [];
   const listeners = {};
   const frames = [];
@@ -56,18 +56,21 @@ function loadGame() {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
+  if (seed) vm.runInContext(`{ let s = ${seed}; Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647; }`, sandbox);
   vm.runInContext(BUNDLE, sandbox, { filename: 'bundle.js' });
   const emit = (type, event) => (listeners[type] || []).forEach(listener => listener({ preventDefault() {}, ...event }));
   return { sandbox, emit, frames, music, spoken };
 }
 
-export function startFight({ p1 = 0, cpu = 1 } = {}) {
-  const game = loadGame();
+// prepare(G) runs before the match starts, to set up what was there before it
+export function startFight({ p1 = 0, cpu = 1, seed, prepare } = {}) {
+  const game = loadGame({ seed });
   const { sandbox, emit } = game;
   sandbox.__sel.p1 = p1;
   sandbox.__sel.cpu = cpu;
-  sandbox.__go('fight');
   const G = sandbox.__game;
+  if (prepare) prepare(G);
+  sandbox.__go('fight');
   const [player, opponent] = G.fighters;
   opponent.controller = { isHuman: false, read: () => ({}) };
   const step = (frames = 1) => sandbox.__step(frames);

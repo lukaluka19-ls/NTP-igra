@@ -40,6 +40,7 @@ function newMatch() {
   G.wins = [0, 0];
   G.round = 1;
   G.newUnlock = null;
+  Object.assign(G, { hitstop: 0, slowmo: 0, shake: 0, flash: 0 });    // left over if the last match was abandoned
   Music.start('fight');
   startRound();
 }
