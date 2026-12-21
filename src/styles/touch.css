@@ -1,0 +1,143 @@
+/* On-screen controls for phones and tablets. Sizes are in game pixels: #wrap scales them with the canvas. */
+
+#touch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#touch[hidden] { display: none; }
+
+#touch > * {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  font: 30px Impact, "Arial Black", sans-serif;
+  letter-spacing: 1px;
+  color: #ffe9a8;
+  background: rgba(20,8,6,.42);
+  border: 4px solid rgba(255,196,64,.7);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.35);
+}
+
+#touch > button:active, #touch > .held {
+  background: rgba(255,170,40,.55);
+  color: #fff;
+}
+
+#touchPad {
+  left: 40px;
+  top: 412px;
+  width: 260px;
+  height: 260px;
+}
+
+#touchPad span {
+  position: absolute;
+  font-size: 34px;
+  opacity: .8;
+}
+#touchPad .up    { left: 112px; top: 14px; }
+#touchPad .down  { left: 112px; bottom: 14px; }
+#touchPad .left  { left: 18px;  top: 108px; }
+#touchPad .right { right: 18px; top: 108px; }
+
+#touchPad .knob {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border-radius: 50%;
+  background: rgba(255,196,64,.45);
+  pointer-events: none;
+}
+
+#touch .punch {
+  width: 132px;
+  height: 132px;
+  font-size: 52px;
+}
+#touchLeft  { left: 958px;  top: 548px; }
+#touchRight { left: 1112px; top: 470px; }
+
+#touchSpecial {
+  left: 1110px;
+  top: 616px;
+  width: 150px;
+  height: 84px;
+  font-size: 26px;
+  border-radius: 42px;
+}
+
+#touchHeal {
+  left: 960px;
+  top: 404px;
+  width: 128px;
+  height: 84px;
+  font-size: 26px;
+  border-radius: 42px;
+}
+
+#touch .small {
+  top: 112px;
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
+}
+#touchPause { left: 560px; }
+#touchExit  { left: 656px; }
+
+#touchType {
+  left: 460px;
+  top: 646px;
+  width: 360px;
+  height: 64px;
+  border-radius: 32px;
+  font-size: 30px;
+  color: #fff;
+  background: rgba(150,0,0,.75);
+  border-color: #ffcc00;
+}
+#touchType[hidden] { display: none; }
+
+/* kept on screen (not display:none) so phones agree to open the keyboard for it */
+#touchName {
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+}
+
+/* turn the phone sideways */
+#rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #120806;
+  color: #ffd21f;
+  font: 28px Impact, "Arial Black", sans-serif;
+  text-align: center;
+}
+
+#rotate .phone {
+  font-size: 90px;
+  animation: turn 1.6s ease-in-out infinite;
+}
+
+@keyframes turn {
+  0%, 25% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(-90deg); }
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate { display: flex; }
+}

@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>NTP Fighting Championship</title>
 <link rel="stylesheet" href="./src/styles/main.css">
 </head>
@@ -9,6 +12,17 @@
 <div id="wrap">
   <canvas id="game" width="1280" height="720"></canvas>
   <button id="playOnline" type="button" hidden>Play online</button>
+  <div id="touch" hidden>
+    <div id="touchPad" aria-label="Move"><span class="up">▲</span><span class="down">▼</span><span class="left">◀</span><span class="right">▶</span></div>
+    <button id="touchLeft" type="button" class="punch">L</button>
+    <button id="touchRight" type="button" class="punch">R</button>
+    <button id="touchSpecial" type="button">SPECIAL</button>
+    <button id="touchHeal" type="button">CORBA</button>
+    <button id="touchPause" type="button" class="small" aria-label="Pause and help">❚❚</button>
+    <button id="touchExit" type="button" class="small" aria-label="Back to fighter select">✕</button>
+    <button id="touchType" type="button" hidden>⌨ TYPE THE NAME</button>
+    <input id="touchName" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Opponent's name">
+  </div>
   <div id="help">
     <div class="hbox">
       <div class="htop"><h2>HELP — ALL COMMANDS</h2><button id="helpClose">✕ CLOSE</button></div>
@@ -17,6 +31,7 @@
     </div>
   </div>
 </div>
+<div id="rotate"><div class="phone">📱</div><p>Turn your phone sideways to play</p></div>
 <dialog id="online" aria-labelledby="onlineTitle">
   <h2 id="onlineTitle">Play online</h2>
   <p id="onlineStatus" role="status"></p>

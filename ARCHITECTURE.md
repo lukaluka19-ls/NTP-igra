@@ -29,13 +29,13 @@ public/                    copied into dist/ unchanged
 src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
-  styles/                  main.css imports base.css, help.css and online.css
+  styles/                  main.css imports base.css, help.css, online.css and touch.css
   config/                  what a person edits: characters, controls, voices
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
   state/                   gameState (G), selectionState (picked fighters), fighterState (state table),
                            roundState (how a round ends), matchState (round phases), fingerprint
-  engine/                  input, control history, combat, camera, sound, voice, music
+  engine/                  input, touch controls, control history, combat, camera, sound, voice, music
     controllers/           who drives a fighter: a person or the CPU
     online/                session (room and messages), lockstep (ticks)
   scenes/                  registry, Title, Select, Versus, Battle
@@ -132,6 +132,10 @@ Switch scenes only with `changeScene`; never assign `G.scene`.
 ### Controller: `engine/controllers/`
 
 A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` returns an object shaped like `BLANK` (`config/controls.js`). A person adds `isLocal`, `typed()` and `wantsRematch()`; `humanController.js` builds all of that from one input packet per frame (`sampleFrame()` in `InputHandler.js`), whether it comes from this keyboard or the network. `Fighter` does not know which drives it.
+
+### Phones: `engine/TouchControls.js`
+
+On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap. Add `?touch` to the address to try the controls with a mouse.
 
 ### Command history: `engine/ControlHistory.js`
 

@@ -10,6 +10,7 @@ import { Music, musicMode } from './engine/musicHandler.js';
 import { buildLayers } from './entities/stage/layers.js';
 import { SCENES } from './scenes/registry.js';
 import { showOnlineButton } from './entities/overlays/OnlinePanel.js';
+import { showTouchControls } from './engine/TouchControls.js';
 
 function showCursor() {
   const cursor = G.hover ? 'pointer' : G.scene === 'fight' ? 'crosshair' : 'default';
@@ -24,6 +25,7 @@ export function render() {
   showCursor();
   // a page opened from disk has no server to meet on
   showOnlineButton(G.scene === 'title' && !G.helpOpen && location.protocol !== 'file:');
+  showTouchControls(G.scene === 'fight');
 }
 
 function unlockAudio() {

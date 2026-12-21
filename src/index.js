@@ -15,9 +15,12 @@ import.meta.glob([
 import { SEL } from './state/selectionState.js';
 import { online, hostRoom, joinRoom, joinParty, quitOnline, ROOM_NAME } from './engine/online/session.js';
 import { setUpOnlinePanel } from './entities/overlays/OnlinePanel.js';
+import { setUpTouchControls } from './engine/TouchControls.js';
 
 addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 250));   // some phones report the new size late
 fit();
+setUpTouchControls();
 
 // debug hooks (used for testing)
 window.__game = G;

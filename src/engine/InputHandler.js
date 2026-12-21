@@ -13,11 +13,19 @@ import { G } from '../state/gameState.js';
 export const keys = {}, pressed = {}, mouse = { x: -1, y: -1, moved: false };
 export let typedQ = [];
 export function typeLetters(text) { typedQ = text.split(''); }
+
+// for on-screen buttons: the same as pressing and releasing a key or mouse button
+export function holdCode(code) {
+  if (!keys[code]) pressed[code] = true;
+  keys[code] = true;
+}
+export function releaseCode(code) { keys[code] = false; }
+export function typeLetter(letter) { if (/^[a-z]$/.test(letter)) typedQ.push(letter); }
 const isHeld = codes => codes.some(code => keys[code]);
 export const isPressed = codes => codes.some(code => pressed[code]);
 
 // presses on the page's own buttons and dialog are theirs, not the game's
-const isForPage = event => Boolean(event.target?.closest?.('#playOnline, dialog'));
+const isForPage = event => Boolean(event.target?.closest?.('#playOnline, dialog, #touch'));
 
 function pressKey(event) {
   if (isForPage(event)) return;
