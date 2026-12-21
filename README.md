@@ -19,6 +19,16 @@ npm run dev       # open the address it prints; reloads on save
 
 To give the game to someone without Node, send them the whole `dist\` folder.
 
+## Put it online
+
+The game has real coworkers' photos, so lock the address before the game goes up.
+
+1. `npx wrangler login`
+2. `npx wrangler deploy --assets server\placeholder` puts up an empty page and prints its `workers.dev` address.
+3. In Cloudflare: Zero Trust > Access controls > Applications > add a **self-hosted** application for that address, with an **Allow** policy whose **Emails** rule lists your team. Do not use the Worker's own "Protect behind Access" switch: it blocks the connections multiplayer needs.
+4. Open the address in a private window. It must ask you to sign in.
+5. `npm run deploy` puts up the game. Repeat this step for every update.
+
 ## Controls
 
 | Action | Keys |

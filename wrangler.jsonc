@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ntp-fighting-championship",
+  "compatibility_date": "2026-12-01",
+  // preview addresses would not be covered by the Access rule on the main address
+  "preview_urls": false,
+  "assets": { "directory": "./dist" }
+}
