@@ -47,7 +47,7 @@ export class Fighter {
       state: 'idle', t: 0, stun: 0, dazeHits: 0, hitPose: 'hit', swipe: [], tumble: 0, attack: null, ko: false, juggles: 0, combo: 0,
       input: BLANK, history: new ControlHistory(), queue: null, healReq: 0, burstReq: 0, jumpReq: 0,
       wasCrouch: false, guard: null, airAttacked: false, airJumped: false, flip: 0,
-      superMove: false, sigHit: false, buff: 0, burn: 0, grab: null, heldBy: null, grabbedStunned: false, dizzyNext: false,
+      superMove: false, sigHit: false, buff: 0, burn: 0, grab: null, heldBy: null, grabbedStunned: false, traps: [], dizzyNext: false,
     });
   }
   resetAnimation() {
@@ -84,6 +84,7 @@ export class Fighter {
     const { update } = FIGHTER_STATES[this.state];
     if (update) update(this, o);
     this.releaseIfDropped();
+    this.updateLinger(o);
     this.applyPhysics(wasAir);
     if (!this.is('stunned')) this.combo = 0;
     this.animate();

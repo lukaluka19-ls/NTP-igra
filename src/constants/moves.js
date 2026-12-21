@@ -32,6 +32,8 @@ export const BURN_PER_FRAME = 0.07;
 const SWARM_BURN = 130;
 // Slavko's footballer from the floor
 export const POPUP = { special: true, dmg: SIGNATURE_DAMAGE, kb: 4, launch: -17, knockdown: true, heavy: true, big: true, type: 'mid' };
+// frames before it is live, how close counts as stepping on it, and the pop-up itself
+export const TRAP = { arm: 30, reach: 40, spring: 18 };
 // stand-in super until each fighter gets their own
 export const SLAM = { special: true, dmg: 24, kb: 16, launch: -13, knockdown: true, heavy: true, big: true, type: 'mid' };
 // break-away: no damage, only room to breathe
@@ -53,11 +55,15 @@ export const PROJ = {
   // the burn afterwards is part of the swarm's damage
   swarm:   { special: true, dmg: SIGNATURE_DAMAGE - SWARM_BURN * BURN_PER_FRAME, kb: 2, stun: 14, r: 20, vx: 6.5, vy: 0, g: 0, vr: 0, type: 'mid', burn: SWARM_BURN },
   pumpkin: { special: true, dmg: SIGNATURE_DAMAGE, kb: 9,  launch: -8,  knockdown: true, r: 34, vx: 12,   vy: -7,   g: 0.4,  vr: 0.22, heavy: true, type: 'mid' },
-  football:{ special: true, dmg: SIGNATURE_DAMAGE, kb: 8,  stun: 22,                     r: 21, vx: 19,   vy: -2.5, g: 0.1,  vr: 0.5,  heavy: true, type: 'mid' },
+  // live: it stays in play and bounces; see BALL below
+  football:{ special: true, live: true, dmg: 11, kb: 8, stun: 22,            r: 21, vx: 13,   vy: -7,   g: 0.5,  vr: 0,    heavy: true, type: 'mid' },
   // dazeHits: the stun ends with a knockdown on this hit
   psychic: { special: true, dazeHits: 3, dmg: 0,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
 };
 
+// Kare's ball: how long it lives, how many hits it has (the two together beat other signatures), and its speeds
+export const BALL = { life: 300, hits: 2, laterDamage: 6, bounce: 9, returnSpeed: 18, lift: 6, field: 600 };
+
 export const SWARM_HEIGHT = GROUND - 40;      // shin height, so it can be jumped
 export const TWO_HANDED = { chair: 5 };   // how far above the hands it leaves
-export const LAUNCH_POINT = { swarm: 'head', psychic: 'head', football: 'fToe' };   // thrown from here instead of the front hand
+export const LAUNCH_POINT = { swarm: 'head', psychic: 'head' };   // thrown from here instead of the front hand

@@ -53,6 +53,8 @@ export const POSES = {
   throwOver:  { tA: 28,  fSh: 100, fEl: 5,   rSh: 95,  rEl: 10,  fTh: 35,  fKn: -30,  rTh: -30, rKn: -5 },
   windBack:   { tA: -12, fSh: -50, fEl: 70,  rSh: 60,  rEl: 110, fTh: 20,  fKn: -20,  rTh: -25, rKn: -10 },
   throwFwd:   { tA: 22,  fSh: 100, fEl: 0,   rSh: 20,  rEl: 120, fTh: 32,  fKn: -32,  rTh: -26, rKn: -4 },
+  shotWind:   { tA: 10,  fSh: 40,  fEl: 90,  rSh: 60,  rEl: 110, fTh: -38, fKn: -75,  rTh: 8,   rKn: -20 },
+  shot:       { tA: -10, fSh: 30,  fEl: 100, rSh: 70,  rEl: 80,  fTh: 44,  fKn: -8,   rTh: -10, rKn: -12 },
   foos:       { tA: 10,  fSh: 80,  fEl: 15,  rSh: 75,  rEl: 20,  fTh: 22,  fKn: -28,  rTh: -18, rKn: -12 },
   cr7:        { tA: -8,  fSh: 12,  fEl: 5,   rSh: -12, rEl: 5,   fTh: 28,  fKn: -2,   rTh: -28, rKn: -2 },
   bigKick:    { tA: -32, fSh: -30, fEl: 40,  rSh: 60,  rEl: 40,  fTh: 130, fKn: -5,   rTh: -15, rKn: -8 },

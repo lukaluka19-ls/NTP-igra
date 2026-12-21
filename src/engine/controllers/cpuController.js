@@ -98,6 +98,15 @@ function defend(ai, f, o, input) {
   else if (ai.rise < 0.45) input.down = f.t < 75;
 }
 
+// jumps a trap in its way, most of the time; decided once for each trap
+function avoidTrap(ai, f, o, input) {
+  const inTheWay = trap => !trap.sprung && Math.abs(trap.x - f.x) < 110 && (trap.x > f.x ? input.right : input.left);
+  const trap = o.traps.find(inTheWay);
+  if (!trap) return;
+  if (!ai.jumps.has(trap)) ai.jumps.set(trap, Math.random() < 0.6);
+  if (ai.jumps.get(trap)) input.up = true;
+}
+
 function aiThink(ai, f, o) {
   const input = Object.assign({}, BLANK, ai.hold);
   if (wantsBurst(f)) input.burst = true;
@@ -105,10 +114,11 @@ function aiThink(ai, f, o) {
   if (ai.taps.length) tapNext(ai, input);
   else if (ai.t > 0) ai.t--;
   else choosePlan(ai, f, o);
+  avoidTrap(ai, f, o, input);
   return input;
 }
 
 export function createCpuController() {
-  const ai = { t: 0, hold: {}, taps: [], gap: 0, tapGap: 5 };
+  const ai = { t: 0, hold: {}, taps: [], gap: 0, tapGap: 5, jumps: new WeakMap() };
   return { isHuman: false, read: (fighter, opponent) => aiThink(ai, fighter, opponent) };
 }

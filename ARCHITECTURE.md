@@ -144,6 +144,8 @@ registerSignature('book', {
   fatality: 'foosball',                      // optional, default is 'launch'
   spins: true,                               // optional: steered by the fighter; nothing stops, pushes or stuns them
   braces(fighter) {},                        // optional: true while light hits must not interrupt
+  linger(fighter, opponent) {},              // optional: runs every frame, for what the move leaves behind
+  drawLingering(fighter) {},                 // optional: stage space, drawn on the floor (see foosball.js)
 });
 
 registerFatality('chair', {
@@ -223,7 +225,7 @@ Both browsers run the whole fight. Only inputs cross the network.
 | Add an attack | `constants/moves.js`, a pose in `constants/poses.js` (plus optional `<pose>Wind` and `<pose>Follow`), `chooseGroundMove` in `fighterAttacks.js` |
 | Tune hit boxes and timing | press `F2` in a fight (`entities/overlays/BoxOverlay.js`) |
 | Add a fatality | new file in `entities/fatalities/`, then `fatality` and `fatal` in the signature file |
-| Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS` |
+| Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS`; one marked `live` is run by `projectiles/liveBall.js` |
 | Add voice or music | files in `public/sounds/`, list them in `config/voices.js` |
 
 ## Naming

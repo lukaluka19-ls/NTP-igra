@@ -10,14 +10,14 @@ const STRIKE = 16;
 
 registerSignature('football', {
   fatality: 'bicycle',
-  name: 'FOOTBALL SHOT', shout: 'GOLAZO!', voice: 'Golazo!', fatal: 'Bicycle kick. The ball goes through your head.', desc: 'Kicks a football straight at you.',
+  name: 'FOOTBALL SHOT', shout: 'GOLAZO!', voice: 'Golazo!', fatal: 'Bicycle kick. The ball goes through your head.', desc: 'A ball that stays in play for 5 s and bounces about. Any punch or kick sends it back at the other one.',
   ranged: true,
   update(fighter, opponent) {
     if (throwAt(fighter, STRIKE, 'football', opponent)) sfx('kickball');
     return fighter.t >= 34;
   },
-  pose: fighter => fighter.t < STRIKE - 4 ? POSES.cr7 : POSES.kick,
+  pose: fighter => fighter.t < STRIKE - 4 ? POSES.shotWind : POSES.shot,
   drawProp(fighter) {
-    if (fighter.t < STRIKE) drawBall(fighter.x + fighter.facing * 40 * fighter.scale, GROUND - 21, 21, 0);
+    if (fighter.t < STRIKE) drawBall(fighter.x + fighter.facing * 70, GROUND - 21, 21, 0);
   },
 });

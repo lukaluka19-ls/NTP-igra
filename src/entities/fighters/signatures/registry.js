@@ -4,7 +4,7 @@ import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
 import { spawnProj } from '../../projectiles/projectiles.js';
 
-// { name, shout, voice, fatal, desc, ranged, update(fighter, opponent) -> done, pose(fighter), drawProp(fighter, hands), fatality?, spins?, braces?(fighter) }
+// { name, shout, voice, fatal, desc, ranged, update(fighter, opponent) -> done, pose(fighter), drawProp(fighter, hands), fatality?, spins?, braces?(fighter), linger?(fighter, opponent), drawLingering?(fighter) }
 const SIGNATURES = {};
 export function registerSignature(key, signature) { SIGNATURES[key] = signature; }
 export const signatureOf = character => SIGNATURES[character.signature] || SIGNATURES.barbell;

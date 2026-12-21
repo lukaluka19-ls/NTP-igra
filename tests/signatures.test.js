@@ -68,10 +68,14 @@ function signatureDamage(name, distance = 400) {
 }
 
 test('signatures that hit do the same damage, except the kick with the long run-up', () => {
-  for (const name of ['Zebi', 'Slavko', 'Djox', 'Luka', 'Saki', 'Ludaja', 'Kare']) {
+  for (const name of ['Zebi', 'Slavko', 'Djox', 'Luka', 'Saki', 'Ludaja']) {
     const damage = signatureDamage(name, name === 'Djox' ? 100 : 400);   // the spin only hits up close
     assert.ok(Math.abs(damage - 14) < 0.2, `${name} did ${damage.toFixed(1)} damage`);
   }
+});
+
+test("Kare's first shot is a little weaker, as the ball can hit twice", () => {
+  assert.ok(Math.abs(signatureDamage('Kare') - 11) < 0.2);
 });
 
 test("Gari's kick hits harder", () => {
@@ -86,13 +90,66 @@ test("Zoki's charge does not reach across the screen", () => {
   assert.notStrictEqual(opponent.state, 'dazed');
 });
 
-test("Slavko's pop-up can be walked off", () => {
-  const { player, opponent, step } = startFight({ p1: ROSTER.indexOf('Slavko'), cpu: 0 });
+function planted() {
+  const game = startFight({ p1: ROSTER.indexOf('Slavko'), cpu: 0 });
+  const { player, opponent, step } = game;
   player.x = opponent.x - 450;
   player.startSig();
-  step(10);
-  opponent.controller.read = () => ({ right: true });
-  step(80);
+  step(30);
+  assert.strictEqual(player.state, 'idle', 'free again right away');
+  assert.strictEqual(player.traps.length, 1);
+  return game;
+}
+
+function walk(opponent, x, step) {
+  opponent.controller.read = () => ({ left: opponent.x > x + 3, right: opponent.x < x - 3 });
+  step(60);
+}
+
+test("Slavko's trap launches whoever stands on it", () => {
+  const { player, opponent, step } = planted();
+  step(40);
+  assert.ok(opponent.hp < 100);
+  step(20);
+  assert.strictEqual(player.traps.length, 0, 'used up');
+});
+
+test('it waits for the whole round, even if Slavko is knocked down', () => {
+  const { player, opponent, step } = planted();
+  const spot = player.traps[0].x;
+  walk(opponent, spot + 200, step);
+  player.setState('down');
+  step(900);
+  assert.strictEqual(player.traps.length, 1, 'still there');
+  assert.strictEqual(opponent.hp, 100);
+  walk(opponent, spot, step);
+  assert.ok(opponent.hp < 100);
+});
+
+test('every cast adds a trap', () => {
+  const { player, opponent, step } = planted();
+  walk(opponent, player.traps[0].x + 200, step);
+  player.startSig();
+  step(30);
+  assert.strictEqual(player.traps.length, 2);
+});
+
+test('two traps on the same spot do not both go off at once', () => {
+  const { player, opponent, step } = planted();
+  const { x } = player.traps[0];
+  player.traps = [{ x, age: 100, sprung: 0 }, { x, age: 100, sprung: 0 }];
+  opponent.x = x;
+  step(3);
+  assert.strictEqual(player.traps.filter(trap => trap.sprung).length, 1);
+});
+
+test('it can be jumped', () => {
+  const { player, opponent, step, G } = planted();
+  const spot = player.traps[0].x;
+  walk(opponent, spot + 110, step);
+  opponent.controller.read = () => ({ left: true, tUp: G.phaseT % 90 === 0, up: opponent.grounded && opponent.x > spot + 80 });
+  for (let i = 0; i < 40; i++) step();
+  assert.ok(opponent.x < spot - 30, `got to ${opponent.x - spot}`);
   assert.strictEqual(opponent.hp, 100);
 });
 

@@ -1,11 +1,12 @@
 // Spawning and moving thrown things.
 
 import { GROUND, STAGE_W } from '../../constants/game.js';
-import { PROJ, SWARM_HEIGHT, TWO_HANDED, LAUNCH_POINT } from '../../constants/moves.js';
+import { PROJ, SWARM_HEIGHT, TWO_HANDED, LAUNCH_POINT, BALL } from '../../constants/moves.js';
 import { rnd, pickRandom } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';
 import { tryHit } from '../../engine/combat.js';
 import { projImpact } from './impacts.js';
+import { updateBall } from './liveBall.js';
 import { TOKENS } from '../effects/particles.js';
 
 function spawnPoint(fighter, kind) {
@@ -15,8 +16,18 @@ function spawnPoint(fighter, kind) {
   return [(front[0] + rear[0]) / 2, Math.min(front[1], rear[1]) - TWO_HANDED[kind]];
 }
 
+// it starts on the floor at the kicker's feet; a new ball replaces the old one
+function spawnBall(fighter, kind, data) {
+  G.projectiles = G.projectiles.filter(p => !(p.a.live && p.owner === fighter));
+  G.projectiles.push({
+    kind, owner: fighter, x: fighter.x + fighter.facing * 70, y: GROUND - data.r, vx: data.vx * fighter.facing, vy: data.vy, g: data.g,
+    rot: 0, r: data.r, life: BALL.life, hits: 0, armed: true, sender: fighter, struck: null, a: Object.assign({}, data),
+  });
+}
+
 export function spawnProj(fighter, kind, opponent) {
   const data = PROJ[kind], facing = fighter.facing, position = spawnPoint(fighter, kind);
+  if (data.live) return spawnBall(fighter, kind, data);
   const projectile = {
     kind, owner: fighter, x: position[0] + facing * 20, y: position[1], vx: data.vx * facing, vy: data.vy, g: data.g,
     rot: 0, vr: data.vr * facing, r: data.r, life: 300, a: Object.assign({}, data, { dirX: facing }),
@@ -45,6 +56,7 @@ function explode(p) {
 }
 
 function updateProjectile(p) {
+  if (p.a.live) { updateBall(p); return; }
   moveProjectile(p);
   const target = G.fighters[1 - p.owner.idx];
   if (tryHit(p.owner, target, p.a, [p.x, p.y], p.r)) { explode(p); return; }
