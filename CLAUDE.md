@@ -8,10 +8,10 @@ Read @ARCHITECTURE.md before changing code: layout, load order, patterns, recipe
 
 - `npm run build` must give a `dist/index.html` that opens from disk: no `fetch` of local files, no dynamic `import()`, asset URLs stay relative.
 - No dependencies without asking.
-- ES modules with explicit imports. Mind import loops at load time (see ARCHITECTURE.md).
+- ES modules with explicit imports, and no import loops.
 - Put new code where ARCHITECTURE.md says it goes, and extend the existing registry or table.
 - Count time in frames. Time buffered input with the fighter's `history.clock`, not `G.frame`.
 - Do not add `shadowBlur` or new gradients to per-frame drawing; cache them with `utils/cache.js`. Some menus and the body shading still use them.
 - Small, verb-named functions. Comment only what the code cannot say.
-- Run `npm test` and `npm run build` after changes. For anything visual, also check in a browser and keep that window in front, or the browser throttles the frame rate.
+- Run `npm run lint`, `npm test` and `npm run build` after changes. For anything visual, also check in a browser and keep that window in front, or the browser throttles the frame rate.
 - Update ARCHITECTURE.md in the same change that alters what it describes.

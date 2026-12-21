@@ -7,6 +7,7 @@ npm install       # once
 npm run dev       # play while editing; the page reloads on save
 npm run build     # dist/index.html, which opens straight from disk
 npm test
+npm run lint
 ```
 
 To share the game, send the whole `dist/` folder. Opening the root `index.html` from disk does **not** work: browsers block modules on `file://`.
@@ -28,12 +29,13 @@ src/
   config/                  what a person edits: characters, controls, voices
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
-  state/                   gameState (G), fighterState (state table), matchState (rounds)
+  state/                   gameState (G), selectionState (picked fighters), fighterState (state table),
+                           roundState (how a round ends), matchState (round phases)
   engine/                  input, control history, combat, camera, sound, voice, music
     controllers/           who drives a fighter: local player or CPU
   scenes/                  registry, Title, Select, Versus, Battle
   entities/
-    fighters/              Fighter, roster, skeleton, animation, rendering
+    fighters/              Fighter and its fighter*.js behaviour files, roster, skeleton, rendering
       signatures/          one file per signature move
     fatalities/            one file per fatality
     projectiles/           motion, impacts, rendering
@@ -41,7 +43,7 @@ src/
     props/                 static (cached) and live props
     stage/                 background painting and ambience
     overlays/              HUD, text, banners, help
-tests/                     control behaviour tests
+tests/                     harness.js plus tests that drive the built game
 ```
 
 ## How the code is wired
@@ -50,7 +52,21 @@ Every file is an ES module that imports what it uses.
 
 - **Signatures, fatalities and scenes register themselves.** `index.js` loads those folders with `import.meta.glob`, so a new file there needs no other change.
 - **Imported variables are read-only.** To reassign one, call a setter in the file that owns it (`setContext`, `setResolution`, `seedRandom`, `countWin`, `typeLetters`).
-- **Import loops exist** (fighters, state and match refer to each other). Inside a loop, a top-level statement may use another module's *functions* but not its `const`, `let` or `class`: it may not exist yet. That is why `Fighter.js` calls `addAnimationMethods(Fighter.prototype)`. Using anything inside a function body is fine.
+- **No import loops.** `tests/architecture.test.js` fails on one. If two files need each other, move the shared part into a third, as `state/roundState.js` does for `combat.js` and `matchState.js`.
+
+## A fighter
+
+`Fighter.js` holds the data and the frame loop. Behaviour lives in files beside it, each exporting a plain object of methods that `Object.assign` puts on `Fighter.prototype`:
+
+| File | Methods for |
+|---|---|
+| `fighterInput.js` | reading the controller and the command history |
+| `fighterMovement.js` | walking, jumping, dashing |
+| `fighterAttacks.js` | choosing and running attacks |
+| `fighterReactions.js` | being hit, blocking, falling |
+| `fighterAbilities.js` | heal, signature, throw |
+| `fighterGeometry.js` | positions and hit boxes |
+| `fighterAnimation.js` | poses |
 
 ## One frame
 
@@ -81,7 +97,17 @@ registerSignature('book', {
   fatality: 'foosball',                      // optional, default is 'launch'
 });
 
-registerFatality('chair', { update(fatality, facing) {}, pose(fatality) {}, draw(object) {} });
+registerFatality('chair', {
+  update(fatality, facing) {},
+  pose(fatality) {},
+  // all optional
+  rotation(fatality) {},        // radians, to tip the winner over
+  draw(object) {},              // stage space; runs once fatality.obj is set
+  drawScreen(fatality) {},      // over the HUD
+  holdsPose: true,              // no win pose afterwards
+  announceAt: 150,              // frame of the FATALITY banner
+  length: 330,                  // frames until the match ends
+});
 ```
 
 *Add a signature:* new file in `entities/fighters/signatures/` that imports `registerSignature`, then `signature: 'key'` in `config/characters.js`. An unknown key silently falls back to `barbell`.
@@ -119,7 +145,8 @@ Anything expensive and unchanging is painted once and then copied: `cachedSprite
 | Rebind keys | `config/controls.js` |
 | Change damage or speed | `constants/moves.js` |
 | Change movement or input feel | `constants/fighter.js` |
-| Add an attack | `constants/moves.js`, a pose in `constants/poses.js`, the choice in `Fighter.chooseGroundMove` |
+| Add an attack | `constants/moves.js`, a pose in `constants/poses.js`, `chooseGroundMove` in `fighterAttacks.js` |
+| Add a fatality | new file in `entities/fatalities/`, then `fatality` and `fatal` in the signature file |
 | Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS` |
 | Add voice or music | files in `public/sounds/`, list them in `config/voices.js` |
 
@@ -136,13 +163,11 @@ Anything expensive and unchanging is painted once and then copied: `cachedSprite
 npm test
 ```
 
-`tests/controls.test.js` builds the real bundle, runs it in a sandbox with a fake canvas and drives real key events. It covers controls and music tempo: drawing, sound and layout need a browser check.
+`tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. The tests cover controls, music tempo, fatalities and import loops. How things look and sound still needs a browser check.
 
 Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight')`, `__game`, `__chars`, `__sel`.
 
 ## Known rough edges
 
 - `G` is one mutable global that most modules read and write.
-- Import loops between fighters, state and match (see above).
-- `Fighter.js` (about 450 lines) still mixes movement, attacks, damage reactions and geometry.
-- No linter or type checking.
+- No type checking.
