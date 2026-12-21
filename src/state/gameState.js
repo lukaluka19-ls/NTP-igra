@@ -17,5 +17,6 @@ export const G = {
   cam: STAGE_W / 2, typed: '', cpuType: false, audioOn: false, hover: false, helpOpen: false,
   showBoxes: false,     // tuning view, F2
   punch: 0, punchX: 0, punchY: 0,      // camera punch-in on hard hits
+  arena: null,
   training: false, dummyMode: 0, trainingStats: null,
 };

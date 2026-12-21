@@ -22,6 +22,7 @@ function iconStyle(element, character, width, height) {
 function movementTable() {
   return helpTable([
     ['Walk left / right', keyCaps('A D') + ' or ' + keyCaps('← →')], ['Jump (hold a direction to jump that way)', keyCaps('W') + ' or ' + keyCaps('↑')],
+    ['Roll through him (cannot be hit)', 'hold ' + keyCaps('S') + ', double-tap a direction'],
     ['Double jump', 'press jump again in the air (somersault)'],
     ['Crouch', keyCaps('S') + ' or ' + keyCaps('↓')], ['Block: hold BACK (away from him)', '+ ' + keyCaps('S') + ' = low block'],
     ['Dash / back-dash', 'double-tap forward / back'],

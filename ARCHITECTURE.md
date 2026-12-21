@@ -48,6 +48,7 @@ src/
     effects/               particles and their rendering
     props/                 static (cached) and live props
     stage/                 background painting and ambience
+      arenas/              one file per place to fight in
     overlays/              HUD, text, banners, help, online dialog
 tools/                     renderBody.js and the 3D model it draws the body parts from
 tests/                     harness.js plus tests that drive the built game
@@ -147,6 +148,8 @@ registerFatality('chair', {
 ```
 
 *Add a super:* register it the same way, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`.
+
+*Add an arena:* a new file in `entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality. Arenas only change drawing.
 
 *Add a signature:* new file in `entities/fighters/signatures/` that imports `registerSignature`, then `signature: 'key'` in `config/characters.js`. An unknown key silently falls back to `barbell`.
 

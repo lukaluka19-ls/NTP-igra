@@ -73,3 +73,18 @@ test('a heavy kick freezes longer than a jab', () => {
   };
   assert.ok(freeze('roundhouse') > freeze('jab') * 2);
 });
+
+test('crouching and a double tap rolls through the opponent', () => {
+  const { player, opponent, down, tap, step, stepUntil } = startFight();
+  player.x = opponent.x - 110;
+  down('KeyS');
+  step(3);
+  tap('KeyD');
+  step(2);
+  tap('KeyD');
+  assert.strictEqual(player.state, 'dodge');
+  assert.ok(player.invuln());
+  stepUntil(() => player.state === 'dodgeend', 40);
+  assert.ok(player.x > opponent.x, 'came out on the other side');
+  assert.ok(!player.invuln(), 'open while getting up');
+});

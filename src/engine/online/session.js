@@ -9,6 +9,7 @@ import { showMenu, showInvite, showJoining, showNotice, hidePanel } from '../../
 import { sampleFrame } from '../InputHandler.js';
 import { createHumanController } from '../controllers/humanController.js';
 import { createLockstep } from './lockstep.js';
+import { pickArena } from '../../entities/stage/arenas/registry.js';
 
 export const ROOM_NAME = /^[a-z0-9]{4,16}$/;
 const ROOM_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -98,18 +99,18 @@ export function pickFighter(index) {
 // seat 0 decides when the match starts, so both games start it the same way
 function startWhenBothPicked() {
   if (online.seat !== 0 || !online.picks.every(isFighter)) return;
-  const start = { type: 'start', picks: [...online.picks], delay };
+  const start = { type: 'start', picks: [...online.picks], delay, arena: pickArena() };
   send(start);
   beginMatch(start);
 }
 
-function beginMatch({ picks, delay: ticks }) {
+function beginMatch({ picks, delay: ticks, arena }) {
   if (!picks.every(isFighter) || !Number.isInteger(ticks)) return;
   lockstep = createLockstep({ seat: online.seat, delay: clamp(ticks, MIN_DELAY, MAX_DELAY), send: frames => send({ type: 'input', frames }) });
   digests = [new Map(), new Map()];
   const controllers = [0, 1].map(side => createHumanController(() => lockstep.frame(side), { isLocal: side === online.seat }));
   [SEL.p1, SEL.cpu] = picks;
-  SEL.online = { controllers, advance, check, leave: quitOnline };
+  SEL.online = { controllers, advance, check, leave: quitOnline, arena };
   changeScene('vs');
 }
 

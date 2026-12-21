@@ -6,14 +6,14 @@ import { seedRandom, seededRange } from '../../utils/math.js';
 import { linearGradient, radialGradient, fillRectWith, fillCircleWith } from '../../utils/canvas.js';
 
 // ---------- sky ----------
-function paintStars(b, w, h) {
+export function paintStars(b, w, h) {
   for (let i = 0; i < 160; i++) {
     const color = `rgba(255,235,215,${seededRange(0.15, 0.8)})`, size = seededRange(0.8, 2);
     fillRectWith(b, color, seededRange(0, w), seededRange(0, h * 0.38), size, size);
   }
 }
 
-function paintMoon(b, w, h) {
+export function paintMoon(b, w, h) {
   const { x, y, r } = MOON;
   fillRectWith(b, radialGradient(b, x, y, 40, x, y, 300, [[0, 'rgba(255,140,70,0.35)'], [1, 'rgba(255,80,30,0)']]), 0, 0, w, h);
   fillCircleWith(b, radialGradient(b, x - 18, y - 18, 5, x, y, 66, [[0, '#fff6e0'], [0.7, '#f2c08a'], [1, '#d9824a']]), x, y, r);

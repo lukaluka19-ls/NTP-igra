@@ -2,33 +2,41 @@
 
 import { W, H, FLOOR_Y, STAGE_W } from '../../constants/game.js';
 import { SPRITES, makeLayer } from '../../utils/cache.js';
-import { paintSky, paintMountains } from './paintSky.js';
-import { paintWall } from './paintWall.js';
+import { arenaOf } from './arenas/registry.js';
 import { paintStone, paintTitle } from './paintBackdrops.js';
-import {
-  paintFloorBase,
-  paintFloorShadow,
-  paintFog,
-  paintVignette,
-  paintFloorEmblem,
-  paintFlame,
-} from './paintFloor.js';
+import { paintFloorShadow, paintFog, paintVignette, paintFloorEmblem, paintFlame } from './paintFloor.js';
 
 export const LAYERS = {};
 const MOUNT_W = W + (STAGE_W - W) * 0.3, WALL_W = W + (STAGE_W - W) * 0.65;
 export const FLOOR_BLEED = 40;                    // extra floor around the screen so shaking shows no gaps
 export const EMBLEM_W = 720, EMBLEM_H = 140;
 
+let arenaKey = 'temple';
+export const currentArena = () => arenaOf(arenaKey);
+
+// only the arena being fought in is kept painted
+function paintArena() {
+  const arena = currentArena();
+  LAYERS.sky = makeLayer(W, H, (b, w, h) => arena.sky(b, w, h, 1));
+  LAYERS.mount = makeLayer(MOUNT_W, H, arena.far);
+  LAYERS.wall = makeLayer(WALL_W, H, arena.near);
+  LAYERS.floor = makeLayer(W + FLOOR_BLEED * 2, H - FLOOR_Y + FLOOR_BLEED, arena.floor);
+  LAYERS.fog = makeLayer(W, 130, (b, w, h) => paintFog(b, w, h, arena.fog));
+}
+
+export function showArena(key) {
+  if (key === arenaKey) return;
+  arenaKey = key;
+  SPRITES.delete('moonless-sky');
+  paintArena();
+}
+
 export function buildLayers() {
   SPRITES.clear();
-  LAYERS.sky = makeLayer(W, H, paintSky);
-  LAYERS.mount = makeLayer(MOUNT_W, H, paintMountains);
-  LAYERS.wall = makeLayer(WALL_W, H, paintWall);
+  paintArena();
   LAYERS.stone = makeLayer(W, H, paintStone);
   LAYERS.title = makeLayer(W, H, paintTitle);
-  LAYERS.floor = makeLayer(W + FLOOR_BLEED * 2, H - FLOOR_Y + FLOOR_BLEED, paintFloorBase);
   LAYERS.floorShadow = makeLayer(W + FLOOR_BLEED * 2, FLOOR_BLEED, paintFloorShadow);
-  LAYERS.fog = makeLayer(W, 130, paintFog);
   LAYERS.vignette = makeLayer(W, H, paintVignette);
   LAYERS.emblem = makeLayer(EMBLEM_W, EMBLEM_H, paintFloorEmblem);
   LAYERS.flame = makeLayer(64, 64, paintFlame);

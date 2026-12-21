@@ -28,8 +28,8 @@ export function paintFloorShadow(b, w, h) {
   fillRectWith(b, linearGradient(b, 0, 0, 0, h, [[0, 'rgba(0,0,0,0.55)'], [1, 'rgba(0,0,0,0)']]), 0, 0, w, h);
 }
 
-export function paintFog(b, w, h) {
-  fillRectWith(b, linearGradient(b, 0, 0, 0, h, [[0, 'rgba(60,20,15,0)'], [1, 'rgba(60,20,15,1)']]), 0, 0, w, h);
+export function paintFog(b, w, h, rgb) {
+  fillRectWith(b, linearGradient(b, 0, 0, 0, h, [[0, `rgba(${rgb},0)`], [1, `rgba(${rgb},1)`]]), 0, 0, w, h);
 }
 
 export function paintVignette(b, w, h) {

@@ -4,9 +4,9 @@ import { W, H, GROUND, FLOOR_Y, STAGE_W, TAU } from '../../constants/game.js';
 import { ctx } from '../../utils/context.js';
 import { drawGlow, cachedSprite, makeLayer } from '../../utils/cache.js';
 import { G } from '../../state/gameState.js';
-import { LAYERS, FLOOR_BLEED, EMBLEM_W, EMBLEM_H } from './layers.js';
-import { TORCHES } from './paintWall.js';
-import { paintMoonlessSky } from './paintSky.js';
+import { LAYERS, FLOOR_BLEED, EMBLEM_W, EMBLEM_H, currentArena } from './layers.js';
+
+const torches = () => currentArena().torches?.() ?? [];
 
 // ---------- live parts ----------
 function drawFlameTongue(x, y, s, t, seed, i, color) {
@@ -34,7 +34,7 @@ const wallOffset = () => -(G.cam - W / 2) * 0.65;
 const isNearScreen = (x, margin) => x > -margin && x < W + margin;
 
 function drawTorches(offset) {
-  TORCHES.forEach(([torchX, y], i) => {
+  torches().forEach(([torchX, y], i) => {
     const x = torchX + offset;
     if (isNearScreen(x, 150)) drawFlameAt(x, y, 1, G.frame, i * 1.7);
   });
@@ -42,7 +42,7 @@ function drawTorches(offset) {
 
 function drawPerspectiveLines() {
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.strokeStyle = currentArena().floorLines;
   ctx.beginPath();
   for (let worldX = 0; worldX <= STAGE_W; worldX += 120) {
     ctx.moveTo(W / 2 + (worldX - G.cam) * 0.62, FLOOR_Y);
@@ -54,7 +54,7 @@ function drawPerspectiveLines() {
 function drawTorchLight(offset) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (const [torchX] of TORCHES) {
+  for (const [torchX] of torches()) {
     const x = torchX + offset;
     if (isNearScreen(x, 300)) drawGlow(x, FLOOR_Y + 40, 190, 190, 'rgba(255,130,50,0.16)', 'rgba(255,80,20,0)');
   }
@@ -68,7 +68,7 @@ function drawFloor() {
   ctx.drawImage(LAYERS.floorShadow, -FLOOR_BLEED, FLOOR_Y, LAYERS.floorShadow.lw, LAYERS.floorShadow.lh);
 }
 
-const moonlessSky = () => cachedSprite('moonless-sky', () => makeLayer(W, H, paintMoonlessSky));
+const moonlessSky = () => cachedSprite('moonless-sky', () => makeLayer(W, H, (b, w, h) => currentArena().sky(b, w, h, 0)));
 
 export function drawStage() {
   ctx.fillStyle = '#000';

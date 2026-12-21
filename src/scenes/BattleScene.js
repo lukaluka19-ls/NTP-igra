@@ -14,6 +14,7 @@ import { updateEmbers, drawEmbers, drawFog } from '../entities/stage/ambience.js
 import { drawHUD } from '../entities/overlays/StatusBar.js';
 import { drawBoxes } from '../entities/overlays/BoxOverlay.js';
 import { drawTrainingPanel } from '../entities/overlays/TrainingPanel.js';
+import { currentArena } from '../entities/stage/layers.js';
 import { drawBanner } from '../entities/overlays/Banner.js';
 import { drawFinishUI } from '../entities/overlays/FinishHimPanel.js';
 import { startMatch, updateFight } from '../state/matchState.js';
@@ -103,6 +104,6 @@ function battleStep() {
   }
   updateFight();
   if (match) match.check(fingerprint());
-  updateEmbers(0.3);
+  updateEmbers(currentArena().embers);
 }
 registerScene('fight', { enter: enterBattle, update: battleStep, render: renderFight });

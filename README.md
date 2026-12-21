@@ -47,6 +47,10 @@ The button is missing when `dist\index.html` is opened from disk, and `npm run d
 
 Press **Training** on the title screen (or `T`), pick your fighter, then the dummy. There is no timer, nobody gets knocked out, the meter stays full and health comes back after a moment. `T` changes what the dummy does (stands, blocks, blocks low, jumps, punches, fights back), `R` resets positions and `F2` shows hit boxes. The top of the screen shows your clicks and the damage of the last combo.
 
+## Arenas
+
+Each fight picks one at random: the temple, the office, a rooftop, the server room or a splav on the river.
+
 ## Controls
 
 | Action | Keys |
@@ -54,6 +58,7 @@ Press **Training** on the title screen (or `T`), pick your fighter, then the dum
 | Walk | `A` `D` or `←` `→` |
 | Jump / crouch | `W` / `S` or `↑` `↓` |
 | Double jump | press jump again in the air |
+| Roll through the opponent | hold `S`, double-tap `A` or `D` |
 | Block | hold away from the opponent (add `S` for low block) |
 | Dash / back-dash | double-tap forward / back |
 | Left punch (L) | left click or `J` |

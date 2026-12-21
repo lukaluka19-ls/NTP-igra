@@ -22,6 +22,8 @@ export const STEER_FRAMES = 4;         // a direction pressed this soon after ta
 export const LANDING_FRAMES = 3;
 export const AIR_JUMP_POWER = 0.82;      // the second jump, as a share of the first
 export const FLIP_FRAMES = 26;           // the somersault that goes with it
+export const DODGE_FRAMES = 22, DODGE_SPEED = 11;   // crouch roll: cannot be hit, passes through
+export const DODGE_RECOVERY = 10;                   // then open for this long
 export const WALK_SPEED = 5.2, BACK_SPEED = 4, WALK_ACCELERATION = 0.6, FRICTION = 0.3, JUMP_DRIFT = 5.2;
 
 export const BODY_WIDTH = 72;

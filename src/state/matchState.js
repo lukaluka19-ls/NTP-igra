@@ -21,6 +21,8 @@ import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { changeScene } from '../scenes/registry.js';
 import { SEL } from './selectionState.js';
 import { roundOver } from './roundState.js';
+import { arenaOf, pickArena } from '../entities/stage/arenas/registry.js';
+import { showArena } from '../entities/stage/layers.js';
 import { createDummyController } from '../engine/controllers/dummyController.js';
 import { resetTraining, updateTraining } from './trainingState.js';
 
@@ -54,6 +56,9 @@ function newMatch() {
   Object.assign(G, { frame: 0, hitstop: 0, slowmo: 0, shake: 0, flash: 0, punch: 0 });
   G.fighters.forEach(f => Object.assign(f, { healUsed: false, meter: 0, askedRematch: false }));
   Music.start('fight');
+  // drawing only; online, both show the one seat 0 picked
+  G.arena = SEL.online ? SEL.online.arena : pickArena(G.arena);
+  showArena(G.arena);
   startRound();
   if (G.training) startPractice();
 }
@@ -66,7 +71,8 @@ function startPractice() {
 
 function announceRound() {
   const final = G.wins[0] === 1 && G.wins[1] === 1;
-  G.banner = { text: final ? 'FINAL ROUND' : 'ROUND ' + G.round, t: 0 };
+  const place = G.round === 1 && arenaOf(G.arena).name;
+  G.banner = { text: final ? 'FINAL ROUND' : 'ROUND ' + G.round, sub: place || null, t: 0 };
   sfx('bell');
   voice(final ? 'final_round' : 'round' + G.round, final ? 'Final round' : 'Round ' + G.round, 0.8, 0.2);
 }

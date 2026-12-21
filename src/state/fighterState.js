@@ -46,6 +46,8 @@ export const FIGHTER_STATES = {
   },
   down: { update: (f, o) => f.updateDown(o), pose: f => [POSES.down, 0.3, -f.facing * Math.PI / 2], untouchable: true, passable: true },
   roll: { update: f => f.updateRoll(), pose: () => [POSES.roll, 0.6], untouchable: true, passable: true, trails: always },
+  dodge: { update: f => f.updateDodge(), pose: () => [POSES.roll, 0.6], untouchable: true, passable: true, trails: always },
+  dodgeend: { update: f => f.updateDodgeEnd(), pose: () => [POSES.crouch, 0.35] },
   getup: { update: f => f.updateGetUp(), pose: () => [POSES.crouch, 0.22], untouchable: true },
   held: { update: f => f.updateHeld(), pose: () => [POSES.hit, 0.55], stunned: true, untouchable: true, passable: true },
   dizzy: { update: slowDown, pose: dizzyTarget, stars: true },

@@ -148,9 +148,9 @@ function drawSwipe(f) {
   ctx.restore();
 }
 
-// how far round a somersault is: on the floor after a knockdown, or in a double jump
+// how far round a somersault is: rolling on the floor, or in a double jump
 function tumbleAngle(f) {
-  if (f.state === 'roll') return f.tumble;
+  if (f.state === 'roll' || f.state === 'dodge') return f.tumble;
   if (f.state === 'jump' && f.flip > 0) return f.facing * TAU * (1 - f.flip / FLIP_FRAMES);
   return 0;
 }

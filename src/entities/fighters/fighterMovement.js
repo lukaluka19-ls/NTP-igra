@@ -1,11 +1,14 @@
 // Walking, dashing, jumping, landing and physics.
 
-import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
+import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN, TAU } from '../../constants/game.js';
 import {
   STEER_FRAMES,
   LANDING_FRAMES,
   AIR_JUMP_POWER,
   FLIP_FRAMES,
+  DODGE_FRAMES,
+  DODGE_SPEED,
+  DODGE_RECOVERY,
   WALK_SPEED,
   BACK_SPEED,
   WALK_ACCELERATION,
@@ -23,6 +26,7 @@ export const movementMethods = {
     if (this.tryAct(o, 'ground')) return;
     const I = this.input;
     if (this.healReq && !this.healUsed && G.phase === 'fight') { this.healReq = 0; this.startCorba(); return; }
+    if (I.down && this.startDodge()) return;
     if (this.history.endsWithTaps('FF')) { this.startRun(); return; }
     if (this.history.endsWithTaps('BB')) { this.startBackdash(); return; }
     const forward = this.heldDirection(), back = forward !== 0 && forward !== this.facing;
@@ -52,6 +56,29 @@ export const movementMethods = {
     this.vy = -6;
     this.vx = -this.facing * 9;
     sfx('jump');
+  },
+  // crouching and a double tap: a roll that goes through the opponent
+  startDodge() {
+    const way = ['F', 'B'].find(key => this.history.endsWithTaps(key + key));
+    if (!way) return false;
+    this.history.clearDirections();
+    this.setState('dodge');
+    this.vx = this.facing * (way === 'F' ? DODGE_SPEED : -DODGE_SPEED);
+    this.tumble = 0;
+    this.guard = null;
+    sfx('jump');
+    puffDust(5, this.x, 25);
+    return true;
+  },
+  updateDodge() {
+    this.vx = Math.sign(this.vx) * DODGE_SPEED;
+    this.tumble = Math.sign(this.vx) * TAU * this.t / DODGE_FRAMES;
+    if (this.t >= DODGE_FRAMES) this.setState('dodgeend');
+  },
+  // the opening: up again, but not yet able to block or attack
+  updateDodgeEnd() {
+    this.vx *= 0.6;
+    if (this.t >= DODGE_RECOVERY) this.setState('idle');
   },
   startJump(forward) {
     this.setState('jump');

@@ -11,6 +11,7 @@ import { audio } from './engine/soundHandler.js';
 import.meta.glob([
   './entities/fighters/signatures/*.js',
   './entities/fatalities/*.js',
+  './entities/stage/arenas/*.js',
   './scenes/*.js',
 ], { eager: true });
 import { SEL } from './state/selectionState.js';
