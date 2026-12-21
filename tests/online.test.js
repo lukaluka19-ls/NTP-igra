@@ -18,7 +18,7 @@ function open(room) {
     ...game,
     G: sandbox.__game,
     online: sandbox.__online,
-    step: () => sandbox.__step(1),
+    step: (typed = '') => sandbox.__step(1, [], typed),
     down: code => emit('keydown', { code, key: code.replace('Key', '').toLowerCase(), repeat: false }),
     up: code => emit('keyup', { code }),
   };
@@ -81,6 +81,39 @@ test('two players pick their fighters and fight the same fight', async () => {
   assert.ok(shared.length > 250, `only ${shared.length} ticks to compare`);
   for (const tick of shared) assert.strictEqual(seen[1].get(tick), seen[0].get(tick), 'tick ' + tick);
   assert.ok(host.G.fighters.some(f => f.hp < 100), 'nobody was hit');
+  host.online.leave();
+});
+
+test('a fatality typed on one side plays on both, and a rematch needs both', async () => {
+  const { games, host, guest } = await startOnlineFight('matchpoint');
+  const both = condition => () => games.every(condition);
+  // the same head start on both sides: host is a round up and the guest is nearly out
+  for (const game of games) {
+    game.G.wins[0] = 1;
+    Object.assign(game.G.fighters[1], { hp: 1, armor: 0 });
+  }
+  host.down('KeyD');
+  await runUntil(games, () => host.G.fighters[1].x - host.G.fighters[0].x < 110);
+  host.up('KeyD');
+  for (let i = 0; i < 20 && host.G.phase === 'fight'; i++) {
+    await tap(games, host, 'KeyJ');
+    for (let k = 0; k < 30; k++) { games.forEach(game => game.step()); await pause(); }
+  }
+  await runUntil(games, both(game => game.G.phase === 'finish' && game.G.fighters[1].state === 'dizzy'));
+  for (const letter of 'slavko') {
+    host.step(letter);
+    guest.step();
+    await pause();
+  }
+  await runUntil(games, both(game => game.G.phase === 'over' && game.G.phaseT > 40));
+  assert.deepStrictEqual(games.map(game => game.G.lastHow), ['fatality', 'fatality']);
+
+  await tap(games, guest, 'Enter');
+  for (let i = 0; i < 40; i++) { games.forEach(game => game.step()); await pause(); }
+  assert.deepStrictEqual(games.map(game => game.G.phase), ['over', 'over']);
+  await tap(games, host, 'Enter');
+  await runUntil(games, both(game => game.G.phase === 'fight' && game.G.wins[0] === 0));
+  assert.deepStrictEqual(games.map(game => game.online.active), [true, true]);
   host.online.leave();
 });
 
