@@ -4,7 +4,7 @@ import { STAGE_W } from '../constants/game.js';
 import { BLANK } from '../config/controls.js';
 import { store } from '../utils/storage.js';
 import { totalWins, countWin, G } from './gameState.js';
-import { pressed, typedQ } from '../engine/InputHandler.js';
+import { pressed } from '../engine/InputHandler.js';
 import { sfx } from '../engine/soundHandler.js';
 import { voice, voiceWins } from '../engine/voiceHandler.js';
 import { Music, toggleMusic } from '../engine/musicHandler.js';
@@ -110,7 +110,7 @@ function updateClock() {
 
 function typeName(finisher, target) {
   if (!finisher.cpu) {
-    for (const letter of typedQ) {
+    for (const letter of finisher.controller.typed()) {
       G.typed = (G.typed + letter).slice(-24);
       sfx('type');
     }
@@ -208,7 +208,7 @@ function bufferPlayerInput() {
 }
 
 function wantsRematch() {
-  return G.phase === 'over' && G.phaseT > 30 && (pressed.Enter || pressed.Space || pressed.Mouse0);
+  return G.phase === 'over' && G.phaseT > 30 && G.fighters.some(f => !f.cpu && f.controller.wantsRematch());
 }
 
 export function updateFight() {

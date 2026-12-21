@@ -65,12 +65,15 @@ export function clearPressed() {
   typedQ = [];
 }
 
-// mouseOnly: during FINISH HIM the J / K keys are letters for typing the name
-export function readLocal(mouseOnly) {
-  const isPunch = codes => mouseOnly ? Boolean(pressed[codes[0]]) : isPressed(codes);
+// everything the player at this computer did since the last step, small enough to send over a network
+export function sampleFrame() {
+  const click = codes => Boolean(pressed[codes[0]]);
+  const punchKey = codes => isPressed(codes.slice(1));
   return {
     left: isHeld(KEYMAP.left), right: isHeld(KEYMAP.right), up: isHeld(KEYMAP.up), down: isHeld(KEYMAP.down),
-    lp: isPunch(KEYMAP.lp), rp: isPunch(KEYMAP.rp), heal: isPressed(KEYMAP.heal),
     tLeft: isPressed(KEYMAP.left), tRight: isPressed(KEYMAP.right), tDown: isPressed(KEYMAP.down), tUp: isPressed(KEYMAP.up),
+    lp: click(KEYMAP.lp), rp: click(KEYMAP.rp), keyLp: punchKey(KEYMAP.lp), keyRp: punchKey(KEYMAP.rp),
+    heal: isPressed(KEYMAP.heal), typed: typedQ.join(''),
+    rematch: Boolean(pressed.Enter || pressed.Space || pressed.Mouse0),
   };
 }
