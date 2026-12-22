@@ -117,7 +117,7 @@ const drawOtherShape = f => (f.state === 'sig' ? abilityOf(f).shape?.(f) : undef
 
 function drawBody(f) {
   const head = drawOtherShape(f);
-  if (head) drawHeadUnlessLost({ sk: { ...f.sk, head }, lean: 0 }, f);
+  if (head) drawHeadUnlessLost({ sk: { ...f.sk, head }, lean: 0, cloth: clothOf(f) }, f);
   else drawHumanBody(f);
 }
 
