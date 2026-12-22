@@ -8,7 +8,7 @@ import { drawFighter, drawFighterTrail } from '../entities/fighters/fighterRende
 import { drawFatalityProps, drawFatalityScreen } from '../entities/fatalities/registry.js';
 import { drawProjectiles } from '../entities/projectiles/projectileRenderer.js';
 import { drawEffects } from '../entities/effects/particleRenderer.js';
-import { drawProps, drawFighterFX, drawLingering } from '../entities/props/liveProps.js';
+import { drawProps, drawFighterFX, drawLingering, drawLingeringOver } from '../entities/props/liveProps.js';
 import { drawStage, drawFloorWorld } from '../entities/stage/drawStage.js';
 import { updateEmbers, drawEmbers, drawFog } from '../entities/stage/ambience.js';
 import { drawHUD } from '../entities/overlays/StatusBar.js';
@@ -43,6 +43,7 @@ function renderWorld() {
     drawProps(f);
   }
   fighters.forEach(drawFighterFX);
+  G.fighters.forEach(drawLingeringOver);
   drawProjectiles();
   drawFatalityProps();
   drawEffects();

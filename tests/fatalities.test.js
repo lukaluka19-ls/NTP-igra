@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare'];
+const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare'];
 
 // puts the named fighter at FINISH HIM and types the opponent's name
 function startFatalityAs(name) {

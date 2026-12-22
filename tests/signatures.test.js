@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare'];
+const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare'];
 
 // starts the named fighter's signature from the given distance; returns the frame the opponent got dazed
 function dazeWith(name, distance) {
@@ -33,6 +33,45 @@ test("Zoki's headbutt stuns for 2.5 seconds", () => {
 test("Kosmajac's psychic blast stuns for 3 seconds", () => {
   const frames = dazeLength(dazeWith('Kosmajac', 450));
   assert.ok(Math.abs(frames - 180) <= 2, `dazed for ${frames} frames`);
+});
+
+test("Mare's glue rush makes his punches 15% stronger for 2 seconds", () => {
+  const jab = boosted => {
+    const { player, opponent, step, stepUntil, tap } = startFight({ p1: ROSTER.indexOf('Mare'), cpu: 0 });
+    opponent.controller.read = () => ({});
+    if (boosted) {
+      player.startSig();
+      stepUntil(() => player.state === 'idle', 120);
+      assert.strictEqual(player.boost, 'glue');
+      assert.ok(player.buff > 90 && player.buff <= 120, `lasts 2 s, ${player.buff} frames left`);
+    }
+    player.x = opponent.x - 90;
+    tap('KeyJ');
+    step(15);
+    return 100 - opponent.hp;
+  };
+  const ratio = jab(true) / jab(false);
+  assert.ok(Math.abs(ratio - 1.15) < 0.01, `x${ratio.toFixed(3)}`);
+});
+
+test("Mare's superglue hits hard and glues the opponent for 2 seconds", () => {
+  const p1 = ROSTER.indexOf('Mare');
+  const game = startFight({ p1, cpu: 0 });
+  const { player, opponent, stepUntil } = game;
+  player.x = opponent.x - 400;
+  player.startSig(true);
+  stepUntil(() => opponent.state === 'dazed', 200);
+  assert.ok(Math.abs(100 - opponent.hp - 20) < 0.2, `did ${100 - opponent.hp} damage`);
+  let frames = 0, glued = false;
+  for (let i = 0; i < 400 && opponent.state === 'dazed'; i++) {
+    const before = opponent.t;
+    game.step();
+    if (opponent.t !== before) frames++;
+    glued ||= player.glueHeld > 0;
+  }
+  assert.ok(glued, 'stuck in the glue');
+  assert.ok(Math.abs(frames - 120) <= 2, `glued for ${frames} frames`);
+  assert.strictEqual(player.glueHeld, 0, 'the puddle goes with the stun');
 });
 
 test('a dazed fighter stays dazed when punched', () => {

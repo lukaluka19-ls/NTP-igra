@@ -1,7 +1,7 @@
 // Draws each projectile kind.
 
 import { G } from '../../state/gameState.js';
-import { drawChair, drawBook, drawBarbell, drawBall, drawPumpkin } from '../props/staticProps.js';
+import { drawChair, drawBook, drawBarbell, drawBall, drawPumpkin, drawGlueDrop } from '../props/staticProps.js';
 import { drawSwarm, drawPsychicWave } from '../props/liveProps.js';
 
 const PROJECTILE_DRAWERS = {
@@ -15,6 +15,7 @@ const PROJECTILE_DRAWERS = {
   pumpkinhat: p => drawPumpkin(p.x, p.y, p.rot, 1.2),
   header: p => drawBall(p.x, p.y, 26, p.rot),
   psychic: p => drawPsychicWave(p.x, p.y, p.life, Math.sign(p.vx) || 1),
+  superglue: p => drawGlueDrop(p.x, p.y, Math.atan2(p.vy, p.vx) + Math.sin(p.life * 0.5) * 0.08, 2.8 + Math.sin(p.life * 0.4) * 0.15),
 };
 
 export function drawProjectiles() {

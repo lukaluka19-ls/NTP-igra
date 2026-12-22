@@ -62,6 +62,8 @@ export const TACKLE_END = { ...finisher, dmg: 10, kb: 18, launch: -14 };
 // Dragan's flood: how long it lasts, what it drains a frame, and how it changes walking speed
 export const FLOOD = { life: 360, drain: 0.06, slow: 0.45, haste: 0.35 };
 export const REVERSED_FRAMES = 360;
+// Mare's super: how long the glue holds the opponent (frames)
+export const GLUED_FRAMES = 120;
 
 // the fallback for a fighter without a super
 export const SLAM = { special: true, dmg: 24, kb: 16, launch: -13, knockdown: true, heavy: true, big: true, type: 'mid' };
@@ -92,6 +94,8 @@ export const PROJ = {
   header:  { special: true, dmg: 32, kb: 16, launch: -12, knockdown: true,   r: 26, vx: 0,    vy: 0,    g: 0,    vr: 0.5,  heavy: true, big: true, type: 'mid' },
   // dazeHits: the stun ends with a knockdown on this hit
   psychic: { special: true, dazeHits: 3, dmg: 0,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
+  // Mare's super: a big blob of glue that glues you in place for 2 s
+  superglue: { special: true, dmg: 20, kb: 2, daze: GLUED_FRAMES, dazeText: 'GLUED!', heavy: true, big: true, r: 52, vx: 11, vy: 0, g: 0, vr: 0, type: 'mid' },
 };
 
 // Kare's ball: how long it lives, how many hits it has (the two together beat other signatures), and its speeds

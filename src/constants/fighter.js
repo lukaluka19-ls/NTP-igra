@@ -7,6 +7,11 @@ export const METER_PER_DAMAGE_DEALT = 0.7, METER_PER_DAMAGE_TAKEN = 1.2;
 export const BURST_BUFFER = 10, BURST_RANGE = 280;
 export const CORBA_TIME = 60;   // frames spent drinking (a hit interrupts it)
 export const CORBA_HEAL = 25;   // 25% of max HP, once per match
+// a power-up from a signature (fighter.buff frames, fighter.boost the kind): damage dealt, walking speed, body size
+export const BOOSTS = {
+  beer: { frames: 360, damage: 1.5, speed: 1.15, size: 1.25, glow: 'rgba(255,61,0,0.55)', label: 'BEER POWER', color: '#ff7043' },
+  glue: { frames: 120, damage: 1.15, speed: 1.15, size: 1, glow: 'rgba(255,244,190,0.5)', label: 'GLUE RUSH', color: '#fff3b0' },
+};
 
 // ---------- defence (frames are 1/60 s) ----------
 export const THROW_ESCAPE_FRAMES = 10, THROW_ESCAPE_EARLY = 4;   // press R this soon after, or just before, the grab

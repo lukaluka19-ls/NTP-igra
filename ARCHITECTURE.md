@@ -47,7 +47,7 @@ src/
     fatalities/            one file per fatality
     projectiles/           motion, impacts, rendering
     effects/               particles and their rendering
-    props/                 static (cached) and live props
+    props/                 static (cached) and live props, Mare's glue
     stage/                 background painting and ambience
       arenas/              one file per place to fight in
     overlays/              HUD, text, banners, help, online dialog, wardrobe
@@ -129,7 +129,7 @@ Each move in `ATTACKS` sets `hitstop`, `blockstop` and `blockstun`; other hits u
 
 ### Lasting effects
 
-A move can leave something behind: `burn: frames` drains health, `heavyHead: frames` (the pumpkin) stops jumping and crouching by dropping those buttons in `recordInput` (`fighterInput.js`). `reverse: frames` (Ludaja's super) swaps left and right in `setInput`. All three are set in `dealDamage`, so a blocked hit leaves nothing. A super can leave something too: `linger` runs for the signature and the super every frame, as for Dragan's flood.
+A move can leave something behind: `burn: frames` drains health, `heavyHead: frames` (the pumpkin) stops jumping and crouching by dropping those buttons in `recordInput` (`fighterInput.js`). `reverse: frames` (Ludaja's super) swaps left and right in `setInput`. All three are set in `dealDamage`, so a blocked hit leaves nothing. Mare's super glues the opponent: a `daze` that sets `fighter.stuck`, so he stands frozen in the `stuck` pose instead of swaying (`superglue.js`; the glue is painted by `entities/props/glue.js`). A super can leave something too: `linger` runs for the signature and the super every frame, as for Dragan's flood. A signature can power up its user: `buff` frames of the kind `boost`, a row of `BOOSTS` in `constants/fighter.js` (damage, walking speed, size, glow, HUD label), as Dragan's beer and Mare's glue rush do.
 
 ### Ability meter
 
@@ -163,6 +163,7 @@ registerSignature('book', {
   braces(fighter) {},                        // optional: true while light hits must not interrupt
   linger(fighter, opponent) {},              // optional: runs every frame, for what the move leaves behind
   drawLingering(fighter) {},                 // optional: stage space, drawn on the floor (see foosball.js)
+  drawOver(fighter) {},                      // optional: stage space, drawn over the fighters (see superglue.js)
 });
 
 registerFatality('chair', {

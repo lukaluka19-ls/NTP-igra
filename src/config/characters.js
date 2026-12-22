@@ -8,9 +8,10 @@
 //             "foosball" - a footballer pops up under the opponent -> foosball fatality
 //             "barbell", "probaj", "tokens", "book", "beer"        (Djox, Gari, Luka, Saki, Dragan)
 //             "pumpkin", "headbutt", "psychic", "football"         (Ludaja, Zoki, Kosmajac, Kare)
+//             "sniff"    - snorts glue: 15% stronger for 2 s          (Mare) -> glued fatality
 // superAbility : the full-meter move (RIGHT, LEFT, LEFT, RIGHT). Left out = the stand-in "placeholder"
 //             "centaur", "skewer", "bench", "penalty", "context", "overflow", "flood",
-//             "pumpkinhead", "corner", "levitation", "tackle"  (in the order below)
+//             "pumpkinhead", "corner", "levitation", "tackle", "superglue"  (in the order below)
 // head      : the head cut out of a photo (no background, no neck), in public/images/heads/; worn in the fight.
 //             Without it the fight shows the photo in an oval.
 // eyes      : the pupils in the head photo, in pixels [left x, y, right x, y]; mouth: the middle of the lips [x, y].
@@ -38,4 +39,5 @@ export const CHARACTERS = [
   { file: "Zoki.png", head: "zoki.png", eyes: [42, 107, 94, 99], mouth: [76, 161], crown: [5, 4, 141], looks: "left",     signature: "headbutt", superAbility: "corner", face: { x: 148, y: 140, h: 212 }, skin: "#edbb9d", shorts: "#1565c0", trim: "#ffffff", gloves: "#0d47a1" },
   { file: "Kosmajac.png", head: "kosmajac.png", eyes: [41, 74, 83, 70], mouth: [72, 113], crown: [4, 6, 93], signature: "psychic", superAbility: "levitation",  face: { x: 73,  y: 92,  h: 150 }, skin: "#dba380", shorts: "#4a148c", trim: "#e1bee7", gloves: "#311b92" },
   { file: "Kare.png", head: "kare.png", eyes: [56, 105, 101, 106], mouth: [79, 156], crown: [5, 5, 143],     signature: "football", superAbility: "tackle", face: { x: 100, y: 108, h: 200 }, skin: "#dfad8f", shorts: "#ffffff", trim: "#c62828", gloves: "#212121" },
+  { file: "mare.png", head: "mare.png", eyes: [91, 129, 161, 130], mouth: [122, 207], crown: [4, 5, 197], signature: "sniff", superAbility: "superglue", face: { x: 115, y: 140, h: 255 }, skin: "#dcab92", shorts: "#ff8f00", trim: "#c62828", gloves: "#eceff1" },
 ];

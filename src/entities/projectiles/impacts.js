@@ -31,6 +31,11 @@ export function splatPumpkin(x, y, count) {
   for (let i = 0; i < count; i++) plate(x + rnd(-20, 20), y - 10, rnd(-9, 9), rnd(-12, -3), rnd(0, 6), rnd(-0.4, 0.4), rnd(8, 22), rnd(6, 14), 90, i % 4 ? '#f08a1c' : '#f6e3b4');
 }
 
+export function splatGlue(x, y, count) {
+  sfx('squish');
+  for (let i = 0; i < count; i++) plate(x + rnd(-14, 14), y + rnd(-10, 10), rnd(-7, 7), rnd(-9, -1), 0, rnd(-0.2, 0.2), rnd(6, 16), rnd(5, 11), 70, i % 3 ? '#f4f1e4' : '#ffffff');
+}
+
 function bounceBall(p) {
   sfx('kickball');
   G.effects.push({ type: 'ball', x: p.x, y: p.y, vx: -p.vx * 0.3, vy: -9, life: 120, max: 120 });
@@ -44,6 +49,7 @@ function burstMind(p) {
 const IMPACTS = {
   chair: smashHeavy, book: scatterPages, swarm: burstSwarm,
   pumpkin: p => splatPumpkin(p.x, p.y, 14), football: bounceBall, psychic: burstMind,
+  superglue: p => splatGlue(p.x, p.y, 34),
   history: scatterPages, pumpkinhat: p => splatPumpkin(p.x, p.y, 10), header: bounceBall,
 };
 export function projImpact(p) { IMPACTS[p.kind](p, Math.min(p.y, GROUND)); }

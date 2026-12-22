@@ -13,6 +13,7 @@ import {
   DODGE_SPEED,
   DODGE_RECOVERY,
   WALK_SPEED,
+  BOOSTS,
   BACK_SPEED,
   WALK_ACCELERATION,
   FRICTION,
@@ -105,7 +106,7 @@ export const movementMethods = {
   },
   walk(forward, back) {
     this.state = 'walk';
-    const target = forward * (back ? BACK_SPEED : WALK_SPEED) * (this.buff > 0 ? 1.15 : 1);
+    const target = forward * (back ? BACK_SPEED : WALK_SPEED) * (this.buff > 0 ? BOOSTS[this.boost].speed : 1);
     this.vx += (target - this.vx) * WALK_ACCELERATION;
     const phase = this.walkPhase;
     this.walkPhase += this.vx * this.facing * STEP_PER_PIXEL;

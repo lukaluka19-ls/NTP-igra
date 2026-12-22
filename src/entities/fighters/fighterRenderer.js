@@ -1,7 +1,7 @@
 // Puts the body parts together, plus shadows, glow and after-images.
 
 import { GROUND, D2R, TAU } from '../../constants/game.js';
-import { FLIP_FRAMES } from '../../constants/fighter.js';
+import { FLIP_FRAMES, BOOSTS } from '../../constants/fighter.js';
 import { L } from '../../constants/poses.js';
 import { ctx } from '../../utils/context.js';
 import { drawGlow } from '../../utils/cache.js';
@@ -101,7 +101,8 @@ function drawGroundShadow(f) {
 function drawPowerGlow(f) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  drawGlow(f.x, f.y - 110 * f.scale, 120 * f.scale, 170 * f.scale, 'rgba(255,61,0,0.55)', 'rgba(255,61,0,0)');
+  const glow = BOOSTS[f.boost].glow;
+  drawGlow(f.x, f.y - 110 * f.scale, 120 * f.scale, 170 * f.scale, glow, glow.replace(/[\d.]+\)$/, '0)'));
   ctx.restore();
 }
 

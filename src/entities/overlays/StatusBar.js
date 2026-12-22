@@ -2,7 +2,7 @@
 
 import { SEL } from '../../state/selectionState.js';
 import { W } from '../../constants/game.js';
-import { MAX_HP, METER_MAX, GUARD_MAX, SIGNATURE_COST, SUPER_COST, BURST_COST } from '../../constants/fighter.js';
+import { MAX_HP, METER_MAX, GUARD_MAX, SIGNATURE_COST, SUPER_COST, BURST_COST, BOOSTS } from '../../constants/fighter.js';
 import { clamp } from '../../utils/math.js';
 import { ctx } from '../../utils/context.js';
 import { circlePath, outline, roundedBox, verticalGradient, fillDot } from '../../utils/canvas.js';
@@ -108,7 +108,8 @@ function infoRow(f, right) {
   drawGuardRow(f, x, right);
   drawCorbaRow(f, x, side, align);
   drawMeterRow(f, x, side, right, align);
-  if (f.buff > 0) plainText('BEER POWER ' + Math.ceil(f.buff / 60) + 's', x, 158, 12, '#ff7043', align);
+  const boost = BOOSTS[f.boost];
+  if (f.buff > 0) plainText(boost.label + ' ' + Math.ceil(f.buff / 60) + 's', x, 158, 12, boost.color, align);
 }
 
 function drawTimer() {

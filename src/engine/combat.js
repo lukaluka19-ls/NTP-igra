@@ -2,7 +2,7 @@
 
 import { GROUND, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../constants/game.js';
 import { BODY_WIDTH } from '../constants/fighter.js';
-import { METER_MAX, METER_PER_DAMAGE_DEALT, METER_PER_DAMAGE_TAKEN } from '../constants/fighter.js';
+import { METER_MAX, METER_PER_DAMAGE_DEALT, METER_PER_DAMAGE_TAKEN, BOOSTS } from '../constants/fighter.js';
 import { GUARD_MAX, GUARD_PER_DAMAGE, GUARD_REGEN_DELAY, GUARD_BREAK_STUN, GUARD_BREAK_HITS } from '../constants/fighter.js';
 import { PERFECT_STUN, PERFECT_METER, PERFECT_PUSH } from '../constants/fighter.js';
 import { COMBO_LIMIT, MAX_JUGGLES, SPIN_DAMAGE_TAKEN } from '../constants/moves.js';
@@ -93,7 +93,7 @@ function finishingBlow(attacker, defender, point, dirX) {
 
 function dealDamage(attacker, defender, move, counter) {
   const comboScale = Math.max(0.4, 1 - defender.combo * 0.12);
-  const damage = move.dmg * comboScale * (attacker.buff > 0 ? 1.5 : 1) * (counter ? 1.25 : 1) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1);
+  const damage = move.dmg * comboScale * (attacker.buff > 0 ? BOOSTS[attacker.boost].damage : 1) * (counter ? 1.25 : 1) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1);
   defender.hp = Math.max(G.training ? 1 : 0, defender.hp - damage);   // nobody drops in training
   chargeMeters(attacker, defender, move, damage);
   defender.combo++;
@@ -154,7 +154,7 @@ const HIT_POSES = { mid: 'hitMid', low: 'hitLow' };
 function launchOrStun(defender, move, dirX) {
   const airborne = !defender.grounded || defender.state === 'fall' || defender.state === 'held';
   if (move.knockdown || airborne || defender.hp <= 0) knockDown(defender, move, dirX);
-  else if (move.daze) daze(defender, move, dirX * move.kb);
+  else if (move.daze) daze(defender, move, dirX * move.kb, move.dazeText);
   else if (defender.state === 'dazed') hitWhileDazed(defender, move, dirX);
   else if (defender.combo >= COMBO_LIMIT) breakCombo(defender, move, dirX);
   else {

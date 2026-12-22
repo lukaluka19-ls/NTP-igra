@@ -62,6 +62,8 @@ export const POSES = {
   drink:      { tA: -25, fSh: 160, fEl: 40,  rSh: 150, rEl: 50,  fTh: 22,  fKn: -28,  rTh: -18, rKn: -12 },
   flex:       { tA: 0,   fSh: 90,  fEl: 90,  rSh: 85,  rEl: 95,  fTh: 30,  fKn: -15,  rTh: -30, rKn: -10 },
   cast:       { tA: 5,   fSh: 95,  fEl: -5,  rSh: 165, rEl: 5,   fTh: 25,  fKn: -25,  rTh: -20, rKn: -10 },
+  // caught in glue mid-struggle, arms half up
+  stuck:      { tA: 4,   fSh: 70,  fEl: 75,  rSh: 45,  rEl: 95,  fTh: 16,  fKn: -14,  rTh: -14, rKn: -8 },
   dizzy:      { tA: 10,  fSh: 5,   fEl: 20,  rSh: -5,  rEl: 15,  fTh: 15,  fKn: -20,  rTh: -15, rKn: -15 },
   headbutt:   { tA: 62,  fSh: -40, fEl: 20,  rSh: -50, rEl: 20,  fTh: 60,  fKn: -40,  rTh: -38, rKn: -10 },
   mind:       { tA: -6,  fSh: 120, fEl: 145, rSh: 112, rEl: 150, fTh: 22,  fKn: -24,  rTh: -18, rKn: -10 },

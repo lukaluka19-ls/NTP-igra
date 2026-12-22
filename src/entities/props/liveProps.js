@@ -106,6 +106,12 @@ export function drawLingering(f) {
   superOf(f.char).drawLingering?.(f);
 }
 
+// what a move leaves on top of the fighters, as the super glue does
+export function drawLingeringOver(f) {
+  signatureOf(f.char).drawOver?.(f);
+  superOf(f.char).drawOver?.(f);
+}
+
 export function drawFighterFX(f) {
   if (f.state !== 'heal') return;
   const hands = handPositions(f), box = f.hurtbox();

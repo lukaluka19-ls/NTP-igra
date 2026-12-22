@@ -95,6 +95,56 @@ function paintBook() {
   ctx.fillText('HISTORY', 2, 0);
 }
 
+// ---------- Mare's glue: the tube (nozzle towards +x, gripped at 0) and a drop (point towards -x) ----------
+const GLUE = '#f4f1e4', GLUE_EDGE = '#a59f86';
+// turned: the label printed the other way round, for a tube held with its nozzle to the left
+function paintGlueTube(turned = false) {
+  ctx.beginPath();
+  ctx.moveTo(-46, -12);
+  ctx.lineTo(-40, -15);
+  ctx.lineTo(18, -15);
+  ctx.quadraticCurveTo(30, -14, 34, -6);
+  ctx.lineTo(34, 6);
+  ctx.quadraticCurveTo(30, 14, 18, 15);
+  ctx.lineTo(-40, 15);
+  ctx.lineTo(-46, 12);
+  ctx.closePath();
+  ctx.fillStyle = verticalGradient(-15, 15, [[0, '#ffffff'], [0.45, '#dfe3e6'], [1, '#8f979c']]);
+  ctx.fill();
+  outline('#2b2b2b', 2);
+  ctx.fillStyle = '#9aa1a6';
+  ctx.fillRect(-46, -12, 6, 24);
+  roundedBox(-32, -11, 44, 22, 3, '#ff8f00');
+  outline('#7a3d00', 1.5);
+  ctx.fillStyle = '#c62828';
+  ctx.font = '900 15px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.save();
+  ctx.translate(-10, 1);
+  if (turned) ctx.rotate(Math.PI);
+  ctx.fillText('GLUE', 0, 0);
+  ctx.restore();
+  roundedBox(34, -4.5, 12, 9, 2, '#eceff1');
+  outline('#2b2b2b', 1.5);
+}
+
+function paintGlueDrop() {
+  ctx.beginPath();
+  ctx.moveTo(-26, 0);
+  ctx.quadraticCurveTo(-8, -15, 6, -13);
+  ctx.arc(6, 0, 13, -Math.PI / 2, Math.PI / 2);
+  ctx.quadraticCurveTo(-8, 15, -26, 0);
+  ctx.closePath();
+  ctx.fillStyle = verticalGradient(-14, 14, [[0, '#ffffff'], [0.5, GLUE], [1, '#d8d2b8']]);
+  ctx.fill();
+  outline(GLUE_EDGE, 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.ellipse(8, -5, 5, 3, -0.3, 0, TAU);
+  ctx.fill();
+}
+
 function drawWeightPlates(side) {
   for (const [offset, h, w] of [[58, 76, 12], [72, 66, 11], [85, 52, 10]]) {
     roundedBox(side * offset - w / 2, -h / 2, w, h, 3, '#151515');
@@ -254,6 +304,9 @@ const PROPS = {
   barbell: { x: -108, y: -42, w: 216, h: 84,  detail: 1.2, paint: paintBarbell },
   barrel:  { x: -30,  y: -36, w: 60,  h: 72,  detail: 1.5, paint: paintBarrel },
   pumpkin: { x: -38,  y: -46, w: 76,  h: 80,  detail: 4,   paint: paintPumpkin },
+  glueTube: { x: -50, y: -20, w: 100, h: 40,  detail: 2,   paint: () => paintGlueTube() },
+  glueTubeTurned: { x: -50, y: -20, w: 100, h: 40, detail: 2, paint: () => paintGlueTube(true) },
+  glueDrop: { x: -30, y: -18, w: 52,  h: 36,  detail: 4,   paint: paintGlueDrop },
   tank:    { x: -150, y: -130, w: 360, h: 134, detail: 2.6, paint: paintTank },
 };
 
@@ -278,4 +331,10 @@ export const drawBook = (x, y, rot, s) => drawProp('book', x, y, rot, s, s);
 export const drawBarbell = (x, y, rot, s) => drawProp('barbell', x, y, rot, s, s);
 export const drawBarrel = (x, y, rot, s) => drawProp('barrel', x, y, rot, s, s);
 export const drawPumpkin = (x, y, rot, s) => drawProp('pumpkin', x, y, rot, s, s);
+// flip: -1 points the nozzle to the left
+export const drawGlueTube = (x, y, rot, s, flip) => drawProp('glueTube', x, y, rot, s * flip, s);
+// at any angle, with the label the right way up
+export const drawGlueTubeAt = (x, y, rot, s) => drawProp(Math.cos(rot) < 0 ? 'glueTubeTurned' : 'glueTube', x, y, rot, s, s);
+export const drawGlueDrop = (x, y, rot, s) => drawProp('glueDrop', x, y, rot, s, s);
+export const GLUE_COLORS = { body: GLUE, edge: GLUE_EDGE };
 export const drawTank = (x, y, s, flip) => drawProp('tank', x, y, 0, s * flip, s);

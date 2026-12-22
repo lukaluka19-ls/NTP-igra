@@ -2,7 +2,7 @@
 // and what each state does is wired in src/state/fighterState.js.
 
 import { GROUND, STAGE_W } from '../../constants/game.js';
-import { MAX_HP, GUARD_MAX, GUARD_REGEN } from '../../constants/fighter.js';
+import { MAX_HP, GUARD_MAX, GUARD_REGEN, BOOSTS } from '../../constants/fighter.js';
 import { MAX_JUGGLES } from '../../constants/moves.js';
 import { POSES, PKEYS } from '../../constants/poses.js';
 import { BLANK } from '../../config/controls.js';
@@ -47,8 +47,8 @@ export class Fighter {
       state: 'idle', t: 0, stun: 0, dazeHits: 0, hitPose: 'hit', swipe: [], tumble: 0, attack: null, ko: false, juggles: 0, combo: 0,
       input: BLANK, history: new ControlHistory(), queue: null, healReq: 0, burstReq: 0, jumpReq: 0,
       wasCrouch: false, guard: null, airAttacked: false, airJumped: false, wallJumped: false, flip: 0,
-      superMove: false, sigHit: false, buff: 0, burn: 0, heavyHead: 0, grab: null, heldBy: null, grabbedStunned: false, traps: [], dizzyNext: false,
-      superX: 0, flood: 0, reversed: 0,
+      superMove: false, sigHit: false, buff: 0, boost: 'beer', burn: 0, heavyHead: 0, grab: null, heldBy: null, grabbedStunned: false, traps: [], dizzyNext: false,
+      superX: 0, flood: 0, reversed: 0, glueShot: 0, glueHeld: 0, stuck: false,
     });
   }
   resetAnimation() {
@@ -98,7 +98,7 @@ export class Fighter {
     this.t++;
     if (this.flip > 0) this.flip--;
     this.tickBuff();
-    this.scale += ((this.buff > 0 ? 1.25 : 1) - this.scale) * 0.06;
+    this.scale += ((this.buff > 0 ? BOOSTS[this.boost].size : 1) - this.scale) * 0.06;
     this.squash += (this.squashT - this.squash) * 0.35;
     this.headSnap *= 0.82;
     this.turn = this.turn < 0.05 ? 0 : this.turn * 0.6;

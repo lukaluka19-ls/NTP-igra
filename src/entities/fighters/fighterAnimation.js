@@ -40,7 +40,11 @@ const ATTACK_POSES = {
 export function attackTarget(f) {
   return ATTACK_POSES[f.attackPhase()](f.attack);
 }
-export function dizzyTarget() { return [posed('dizzy', { tA: 10 + Math.sin(G.frame * 0.09) * 14 }), 0.2]; }
+// stuck (Mare's glue): frozen where the glue caught him instead of swaying
+export function dizzyTarget(f) {
+  if (f?.stuck) return [POSES.stuck, 0.35];
+  return [posed('dizzy', { tA: 10 + Math.sin(G.frame * 0.09) * 14 }), 0.2];
+}
 
 export function winTarget() {
   return [posed('win', { fEl: Math.sin(G.frame * 0.25) * 20, bob: -Math.abs(Math.sin(G.frame * 0.12)) * 10 }), 0.3];

@@ -21,7 +21,7 @@ function likesSignature(f, distance) {
   const signature = (f.meter >= SUPER_COST ? superOf : signatureOf)(f.char);
   if (signature.ranged) return distance > 280;
   if (signature.reach) return distance > signature.reach[0] && distance < signature.reach[1];
-  return signature === signatureOf(f.char) && f.sig === 'beer' && f.buff === 0 && distance > 330;
+  return signature === signatureOf(f.char) && signature.boosts && f.buff === 0 && distance > 330;
 }
 
 function planFinish(ai, distance, toward) {
