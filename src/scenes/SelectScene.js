@@ -24,7 +24,7 @@ import { goldFrame, drawButton } from '../entities/overlays/widgets.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { updateWardrobe, drawWardrobe, WARDROBE_HINT } from '../entities/overlays/WardrobePanel.js';
 import { PLAIN_OUTFIT } from '../config/wardrobe.js';
-import { savedOutfit, saveOutfit, randomOutfit } from '../state/outfitState.js';
+import { cleanOutfit, randomOutfit } from '../state/outfitState.js';
 import { registerScene, changeScene } from './registry.js';
 import { SEL } from '../state/selectionState.js';
 import { online, pickFighter, quitOnline } from '../engine/online/session.js';
@@ -54,7 +54,7 @@ function previewOf(character, side) {
 function enterSelect() {
   G.fighters = [];
   G.projectiles = [];
-  Object.assign(SEL, { phase: 'p1', p1: -1, cpu: -1, t: 0, outfits: [savedOutfit(), PLAIN_OUTFIT] });
+  Object.assign(SEL, { phase: 'p1', p1: -1, cpu: -1, t: 0, outfits: [PLAIN_OUTFIT, PLAIN_OUTFIT] });
   if (!playable(CHARS[SEL.cur])) SEL.cur = Math.max(0, CHARS.findIndex(playable));
   if (G.audioOn) Music.start('title');
   if (window.speechSynthesis) speechSynthesis.cancel();
@@ -80,6 +80,7 @@ function lockPick() {
     SEL.phase = 'done';
   } else {
     SEL.p1 = SEL.cur;
+    SEL.outfits[0] = cleanOutfit(PLAIN_OUTFIT);   // every fighter comes to the wardrobe with nothing on
     SEL.phase = 'dress';
   }
   SEL.t = 0;
@@ -89,7 +90,6 @@ function lockPick() {
 
 // the wardrobe is done: on to the opponent
 function finishDressing() {
-  saveOutfit(SEL.outfits[0]);
   SEL.phase = nextPhase();
   SEL.t = 0;
   sfx('lock');
@@ -97,7 +97,7 @@ function finishDressing() {
 }
 
 function goBack() {
-  if (SEL.phase === 'dress') { SEL.phase = 'p1'; SEL.p1 = -1; sfx('tick'); return; }
+  if (SEL.phase === 'dress') { SEL.phase = 'p1'; SEL.p1 = -1; SEL.outfits[0] = PLAIN_OUTFIT; sfx('tick'); return; }
   if (online.active) { quitOnline(); return; }
   if (SEL.phase === 'p1') { changeScene('title'); return; }
   Object.assign(SEL, { phase: 'p1', p1: -1, cpu: -1 });

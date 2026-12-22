@@ -36,14 +36,15 @@ test('after picking a fighter the player dresses him, and he fights in those clo
   assert.strictEqual(sandbox.__game.fighters[0].outfit.top.item, 'tank');
 });
 
-test('the outfit is remembered for the next visit, and ESC in the wardrobe goes back to the fighters', () => {
+test('a fighter comes to the wardrobe with nothing on, even after a dressed visit, and ESC goes back to the fighters', () => {
   const { sandbox, tap, SEL } = openWardrobe();
   tap('KeyD');
   tap('Enter');
   sandbox.__go('select');
-  assert.strictEqual(SEL.outfits[0].head.item, 'cap');
+  assert.strictEqual(SEL.outfits[0].head.item, 'none');
   tap('Enter');
   assert.strictEqual(SEL.phase, 'dress');
+  assert.ok(Object.values(SEL.outfits[0]).every(piece => piece.item === 'none'));
   tap('Escape');
   assert.strictEqual(SEL.phase, 'p1');
   assert.strictEqual(sandbox.__game.scene, 'select');

@@ -1,9 +1,6 @@
 // Outfits: what each fighter wears. Only drawing reads them, so they never touch the fight.
 
 import { WARDROBE, PALETTE, SLOTS, PLAIN_OUTFIT } from '../config/wardrobe.js';
-import { store } from '../utils/storage.js';
-
-const SAVE_KEY = 'ntp-outfit';
 
 export const itemOf = (slot, key) => WARDROBE[slot].find(item => item.key === key) || WARDROBE[slot][0];
 
@@ -20,8 +17,6 @@ export function cleanOutfit(raw) {
   return outfit;
 }
 
-export const savedOutfit = () => cleanOutfit(store.get(SAVE_KEY, PLAIN_OUTFIT));
-export const saveOutfit = outfit => store.set(SAVE_KEY, outfit);
 
 const wrap = (value, count) => (value + count) % count;
 
