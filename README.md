@@ -20,6 +20,10 @@ npm run dev       # open the address it prints; reloads on save
 
 To give the game to someone without Node, send them the whole `dist\` folder.
 
+## Release
+
+The title screen shows the `version` from `package.json`. Raise it for each release with `npm version patch --no-git-tag-version` (or `minor`, `major`).
+
 ## Put it online
 
 The game has real coworkers' photos, so lock the address before the game goes up.

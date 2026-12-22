@@ -1,5 +1,6 @@
 // Title screen.
 
+import { version } from '../../package.json';
 import { W, H } from '../constants/game.js';
 import { ctx, RES, setContext } from '../utils/context.js';
 import { makeLayer } from '../utils/cache.js';
@@ -8,8 +9,9 @@ import { pressed, clicked } from '../engine/InputHandler.js';
 import { sfx } from '../engine/soundHandler.js';
 import { Music, toggleMusic } from '../engine/musicHandler.js';
 import { LAYERS } from '../entities/stage/layers.js';
-import { mkText } from '../entities/overlays/text.js';
+import { mkText, plainText } from '../entities/overlays/text.js';
 import { drawButton } from '../entities/overlays/widgets.js';
+import { isTouchDevice } from '../engine/TouchControls.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { SEL } from '../state/selectionState.js';
 import { registerScene, changeScene } from './registry.js';
@@ -18,6 +20,12 @@ const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 }, training: { x: W /
 
 // drawn once into a cached image (redrawn only on resize), so it costs nothing per frame
 const TITLE = { img: null, res: 0 };
+
+// the title-screen keys that have no button; phones have no keys to press
+function paintOptionKeys() {
+  if (isTouchDevice()) return;
+  plainText('P  Help and controls   ·   M  Music on / off   ·   V  Voice on / off', W / 2, 692, 20, '#fff');
+}
 
 function paintTitleImage() {
   return makeLayer(W, H, context => {
@@ -30,6 +38,8 @@ function paintTitleImage() {
     mkText('NTP', W / 2, 262, 200, 'gold');
     ctx.restore();
     mkText('FIGHTING CHAMPIONSHIP', W / 2, 395, 70, 'red');
+    paintOptionKeys();
+    plainText(`v${version}`, W - 16, 692, 16, '#fff', 'right');
     setContext(previous);
   });
 }
@@ -55,7 +65,7 @@ function titleStep() {
   if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   if (pressed.Enter || pressed.Space || clicked(TB.play)) { openSelect(false); return; }
   if (pressed.KeyT || clicked(TB.training)) { openSelect(true); return; }
-  // no buttons for these: P = help, M = music on/off, V = voice on/off
+  // no buttons for these, so paintOptionKeys() lists them
   if (pressed.KeyP) openHelp();
   if (pressed.KeyM) toggleMusic();
   if (pressed.KeyV) toggleVoice();
