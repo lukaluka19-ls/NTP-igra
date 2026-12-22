@@ -53,9 +53,18 @@ const ROWS = [
 ];
 
 // ?big=<fighter>&pose=<pose>&top=<item>&topColor=<n>: one fighter, four times the size, to check the painting up close
-const search = new URLSearchParams(location.search), closeUp = search.get('big');
+// ?all&head=<item>...: every fighter in the same clothes, twice the size, to check the fit on each head
+const search = new URLSearchParams(location.search), closeUp = search.get('big'), everyone = search.has('all');
+const chosenOutfit = () => Object.fromEntries(Object.keys(PLAIN).map(slot => [slot, search.has(slot) ? piece(search.get(slot), +(search.get(slot + 'Color') || 1)) : NONE]));
 
-const lineups = closeUp ? [] : ROWS.flatMap(([, lineup], row) => lineup.map(([key, outfit, caption, pose], column) => {
+const allFighters = () => CHARS.map((char, i) => {
+  const f = new Fighter(char, 0, localController), row = Math.floor(i / 6), column = i % 6;
+  Object.assign(f, { outfit: chosenOutfit(), caption: char.name, still: search.get('pose'), scale: 2, x: 150 + column * 260 + row * 130, y: 1000 + row * 1000, facing: 1 });
+  f.floorY = f.y;
+  return f;
+});
+
+const lineups = closeUp || everyone ? [] : ROWS.flatMap(([, lineup], row) => lineup.map(([key, outfit, caption, pose], column) => {
   const f = new Fighter(CHARS.find(c => c.key === key) || CHARS[0], column % 2, localController);
   Object.assign(f, { outfit, caption, still: pose, scale: 1.08, x: 200 + column * GAP, y: TOP + 340 + row * ROW, facing: 1 });
   f.floorY = f.y;
@@ -64,12 +73,11 @@ const lineups = closeUp ? [] : ROWS.flatMap(([, lineup], row) => lineup.map(([ke
 
 function bigFighter(key) {
   const f = new Fighter(CHARS.find(c => c.key === key) || CHARS[0], 0, localController);
-  const outfit = Object.fromEntries(Object.keys(PLAIN).map(slot => [slot, search.has(slot) ? piece(search.get(slot), +(search.get(slot + 'Color') || 1)) : NONE]));
-  Object.assign(f, { outfit, caption: '', still: search.get('pose'), scale: 4, x: WIDTH / 2, y: 1500, floorY: 1500, facing: 1 });
+  Object.assign(f, { outfit: chosenOutfit(), caption: '', still: search.get('pose'), scale: 4, x: WIDTH / 2, y: 1500, floorY: 1500, facing: 1 });
   return f;
 }
 
-const fighters = closeUp ? [bigFighter(closeUp)] : lineups;
+const fighters = closeUp ? [bigFighter(closeUp)] : everyone ? allFighters() : lineups;
 
 cv.width = WIDTH * SHARP;
 cv.height = HEIGHT * SHARP;
@@ -89,7 +97,7 @@ function drawBackdrop() {
 
 function drawLabels() {
   if (closeUp) return;
-  ROWS.forEach(([title], row) => {
+  if (!everyone) ROWS.forEach(([title], row) => {
     mainCtx.textAlign = 'left';
     mainCtx.fillStyle = '#b71c1c';
     mainCtx.font = 'bold 21px Segoe UI, sans-serif';

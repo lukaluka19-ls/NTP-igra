@@ -52,7 +52,7 @@ src/
       arenas/              one file per place to fight in
     overlays/              HUD, text, banners, help, online dialog, wardrobe
 tools/preview/             fighterLook.js for /fighter-look.html (dev only): the body standing, fighting and dressed
-                           (?big=<fighter>&pose=<pose> shows one fighter close up)
+                           (?big=<fighter>&pose=<pose> shows one fighter close up, ?all&head=<item> every fighter in it)
 tools/heads/               cuts the heads out of photos (dev only, see server.mjs)
 tests/                     harness.js plus tests that drive the built game
 ```
@@ -87,7 +87,7 @@ All fighters share one body, an original boxer painted in code by `entities/figh
 
 After picking a fighter the player dresses him in the wardrobe (`entities/overlays/WardrobePanel.js`, phase `dress` on the select screen). The items are in `config/wardrobe.js`, six slots (head, face, top, hands, bottom, feet) with a colour each; cloth can carry a `pattern` (stripes, hoops, tartan, dots). `state/outfitState.js` cleans, saves (local storage) and cycles outfits; `SEL.outfits` holds one per side and `startMatch` copies it to `fighter.outfit`. The CPU gets a random one. Online, the outfit travels with the `pick` message and the `start` message carries both.
 
-Clothes that hug the body (shirts, trousers, socks, shoes) are painted over the part as cloth, slightly wider than the skin, on the stretch of the bone listed in `covers` (`paintedBody.js`). A top that reaches the shoulders ends at the torso's `neckline`, high at the back and lower in front, so the back runs smoothly up to the neck. Shapes on top (hats, face pieces, hood, skirt, belt, suit, collar, zip, cape) are drawn by `entities/fighters/clothes.js`. Face pieces are drawn for a standard face and fitted onto each fighter's own eyes and mouth (`eyes` and `mouth` in `config/characters.js`, measured on the head photo; `faceFrame` in `bodyParts.js`). The hands slot swaps the gloves for MMA gloves, taped or brass knuckles, a bat or a sword (`entities/fighters/hands.js`, a weapon in the front hand); reach and hit boxes stay those of the fist. Clothes only change drawing: never read `outfit` in the fight.
+Clothes that hug the body (shirts, trousers, socks, shoes) are painted over the part as cloth, slightly wider than the skin, on the stretch of the bone listed in `covers` (`paintedBody.js`). A top that reaches the shoulders ends at the torso's `neckline`, high at the back and lower in front, so the back runs smoothly up to the neck. Shapes on top (hats, face pieces, hood, skirt, belt, suit, collar, zip, cape) are drawn by `entities/fighters/clothes.js`. Hats and face pieces are drawn for a standard head and fitted onto each fighter's own: face pieces onto his eyes and mouth, hats onto the top of his hair and the width of his forehead (`eyes`, `mouth` and `crown` in `config/characters.js`, measured on the head photo; `faceFrame` and `crownFrame` in `bodyParts.js`). The hoodie's hood is down, behind the neck, so it fits any head. The hands slot swaps the gloves for MMA gloves, taped or brass knuckles, a bat or a sword (`entities/fighters/hands.js`, a weapon in the front hand); reach and hit boxes stay those of the fist. Clothes only change drawing: never read `outfit` in the fight.
 
 The pictures do not affect hit boxes; those come from the skeleton.
 

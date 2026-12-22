@@ -53,13 +53,13 @@ const HATS = {
   },
   kippah(color) {
     ctx.beginPath();
-    ctx.ellipse(-6, -37, 21, 9, -0.12, Math.PI, TAU);
+    ctx.ellipse(-6, -34, 21, 9, -0.12, Math.PI, TAU);
     ctx.closePath();
     fillAndOutline(color, 2);
     ctx.strokeStyle = shade(color, 0.45);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(-6, -37, 15, 5, -0.12, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.ellipse(-6, -34, 15, 5, -0.12, Math.PI * 1.1, Math.PI * 1.9);
     ctx.stroke();
   },
   cowboy(color) {
@@ -83,16 +83,20 @@ const HATS = {
     fillAndOutline(shade(color, -0.15));
   },
   headband(color) {
-    ctx.save();
+    // wrapped round the forehead: curved, and a little narrower than the head
     ctx.beginPath();
-    ctx.ellipse(0, 0, 35.5, 42.5, 0, 0, TAU);
-    ctx.clip();
-    ctx.fillStyle = color;
-    ctx.fillRect(-40, -31, 80, 11);
-    ctx.restore();
-    ctx.strokeStyle = OUT;
+    moveTo([-31, -27]);
+    ctx.quadraticCurveTo(0, -36, 31, -27);
+    ctx.lineTo(32, -17);
+    ctx.quadraticCurveTo(0, -25, -32, -17);
+    ctx.closePath();
+    fillAndOutline(color, 1.5);
+    ctx.strokeStyle = shade(color, 0.35);
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(-33, -31, 66, 11);
+    ctx.beginPath();
+    moveTo([-26, -25]);
+    ctx.quadraticCurveTo(0, -32, 26, -25);
+    ctx.stroke();
     ctx.beginPath();
     moveTo([-32, -27]);
     ctx.quadraticCurveTo(-48, -24, -58, -6);
@@ -207,6 +211,7 @@ const HATS = {
     fillAndOutline(shade(color, 0.2), 1.5);
   },
   santa(color) {
+    ctx.translate(0, 6);
     ctx.beginPath();
     moveTo([-34, -28]);
     ctx.quadraticCurveTo(-20, -86, 30, -84);
@@ -338,15 +343,21 @@ const FACES = {
   },
 };
 
-function drawPieceOnHead(piece, drawers, x, y, tilt, scale, face) {
+function drawPieceOnHead(piece, drawers, x, y, tilt, scale, face, fit) {
   if (!piece || !drawers[piece.key]) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
   ctx.scale(scale, scale);
-  if (face) fitToFace(face);
+  if (face) fit(face);
   drawers[piece.key](piece.paint);
   ctx.restore();
+}
+
+function fitToCrown({ x, y, angle, wide, high }) {
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(wide, high);
 }
 
 function fitToFace({ x, y, angle, spread, drop }) {
@@ -357,23 +368,25 @@ function fitToFace({ x, y, angle, spread, drop }) {
 }
 
 // what is worn on the face, then on top of the head
-// face: the fighter's eyes and mouth (faceFrame in bodyParts.js), or null for the standard face
-export function drawHat(cloth, x, y, tilt, scale = 1, face = null) {
-  drawPieceOnHead(pieceIn(cloth, 'face'), FACES, x, y, tilt, scale, face);
-  drawPieceOnHead(pieceIn(cloth, 'head'), HATS, x, y, tilt, scale);
+// face and crown: the fighter's eyes and mouth and the top of his head (faceFrame and crownFrame in bodyParts.js),
+// or null for the standard head
+export function drawHat(cloth, x, y, tilt, scale = 1, face = null, crown = null) {
+  drawPieceOnHead(pieceIn(cloth, 'face'), FACES, x, y, tilt, scale, face, fitToFace);
+  drawPieceOnHead(pieceIn(cloth, 'head'), HATS, x, y, tilt, scale, crown, fitToCrown);
 }
 
 // ---------- behind the head: the hood of a hoodie ----------
-export function drawHood({ sk, cloth }) {
+// the hood is down, bunched behind the neck, so it fits every head
+export function drawHood({ at, lean, cloth }) {
   const top = pieceIn(cloth, 'top');
   if (top?.extra !== 'hood') return;
-  const [x, y] = sk.head;
+  const [x, y] = at(90, -15), [ix, iy] = at(97, -12);
   ctx.beginPath();
-  ctx.ellipse(x - 9, y + 12, 40, 42, -0.25, 0, TAU);
-  fillAndOutline(shade(top.paint, -0.18));
+  ctx.ellipse(x, y, 14, 21, lean + 0.25, 0, TAU);
+  fillAndOutline(shade(top.paint, -0.12));
   ctx.beginPath();
-  ctx.ellipse(x - 3, y + 8, 33, 37, -0.2, 0, TAU);
-  ctx.fillStyle = shade(top.paint, -0.5);
+  ctx.ellipse(ix, iy, 8, 11, lean + 0.25, 0, TAU);
+  ctx.fillStyle = shade(top.paint, -0.45);
   ctx.fill();
 }
 

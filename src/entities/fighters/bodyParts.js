@@ -105,6 +105,24 @@ export function faceFrame(character) {
   return { x: cx, y: cy, angle: Math.atan2(dy, dx), spread, drop };
 }
 
+// standard head the hats are drawn for: hair top, eye line and half its width across the forehead
+const HAT_TOP = -41, HAT_EYES = -4, HAT_HALF = 34;
+// a hat presses the hair down, so it sits this much lower on a photo head
+const HAT_SINK = 4;
+
+// how to move and stretch a hat drawn for the standard head onto the cut-out head, in head units around its middle
+export function crownFrame(character) {
+  const face = faceFrame(character);
+  if (!face || !character.crown) return null;
+  const image = character.cut, w = image.naturalWidth, h = image.naturalHeight, unit = 2 * L.HRY * CUT_FILL / h;
+  const [top, left, right] = character.crown;
+  const middle = ((left + right) / 2 - w / 2) * unit, half = (right - left) / 2 * unit;
+  const wide = half / HAT_HALF, tall = (face.y - (top - h / 2) * unit) / (HAT_EYES - HAT_TOP);
+  // a hat is stretched only half as much in height as the head is, so it keeps its shape
+  const high = (wide + tall) / 2;
+  return { x: character.looks === 'left' ? -middle : middle, y: (top - h / 2) * unit + (HAT_SINK - HAT_TOP) * high, angle: face.angle, wide, high };
+}
+
 // where the head picture sits around the head centre, in head units
 function headBox(character) {
   if (!character.cutOk) return { left: -L.HRX - HEAD_MARGIN, top: -L.HRY - HEAD_MARGIN, width: 2 * (L.HRX + HEAD_MARGIN), height: 2 * (L.HRY + HEAD_MARGIN) };
