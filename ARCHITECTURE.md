@@ -30,6 +30,7 @@ public/                    copied into dist/ unchanged
 src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
+  assets/fonts/            Faster One (titles) and Carter One (body), inlined by base.css
   styles/                  main.css imports base.css, help.css, online.css and touch.css
   config/                  what a person edits: characters, controls, voices, jokes
   constants/               tuning numbers and data: game, fighter, moves, poses
@@ -191,6 +192,10 @@ Stores recent taps and clicks with the fighter's own clock. The clock stops duri
 ### Lookup tables
 
 `ATTACKS` / `PROJ` (data), `PROJECTILE_DRAWERS`, `IMPACTS`, `PHASE_UPDATES`, the particle motion and drawing tables. Prefer adding an entry to adding an `if` chain.
+
+### Fonts
+
+Titles use Faster One and body text Carter One, named in `styles/base.css` for the page and in `entities/overlays/text.js` for the canvas. Carter One has no đ, č or ć, so those fall back to Segoe UI. Signs painted on the arenas keep their own fonts.
 
 ### Sprite cache: `utils/cache.js`
 

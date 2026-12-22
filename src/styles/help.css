@@ -31,7 +31,7 @@
 
 .htop h2 {
   margin: 0;
-  font-family: Impact,"Arial Black",sans-serif;
+  font-family: var(--title-font);
   font-size: 34px;
   color: #ffd21f;
   letter-spacing: 2px;
@@ -70,7 +70,7 @@
 
 .hcard h3 {
   margin: 0 0 6px;
-  font-family: Impact,"Arial Black",sans-serif;
+  font-family: var(--title-font);
   font-weight: normal;
   font-size: 19px;
   color: #ffd21f;
@@ -89,7 +89,6 @@
 
 .hcard td:last-child {
   text-align: right;
-  white-space: nowrap;
 }
 
 .hcard p {

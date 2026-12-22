@@ -248,8 +248,8 @@ function drawCharacterDetails(character, y) {
   const signature = signatureOf(character);
   plainText('★ ' + signature.name + '   ( L R R L )', W / 2, y + 60, 17, '#ffcc00');
   wrapText(signature.desc, W / 2, y + 86, 460, 19, 14, '#ddd');
-  plainText('FATALITY: during FINISH HIM type the opponent\'s name', W / 2, y + 132, 13, '#ff6b5a', 'center', 'normal');
-  plainText(signature.fatal, W / 2, y + 152, 13, '#ffab91', 'center', 'normal');
+  plainText('FATALITY: during FINISH HIM type the opponent\'s name', W / 2, y + 132, 13, '#ff6b5a');
+  plainText(signature.fatal, W / 2, y + 152, 13, '#ffab91');
 }
 
 function drawInfoPanel(character) {
@@ -259,7 +259,7 @@ function drawInfoPanel(character) {
   mkText(character.name.toUpperCase(), W / 2, y + 26, 34, 'gold');
   if (!character.enabled) {
     mkText('COMING SOON', W / 2, y + 80, 36, 'gray');
-    plainText('Back after the 2-fighter test.', W / 2, y + 120, 15, '#aaa', 'center', 'normal');
+    plainText('Back after the 2-fighter test.', W / 2, y + 120, 15, '#aaa');
   } else if (isLocked(character)) plainText('Win ' + (character.locked - totalWins) + ' more fights to unlock', W / 2, y + 80, 18, '#ff8a80');
   else drawCharacterDetails(character, y);
 }
@@ -280,7 +280,7 @@ function renderSelect() {
   else if (!choosing && !online.active) drawCursor(SEL.cpuCur, '#ff2a2a', rivalName());
   drawInfoPanel(CHARS[picking() ? SEL.cur : SEL.p1]);
   drawButton(SB.back, 'BACK', 24);
-  plainText('Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER   ·   ESC: back', W / 2, 640, 13, 'rgba(255,220,180,0.75)', 'center', 'normal');
+  plainText('Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER   ·   ESC: back', W / 2, 640, 13, 'rgba(255,220,180,0.75)');
   drawEmbers();
 }
 

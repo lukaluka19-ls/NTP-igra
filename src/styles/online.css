@@ -4,7 +4,7 @@
   top: 601px;
   min-height: 48px;
   padding: 0 22px;
-  font: 24px Impact, "Arial Black", sans-serif;
+  font: 24px var(--title-font);
   letter-spacing: 1px;
   color: #ffd21f;
   background: #1b1010;
@@ -29,7 +29,7 @@
 #online h2 {
   margin: 0 0 8px;
   color: #ffd21f;
-  font-family: Impact, "Arial Black", sans-serif;
+  font-family: var(--title-font);
   font-weight: normal;
 }
 

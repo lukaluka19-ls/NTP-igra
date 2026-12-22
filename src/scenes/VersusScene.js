@@ -107,7 +107,7 @@ function renderVS() {
   plainText('★ ' + signatureOf(opponent).name, rightX, 630, 16, '#ff8a65');
   drawVersusBadge(t);
   drawEmbers();
-  if (t > 40) plainText('click to skip', W / 2, 700, 12, 'rgba(255,255,255,0.4)', 'center', 'normal');
+  if (t > 40) plainText('click to skip', W / 2, 700, 12, 'rgba(255,255,255,0.4)');
 }
 
 registerScene('vs', { enter: enterVersus, update: vsStep, render: renderVS });

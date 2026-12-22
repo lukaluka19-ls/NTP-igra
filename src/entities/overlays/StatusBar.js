@@ -9,7 +9,7 @@ import { circlePath, outline, roundedBox, verticalGradient, fillDot } from '../.
 import { G } from '../../state/gameState.js';
 import { signatureOf, superOf } from '../fighters/signatures/registry.js';
 import { drawBowl } from '../props/liveProps.js';
-import { FONT, mkText, plainText } from './text.js';
+import { TITLE_FONT, mkText, plainText } from './text.js';
 import { goldFrame } from './widgets.js';
 
 // ---------- health bars ----------
@@ -50,7 +50,7 @@ function drawCoin(x, y, radius, won) {
     circlePath(x, y, radius * 0.72);
     outline('#5a3300', 1.5);
     ctx.fillStyle = '#5a3300';
-    ctx.font = `${radius * 1.1}px ${FONT}`;
+    ctx.font = `${radius * 1.1}px ${TITLE_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('N', x, y + 1);
