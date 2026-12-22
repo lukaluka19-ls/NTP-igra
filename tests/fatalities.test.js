@@ -58,3 +58,13 @@ test('Djox speaks German', () => {
   step(60);
   assert.ok(spoken.some(utterance => utterance.lang === 'de-DE'));
 });
+
+test('Saki picks the joke when the fatality is used', () => {
+  const tellJokeAt = frame => {
+    const { G, spoken, step } = startFatalityAs('Saki');
+    G.frame = frame;
+    step(60);
+    return spoken.at(-1).text;
+  };
+  assert.notStrictEqual(tellJokeAt(100), tellJokeAt(101));
+});

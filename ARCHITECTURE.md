@@ -31,7 +31,7 @@ src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
   styles/                  main.css imports base.css, help.css, online.css and touch.css
-  config/                  what a person edits: characters, controls, voices
+  config/                  what a person edits: characters, controls, voices, jokes
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
   state/                   gameState (G), selectionState (picked fighters), fighterState (state table),

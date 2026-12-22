@@ -1,5 +1,6 @@
 // Fatality: Saki tells a joke and the opponent's head pops.
 
+import { JOKES } from '../../config/jokes.js';
 import { W } from '../../constants/game.js';
 import { POSES } from '../../constants/poses.js';
 import { voice } from '../../engine/voiceHandler.js';
@@ -16,18 +17,26 @@ function collapse(loser, facing) {
   Object.assign(loser, { vy: -8, vx: facing * 3, juggles: 9 });
 }
 
+// the frame counter differs from fight to fight but matches on both sides of an online match
+const pickJoke = () => JOKES[G.frame % JOKES.length];
+
 function jokeFatality(fatality, facing) {
   const { t, w: comedian, l: loser } = fatality;
   const key = comedian.char.key;
-  if (t === SETUP) voice(key + '_fatality', 'Why do programmers prefer dark mode?', 0.9, 0.9);
-  if (t === PUNCHLINE) voice(key + '_punchline', 'Because light attracts bugs.', 0.9, 0.9);
+  if (t === SETUP) {
+    fatality.joke = pickJoke();
+    voice(key + '_fatality', fatality.joke[0], 0.9, 0.9);
+  }
+  if (t === PUNCHLINE) voice(key + '_punchline', fatality.joke[1], 0.9, 0.9);
   if (t === POP) { popHead(loser, facing); showerConfetti(loser.x); }
   if (t === COLLAPSE) collapse(loser, facing);
 }
 
-function drawJoke({ t }) {
-  if (t >= SETUP && t < PUNCHLINE) mkText('WHY DO PROGRAMMERS PREFER DARK MODE?', W / 2, 185, 38, 'white');
-  if (t >= PUNCHLINE && t < POP + 40) mkText('BECAUSE LIGHT ATTRACTS BUGS.', W / 2, 185, 44, 'gold');
+function drawJoke({ t, joke }) {
+  if (!joke) return;
+  const [setup, punchline] = joke;
+  if (t < PUNCHLINE) mkText(setup.toUpperCase(), W / 2, 185, 38, 'white');
+  else if (t < POP + 40) mkText(punchline.toUpperCase(), W / 2, 185, 44, 'gold');
 }
 
 registerFatality('joke', {
