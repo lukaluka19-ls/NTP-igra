@@ -60,7 +60,7 @@ function trainingTable() {
   return helpTable([
     ['Start', '<b>TRAINING</b> on the title screen (or ' + keyCaps('T') + '), pick your fighter, then the dummy'],
     ['Change the dummy', keyCaps('T') + ' — stands, blocks, blocks low, jumps, punches, fights back'],
-    ['Reset positions', keyCaps('R')],
+    ['Reset positions', keyCaps('Backspace')],
     ['What is different', 'No timer or knockouts, the meter stays full, health comes back. Your clicks and last combo are shown.'],
   ]);
 }
