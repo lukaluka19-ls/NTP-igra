@@ -266,3 +266,9 @@ test('a blocked pumpkin leaves the head alone', () => {
 test("Ludaja's pumpkin does a little more damage", () => {
   assert.ok(Math.abs(signatureDamage('Ludaja') - 16) < 0.2);
 });
+
+test("Zebi's horse is drawn all the way through the charge", () => {
+  const { player, step } = startFight({ p1: ROSTER.indexOf('Zebi'), cpu: 0 });
+  player.startSig(true);
+  for (let frame = 0; frame < 120; frame++) step();
+});

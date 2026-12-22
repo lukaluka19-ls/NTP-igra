@@ -37,7 +37,7 @@ function resetPositions() {
 
 export function updateTraining() {
   if (pressed.KeyT) G.dummyMode = (G.dummyMode + 1) % DUMMY_MODES.length;
-  if (pressed.KeyR) resetPositions();
+  if (pressed.Backspace) resetPositions();
   const [player, dummy] = G.fighters;
   countCombo(dummy);
   G.fighters.forEach(refill);

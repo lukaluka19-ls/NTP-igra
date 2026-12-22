@@ -51,7 +51,7 @@ test('nobody is knocked out, and health and meter come back', () => {
   assert.strictEqual(player.meter, 100);
 });
 
-test('T makes the dummy block, and R puts both back', () => {
+test('T makes the dummy block, and Backspace puts both back', () => {
   const { player, dummy, tap, step } = startTraining();
   tap('KeyT');
   player.x = dummy.x - 90;
@@ -60,6 +60,6 @@ test('T makes the dummy block, and R puts both back', () => {
   assert.strictEqual(dummy.state, 'blockstun');
   step(30);
   player.x -= 300;
-  tap('KeyR');
+  tap('Backspace');
   assert.strictEqual(dummy.x - player.x, 460);
 });

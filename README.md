@@ -49,7 +49,7 @@ The button is missing when `dist\index.html` is opened from disk, and `npm run d
 
 ## Training
 
-Press **Training** on the title screen (or `T`), pick your fighter, then the dummy. There is no timer, nobody gets knocked out, the meter stays full and health comes back after a moment. `T` changes what the dummy does (stands, blocks, blocks low, jumps, punches, fights back), `R` resets positions and `F2` shows hit boxes. The top of the screen shows your clicks and the damage of the last combo.
+Press **Training** on the title screen (or `T`), pick your fighter, then the dummy. There is no timer, nobody gets knocked out, the meter stays full and health comes back after a moment. `T` changes what the dummy does (stands, blocks, blocks low, jumps, punches, fights back), `Backspace` resets positions and `F2` shows hit boxes. The top of the screen shows your clicks and the damage of the last combo.
 
 ## Arenas
 

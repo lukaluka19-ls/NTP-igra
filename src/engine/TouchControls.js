@@ -12,7 +12,7 @@ function capture(element, event) {
   try { element.setPointerCapture(event.pointerId); } catch { /* the pointer is already gone */ }
 }
 
-const BUTTONS = { touchLeft: 'Mouse0', touchRight: 'Mouse2', touchHeal: 'KeyE', touchBreak: 'KeyQ', touchPause: 'KeyP', touchExit: 'Escape', touchDummy: 'KeyT', touchReset: 'KeyR' };
+const BUTTONS = { touchLeft: 'Mouse0', touchRight: 'Mouse2', touchHeal: 'KeyE', touchBreak: 'KeyQ', touchPause: 'KeyP', touchExit: 'Escape', touchDummy: 'KeyT', touchReset: 'Backspace' };
 const SPECIAL = ['Mouse0', 'Mouse2', 'Mouse2', 'Mouse0'];
 const SUPER = ['Mouse2', 'Mouse0', 'Mouse0', 'Mouse2'];
 const SPECIAL_GAP_MS = 70;                 // about 4 frames between the clicks of L R R L
