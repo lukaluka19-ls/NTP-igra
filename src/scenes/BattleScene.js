@@ -10,6 +10,7 @@ import { drawProjectiles } from '../entities/projectiles/projectileRenderer.js';
 import { drawEffects } from '../entities/effects/particleRenderer.js';
 import { drawProps, drawFighterFX, drawLingering, drawLingeringOver } from '../entities/props/liveProps.js';
 import { drawStage, drawFloorWorld } from '../entities/stage/drawStage.js';
+import { drawWinFlag } from '../entities/props/winFlag.js';
 import { updateEmbers, drawEmbers, drawFog } from '../entities/stage/ambience.js';
 import { drawHUD } from '../entities/overlays/StatusBar.js';
 import { drawBoxes } from '../entities/overlays/BoxOverlay.js';
@@ -87,6 +88,7 @@ function renderFight() {
   ctx.restore();
   flashScreen();
   drawHUD();
+  drawWinFlag();
   if (G.training) drawTrainingPanel();
   drawFatalityScreen();
   drawBanner();

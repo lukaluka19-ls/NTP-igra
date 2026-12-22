@@ -47,7 +47,7 @@ src/
     fatalities/            one file per fatality
     projectiles/           motion, impacts, rendering
     effects/               particles and their rendering
-    props/                 static (cached) and live props, Mare's glue
+    props/                 static (cached) and live props, Mare's glue, the winner's flag
     stage/                 background painting and ambience
       arenas/              one file per place to fight in
     overlays/              HUD, text, banners, help, online dialog, wardrobe
@@ -164,6 +164,7 @@ registerSignature('book', {
   linger(fighter, opponent) {},              // optional: runs every frame, for what the move leaves behind
   drawLingering(fighter) {},                 // optional: stage space, drawn on the floor (see foosball.js)
   drawOver(fighter) {},                      // optional: stage space, drawn over the fighters (see superglue.js)
+  ride(fighter) {},                          // optional: in his body's space, draws what he sits on and returns how high (see elephant.js)
 });
 
 registerFatality('chair', {
