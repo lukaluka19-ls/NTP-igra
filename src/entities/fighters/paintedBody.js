@@ -19,7 +19,9 @@ const SHORTS_SWELL = 1.12, TOP_SWELL = 1.07, TROUSER_SWELL = 1.17;
 const PARTS = {
   torso: {
     length: L.TORSO, flip: true,
-    profile: [[-17, 13, 16], [-10, 20, 24], [0, 22, 25.5], [14, 20.5, 23], [28, 20, 21], [44, 24, 23.5], [58, 28.5, 26], [70, 29, 27.5], [80, 25.5, 27.5], [86, 17, 20], [92, 10, 11.5], [104, 9, 9.5], [110, 5.5, 5.5]],
+    // where a shirt ends at the top: up the back to the base of the neck, lower in front
+    neckline: { back: 98, front: 87 },
+    profile: [[-17, 13, 16], [-10, 20, 24], [0, 22, 25.5], [14, 20.5, 25], [28, 20, 25], [44, 24, 25.5], [58, 28.5, 26], [70, 29, 26.5], [80, 25.5, 26.5], [86, 17, 25], [90, 13, 20], [94, 10, 12], [104, 9, 9.5], [110, 5.5, 5.5]],
     shorts: [-20, 16], waistband: [9, 16],
     shadows: [
       // pecs, the line under them, ribs, abs, the hollow of the back
@@ -153,6 +155,22 @@ function clipRows(context, from, to, box) {
   context.clip();
 }
 
+// a shirt's top edge follows the shoulders: high at the back, curving down to the neckline in front
+function clipNeckline(context, from, box, { back, front }) {
+  const left = box.left - 4, right = box.right + 4;
+  context.beginPath();
+  context.moveTo(left, from);
+  context.lineTo(right, from);
+  context.lineTo(right, front);
+  context.bezierCurveTo(right * 0.4, front, right * 0.15, back, left * 0.3, back);
+  context.lineTo(left, back);
+  context.closePath();
+  context.clip();
+}
+
+// a top that reaches the shoulders ends at the neckline, not in a straight cut
+const reachesNeck = (part, to) => part.neckline && to >= part.length * 0.85;
+
 function folds(context, box, from, to, color) {
   context.strokeStyle = color;
   context.lineWidth = 1;
@@ -200,11 +218,13 @@ const PATTERNS = {
 };
 
 // a stretch of cloth over the part, between rows from and to
-function paintCloth(context, part, color, [from, to], swell, { sheen = 0.1, foldLines = true, pattern } = {}) {
+function paintCloth(context, part, color, [from, end], swell, { sheen = 0.1, foldLines = true, pattern } = {}) {
+  const neck = reachesNeck(part, end), to = neck ? part.neckline.back : end;
   const points = outlinePoints(part, swell, from, to);
   const box = extentOf(points);
   context.save();
-  clipRows(context, from, to, box);
+  if (neck) clipNeckline(context, from, box, part.neckline);
+  else clipRows(context, from, to, box);
   traceSmooth(context, points);
   context.fillStyle = roundLight(context, box.left, box.right, color, 0.9);
   context.fill();

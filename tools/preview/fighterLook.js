@@ -46,7 +46,7 @@ const ROWS = [
   ]],
 ];
 
-// ?big=<fighter>&pose=<pose>: one fighter, four times the size, to check the painting up close
+// ?big=<fighter>&pose=<pose>&top=<item>&topColor=<n>: one fighter, four times the size, to check the painting up close
 const search = new URLSearchParams(location.search), closeUp = search.get('big');
 
 const lineups = closeUp ? [] : ROWS.flatMap(([, lineup], row) => lineup.map(([key, outfit, caption, pose], column) => {
@@ -58,7 +58,8 @@ const lineups = closeUp ? [] : ROWS.flatMap(([, lineup], row) => lineup.map(([ke
 
 function bigFighter(key) {
   const f = new Fighter(CHARS.find(c => c.key === key) || CHARS[0], 0, localController);
-  Object.assign(f, { outfit: PLAIN, caption: '', still: search.get('pose'), scale: 4, x: WIDTH / 2, y: 1500, floorY: 1500, facing: 1 });
+  const outfit = Object.fromEntries(Object.keys(PLAIN).map(slot => [slot, search.has(slot) ? piece(search.get(slot), +(search.get(slot + 'Color') || 1)) : NONE]));
+  Object.assign(f, { outfit, caption: '', still: search.get('pose'), scale: 4, x: WIDTH / 2, y: 1500, floorY: 1500, facing: 1 });
   return f;
 }
 
