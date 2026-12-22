@@ -182,7 +182,7 @@ A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` ret
 
 ### Phones: `engine/TouchControls.js`
 
-On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, SUPER taps R L L R, BREAK presses Q, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap. Add `?touch` to the address to try the controls with a mouse.
+On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, SUPER taps R L L R, BREAK presses Q, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap, and again whenever the phone is turned to landscape. Add `?touch` to the address to try the controls with a mouse.
 
 ### Command history: `engine/ControlHistory.js`
 

@@ -20,7 +20,7 @@ function blankObject(values = {}) {
 }
 
 // address: the page's address, which decides whether online play is possible
-export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: '', search: '', pathname: '/index.html' } } = {}) {
+export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: '', search: '', pathname: '/index.html' }, globals = {} } = {}) {
   const stored = {};
   const spoken = [];
   const listeners = {};
@@ -65,6 +65,7 @@ export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: 
     setInterval: callback => { music.tick = callback; },
     clearInterval: () => {},
   };
+  Object.assign(sandbox, globals, { document: { ...sandbox.document, ...globals.document } });
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   if (seed) vm.runInContext(`{ let s = ${seed}; Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647; }`, sandbox);

@@ -103,14 +103,28 @@ function bindNameInput() {
 }
 
 // landscape fullscreen, where the phone allows it (Android; iPhones ignore it)
-function goFullscreenOnce() {
-  const enter = () => {
-    removeEventListener('pointerdown', enter);
-    const page = document.documentElement;
-    if (!page.requestFullscreen || document.fullscreenElement) return;
-    page.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
-  };
-  addEventListener('pointerdown', enter);
+async function enterFullscreen() {
+  const page = document.documentElement;
+  if (!page.requestFullscreen || document.fullscreenElement) return;
+  await page.requestFullscreen({ navigationUI: 'hide' });
+  await globalThis.screen?.orientation?.lock?.('landscape');
+}
+
+// a browser may refuse fullscreen or the lock; the game then stays as it is
+const stayAsIs = () => {};
+
+// pointerup, because a finger going down does not count as the gesture browsers require
+function goFullscreenOnFirstTap() {
+  const enter = () => enterFullscreen().then(() => removeEventListener('pointerup', enter), stayAsIs);
+  addEventListener('pointerup', enter);
+}
+
+// turning the phone counts as that gesture too
+function goFullscreenOnRotation() {
+  const orientation = globalThis.screen?.orientation;
+  orientation?.addEventListener('change', () => {
+    if (orientation.type.startsWith('landscape')) enterFullscreen().catch(stayAsIs);
+  });
 }
 
 export function setUpTouchControls() {
@@ -120,7 +134,8 @@ export function setUpTouchControls() {
   bindSequence('touchSuper', SUPER);
   bindPad();
   bindNameInput();
-  goFullscreenOnce();
+  goFullscreenOnFirstTap();
+  goFullscreenOnRotation();
 }
 
 const typingHere = () => G.phase === 'finish' && G.fighters[G.finisher]?.controller.isLocal;
