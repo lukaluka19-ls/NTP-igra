@@ -85,3 +85,12 @@ test('the hit that wins the match does not also finish off the loser', () => {
   assert.strictEqual(opponent.state, 'dizzy');
   assert.notStrictEqual(player.state, 'sig');
 });
+
+test('Djox takes half damage while he spins', () => {
+  const { player, opponent, step } = startSpin();
+  player.armor = 0;
+  step(5);
+  pressOnce(opponent, { lp: true });
+  step(12);
+  assert.strictEqual(100 - player.hp, 2);      // a jab does 4
+});

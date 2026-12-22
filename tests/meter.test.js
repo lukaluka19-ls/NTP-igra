@@ -52,7 +52,7 @@ test('the super is its own move', () => {
   player.x = opponent.x - 150;
   player.startSig(true);
   step(200);
-  assert.ok(Math.abs(100 - opponent.hp - 24) < 0.2, `did ${100 - opponent.hp}`);
+  assert.ok(Math.abs(100 - opponent.hp - 28) < 0.2, `did ${100 - opponent.hp}`);
 });
 
 test('break away frees a fighter being hit and knocks the attacker back', () => {

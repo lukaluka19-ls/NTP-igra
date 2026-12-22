@@ -115,6 +115,10 @@ A fighter is hit on capsules along the bones (`BODY_PARTS` in `fighterGeometry.j
 
 Each move in `ATTACKS` sets `hitstop`, `blockstop` and `blockstun`; other hits use the defaults in `engine/combat.js`. Those change the fight. The camera punch (`G.punch`), the victim's flash and shake and the limb swipe only change the drawing.
 
+### Lasting effects
+
+A move can leave something behind: `burn: frames` drains health, `heavyHead: frames` (the pumpkin) stops jumping and crouching by dropping those buttons in `recordInput` (`fighterInput.js`). `reverse: frames` (Ludaja's super) swaps left and right in `setInput`. All three are set in `dealDamage`, so a blocked hit leaves nothing. A super can leave something too: `linger` runs for the signature and the super every frame, as for Dragan's flood.
+
 ### Ability meter
 
 `fighter.meter` is filled by `chargeMeters` in `engine/combat.js` and reset only in `newMatch()`. Moves marked `special` in `constants/moves.js` do not charge their user. The signature (`char.signature`) costs half a bar and the super (`char.superAbility`) a full one; both are entries in the signature registry, and `abilityOf(fighter)` is the one being performed. Numbers are in `constants/fighter.js`.
@@ -162,7 +166,7 @@ registerFatality('chair', {
 });
 ```
 
-*Add a super:* register it the same way, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`.
+*Add a super:* register it the same way, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`. One that takes hold of the opponent uses `seize`, `carry`, `strikeHeld` and `letGo` from `entities/fighters/holding.js`; its numbers go under "supers" in `constants/moves.js`. A `shape(fighter)` hook draws another body under the head and returns where the head goes, as the horse does.
 
 *Add an arena:* a new file in `entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality. Arenas only change drawing.
 

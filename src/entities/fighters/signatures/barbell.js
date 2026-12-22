@@ -55,7 +55,7 @@ function drawWind(fighter) {
 
 registerSignature('barbell', {
   fatality: 'german',
-  name: '200 KG WHIRLWIND', shout: '200 KG!', voice: 'Two hundred kilos!', fatal: 'Says one very long German word. It lands on you.', desc: 'Spins with a 200 kg barbell. Walk while spinning; nothing stops, pushes or stuns him, and he takes less damage.',
+  name: '200 KG WHIRLWIND', shout: '200 KG!', voice: 'Two hundred kilos!', fatal: 'Says one very long German word. It lands on you.', desc: 'Spins with a 200 kg barbell. Walk while spinning; nothing stops, pushes or stuns him, and he takes half damage.',
   ranged: false, reach: [0, 330], spins: true,
   update: spin,
   pose: () => POSES.grab,

@@ -10,7 +10,10 @@ const PROJECTILE_DRAWERS = {
   barbell: p => drawBarbell(p.x, p.y, p.rot, 0.95),
   swarm: p => drawSwarm(p.x, p.y, 34, 46),
   pumpkin: p => drawPumpkin(p.x, p.y, p.rot, 1.1),
-  football: p => drawBall(p.x, p.y, 21, p.rot),
+  football: p => drawBall(p.x, p.y, p.r, p.rot),
+  history: p => drawBook(p.x, p.y, p.rot, 1.2),
+  pumpkinhat: p => drawPumpkin(p.x, p.y, p.rot, 1.2),
+  header: p => drawBall(p.x, p.y, 26, p.rot),
   psychic: p => drawPsychicWave(p.x, p.y, p.life, Math.sign(p.vx) || 1),
 };
 

@@ -36,6 +36,28 @@ export function spawnProj(fighter, kind, opponent) {
   G.projectiles.push(projectile);
 }
 
+function pushProjectile(fighter, kind, x, y, vx, vy) {
+  const data = PROJ[kind];
+  G.projectiles.push({
+    kind, owner: fighter, x, y, vx, vy, g: data.g, rot: 0, vr: data.vr * fighter.facing,
+    r: data.r, life: 300, a: Object.assign({}, data, { dirX: fighter.facing }),
+  });
+}
+
+export function dropProj(fighter, kind, x, y) {
+  pushProjectile(fighter, kind, x, y, 0, PROJ[kind].vy);
+}
+
+// straight at a point, arriving after that many frames
+export function aimProj(fighter, kind, from, to, frames) {
+  pushProjectile(fighter, kind, from[0], from[1], (to[0] - from[0]) / frames, (to[1] - from[1]) / frames);
+}
+
+function homeIn(p) {
+  const gap = G.fighters[1 - p.owner.idx].x - p.x;
+  p.x += Math.sign(gap) * Math.min(p.a.homing, Math.abs(gap));
+}
+
 function steerSwarm(p) {
   if (Math.abs(p.vy) > 0 && Math.abs(p.y - SWARM_HEIGHT) < 4) p.vy = 0;
   if (G.frame % 2 === 0) G.effects.push({ type: 'tok', x: p.x + rnd(-30, 30), y: p.y + rnd(-30, 30), vx: -p.vx * 0.2, vy: rnd(-1, 1), life: 22, max: 22, text: pickRandom(TOKENS), color: '#e8875b' });
@@ -48,6 +70,7 @@ function moveProjectile(p) {
   p.rot += p.vr;
   p.life--;
   if (p.kind === 'swarm') steerSwarm(p);
+  if (p.a.homing) homeIn(p);
 }
 
 function explode(p) {

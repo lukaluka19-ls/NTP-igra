@@ -7,7 +7,7 @@ import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { hitReact } from '../../engine/combat.js';
-import { signatureOf, abilityOf } from './signatures/registry.js';
+import { signatureOf, superOf, abilityOf } from './signatures/registry.js';
 import { popText, ring, aura, healBit, tokenBit } from '../effects/particles.js';
 
 export const abilityMethods = {
@@ -75,7 +75,10 @@ export const abilityMethods = {
     if (abilityOf(this).update(this, o)) this.setState(this.grounded ? 'idle' : 'jump');
   },
   // what a signature left behind, such as a trap
-  updateLinger(o) { signatureOf(this.char).linger?.(this, o); },
+  updateLinger(o) {
+    signatureOf(this.char).linger?.(this, o);
+    superOf(this.char).linger?.(this, o);
+  },
   // some moves keep going through light hits for part of the way
   isBracing() { return this.state === 'sig' && Boolean(abilityOf(this).braces?.(this)); },
   isSpinning() { return this.state === 'sig' && Boolean(abilityOf(this).spins); },
@@ -83,6 +86,9 @@ export const abilityMethods = {
     if (this.buff <= 0) return;
     this.buff--;
     if (G.frame % 3 === 0) G.effects.push(aura(this));
+  },
+  tickHeavyHead() {
+    if (this.heavyHead > 0) this.heavyHead--;
   },
   tickBurn() {
     if (this.burn <= 0) return;

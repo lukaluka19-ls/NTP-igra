@@ -29,12 +29,41 @@ export const THROW = { dmg: 12, kb: -9, launch: -12, knockdown: true, type: 'thr
 // what a signature that hits does; the ones that stun (daze) do none
 export const SIGNATURE_DAMAGE = 14;
 export const BURN_PER_FRAME = 0.07;
+// Ludaja's pumpkin stays on the head this long: no jumping, no crouching
+export const HEAVY_HEAD_FRAMES = 180;
 const SWARM_BURN = 130;
 // Slavko's footballer from the floor
 export const POPUP = { special: true, dmg: SIGNATURE_DAMAGE, kb: 4, launch: -17, knockdown: true, heavy: true, big: true, type: 'mid' };
 // frames before it is live, how close counts as stepping on it, and the pop-up itself
 export const TRAP = { arm: 30, reach: 40, spring: 18 };
-// stand-in super until each fighter gets their own
+// ---------- supers ----------
+const superHit = { special: true, heavy: true, big: true, type: 'mid' };
+const hold = { special: true, graze: true, kb: 0, type: 'unblockable' };
+const finisher = { special: true, heavy: true, big: true, knockdown: true, type: 'unblockable' };
+export const CHARGE = { ...superHit, dmg: 28, kb: 18, launch: -14, knockdown: true };
+export const SKEWER_BLOCKED = { ...superHit, dmg: 20, kb: 8 };
+export const SKEWER_SPIN = { ...hold, dmg: 6 };
+export const SKEWER_FLING = { ...finisher, dmg: 16, kb: 20, launch: -14 };
+export const BENCH_PRESS = { ...hold, dmg: 7 };
+export const BENCH_DROP = { ...finisher, dmg: 12, kb: 12, launch: -9 };
+// which of the two it is depends on whether down is held as the ball is struck
+export const PENALTY = {
+  low: { ...superHit, dmg: 32, kb: 14, launch: -10, knockdown: true, type: 'low' },
+  high: { ...superHit, dmg: 32, kb: 14, launch: -10, knockdown: true, type: 'overhead' },
+};
+export const RAIN_DROP = { special: true, graze: true, dmg: 5, kb: 0, type: 'mid' };
+export const RAIN_END = { ...superHit, dmg: 9, kb: 9, launch: -12, knockdown: true };
+export const SLAM_BLOCKED = { ...superHit, dmg: 14, kb: 8 };
+export const SLAM_WALL = { ...hold, dmg: 9 };
+export const SLAM_DROP = { ...finisher, dmg: 8, kb: 4, launch: -8 };
+export const TACKLE = { special: true, graze: true, dmg: 7, kb: 0, type: 'low' };
+export const TACKLE_KICK = { ...hold, dmg: 5 };
+export const TACKLE_END = { ...finisher, dmg: 10, kb: 18, launch: -14 };
+// Dragan's flood: how long it lasts, what it drains a frame, and how it changes walking speed
+export const FLOOD = { life: 360, drain: 0.06, slow: 0.45, haste: 0.35 };
+export const REVERSED_FRAMES = 360;
+
+// the fallback for a fighter without a super
 export const SLAM = { special: true, dmg: 24, kb: 16, launch: -13, knockdown: true, heavy: true, big: true, type: 'mid' };
 // break-away: no damage, only room to breathe
 export const BURST = { dmg: 0, kb: 22, launch: -10, knockdown: true, heavy: true, big: true, special: true, type: 'unblockable' };
@@ -45,7 +74,7 @@ export const HEADBUTT = { special: true, dmg: 0, kb: 4, daze: 150, heavy: true, 
 
 // Djox's whirlwind: small hits all around him that never stagger
 // share of the damage Djox still takes while he spins
-export const SPIN_DAMAGE_TAKEN = 0.75;
+export const SPIN_DAMAGE_TAKEN = 0.5;
 export const SPIN = { hits: 7, every: 20, speed: 3, reach: 170, height: 110, turn: 6 };
 export const SPIN_HIT = { special: true, dmg: SIGNATURE_DAMAGE / SPIN.hits, kb: 0, graze: true, type: 'mid' };
 
@@ -54,9 +83,13 @@ export const PROJ = {
   book:    { special: true, dmg: SIGNATURE_DAMAGE, kb: 7,  stun: 24,                     r: 22, vx: 17,   vy: -1.5, g: 0.05, vr: 0.35, type: 'mid' },
   // the burn afterwards is part of the swarm's damage
   swarm:   { special: true, dmg: SIGNATURE_DAMAGE - SWARM_BURN * BURN_PER_FRAME, kb: 2, stun: 14, r: 20, vx: 6.5, vy: 0, g: 0, vr: 0, type: 'mid', burn: SWARM_BURN },
-  pumpkin: { special: true, dmg: SIGNATURE_DAMAGE, kb: 9,  launch: -8,  knockdown: true, r: 34, vx: 12,   vy: -7,   g: 0.4,  vr: 0.22, heavy: true, type: 'mid' },
+  pumpkin: { special: true, dmg: SIGNATURE_DAMAGE + 2, kb: 9, stun: 30,          r: 34, vx: 12,   vy: -7,   g: 0.4,  vr: 0.22, heavy: true, type: 'mid', heavyHead: HEAVY_HEAD_FRAMES },
   // live: it stays in play and bounces; see BALL below
-  football:{ special: true, live: true, dmg: 11, kb: 8, stun: 22,            r: 21, vx: 13,   vy: -7,   g: 0.5,  vr: 0,    heavy: true, type: 'mid' },
+  football:{ special: true, live: true, dmg: 11, kb: 8, stun: 22,            r: 32, vx: 13,   vy: -7,   g: 0.5,  vr: 0,    heavy: true, type: 'mid' },
+  // the next three are dropped or headed by supers
+  history: { special: true, dmg: 6, kb: 1, stun: 20,                        r: 24, vx: 0,    vy: 14,   g: 0.3,  vr: 0.3,  type: 'mid' },
+  pumpkinhat: { special: true, dmg: 12, kb: 2, stun: 22, reverse: REVERSED_FRAMES, r: 34, vx: 0, vy: 9, g: 0.25, vr: 0, homing: 3, type: 'mid' },
+  header:  { special: true, dmg: 32, kb: 16, launch: -12, knockdown: true,   r: 26, vx: 0,    vy: 0,    g: 0,    vr: 0.5,  heavy: true, big: true, type: 'mid' },
   // dazeHits: the stun ends with a knockdown on this hit
   psychic: { special: true, dazeHits: 3, dmg: 0,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
 };

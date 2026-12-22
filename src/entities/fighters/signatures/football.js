@@ -3,6 +3,7 @@
 import { POSES } from '../../../constants/poses.js';
 import { sfx } from '../../../engine/soundHandler.js';
 import { GROUND } from '../../../constants/game.js';
+import { PROJ } from '../../../constants/moves.js';
 import { registerSignature, throwAt } from './registry.js';
 import { drawBall } from '../../props/staticProps.js';
 
@@ -18,6 +19,6 @@ registerSignature('football', {
   },
   pose: fighter => fighter.t < STRIKE - 4 ? POSES.shotWind : POSES.shot,
   drawProp(fighter) {
-    if (fighter.t < STRIKE) drawBall(fighter.x + fighter.facing * 70, GROUND - 21, 21, 0);
+    if (fighter.t < STRIKE) drawBall(fighter.x + fighter.facing * 70, GROUND - PROJ.football.r, PROJ.football.r, 0);
   },
 });

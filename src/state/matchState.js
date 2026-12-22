@@ -189,7 +189,7 @@ function inputFor(f) {
 
 function updateFighters() {
   const [a, b] = G.fighters;
-  for (const f of G.fighters) f.input = inputFor(f);
+  for (const f of G.fighters) f.setInput(inputFor(f));
   a.update(b);
   b.update(a);
   separate(a, b);
@@ -229,7 +229,7 @@ function bufferPlayerInput() {
   if (G.phase !== 'fight' && G.phase !== 'finish') return;
   for (const f of G.fighters) {
     if (f.cpu || (G.phase === 'finish' && f.idx !== G.finisher)) continue;
-    f.input = inputFor(f);
+    f.setInput(inputFor(f));
     f.recordInput();
   }
 }

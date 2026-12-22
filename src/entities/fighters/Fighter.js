@@ -47,7 +47,8 @@ export class Fighter {
       state: 'idle', t: 0, stun: 0, dazeHits: 0, hitPose: 'hit', swipe: [], tumble: 0, attack: null, ko: false, juggles: 0, combo: 0,
       input: BLANK, history: new ControlHistory(), queue: null, healReq: 0, burstReq: 0, jumpReq: 0,
       wasCrouch: false, guard: null, airAttacked: false, airJumped: false, flip: 0,
-      superMove: false, sigHit: false, buff: 0, burn: 0, grab: null, heldBy: null, grabbedStunned: false, traps: [], dizzyNext: false,
+      superMove: false, sigHit: false, buff: 0, burn: 0, heavyHead: 0, grab: null, heldBy: null, grabbedStunned: false, traps: [], dizzyNext: false,
+      superX: 0, flood: 0, reversed: 0,
     });
   }
   resetAnimation() {
@@ -102,6 +103,8 @@ export class Fighter {
     this.headSnap *= 0.82;
     this.turn = this.turn < 0.05 ? 0 : this.turn * 0.6;
     this.tickBurn();
+    if (this.reversed > 0) this.reversed--;
+    this.tickHeavyHead();
     this.tickGuard();
   }
   tickGuard() {

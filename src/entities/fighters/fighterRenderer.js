@@ -9,8 +9,11 @@ import { circlePath, moveTo, lineTo, polyline, star } from '../../utils/canvas.j
 import { G } from '../../state/gameState.js';
 import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, glove, drawHead } from './bodyParts.js';
 import { drawArm, drawLeg, drawTorso } from './modelBody.js';
+import { drawPumpkin } from '../props/staticProps.js';
+import { abilityOf } from './signatures/registry.js';
 
 const SWIPE_STEPS = 6, SWIPE_WIDTH = 13;
+const PUMPKIN_HAT_HEIGHT = 40;   // above the middle of the head, so the face still shows
 
 // ---------- body ----------
 // at(up, out) = a point measured from the hip along the leaning spine
@@ -50,7 +53,10 @@ function drawArmorCrack(at) {
 }
 
 function drawHeadUnlessLost({ sk, lean }, fighter) {
-  if (!fighter.headless) drawHead(fighter.char, sk.head[0], sk.head[1], lean * 0.4 + fighter.headSnap);
+  if (fighter.headless) return;
+  const tilt = lean * 0.4 + fighter.headSnap;
+  drawHead(fighter.char, sk.head[0], sk.head[1], tilt);
+  if (fighter.heavyHead > 0 || fighter.reversed > 0) drawPumpkin(sk.head[0], sk.head[1] - PUMPKIN_HAT_HEIGHT, tilt, 1);
 }
 
 function drawGlowingEyes(head) {
@@ -92,7 +98,16 @@ function placeBody(pose, jitter = 0) {
   ctx.scale(pose.facing * pose.scale * (1 + (1 - squash) * 0.9) * (1 - (pose.turn || 0) * 0.6), pose.scale * squash);
 }
 
+// a move may draw another body; it returns where the head goes
+const drawOtherShape = f => (f.state === 'sig' ? abilityOf(f).shape?.(f) : undefined);
+
 function drawBody(f) {
+  const head = drawOtherShape(f);
+  if (head) drawHeadUnlessLost({ sk: { ...f.sk, head }, lean: 0 }, f);
+  else drawHumanBody(f);
+}
+
+function drawHumanBody(f) {
   const body = bodyFrame(f);
   drawRearLeg(body);
   drawRearArm(body);
@@ -219,7 +234,7 @@ function drawGhost(ghost, color, alpha) {
 }
 
 export function drawFighterTrail(f) {
-  if (f.gone || f.hidden) return;
+  if (f.gone || f.hidden || (f.state === 'sig' && abilityOf(f).shape)) return;
   const count = f.trail.length;
   f.trail.forEach((ghost, i) => drawGhost(ghost, f.colors.skin, 0.07 + 0.2 * (i / Math.max(1, count))));
 }

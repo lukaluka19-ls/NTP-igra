@@ -44,5 +44,6 @@ function burstMind(p) {
 const IMPACTS = {
   chair: smashHeavy, book: scatterPages, swarm: burstSwarm,
   pumpkin: p => splatPumpkin(p.x, p.y, 14), football: bounceBall, psychic: burstMind,
+  history: scatterPages, pumpkinhat: p => splatPumpkin(p.x, p.y, 10), header: bounceBall,
 };
 export function projImpact(p) { IMPACTS[p.kind](p, Math.min(p.y, GROUND)); }

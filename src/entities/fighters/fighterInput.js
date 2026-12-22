@@ -5,6 +5,11 @@ import { JUMP_BUFFER, BURST_BUFFER } from '../../constants/fighter.js';
 export const inputMethods = {
   // -1, 0 or 1: the direction the player is holding
   heldDirection() { return (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0); },
+  // a pumpkin on the head swaps left and right
+  setInput(input) {
+    const { left, right, tLeft, tRight } = input;
+    this.input = this.reversed > 0 ? { ...input, left: right, right: left, tLeft: tRight, tRight: tLeft } : input;
+  },
   recordDirections(input) {
     const relative = isLeft => ((isLeft ? -1 : 1) === this.facing ? 'F' : 'B');
     if (input.tLeft) this.history.addDirection(relative(true));
@@ -18,6 +23,7 @@ export const inputMethods = {
   },
   // also called while the game is frozen by hit-stop, so no press is ever lost
   recordInput() {
+    if (this.heavyHead > 0) this.weighDown();
     const I = this.input;
     this.recordDirections(I);
     if (I.lp) this.onClick('L');
@@ -25,6 +31,11 @@ export const inputMethods = {
     if (I.heal) this.healReq = 10;
     if (I.burst) this.burstReq = BURST_BUFFER;
     if (I.tUp) this.jumpReq = JUMP_BUFFER;
+  },
+  // too heavy to jump or duck: those presses, buffered ones too, never happen
+  weighDown() {
+    this.input = { ...this.input, up: false, down: false, tUp: false, tDown: false };
+    this.jumpReq = 0;
   },
   ageRequests() {
     this.history.tick();

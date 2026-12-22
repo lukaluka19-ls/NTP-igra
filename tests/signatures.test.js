@@ -68,7 +68,7 @@ function signatureDamage(name, distance = 400) {
 }
 
 test('signatures that hit do the same damage, except the kick with the long run-up', () => {
-  for (const name of ['Zebi', 'Slavko', 'Djox', 'Luka', 'Saki', 'Ludaja']) {
+  for (const name of ['Zebi', 'Slavko', 'Djox', 'Luka', 'Saki']) {
     const damage = signatureDamage(name, name === 'Djox' ? 100 : 400);   // the spin only hits up close
     assert.ok(Math.abs(damage - 14) < 0.2, `${name} did ${damage.toFixed(1)} damage`);
   }
@@ -185,4 +185,46 @@ test("Luka's tokens can be jumped", () => {
   };
   step(100);
   assert.strictEqual(opponent.hp, 100);
+});
+
+// lets Ludaja's pumpkin land on an opponent who is free again afterwards
+function pumpkinHit() {
+  const game = startFight({ p1: ROSTER.indexOf('Ludaja'), cpu: 0 });
+  const { player, opponent, stepUntil } = game;
+  player.x = opponent.x - 450;
+  player.startSig();
+  stepUntil(() => opponent.hp < 100, 150);
+  return game;
+}
+
+test("Ludaja's pumpkin staggers instead of knocking down", () => {
+  const { opponent } = pumpkinHit();
+  assert.strictEqual(opponent.state, 'hit');
+});
+
+test('a heavy head stops jumping and crouching until it wears off', () => {
+  const { opponent, step } = pumpkinHit();
+  step(60);
+  opponent.controller.read = () => ({ up: true, tUp: true });
+  step(5);
+  assert.strictEqual(opponent.grounded, true, 'no jump');
+  opponent.controller.read = () => ({ down: true });
+  step(5);
+  assert.strictEqual(opponent.state, 'idle', 'no crouch');
+  step(150);
+  assert.strictEqual(opponent.state, 'crouch', 'worn off');
+});
+
+test('a blocked pumpkin leaves the head alone', () => {
+  const { player, opponent, step } = startFight({ p1: ROSTER.indexOf('Ludaja'), cpu: 0 });
+  player.x = opponent.x - 450;
+  opponent.controller.read = () => ({ right: true });
+  player.startSig();
+  step(150);
+  assert.ok(opponent.hp < 100, 'it connected');
+  assert.strictEqual(opponent.heavyHead, 0);
+});
+
+test("Ludaja's pumpkin does a little more damage", () => {
+  assert.ok(Math.abs(signatureDamage('Ludaja') - 16) < 0.2);
 });

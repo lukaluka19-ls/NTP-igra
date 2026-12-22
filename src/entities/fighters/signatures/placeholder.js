@@ -1,4 +1,4 @@
-// Stand-in super (full meter): a ground slam. Every fighter uses it until they get their own.
+// Stand-in super (full meter): a ground slam. For a fighter without a super.
 
 import { SLAM } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';

@@ -26,7 +26,7 @@ function countCombo(dummy) {
 
 function refill(fighter) {
   if (G.frame - fighter.lastHit <= REFILL_AFTER) return;
-  Object.assign(fighter, { hp: MAX_HP, dispHp: MAX_HP, armor: MAX_ARMOR, burn: 0, healUsed: false });
+  Object.assign(fighter, { hp: MAX_HP, dispHp: MAX_HP, armor: MAX_ARMOR, burn: 0, heavyHead: 0, reversed: 0, healUsed: false });
 }
 
 function resetPositions() {

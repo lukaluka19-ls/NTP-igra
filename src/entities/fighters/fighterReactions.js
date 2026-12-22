@@ -84,7 +84,9 @@ export const reactionMethods = {
     return (guard === 'high' && type !== 'low') || (guard === 'low' && type !== 'overhead');
   },
   releaseIfDropped() {
-    if (this.state !== 'held' || (this.heldBy && this.heldBy.state === 'throw')) return;
+    const thrown = this.heldBy?.state === 'throw';
+    const held = this.heldBy?.state === 'sig' && this.heldBy.grab === this;
+    if (this.state !== 'held' || thrown || held) return;
     this.heldBy = null;
     this.setState('fall');
     this.vy = -3;

@@ -114,9 +114,16 @@ function dealDamage(attacker, defender, move, point, counter) {
   chargeMeters(attacker, defender, move, damage);
   defender.combo++;
   if (move.burn && !defender.isSpinning()) defender.burn = move.burn;
+  if (move.reverse) defender.reversed = move.reverse;
+  if (move.heavyHead && !defender.isSpinning()) weighHead(defender, move);
   defender.lastHit = G.frame;
   if (defender.combo >= 2) G.combos[attacker.idx] = { n: defender.combo, t: 90 };
   if (counter) popText(defender.x, GROUND - 300, 'COUNTER', 34, 'red');
+}
+
+function weighHead(defender, move) {
+  defender.heavyHead = move.heavyHead;
+  popText(defender.x, GROUND - 330, 'HEAVY HEAD!', 36, 'gold');
 }
 
 function dropGrab(fighter) {
