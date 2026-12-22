@@ -45,7 +45,7 @@ const finisher = { special: true, heavy: true, big: true, knockdown: true, type:
 export const CHARGE = { ...superHit, dmg: 28, kb: 18, launch: -14, knockdown: true };
 // Kumara's elephant tramples you and leaves you seeing stars for 3 s
 export const TRAMPLED_FRAMES = 180;
-export const TRAMPLE = { ...superHit, dmg: 20, kb: 14, daze: TRAMPLED_FRAMES, dazeText: 'TRAMPLED!' };
+export const TRAMPLE = { ...superHit, dmg: 20, kb: 2, daze: TRAMPLED_FRAMES, dazeText: 'TRAMPLED!' };
 export const SKEWER_BLOCKED = { ...superHit, dmg: 20, kb: 8 };
 export const SKEWER_SPIN = { ...hold, dmg: 6 };
 export const SKEWER_FLING = { ...finisher, dmg: 16, kb: 20, launch: -14 };

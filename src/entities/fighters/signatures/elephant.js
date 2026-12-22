@@ -1,5 +1,5 @@
-// Kumara's super: calls his elephant, rides it across the screen and tramples the opponent,
-// who sees stars for 3 s (TRAMPLED_FRAMES). Jump over it or block it.
+// Kumara's super: calls his elephant, rides it across the screen and runs right over the opponent,
+// who is left behind it seeing stars for 3 s (TRAMPLED_FRAMES). Jump over it or block it.
 
 import { GROUND, TAU } from '../../../constants/game.js';
 import { TRAMPLE } from '../../../constants/moves.js';
@@ -36,8 +36,8 @@ function charge(fighter, opponent) {
   if (tryHit(fighter, opponent, { ...TRAMPLE, dirX: fighter.facing }, trunk, HIT_RADIUS, rump)) fighter.sigHit = true;
 }
 
-// it stops once it has trampled him, and stands there with its trunk up
-const charging = fighter => fighter.t >= CHARGE && fighter.t < HALT && !fighter.sigHit;
+// it runs straight over him and on out the other side
+const charging = fighter => fighter.t >= CHARGE && fighter.t < HALT;
 
 function update(fighter, opponent) {
   if (fighter.t <= MOUNTED) mount(fighter, opponent);
@@ -152,6 +152,7 @@ registerSignature('elephant', {
   ranged: false, reach: [120, 650],
   update,
   braces: fighter => fighter.t < HALT,
+  passes: charging,
   ride,
   pose: fighter => fighter.t < MOUNTED ? POSES.point : POSES.ride,
   drawProp() {},

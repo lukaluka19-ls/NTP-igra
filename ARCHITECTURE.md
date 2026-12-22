@@ -161,6 +161,7 @@ registerSignature('book', {
   fatality: 'foosball',                      // optional, default is 'launch'
   spins: true,                               // optional: steered by the fighter; nothing stops, pushes or stuns them
   braces(fighter) {},                        // optional: true while light hits must not interrupt
+  passes(fighter) {},                        // optional: true while it runs over the opponent instead of pushing him
   linger(fighter, opponent) {},              // optional: runs every frame, for what the move leaves behind
   drawLingering(fighter) {},                 // optional: stage space, drawn on the floor (see foosball.js)
   drawOver(fighter) {},                      // optional: stage space, drawn over the fighters (see superglue.js)
