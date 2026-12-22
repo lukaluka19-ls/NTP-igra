@@ -6,7 +6,7 @@ import { METER_MAX, METER_PER_DAMAGE_DEALT, METER_PER_DAMAGE_TAKEN } from '../co
 import { GUARD_MAX, GUARD_PER_DAMAGE, GUARD_REGEN_DELAY, GUARD_BREAK_STUN, GUARD_BREAK_HITS } from '../constants/fighter.js';
 import { PERFECT_STUN, PERFECT_METER, PERFECT_PUSH } from '../constants/fighter.js';
 import { COMBO_LIMIT, MAX_JUGGLES, SPIN_DAMAGE_TAKEN } from '../constants/moves.js';
-import { rnd, clamp } from '../utils/math.js';
+import { clamp } from '../utils/math.js';
 import { capsulesTouch } from '../utils/collisions.js';
 import { G } from '../state/gameState.js';
 import { sfx } from './soundHandler.js';
@@ -85,31 +85,15 @@ function finishingBlow(attacker, defender, point, dirX) {
   for (let i = 0; i < 5; i++) ring(point, 10, 8 + i * 5, 30, i % 2 ? '#ffcc00' : '#ff3d00');
   sparks(point, '#ffcc00', 50, 16);
   bleed(point, 20, dirX);
-  if (defender.armor > 0) { defender.armor = 0; breakArmor(defender); }
   Object.assign(G, { hitstop: 16, shake: 28, flash: 0.9, flashColor: '#fff', slowmo: 120 });
   sfx('blast');
   sfx('heavy');
   roundOver(attacker.idx, defender.idx, 'finish');
 }
 
-function absorbWithArmor(defender, move, damage, point) {
-  if (defender.armor <= 0 || move.type === 'throw' || move.type === 'unblockable') return damage;
-  const absorbed = damage * 0.4;
-  defender.armor -= absorbed * 2;
-  if (defender.armor <= 0) {
-    defender.armor = 0;
-    breakArmor(defender);
-  } else {
-    sparks(point, '#e8eef4', 5, 6);
-    sfx('clank');
-  }
-  return damage - absorbed;
-}
-
-function dealDamage(attacker, defender, move, point, counter) {
+function dealDamage(attacker, defender, move, counter) {
   const comboScale = Math.max(0.4, 1 - defender.combo * 0.12);
-  const raw = move.dmg * comboScale * (attacker.buff > 0 ? 1.5 : 1) * (counter ? 1.25 : 1);
-  const damage = absorbWithArmor(defender, move, raw, point) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1);
+  const damage = move.dmg * comboScale * (attacker.buff > 0 ? 1.5 : 1) * (counter ? 1.25 : 1) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1);
   defender.hp = Math.max(G.training ? 1 : 0, defender.hp - damage);   // nobody drops in training
   chargeMeters(attacker, defender, move, damage);
   defender.combo++;
@@ -237,7 +221,7 @@ export function hitReact(attacker, defender, move, point) {
   const dirX = move.dirX || attacker.facing;
   if (defender.state === 'dizzy') { finishingBlow(attacker, defender, point, dirX); return; }
   const counter = defender.state === 'attack' && defender.attack && defender.attack.f <= defender.attack.startup;
-  dealDamage(attacker, defender, move, point, counter);
+  dealDamage(attacker, defender, move, counter);
   if (!isShrugged(defender, move)) {
     interrupt(defender, move);
     launchOrStun(defender, move, dirX);
@@ -248,19 +232,11 @@ export function hitReact(attacker, defender, move, point) {
   checkKnockout(attacker, defender);
 }
 
-export function breakArmor(fighter) {
-  sfx('shatter');
-  const chest = fighter.toWorld(fighter.sk.sh);
-  for (let i = 0; i < 14; i++) {
-    G.effects.push({ type: 'plate', x: chest[0] + rnd(-25, 25), y: chest[1] + rnd(0, 60), vx: rnd(-7, 7), vy: rnd(-11, -3), rot: rnd(0, 6), vr: rnd(-0.4, 0.4), w: rnd(8, 18), h: rnd(6, 14), life: 70, max: 70, color: i % 4 ? '#b9c2ca' : fighter.colors.trim });
-  }
-  popText(fighter.x, GROUND - 300, 'ARMOR BROKEN', 32, 'white');
-}
-
 // ---------- keeping bodies apart and on screen ----------
 export function separate(a, b) {
   if (a.gone || b.gone || Math.abs(a.y - b.y) > 130) return;
   if (a.is('passable') || b.is('passable')) return;
+  if (a.isVaulting() || b.isVaulting()) return;
   const distance = b.x - a.x;
   if (Math.abs(distance) >= BODY_WIDTH) return;
   const overlap = BODY_WIDTH - Math.abs(distance), side = distance === 0 ? a.facing : Math.sign(distance);

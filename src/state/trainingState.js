@@ -1,6 +1,6 @@
 // Training mode rules: no timer, no knockouts, everything refills, and the last combo is counted.
 
-import { MAX_HP, MAX_ARMOR, METER_MAX } from '../constants/fighter.js';
+import { MAX_HP, METER_MAX } from '../constants/fighter.js';
 import { pressed } from '../engine/InputHandler.js';
 import { DUMMY_MODES } from '../engine/controllers/dummyController.js';
 import { G } from './gameState.js';
@@ -26,7 +26,7 @@ function countCombo(dummy) {
 
 function refill(fighter) {
   if (G.frame - fighter.lastHit <= REFILL_AFTER) return;
-  Object.assign(fighter, { hp: MAX_HP, dispHp: MAX_HP, armor: MAX_ARMOR, burn: 0, heavyHead: 0, reversed: 0, healUsed: false });
+  Object.assign(fighter, { hp: MAX_HP, dispHp: MAX_HP, burn: 0, heavyHead: 0, reversed: 0, healUsed: false });
 }
 
 function resetPositions() {

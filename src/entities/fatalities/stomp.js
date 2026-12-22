@@ -5,7 +5,6 @@ import { POSES } from '../../constants/poses.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
-import { breakArmor } from '../../engine/combat.js';
 import { posed } from '../fighters/fighterAnimation.js';
 import { registerFatality } from './registry.js';
 import { popText, bleed, puffDust, ring } from '../effects/particles.js';
@@ -38,7 +37,6 @@ function crush(loser, facing) {
   bleed(point, 35, facing);
   bleed(point, 35, -facing);
   for (let i = 0; i < 3; i++) ring(point, 30, 10 + i * 6, 26, '#fff2b0');
-  if (loser.armor > 0) { loser.armor = 0; breakArmor(loser); }
 }
 
 function stompFatality(fatality, facing) {

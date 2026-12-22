@@ -5,7 +5,6 @@ import { POSES } from '../../constants/poses.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
-import { breakArmor } from '../../engine/combat.js';
 import { posed } from '../fighters/fighterAnimation.js';
 import { registerFatality } from './registry.js';
 import { popText, bleed, puffDust } from '../effects/particles.js';
@@ -41,7 +40,6 @@ function crush(fatality, pumpkin, loser) {
   puffDust(26, loser.x, 170);
   bleed([loser.x, GROUND - 20], 24, 1);
   bleed([loser.x, GROUND - 20], 24, -1);
-  if (loser.armor > 0) { loser.armor = 0; breakArmor(loser); }
   popText(loser.x, GROUND - 330, 'PUMPKIN PIE', 46, 'gold', 90);
 }
 

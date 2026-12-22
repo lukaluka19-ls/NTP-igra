@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body style="margin:0;background:#222">
+<canvas id="c"></canvas>
+<script>
+// ?f=new/xxx.png&z=3 : the picture enlarged with a labelled 10 px grid, to read coordinates
+const q = new URLSearchParams(location.search), z = +(q.get('z') || 3);
+const img = new Image();
+img.onload = () => {
+  const c = document.getElementById('c'), x = c.getContext('2d');
+  c.width = img.width * z; c.height = img.height * z;
+  x.imageSmoothingEnabled = false;
+  x.drawImage(img, 0, 0, c.width, c.height);
+  x.font = '11px sans-serif';
+  for (let v = 0; v <= Math.max(img.width, img.height); v += 10) {
+    const strong = v % 50 === 0;
+    x.strokeStyle = strong ? 'rgba(0,255,255,0.8)' : 'rgba(255,255,0,0.3)';
+    x.lineWidth = strong ? 1.2 : 0.6;
+    x.beginPath(); x.moveTo(v * z, 0); x.lineTo(v * z, c.height); x.moveTo(0, v * z); x.lineTo(c.width, v * z); x.stroke();
+    if (strong) { x.fillStyle = '#0ff'; x.fillText(v, v * z + 2, 11); x.fillText(v, 2, v * z - 2); }
+  }
+};
+img.src = '/' + q.get('f');
+</script></body></html>

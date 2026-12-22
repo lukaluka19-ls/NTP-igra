@@ -5,7 +5,6 @@ import { startFight } from './harness.js';
 function closeFight(options) {
   const game = startFight(options);
   game.player.x = game.opponent.x - 90;
-  game.opponent.armor = 0;
   return game;
 }
 

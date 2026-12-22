@@ -49,7 +49,7 @@ export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: 
     URLSearchParams,
     crypto,
     // three wins already by default, so the locked fighter can be picked
-    localStorage: { getItem: key => (key === 'ntp_wins' ? String(wins) : null), setItem: (key, value) => { stored[key] = value; } },
+    localStorage: { getItem: key => (key === 'ntp_wins' ? String(wins) : stored[key] ?? null), setItem: (key, value) => { stored[key] = value; } },
     speechSynthesis: { getVoices: () => [], speak: utterance => spoken.push(utterance), cancel: () => {} },
     SpeechSynthesisUtterance: class { constructor(words) { this.text = words; } },
     document: { getElementById: id => (elements[id] ||= element()), createElement: element, fonts: { load: () => Promise.resolve([]) } },

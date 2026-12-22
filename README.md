@@ -62,6 +62,7 @@ Each fight picks one at random: the temple, the office, a rooftop, the server ro
 | Walk | `A` `D` or `←` `→` |
 | Jump / crouch | `W` / `S` or `↑` `↓` |
 | Double jump | press jump again in the air |
+| Wall jump | jump into the wall, then press jump again to spring off it over the opponent |
 | Perfect block (no damage, fills meter) | press back just as the hit lands |
 | Guard meter (blue bar) | blocking drains it; empty means stunned |
 | Roll through the opponent | hold `S`, double-tap `A` or `D` |
@@ -108,7 +109,7 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 | Gari | PROOOBAJJ kick | kicks the loser into the moon |
 | Luka | AI Amaterasu | turns into Claude and takes over the screen |
 | Saki | History book | a joke that pops the loser's head |
-| Dragan (locked at first) | Barrel of beer | falls down drunk |
+| Dragan | Barrel of beer | falls down drunk |
 
 ## Add a fighter
 

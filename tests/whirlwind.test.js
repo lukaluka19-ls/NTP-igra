@@ -78,7 +78,6 @@ test('walking into him does not push Djox', () => {
 test('the hit that wins the match does not also finish off the loser', () => {
   const { G, player, opponent, step } = startSpin();
   G.wins[0] = 1;
-  opponent.armor = 0;
   opponent.hp = 1;
   step(400);
   assert.strictEqual(G.phase, 'finish');
@@ -88,7 +87,6 @@ test('the hit that wins the match does not also finish off the loser', () => {
 
 test('Djox takes half damage while he spins', () => {
   const { player, opponent, step } = startSpin();
-  player.armor = 0;
   step(5);
   pressOnce(opponent, { lp: true });
   step(12);

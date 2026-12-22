@@ -1,8 +1,8 @@
-// Health, armour, timer and combo counters.
+// Health, guard, meter, timer and combo counters.
 
 import { SEL } from '../../state/selectionState.js';
 import { W } from '../../constants/game.js';
-import { MAX_HP, MAX_ARMOR, METER_MAX, GUARD_MAX, SIGNATURE_COST, SUPER_COST, BURST_COST } from '../../constants/fighter.js';
+import { MAX_HP, METER_MAX, GUARD_MAX, SIGNATURE_COST, SUPER_COST, BURST_COST } from '../../constants/fighter.js';
 import { clamp } from '../../utils/math.js';
 import { ctx } from '../../utils/context.js';
 import { circlePath, outline, roundedBox, verticalGradient, fillDot } from '../../utils/canvas.js';
@@ -69,16 +69,14 @@ function smallBar(x, y, w, h, fraction, right, style) {
   fillBar(left, y, w, h, fraction, right, style);
 }
 
-function drawArmorRow(f, x, side, right) {
-  const steel = verticalGradient(76, 82, [[0, '#f2f5f8'], [1, '#6b757f']]);
-  smallBar(x, 76, 200, 6, f.armor / MAX_ARMOR, right, steel);
+function drawWinCoins(f, x, side) {
   for (let i = 0; i < 2; i++) drawCoin(x + side * (222 + i * 30), 79, 11, G.wins[f.idx] > i);
 }
 
 // blue, turning red when one or two more blocks would break it
 function drawGuardRow(f, x, right) {
   const fraction = f.guardMeter / GUARD_MAX;
-  smallBar(x, 85, 200, 5, fraction, right, fraction < 0.35 ? '#ff3b30' : '#4fc3f7');
+  smallBar(x, 75, 200, 8, fraction, right, fraction < 0.35 ? '#ff3b30' : '#4fc3f7');
 }
 
 function drawCorbaRow(f, x, side, align) {
@@ -106,7 +104,7 @@ function drawMeterRow(f, x, side, right, align) {
 
 function infoRow(f, right) {
   const x = right ? W - 60 : 60, align = right ? 'right' : 'left', side = right ? -1 : 1;
-  drawArmorRow(f, x, side, right);
+  drawWinCoins(f, x, side);
   drawGuardRow(f, x, right);
   drawCorbaRow(f, x, side, align);
   drawMeterRow(f, x, side, right, align);

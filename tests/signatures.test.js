@@ -56,12 +56,11 @@ test('Ludaja and Kare hit from range', () => {
   }
 });
 
-// damage the opponent takes from one signature, armour off
+// damage the opponent takes from one signature
 function signatureDamage(name, distance = 400) {
   const p1 = ROSTER.indexOf(name);
   const { player, opponent, step } = startFight({ p1, cpu: p1 === 0 ? 1 : 0 });
   player.x = opponent.x - distance;
-  opponent.armor = 0;
   player.startSig();
   step(400);
   return 100 - opponent.hp;

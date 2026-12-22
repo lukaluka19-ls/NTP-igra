@@ -1,6 +1,6 @@
 // CPU opponent: produces the same input object a player does.
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
 import { SIGNATURE_COST, SUPER_COST, BURST_COST } from '../../constants/fighter.js';
 import { BLANK } from '../../config/controls.js';
 import { G } from '../../state/gameState.js';
@@ -55,6 +55,8 @@ function planApproach(ai, roll, toward) {
   else plan(ai, { [toward]: true }, 8 + (Math.random() * 14 | 0));
 }
 
+const isCornered = f => f.x < WALL_MARGIN + 80 || f.x > STAGE_W - WALL_MARGIN - 80;
+
 function incomingProjectile(f, o) {
   return G.projectiles.some(p => p.owner === o && Math.abs(p.x - f.x) < 340);
 }
@@ -74,6 +76,7 @@ function choosePlan(ai, f, o) {
   else if (o.y < GROUND - 60 && distance < 200 && roll < 0.35) plan(ai, { down: true }, 8, ['lp']);
   else if (wantsSignature && roll < 0.05) plan(ai, {}, 4, f.meter >= SUPER_COST ? ['rp', 'lp', 'lp', 'rp'] : ['lp', 'rp', 'rp', 'lp'], 1, 4);
   else if (!f.healUsed && f.hp < 45 && distance > 300 && roll < 0.06) plan(ai, {}, 10, ['heal']);
+  else if (isCornered(f) && distance < 240 && roll < 0.08) plan(ai, { up: true, [away]: true }, 10);
   else if (distance > 190) planApproach(ai, roll, toward);
   else planCloseRange(ai, toward, away);
 }
@@ -107,6 +110,12 @@ function avoidTrap(ai, f, o, input) {
   if (ai.jumps.get(trap)) input.up = true;
 }
 
+// jumping into a wall with the opponent close: usually kicks off it, over them
+function kickOffWall(f, o, input) {
+  if (f.state !== 'jump' || f.wallJumped || !f.wallKick(o) || Math.abs(o.x - f.x) > 320) return;
+  if (Math.random() < 0.3) input.tUp = true;
+}
+
 function aiThink(ai, f, o) {
   const input = Object.assign({}, BLANK, ai.hold);
   if (wantsBurst(f)) input.burst = true;
@@ -115,6 +124,7 @@ function aiThink(ai, f, o) {
   else if (ai.t > 0) ai.t--;
   else choosePlan(ai, f, o);
   avoidTrap(ai, f, o, input);
+  kickOffWall(f, o, input);
   return input;
 }
 

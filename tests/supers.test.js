@@ -4,13 +4,12 @@ import { startFight } from './harness.js';
 
 const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare'];
 
-// the named fighter starts the super from that far away; armour off
+// the named fighter starts the super from that far away
 function castSuper(name, distance = 400) {
   const p1 = ROSTER.indexOf(name);
   const game = startFight({ p1, cpu: p1 === 0 ? 1 : 0 });
   const { player, opponent } = game;
   player.x = opponent.x - distance;
-  opponent.armor = 0;
   player.startSig(true);
   return game;
 }

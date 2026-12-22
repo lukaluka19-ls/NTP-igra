@@ -24,25 +24,25 @@ vite.config.js             builds a classic script so dist/ opens from disk
 wrangler.jsonc             Cloudflare: serves dist/ and runs the room server
 server/                    worker.js (rooms) and the placeholder page for the first deploy
 public/                    copied into dist/ unchanged
-  images/fighters/         one picture per fighter
-  images/bodies/           body parts shared by all fighters, made by tools/renderBody.js
+  images/fighters/         one picture per fighter, for the menus
+  images/heads/            each fighter's head cut out of a photo, worn in the fight
   sounds/                  optional voice and music files
 src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
   assets/fonts/            Faster One (titles) and Carter One (body), inlined by base.css
   styles/                  main.css imports base.css, help.css, online.css and touch.css
-  config/                  what a person edits: characters, controls, voices, jokes
+  config/                  what a person edits: characters, controls, voices, jokes, wardrobe
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
   state/                   gameState (G), selectionState (picked fighters), fighterState (state table),
-                           roundState (how a round ends), matchState (round phases), fingerprint
+                           roundState (how a round ends), matchState (round phases), outfitState, fingerprint
   engine/                  input, touch controls, control history, combat, camera, sound, voice, music
     controllers/           who drives a fighter: a person or the CPU
     online/                session (room and messages), lockstep (ticks)
   scenes/                  registry, Title, Select, Versus, Battle
   entities/
-    fighters/              Fighter and its fighter*.js behaviour files, roster, skeleton, rendering
+    fighters/              Fighter and its fighter*.js behaviour files, roster, skeleton, rendering, clothes
       signatures/          one file per signature move
     fatalities/            one file per fatality
     projectiles/           motion, impacts, rendering
@@ -50,8 +50,10 @@ src/
     props/                 static (cached) and live props
     stage/                 background painting and ambience
       arenas/              one file per place to fight in
-    overlays/              HUD, text, banners, help, online dialog
-tools/                     renderBody.js and the 3D model it draws the body parts from
+    overlays/              HUD, text, banners, help, online dialog, wardrobe
+tools/preview/             fighterLook.js for /fighter-look.html (dev only): the body standing, fighting and dressed
+                           (?big=<fighter>&pose=<pose> shows one fighter close up)
+tools/heads/               cuts the heads out of photos (dev only, see server.mjs)
 tests/                     harness.js plus tests that drive the built game
 ```
 
@@ -70,7 +72,7 @@ Every file is an ES module that imports what it uses.
 | File | Methods for |
 |---|---|
 | `fighterInput.js` | reading the controller and the command history |
-| `fighterMovement.js` | walking, jumping, dashing |
+| `fighterMovement.js` | walking, jumping, dashing, wall jumps |
 | `fighterAttacks.js` | choosing and running attacks |
 | `fighterReactions.js` | being hit, blocking, falling |
 | `fighterAbilities.js` | heal, signature, throw |
@@ -79,9 +81,15 @@ Every file is an ES module that imports what it uses.
 
 ## Bodies
 
-All fighters share one male body; faces and colours make them different. `tools/renderBody.js` cuts a rigged 3D model into one flat picture per body part (torso, upper arm, forearm, thigh, shin, foot), so the game stays 2D and has no 3D code. `modelBody.js` tints the gray layers with the fighter's skin, shorts and trim colours, adds the armour layers while the fighter has armour, and hangs each picture between two skeleton joints. Gloves and heads are still drawn by `bodyParts.js`.
+All fighters share one body, an original boxer painted in code by `entities/fighters/paintedBody.js`; faces and colours make them different. Each part (torso, upper arm, forearm, thigh, shin, foot) is a shape from a width profile along its bone, lit like a real body (round light, soft muscle shading, thin skin-coloured edges), with satin boxing trunks in the fighter's shorts and trim colours. Every part is painted once per colour and outfit (`cachedSprite`) and hung between two skeleton joints. `bodyParts.js` draws the boxing gloves (also cached) and the head: the photo cut out along the hair, ears and jaw (`head` in `config/characters.js`, no background and no circle), raised a little so the neck shows, with a faint dark edge. The whole fighter is mirrored when he faces left, so a photo whose face is turned left is marked `looks: "left"` and mirrored once more: the face always turns where the fighter faces. It is drawn smaller than its hit box so the fighter reads as a man, not a bobblehead; hats and face pieces move up with it (`headLift`). A fighter without a cut-out wears the photo in an oval. Each fighter's `skin` is matched to the face photo. To see the body on its own, open `/fighter-look.html` while `npm run dev` runs.
 
-The pictures do not affect hit boxes; those come from the skeleton. After changing the model or the renderer, run `node tools/renderBody.js` and commit `images/bodies/male.png` together with `constants/bodySprites.js`.
+### Clothes
+
+After picking a fighter the player dresses him in the wardrobe (`entities/overlays/WardrobePanel.js`, phase `dress` on the select screen). The items are in `config/wardrobe.js`, five slots (head, face, top, bottom, feet) with a colour each; cloth can carry a `pattern` (stripes, hoops, tartan, dots). `state/outfitState.js` cleans, saves (local storage) and cycles outfits; `SEL.outfits` holds one per side and `startMatch` copies it to `fighter.outfit`. The CPU gets a random one. Online, the outfit travels with the `pick` message and the `start` message carries both.
+
+Clothes that hug the body (shirts, trousers, socks, shoes) are painted over the part as cloth, slightly wider than the skin, on the stretch of the bone listed in `covers` (`paintedBody.js`). Shapes on top (hats, face pieces, hood, skirt, belt, suit, collar, zip, cape) are drawn by `entities/fighters/clothes.js`. Clothes only change drawing: never read `outfit` in the fight.
+
+The pictures do not affect hit boxes; those come from the skeleton.
 
 ## One frame
 
@@ -94,6 +102,10 @@ The pictures do not affect hit boxes; those come from the skeleton. After changi
 Timing is counted in **frames**, never milliseconds.
 
 Hit stun is capped: in `launchOrStun` (`engine/combat.js`) the `COMBO_LIMIT`th hit in a row knocks down with no juggle follow-up. `endStun` sets the guard again, so a held block works on the first free frame.
+
+### Wall jump
+
+In a jump, a fresh jump press within `WALL_TOUCH` of a stage wall, or of the screen edge that `limitSeparation` (`engine/combat.js`) stops a fighter at, kicks off it instead of the double jump (`wallKick` and `startWallJump` in `fighterMovement.js`). Once per jump; the double jump is still there afterwards. While `isVaulting()`, `separate` does not push bodies apart, so the jumper sails over the opponent and the sides switch on landing. Numbers are in `constants/fighter.js`.
 
 ### Guard
 
@@ -226,8 +238,9 @@ Both browsers run the whole fight. Only inputs cross the network.
 
 | Task | Touch |
 |---|---|
-| Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, check the select screen layout |
-| Change the body or armour look | `PARTS` and the shading in `tools/renderBody.js`, then run it |
+| Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, cut the head with `tools/heads/` (an entry in its `heads.js`), check the select screen layout |
+| Change the body look | `PARTS` (widths along each bone, muscle shading) in `entities/fighters/paintedBody.js`; check it on `/fighter-look.html` |
+| Add a piece of clothing | an entry in `config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `entities/fighters/clothes.js` |
 | Rebind keys | `config/controls.js` |
 | Change damage or speed | `constants/moves.js` |
 | Change movement or input feel | `constants/fighter.js` |

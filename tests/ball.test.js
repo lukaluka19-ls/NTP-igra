@@ -51,7 +51,6 @@ test('the opponent can send it back at Kare', () => {
 
 test('after a hit it is harmless until struck, and the second hit is the last', () => {
   const { player, opponent, ball, step } = kicked();
-  player.armor = opponent.armor = 0;
   step(45);
   const { hp } = opponent;
   assert.ok(Math.abs(100 - hp - 11) < 0.2);

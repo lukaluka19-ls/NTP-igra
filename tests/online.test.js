@@ -48,6 +48,9 @@ async function startOnlineFight(room) {
   await runUntil(games, () => games.every(game => game.G.scene === 'select'));
   await tap(games, guest, 'KeyD');
   await tap(games, guest, 'Enter');
+  await tap(games, guest, 'KeyD');          // the wardrobe: a cap
+  await tap(games, guest, 'Enter');
+  await tap(games, host, 'Enter');
   await tap(games, host, 'Enter');
   await runUntil(games, () => games.every(game => game.G.scene === 'fight' && game.G.phase === 'fight'));
   return { games, host, guest };
@@ -60,6 +63,9 @@ test('two players pick their fighters and fight the same fight', async () => {
   const names = game => game.G.fighters.map(f => f.char.name).join(' v ');
   assert.strictEqual(names(host), 'Zebi v Slavko');
   assert.strictEqual(names(guest), 'Zebi v Slavko');
+  const hats = game => game.G.fighters.map(f => f.outfit.head.item).join(' v ');
+  assert.strictEqual(hats(host), 'none v cap', 'each game shows the clothes the other player picked');
+  assert.strictEqual(hats(guest), 'none v cap');
 
   const seen = games.map(() => new Map());
   host.down('KeyD');
@@ -90,7 +96,7 @@ test('a fatality typed on one side plays on both, and a rematch needs both', asy
   // the same head start on both sides: host is a round up and the guest is nearly out
   for (const game of games) {
     game.G.wins[0] = 1;
-    Object.assign(game.G.fighters[1], { hp: 1, armor: 0 });
+    Object.assign(game.G.fighters[1], { hp: 1 });
   }
   host.down('KeyD');
   await runUntil(games, () => host.G.fighters[1].x - host.G.fighters[0].x < 110);

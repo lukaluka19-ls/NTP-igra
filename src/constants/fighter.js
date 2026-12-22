@@ -1,6 +1,6 @@
 // Health, cooldowns and movement feel. Frames are 1/60 s.
 
-export const MAX_HP = 100, MAX_ARMOR = 30;
+export const MAX_HP = 100;
 // the ability meter fills from damage dealt and, faster, from damage taken
 export const METER_MAX = 100, SIGNATURE_COST = 50, SUPER_COST = 100, BURST_COST = 35;
 export const METER_PER_DAMAGE_DEALT = 0.7, METER_PER_DAMAGE_TAKEN = 1.2;
@@ -30,6 +30,9 @@ export const STEER_FRAMES = 4;         // a direction pressed this soon after ta
 export const LANDING_FRAMES = 3;
 export const AIR_JUMP_POWER = 0.82;      // the second jump, as a share of the first
 export const FLIP_FRAMES = 26;           // the somersault that goes with it
+export const WALL_TOUCH = 24;            // px from a wall, or from the screen edge, that still counts as touching it
+export const WALL_JUMP_SPEED = 13;       // the kick off the wall, far enough to clear the opponent
+export const WALL_JUMP_POWER = 1;        // its height, as a share of a normal jump
 export const DODGE_FRAMES = 22, DODGE_SPEED = 11;   // crouch roll: cannot be hit, passes through
 export const DODGE_RECOVERY = 10;                   // then open for this long
 export const WALK_SPEED = 5.2, BACK_SPEED = 4, WALK_ACCELERATION = 0.35, FRICTION = 0.5, JUMP_DRIFT = 5.2;

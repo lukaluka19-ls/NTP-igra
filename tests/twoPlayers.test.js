@@ -34,7 +34,7 @@ test('only wins of the player at this computer are counted', () => {
   assert.strictEqual(won.stored.ntp_wins, '4');
 });
 
-test('an opponent may bring a fighter you have not unlocked', () => {
+test('an opponent brings their own fighter, even to a player with no wins', () => {
   const { G } = onlineMatch({ cpu: 6, wins: 0 });
   assert.strictEqual(G.scene, 'fight');
   assert.strictEqual(G.fighters[1].char.name, 'Dragan');

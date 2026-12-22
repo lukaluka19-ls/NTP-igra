@@ -8,11 +8,11 @@ export const SPRITES = new Map();
 const SHADES = new Map();
 export const measureCtx = document.createElement('canvas').getContext('2d');
 
-// lighten (amount > 0) or darken (amount < 0) a "#rrggbb" color
+// lighten (amount > 0) or darken (amount < 0) a "#rrggbb" color; the result is "#rrggbb" too, so it can be shaded again
 function mixShade(hex, amount) {
   const n = parseInt(hex.slice(1), 16);
   const mix = v => clamp(Math.round(amount < 0 ? v * (1 + amount) : v + (255 - v) * amount), 0, 255);
-  return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
+  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => mix(v).toString(16).padStart(2, '0')).join('');
 }
 
 export function shade(hex, amount) {

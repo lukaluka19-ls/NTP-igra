@@ -4,9 +4,12 @@ import { D2R, TAU } from '../../constants/game.js';
 import { L } from '../../constants/poses.js';
 import { ctx, RES } from '../../utils/context.js';
 import { shade, makeLayer, cachedSprite } from '../../utils/cache.js';
-import { seg, outline } from '../../utils/canvas.js';
+import { outline } from '../../utils/canvas.js';
 
 export const OUT = '#1e120b';
+// outline width of gloves and clothes, as a share of the cartoon one (set per body style)
+export let LINE = 1;
+export function setLineScale(scale) { LINE = scale; }
 export const THIGH = [15, 10, 15.5], SHIN = [10, 6.5, 10.5], UPPER_ARM = [10.5, 8, 11.5], FOREARM = [8.5, 6.5, 9.5];
 
 // a muscle: two round ends (ra, rb) joined by sides that bulge to rm
@@ -22,33 +25,116 @@ export function traceCapsule(a, b, ra, rb, rm) {
   ctx.closePath();
 }
 
-export function glove(p, angle, color, skin) {
+// ---------- boxing glove (painted once per colour, then copied) ----------
+// drawn with +x along the forearm: the cuff over the wrist, the padded fist past it
+const GLOVE_BOX = { left: -16, top: -17, width: 48, height: 34 };
+
+function paintGlove(context, color, tone) {
+  const base = shade(color, tone), dark = shade(base, -0.5), edge = shade(base, -0.62);
+  context.translate(-GLOVE_BOX.left, -GLOVE_BOX.top);
+  context.lineWidth = 1.2;
+  context.strokeStyle = edge;
+  context.beginPath();
+  context.roundRect(-14, -10.5, 17, 21, 4);
+  const cuff = context.createLinearGradient(0, -11, 0, 11);
+  cuff.addColorStop(0, shade(base, 0.2));
+  cuff.addColorStop(0.45, base);
+  cuff.addColorStop(1, dark);
+  context.fillStyle = cuff;
+  context.fill();
+  context.stroke();
+  context.fillStyle = 'rgba(255,255,255,0.88)';
+  context.fillRect(-9, -10, 3.5, 20);
+  context.beginPath();
+  context.ellipse(13, -1.5, 15.5, 14, 0, 0, TAU);
+  const fist = context.createRadialGradient(9, -8, 1, 12, -1, 18);
+  fist.addColorStop(0, shade(base, 0.55));
+  fist.addColorStop(0.35, base);
+  fist.addColorStop(1, dark);
+  context.fillStyle = fist;
+  context.fill();
+  context.stroke();
+  context.beginPath();
+  context.ellipse(9, 10, 10, 4.8, -0.15, 0, TAU);
+  const thumb = context.createLinearGradient(0, 6, 0, 15);
+  thumb.addColorStop(0, base);
+  thumb.addColorStop(1, dark);
+  context.fillStyle = thumb;
+  context.fill();
+  context.stroke();
+  context.beginPath();
+  context.moveTo(21, -11);
+  context.quadraticCurveTo(26, -2, 21, 7);
+  context.strokeStyle = shade(base, -0.4);
+  context.stroke();
+}
+
+function gloveSprite(color, tone) {
+  return cachedSprite(`glove|${color}|${tone}`, () => makeLayer(GLOVE_BOX.width, GLOVE_BOX.height, context => paintGlove(context, color, tone), RES * 2.5));
+}
+
+// tone: how much darker (rear hand) the glove is drawn
+export function glove(p, angle, color, tone = 0) {
   ctx.save();
   ctx.translate(p[0], p[1]);
   ctx.rotate((90 - angle) * D2R);
-  ctx.fillStyle = OUT;
-  ctx.fillRect(-10, -11, 9, 22);
-  ctx.fillStyle = '#e8e8e8';
-  ctx.fillRect(-9, -9.5, 7, 19);
-  ctx.beginPath();
-  ctx.ellipse(8, 0, 15, 13, 0, 0, TAU);
-  const gradient = ctx.createRadialGradient(4, -5, 2, 8, 0, 16);
-  gradient.addColorStop(0, shade(color, 0.4));
-  gradient.addColorStop(1, color);
-  ctx.fillStyle = gradient;
-  ctx.fill();
-  outline(OUT, 2.5);
-  ctx.strokeStyle = skin;
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  for (const y of [-7, -2.5, 2, 6.5]) seg([19, y], [23, y]);
+  const sprite = gloveSprite(color, tone);
+  ctx.drawImage(sprite, GLOVE_BOX.left, GLOVE_BOX.top, sprite.lw, sprite.lh);
   ctx.restore();
 }
 
 // ---------- head (painted once per character, then copied) ----------
 const HEAD_MARGIN = 4;
+// the cut-out head, hair to chin, as a share of the hit box height, and how far it sits up so the neck shows
+const CUT_FILL = 1.1, CUT_LIFT = 0.38;
 
-function paintHead(context, character) {
+// how far up the cut-out head sits, in head units; hats and face pieces go up with it
+export const headLift = character => (character.cutOk ? L.HRY * CUT_LIFT : 0);
+
+// where the head picture sits around the head centre, in head units
+function headBox(character) {
+  if (!character.cutOk) return { left: -L.HRX - HEAD_MARGIN, top: -L.HRY - HEAD_MARGIN, width: 2 * (L.HRX + HEAD_MARGIN), height: 2 * (L.HRY + HEAD_MARGIN) };
+  const image = character.cut, height = 2 * L.HRY * CUT_FILL, width = height * image.naturalWidth / image.naturalHeight;
+  return { left: -width / 2 - HEAD_MARGIN, top: -height / 2 - L.HRY * CUT_LIFT - HEAD_MARGIN, width: width + 2 * HEAD_MARGIN, height: height + 2 * HEAD_MARGIN };
+}
+
+// soft shading so the photo sits in the scene lighting
+function shadeHead(context, left, top, width, height) {
+  const gradient = context.createLinearGradient(left, top, left + width, top + height);
+  gradient.addColorStop(0, 'rgba(255,190,120,0.08)');
+  gradient.addColorStop(1, 'rgba(30,5,0,0.28)');
+  context.fillStyle = gradient;
+  context.fillRect(left, top, width, height);
+}
+
+// the cut-out head: no circle, only a thin dark edge like the body's
+function paintCutHead(context, character, line) {
+  const box = headBox(character), image = character.cut;
+  const left = box.left + HEAD_MARGIN, top = box.top + HEAD_MARGIN, width = box.width - 2 * HEAD_MARGIN, height = box.height - 2 * HEAD_MARGIN;
+  const head = makeLayer(width, height, layer => {
+    layer.save();
+    // the head looks the way the fighter faces (the whole fighter is mirrored when facing left)
+    if (character.looks === 'left') { layer.translate(width, 0); layer.scale(-1, 1); }
+    layer.drawImage(image, 0, 0, width, height);
+    layer.restore();
+    layer.globalCompositeOperation = 'source-atop';
+    shadeHead(layer, 0, 0, width, height);
+  }, RES * 1.5);
+  context.translate(-box.left, -box.top);
+  if (line) {
+    context.save();
+    context.filter = 'brightness(0)';
+    context.globalAlpha = 0.22;
+    for (let k = 0; k < 8; k++) {
+      const angle = k * TAU / 8;
+      context.drawImage(head, left + Math.cos(angle) * line * 0.35, top + Math.sin(angle) * line * 0.35, width, height);
+    }
+    context.restore();
+  }
+  context.drawImage(head, left, top, width, height);
+}
+
+function paintHead(context, character, line) {
   const rx = L.HRX, ry = L.HRY, image = character.img;
   context.translate(rx + HEAD_MARGIN, ry + HEAD_MARGIN);
   context.beginPath();
@@ -59,21 +145,17 @@ function paintHead(context, character) {
   const scale = face ? (2 * ry * 1.02) / face.h : Math.max(2 * rx / iw, 2 * ry / ih);
   const fx = face ? face.x : iw / 2, fy = face ? face.y : ih / 2;
   context.drawImage(image, -fx * scale, -fy * scale, iw * scale, ih * scale);
-  // soft shading so the photo sits in the scene lighting
-  const gradient = context.createLinearGradient(-rx, -ry, rx, ry);
-  gradient.addColorStop(0, 'rgba(255,190,120,0.08)');
-  gradient.addColorStop(1, 'rgba(30,5,0,0.28)');
-  context.fillStyle = gradient;
-  context.fillRect(-rx, -ry, rx * 2, ry * 2);
+  shadeHead(context, -rx, -ry, rx * 2, ry * 2);
   context.restore();
-  context.lineWidth = 3;
+  if (!line) return;
+  context.lineWidth = line;
   context.strokeStyle = OUT;
   context.stroke();
 }
 
-function headSprite(character) {
-  const width = 2 * (L.HRX + HEAD_MARGIN), height = 2 * (L.HRY + HEAD_MARGIN);
-  return cachedSprite('head|' + character.key, () => makeLayer(width, height, context => paintHead(context, character), RES * 1.5));
+function headSprite(character, line) {
+  const box = headBox(character), paint = character.cutOk ? paintCutHead : paintHead;
+  return cachedSprite(`head|${character.key}|${line}|${character.cutOk}`, () => makeLayer(box.width, box.height, context => paint(context, character, line), RES * 1.5));
 }
 
 function drawBlankHead(character) {
@@ -91,13 +173,15 @@ function drawBlankHead(character) {
   ctx.fill();
 }
 
-export function drawHead(character, x, y, tilt) {
+// scale and line: drawing only (the hit box keeps the full head)
+export function drawHead(character, x, y, tilt, scale = 1, line = 3) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
+  ctx.scale(scale, scale);
   if (character.ok) {
-    const sprite = headSprite(character);
-    ctx.drawImage(sprite, -L.HRX - HEAD_MARGIN, -L.HRY - HEAD_MARGIN, sprite.lw, sprite.lh);
+    const sprite = headSprite(character, line), box = headBox(character);
+    ctx.drawImage(sprite, box.left, box.top, sprite.lw, sprite.lh);
   } else drawBlankHead(character);
   ctx.restore();
 }

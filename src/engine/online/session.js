@@ -10,6 +10,7 @@ import { sampleFrame } from '../InputHandler.js';
 import { createHumanController } from '../controllers/humanController.js';
 import { createLockstep } from './lockstep.js';
 import { pickArena } from '../../entities/stage/arenas/registry.js';
+import { cleanOutfit } from '../../state/outfitState.js';
 
 export const ROOM_NAME = /^[a-z0-9]{4,16}$/;
 const ROOM_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -22,6 +23,7 @@ export const online = {
   active: false,
   seat: -1,
   picks: [null, null],                           // roster index per seat
+  outfits: [null, null],                         // clothes per seat; drawing only
   stalled: 0,                                    // steps spent waiting for the other player
   get tick() { return lockstep ? lockstep.tick : 0; },
   leave: () => quitOnline(),
@@ -63,7 +65,7 @@ export function joinRoom(name, { byCode = false } = {}) {
   connection.addEventListener('close', lost);
   connection.addEventListener('error', lost);
   socket = connection;
-  Object.assign(online, { active: true, seat: -1, picks: [null, null], stalled: 0 });
+  Object.assign(online, { active: true, seat: -1, picks: [null, null], outfits: [null, null], stalled: 0 });
   history.replaceState(null, '', '?room=' + name);
 }
 
@@ -90,26 +92,28 @@ function endMatch(reason) {
   showNotice(reason);
 }
 
-export function pickFighter(index) {
+export function pickFighter(index, outfit) {
   online.picks[online.seat] = index;
-  send({ type: 'pick', fighter: index });
+  online.outfits[online.seat] = outfit;
+  send({ type: 'pick', fighter: index, outfit });
   startWhenBothPicked();
 }
 
 // seat 0 decides when the match starts, so both games start it the same way
 function startWhenBothPicked() {
   if (online.seat !== 0 || !online.picks.every(isFighter)) return;
-  const start = { type: 'start', picks: [...online.picks], delay, arena: pickArena() };
+  const start = { type: 'start', picks: [...online.picks], outfits: [...online.outfits], delay, arena: pickArena() };
   send(start);
   beginMatch(start);
 }
 
-function beginMatch({ picks, delay: ticks, arena }) {
+function beginMatch({ picks, outfits, delay: ticks, arena }) {
   if (!picks.every(isFighter) || !Number.isInteger(ticks)) return;
   lockstep = createLockstep({ seat: online.seat, delay: clamp(ticks, MIN_DELAY, MAX_DELAY), send: frames => send({ type: 'input', frames }) });
   digests = [new Map(), new Map()];
   const controllers = [0, 1].map(side => createHumanController(() => lockstep.frame(side), { isLocal: side === online.seat }));
   [SEL.p1, SEL.cpu] = picks;
+  SEL.outfits = [0, 1].map(seat => cleanOutfit(outfits?.[seat]));
   SEL.online = { controllers, advance, check, leave: quitOnline, arena };
   changeScene('vs');
 }
@@ -149,6 +153,7 @@ function takeSeat({ seat }) {
 
 function meetOpponent() {
   online.picks = [null, null];
+  online.outfits = [null, null];
   if (online.seat === 0) send({ type: 'ping', sent: performance.now() });
   hidePanel();
   changeScene('select');
@@ -159,9 +164,10 @@ const RECEIVERS = {
   ready: meetOpponent,
   ping: ({ sent }) => send({ type: 'pong', sent }),
   pong: ({ sent }) => { delay = delayFor(performance.now() - sent); },
-  pick: ({ fighter }) => {
+  pick: ({ fighter, outfit }) => {
     if (!isFighter(fighter)) return;
     online.picks[1 - online.seat] = fighter;
+    online.outfits[1 - online.seat] = cleanOutfit(outfit);
     startWhenBothPicked();
   },
   start: beginMatch,

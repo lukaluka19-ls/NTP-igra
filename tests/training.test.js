@@ -15,6 +15,7 @@ function startTraining() {
   sandbox.__go('title');
   tap('KeyT');
   tap('Enter');
+  tap('Enter');          // dressed as they are
   step(5);
   tap('KeyD');
   tap('Enter');
@@ -38,7 +39,6 @@ test('nobody is knocked out, and health and meter come back', () => {
   const { G, player, dummy, tap, step } = startTraining();
   player.x = dummy.x - 90;
   dummy.hp = 2;
-  dummy.armor = 0;
   dummy.lastHit = G.frame;      // just hit, so it has not refilled
   tap('KeyJ');
   step(10);

@@ -39,6 +39,7 @@ export function startMatch() {
   G.training = SEL.training && !SEL.online;
   const [first, second] = createControllers();
   G.fighters = [new Fighter(player, 0, first), new Fighter(opponent, 1, second)];
+  G.fighters.forEach((f, side) => { f.outfit = SEL.outfits[side]; });   // drawing only
   if (player === opponent) Object.assign(G.fighters[1].colors, { shorts: '#455a64', trim: '#ffeb3b', gloves: '#f5f5f5' });
   newMatch();
   return true;

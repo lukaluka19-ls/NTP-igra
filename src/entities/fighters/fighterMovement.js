@@ -1,11 +1,14 @@
 // Walking, dashing, jumping, landing and physics.
 
-import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN, TAU } from '../../constants/game.js';
+import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN, MAX_SEPARATION, TAU } from '../../constants/game.js';
 import {
   STEER_FRAMES,
   LANDING_FRAMES,
   AIR_JUMP_POWER,
   FLIP_FRAMES,
+  WALL_TOUCH,
+  WALL_JUMP_SPEED,
+  WALL_JUMP_POWER,
   DODGE_FRAMES,
   DODGE_SPEED,
   DODGE_RECOVERY,
@@ -90,6 +93,7 @@ export const movementMethods = {
     this.jumpReq = 0;
     this.airAttacked = false;
     this.airJumped = false;
+    this.wallJumped = false;
     this.squash = 1.14;
     this.guard = null;
     sfx('jump');
@@ -117,7 +121,7 @@ export const movementMethods = {
   startAirJump(forward) {
     this.setState('jump');
     this.vy = JUMP_VELOCITY * AIR_JUMP_POWER;
-    this.vx = forward * JUMP_DRIFT;
+    this.vx = forward * JUMP_DRIFT || (this.wallJumped ? this.vx : 0);   // no direction held: a wall jump keeps its speed
     this.jumpReq = 0;
     this.airJumped = true;
     this.flip = FLIP_FRAMES;
@@ -126,8 +130,38 @@ export const movementMethods = {
     sfx('jump');
     ring([this.x, this.y], 12, 5, 14, '#ffffff');
   },
+  // the way to kick off a stage wall, or off the screen edge that stops a fighter walking away; 0 when neither is in reach
+  wallKick(o) {
+    if (this.x <= WALL_MARGIN + WALL_TOUCH) return 1;
+    if (this.x >= STAGE_W - WALL_MARGIN - WALL_TOUCH) return -1;
+    if (Math.abs(o.x - this.x) >= MAX_SEPARATION - WALL_TOUCH) return Math.sign(o.x - this.x);
+    return 0;
+  },
+  // once per jump: a high somersault off the wall that carries over the opponent
+  startWallJump(away) {
+    this.setState('jump');
+    this.vy = JUMP_VELOCITY * WALL_JUMP_POWER;
+    this.vx = away * WALL_JUMP_SPEED;
+    this.jumpReq = 0;
+    this.wallJumped = true;
+    this.flip = FLIP_FRAMES;
+    this.squash = 1.1;
+    this.airAttacked = false;
+    sfx('jump');
+    sfx('step');
+    const wall = [this.x - away * 30, this.y - 90];
+    ring(wall, 10, 6, 16, '#ffffff');
+    for (let i = 0; i < 5; i++) G.effects.push(dust(wall[0], wall[1] + i * 18));
+  },
+  // a wall-jumping fighter sails over the opponent instead of bumping into them
+  isVaulting() { return this.wallJumped && this.isJumping() && !this.grounded; },
+  tryAirJump(o) {
+    const away = this.wallJumped ? 0 : this.wallKick(o);
+    if (away) this.startWallJump(away);
+    else if (!this.airJumped) this.startAirJump(this.heldDirection());
+  },
   updateJump(o) {
-    if (this.jumpReq > 0 && !this.airJumped) this.startAirJump(this.heldDirection());
+    if (this.jumpReq > 0) this.tryAirJump(o);
     const forward = this.heldDirection();
     if (this.t <= STEER_FRAMES && this.vx === 0 && forward) this.vx = forward * JUMP_DRIFT;
     this.tryAct(o, 'air');

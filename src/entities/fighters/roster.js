@@ -20,6 +20,13 @@ function addCharacter(definition) {
   character.ok = false;
   character.img.onload = () => { character.ok = true; };
   character.img.src = definition.src || 'images/fighters/' + definition.file;
+  // the head cut out of the photo, worn in the fight; the whole photo stays for the menus
+  character.cutOk = false;
+  if (definition.head) {
+    character.cut = new Image();
+    character.cut.onload = () => { character.cutOk = true; };
+    character.cut.src = 'images/heads/' + definition.head;
+  }
   CHARS.push(character);
 }
 (CHARACTERS).forEach(addCharacter);

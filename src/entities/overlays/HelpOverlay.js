@@ -25,6 +25,7 @@ function movementTable() {
     ['Perfect block: no damage, fills meter', 'press back just as the hit lands'],
     ['Roll through him (cannot be hit)', 'hold ' + keyCaps('S') + ', double-tap a direction'],
     ['Double jump', 'press jump again in the air (somersault)'],
+    ['Wall jump', 'jump into the wall, press jump again to spring off it over him'],
     ['Crouch', keyCaps('S') + ' or ' + keyCaps('↓')], ['Block: hold BACK (away from him)', '+ ' + keyCaps('S') + ' = low block'],
     ['Dash / back-dash', 'double-tap forward / back'],
     ['🖱 Left punch', keyCaps('LEFT CLICK') + ' (or ' + keyCaps('J') + ')'], ['🖱 Right punch', keyCaps('RIGHT CLICK') + ' (or ' + keyCaps('K') + ')'],
@@ -83,7 +84,7 @@ function rulesText() {
     <p><b>Blocking:</b> hold back. Standing block stops all but sweeps, low block stops all but jump attacks. Throws can't be blocked.</p>
     <p><b>Guard</b> (blue bar): every block drains it. Empty it and the guard breaks, leaving you stunned. It refills when you stop blocking.</p>
     <p><b>CORBA</b> heals 25 HP over 1 second, <b>once per match</b>. Get hit while drinking and it's spilled (and gone).</p>
-    <p><b>Meter</b> (yellow bar) fills when you hit or get hit, faster when you get hit. Half buys the signature, full buys the stronger super. <b>Break away</b> (${BURST_COST}% of the bar) knocks the opponent off you, even while you are being hit, but not while held in a throw. <b>Armour</b> (silver bar) soaks damage until it shatters.</p>
+    <p><b>Meter</b> (yellow bar) fills when you hit or get hit, faster when you get hit. Half buys the signature, full buys the stronger super. <b>Break away</b> (${BURST_COST}% of the bar) knocks the opponent off you, even while you are being hit, but not while held in a throw.</p>
     <p><b>Best of 3.</b> On match point the loser is dizzy: <b style="color:#ff5252">FINISH HIM!</b><br>
        Type his <b>name</b> on the keyboard (e.g. <kbd>slavko</kbd>) for a <b style="color:#ff5252">FATALITY</b>, or hit him for a normal finish. You have 10 s.</p>`;
 }

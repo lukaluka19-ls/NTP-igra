@@ -5,7 +5,6 @@ import { POSES } from '../../constants/poses.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
-import { breakArmor } from '../../engine/combat.js';
 import { posed } from '../fighters/fighterAnimation.js';
 import { registerFatality } from './registry.js';
 import { popText, bleed, puffDust } from '../effects/particles.js';
@@ -26,7 +25,6 @@ function flattenUnderChair(chair, loser) {
   puffDust(30, loser.x, 150);
   bleed([loser.x, GROUND - 20], 30, 1);
   bleed([loser.x, GROUND - 20], 30, -1);
-  if (loser.armor > 0) { loser.armor = 0; breakArmor(loser); }
 }
 
 function dropChair(chair, loser) {

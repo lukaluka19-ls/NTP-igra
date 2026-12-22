@@ -33,7 +33,7 @@ function startCopy([p1, cpu], options) {
 
 const snapshot = ({ G }) => JSON.stringify([
   G.phase, G.round, G.wins, G.time, G.cam, G.projectiles.length,
-  G.fighters.map(f => [f.state, f.x, f.y, f.hp, f.armor, f.facing, f.hurtbox()]),
+  G.fighters.map(f => [f.state, f.x, f.y, f.hp, f.facing, f.hurtbox()]),
 ]);
 
 // `chunk` steps run between two drawn frames, like a slower screen

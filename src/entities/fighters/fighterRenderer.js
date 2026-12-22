@@ -1,19 +1,31 @@
 // Puts the body parts together, plus shadows, glow and after-images.
 
 import { GROUND, D2R, TAU } from '../../constants/game.js';
-import { MAX_ARMOR, FLIP_FRAMES } from '../../constants/fighter.js';
+import { FLIP_FRAMES } from '../../constants/fighter.js';
 import { L } from '../../constants/poses.js';
 import { ctx } from '../../utils/context.js';
-import { shade, drawGlow } from '../../utils/cache.js';
-import { circlePath, moveTo, lineTo, polyline, star } from '../../utils/canvas.js';
+import { drawGlow } from '../../utils/cache.js';
+import { circlePath, moveTo, lineTo, star } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';
-import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, glove, drawHead } from './bodyParts.js';
-import { drawArm, drawLeg, drawTorso } from './modelBody.js';
+import { outfitPieces, outfitKey } from '../../state/outfitState.js';
+import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, glove, drawHead, headLift, setLineScale } from './bodyParts.js';
+import { drawArm, drawLeg, drawTorso } from './paintedBody.js';
+import { drawHat, drawHood, drawSkirt, drawTopDetails, drawCape } from './clothes.js';
 import { drawPumpkin } from '../props/staticProps.js';
 import { abilityOf } from './signatures/registry.js';
 
 const SWIPE_STEPS = 6, SWIPE_WIDTH = 13;
 const PUMPKIN_HAT_HEIGHT = 40;   // above the middle of the head, so the face still shows
+// the photo head is drawn smaller than its hit box, so the body reads as a real man, not a bobblehead
+const HEAD_SCALE = 0.84, HEAD_LINE = 1.2, CLOTH_LINE = 0.45;
+const CLOTH = new Map();
+
+// fighter.outfit (state/outfitState.js) as the list of pieces to draw
+function clothOf(fighter) {
+  const key = outfitKey(fighter.outfit);
+  if (!CLOTH.has(key)) CLOTH.set(key, outfitPieces(fighter.outfit));
+  return CLOTH.get(key);
+}
 
 // ---------- body ----------
 // at(up, out) = a point measured from the hip along the leaning spine
@@ -21,7 +33,7 @@ function bodyFrame(fighter) {
   const sk = fighter.sk, lean = sk.tA * D2R;
   const up = [Math.sin(lean), -Math.cos(lean)], out = [Math.cos(lean), Math.sin(lean)];
   const at = (a, b) => [sk.hip[0] + up[0] * a + out[0] * b, sk.hip[1] + up[1] * a + out[1] * b];
-  return { sk, at, lean, colors: fighter.colors, armored: fighter.armor > 0 };
+  return { sk, at, lean, colors: fighter.colors, cloth: clothOf(fighter) };
 }
 
 function drawRearLeg(body) {
@@ -37,26 +49,25 @@ function drawFrontLeg(body) {
 function drawRearArm(body) {
   const { sk, colors } = body;
   drawArm(body, { shoulder: sk.rSh, elbow: sk.rElb, hand: sk.rHand }, true);
-  glove(sk.rHand, sk.rFA, colors.gloves, shade(colors.skin, -0.25));
+  glove(sk.rHand, sk.rFA, colors.gloves, -0.22);
 }
 
 function drawFrontArm(body) {
   const { sk, colors } = body;
   drawArm(body, { shoulder: sk.sh, elbow: sk.fElb, hand: sk.fHand }, false);
-  glove(sk.fHand, sk.fFA, colors.gloves, colors.skin);
+  glove(sk.fHand, sk.fFA, colors.gloves);
 }
 
-function drawArmorCrack(at) {
-  ctx.strokeStyle = 'rgba(20,20,20,0.8)';
-  ctx.lineWidth = 1.5;
-  polyline([at(72, -6), at(62, 4), at(58, 16), at(48, 12)]);
-}
-
-function drawHeadUnlessLost({ sk, lean }, fighter) {
+// a smaller head sits lower, so it still rests on the neck
+function drawHeadUnlessLost({ sk, lean, cloth }, fighter) {
   if (fighter.headless) return;
+  const drop = (1 - HEAD_SCALE) * L.HRY;
+  const x = sk.head[0] - Math.sin(lean) * drop, y = sk.head[1] + Math.cos(lean) * drop;
   const tilt = lean * 0.4 + fighter.headSnap;
-  drawHead(fighter.char, sk.head[0], sk.head[1], tilt);
-  if (fighter.heavyHead > 0 || fighter.reversed > 0) drawPumpkin(sk.head[0], sk.head[1] - PUMPKIN_HAT_HEIGHT, tilt, 1);
+  drawHead(fighter.char, x, y, tilt, HEAD_SCALE, HEAD_LINE);
+  const lift = headLift(fighter.char) * HEAD_SCALE;
+  drawHat(cloth, x + Math.sin(tilt) * lift, y - Math.cos(tilt) * lift, tilt, HEAD_SCALE);
+  if (fighter.heavyHead > 0 || fighter.reversed > 0) drawPumpkin(x, y - PUMPKIN_HAT_HEIGHT * HEAD_SCALE - lift, tilt, HEAD_SCALE);
 }
 
 function drawGlowingEyes(head) {
@@ -109,11 +120,15 @@ function drawBody(f) {
 
 function drawHumanBody(f) {
   const body = bodyFrame(f);
+  setLineScale(CLOTH_LINE);
+  drawCape(body);
   drawRearLeg(body);
   drawRearArm(body);
   drawTorso(body, { hip: body.sk.hip, shoulder: body.sk.sh });
-  if (body.armored && f.armor < MAX_ARMOR * 0.5) drawArmorCrack(body.at);
+  drawTopDetails(body);
   drawFrontLeg(body);
+  drawSkirt(body);
+  if (!f.headless) drawHood(body);
   drawHeadUnlessLost(body, f);
   if (f.state === 'sig' && f.sig === 'tokens' && f.t < 46) drawGlowingEyes(body.sk.head);
   drawFrontArm(body);
