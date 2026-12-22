@@ -91,6 +91,20 @@ const CUT_FILL = 1.1, CUT_LIFT = 0.38;
 // how far up the cut-out head sits, in head units; hats and face pieces go up with it
 export const headLift = character => (character.cutOk ? L.HRY * CUT_LIFT : 0);
 
+// where the eyes and mouth of the cut-out head are, in head units around its middle: face pieces are fitted to them
+export function faceFrame(character) {
+  if (!character.cutOk || !character.eyes) return null;
+  const image = character.cut, w = image.naturalWidth, h = image.naturalHeight, unit = 2 * L.HRY * CUT_FILL / h;
+  const mirror = character.looks === 'left';
+  const at = (x, y) => [((mirror ? w - x : x) - w / 2) * unit, (y - h / 2) * unit];
+  const [ax, ay, bx, by] = character.eyes;
+  const eyes = [at(ax, ay), at(bx, by)].sort((p, q) => p[0] - q[0]), mouth = at(...character.mouth);
+  const cx = (eyes[0][0] + eyes[1][0]) / 2, cy = (eyes[0][1] + eyes[1][1]) / 2;
+  const dx = eyes[1][0] - eyes[0][0], dy = eyes[1][1] - eyes[0][1], spread = Math.hypot(dx, dy);
+  const drop = ((mouth[0] - cx) * -dy + (mouth[1] - cy) * dx) / spread;
+  return { x: cx, y: cy, angle: Math.atan2(dy, dx), spread, drop };
+}
+
 // where the head picture sits around the head centre, in head units
 function headBox(character) {
   if (!character.cutOk) return { left: -L.HRX - HEAD_MARGIN, top: -L.HRY - HEAD_MARGIN, width: 2 * (L.HRX + HEAD_MARGIN), height: 2 * (L.HRY + HEAD_MARGIN) };

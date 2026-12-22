@@ -8,7 +8,7 @@ import { drawGlow } from '../../utils/cache.js';
 import { circlePath, moveTo, lineTo, star } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { outfitPieces, outfitKey } from '../../state/outfitState.js';
-import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, glove, drawHead, headLift, setLineScale } from './bodyParts.js';
+import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, glove, drawHead, headLift, faceFrame, setLineScale } from './bodyParts.js';
 import { drawArm, drawLeg, drawTorso } from './paintedBody.js';
 import { drawHat, drawHood, drawSkirt, drawTopDetails, drawCape } from './clothes.js';
 import { drawPumpkin } from '../props/staticProps.js';
@@ -66,7 +66,7 @@ function drawHeadUnlessLost({ sk, lean, cloth }, fighter) {
   const tilt = lean * 0.4 + fighter.headSnap;
   drawHead(fighter.char, x, y, tilt, HEAD_SCALE, HEAD_LINE);
   const lift = headLift(fighter.char) * HEAD_SCALE;
-  drawHat(cloth, x + Math.sin(tilt) * lift, y - Math.cos(tilt) * lift, tilt, HEAD_SCALE);
+  drawHat(cloth, x + Math.sin(tilt) * lift, y - Math.cos(tilt) * lift, tilt, HEAD_SCALE, faceFrame(fighter.char));
   if (fighter.heavyHead > 0 || fighter.reversed > 0) drawPumpkin(x, y - PUMPKIN_HAT_HEIGHT * HEAD_SCALE - lift, tilt, HEAD_SCALE);
 }
 

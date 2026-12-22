@@ -281,7 +281,8 @@ const HATS = {
   },
 };
 
-// face pieces: the photo's eyes sit about 4 px above the middle, the mouth about 18 below
+// face pieces are drawn for eyes at (-12, -4) and (12, -4) and the mouth at (0, 17); faceFrame moves them onto the real face
+const EYE_SPREAD = 24, EYE_Y = -4, MOUTH_DROP = 21;
 const FACES = {
   sunglasses(color) {
     for (const x of [-12, 12]) {
@@ -332,24 +333,33 @@ const FACES = {
   },
   mouthguard(color) {
     ctx.beginPath();
-    ctx.roundRect(-11, 15, 22, 7, 3);
+    ctx.roundRect(-11, 13.5, 22, 7, 3);
     fillAndOutline(color, 1.2);
   },
 };
 
-function drawPieceOnHead(piece, drawers, x, y, tilt, scale) {
+function drawPieceOnHead(piece, drawers, x, y, tilt, scale, face) {
   if (!piece || !drawers[piece.key]) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
   ctx.scale(scale, scale);
+  if (face) fitToFace(face);
   drawers[piece.key](piece.paint);
   ctx.restore();
 }
 
+function fitToFace({ x, y, angle, spread, drop }) {
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(spread / EYE_SPREAD, drop / MOUTH_DROP);
+  ctx.translate(0, -EYE_Y);
+}
+
 // what is worn on the face, then on top of the head
-export function drawHat(cloth, x, y, tilt, scale = 1) {
-  drawPieceOnHead(pieceIn(cloth, 'face'), FACES, x, y, tilt, scale);
+// face: the fighter's eyes and mouth (faceFrame in bodyParts.js), or null for the standard face
+export function drawHat(cloth, x, y, tilt, scale = 1, face = null) {
+  drawPieceOnHead(pieceIn(cloth, 'face'), FACES, x, y, tilt, scale, face);
   drawPieceOnHead(pieceIn(cloth, 'head'), HATS, x, y, tilt, scale);
 }
 

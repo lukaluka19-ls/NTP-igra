@@ -5,12 +5,14 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1'));
+const here = path.dirname(fileURLToPath(import.meta.url));
 const game = path.resolve(here, '../..');
 const ROOTS = {
   new: path.resolve(process.argv[2] || path.join(game, 'public/images/fighters')),
   old: path.join(game, 'public/images/fighters'),
+  heads: path.join(game, 'public/images/heads'),
   tool: here,
 };
 const OUT = path.join(game, 'public/images/heads');
