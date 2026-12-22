@@ -8,9 +8,10 @@ import { drawGlow } from '../../utils/cache.js';
 import { circlePath, moveTo, lineTo, star } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { outfitPieces, outfitKey } from '../../state/outfitState.js';
-import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, glove, drawHead, headLift, faceFrame, setLineScale } from './bodyParts.js';
+import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, drawHead, headLift, faceFrame, setLineScale } from './bodyParts.js';
 import { drawArm, drawLeg, drawTorso } from './paintedBody.js';
 import { drawHat, drawHood, drawSkirt, drawTopDetails, drawCape } from './clothes.js';
+import { drawHand } from './hands.js';
 import { drawPumpkin } from '../props/staticProps.js';
 import { abilityOf } from './signatures/registry.js';
 
@@ -46,16 +47,18 @@ function drawFrontLeg(body) {
   drawLeg(body, { hip: sk.hip, knee: sk.fKnee, ankle: sk.fAnk }, false);
 }
 
+const handsOf = cloth => cloth.find(piece => piece.slot === 'hands');
+
 function drawRearArm(body) {
-  const { sk, colors } = body;
+  const { sk, colors, cloth } = body;
   drawArm(body, { shoulder: sk.rSh, elbow: sk.rElb, hand: sk.rHand }, true);
-  glove(sk.rHand, sk.rFA, colors.gloves, -0.22);
+  drawHand(sk.rHand, sk.rFA, handsOf(cloth), colors, -0.22, false);
 }
 
 function drawFrontArm(body) {
-  const { sk, colors } = body;
+  const { sk, colors, cloth } = body;
   drawArm(body, { shoulder: sk.sh, elbow: sk.fElb, hand: sk.fHand }, false);
-  glove(sk.fHand, sk.fFA, colors.gloves);
+  drawHand(sk.fHand, sk.fFA, handsOf(cloth), colors, 0, true);
 }
 
 // a smaller head sits lower, so it still rests on the neck

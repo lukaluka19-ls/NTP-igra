@@ -30,7 +30,7 @@ test('after picking a fighter the player dresses him, and he fights in those clo
   sandbox.__step(200);
   assert.strictEqual(sandbox.__game.scene, 'vs');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(SEL.outfits[0])), {
-    head: { item: 'cap', color: 2 }, face: { item: 'none', color: 0 }, top: { item: 'tank', color: 2 }, bottom: { item: 'none', color: 0 }, feet: { item: 'none', color: 0 },
+    head: { item: 'cap', color: 2 }, face: { item: 'none', color: 0 }, top: { item: 'tank', color: 2 }, hands: { item: 'none', color: 0 }, bottom: { item: 'none', color: 0 }, feet: { item: 'none', color: 0 },
   });
   sandbox.__go('fight');
   assert.strictEqual(sandbox.__game.fighters[0].outfit.top.item, 'tank');

@@ -1,4 +1,4 @@
-// The wardrobe on the select screen: one row per slot (head, face, top, bottom, feet) with
+// The wardrobe on the select screen: one row per slot (head, face, top, hands, bottom, feet) with
 // arrows for the item and a swatch for its colour, plus RANDOM and READY.
 
 import { W } from '../../constants/game.js';
@@ -12,12 +12,12 @@ import { sfx } from '../../engine/soundHandler.js';
 import { mkText, plainText } from './text.js';
 import { goldFrame, drawButton } from './widgets.js';
 
-const PANEL = { x: W / 2 - 250, y: 444, w: 500, h: 178 };
+const PANEL = { x: W / 2 - 250, y: 428, w: 500, h: 204 };
 const ROW_TOP = PANEL.y + 50, ROW_GAP = 25;
-const LABELS = { head: 'HEAD', face: 'FACE', top: 'TOP', bottom: 'BOTTOM', feet: 'FEET' };
+const LABELS = { head: 'HEAD', face: 'FACE', top: 'TOP', hands: 'HANDS', bottom: 'BOTTOM', feet: 'FEET' };
 const BUTTONS = {
-  random: { x: PANEL.x + 382, y: PANEL.y + 52, w: 102, h: 40 },
-  ready: { x: PANEL.x + 382, y: PANEL.y + 104, w: 102, h: 52 },
+  random: { x: PANEL.x + 382, y: PANEL.y + 60, w: 102, h: 40 },
+  ready: { x: PANEL.x + 382, y: PANEL.y + 116, w: 102, h: 52 },
 };
 
 function rowRects(i) {

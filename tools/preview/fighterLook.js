@@ -8,9 +8,10 @@ import { Fighter } from '../../src/entities/fighters/Fighter.js';
 import { drawFighter } from '../../src/entities/fighters/fighterRenderer.js';
 import { localController } from '../../src/engine/controllers/localController.js';
 
-const WIDTH = 1600, HEIGHT = 1910, SHARP = 2, ROW = 365, TOP = 70, GAP = 300;
+const WIDTH = 1600, HEIGHT = 2275, SHARP = 2, ROW = 365, TOP = 70, GAP = 300;
 const NONE = { item: 'none', color: 0 };
-const wear = (head, top, bottom, feet, face = NONE) => ({ head, face, top, bottom, feet });
+const wear = (head, top, bottom, feet, face = NONE, hands = NONE) => ({ head, face, top, hands, bottom, feet });
+const holding = item => wear(NONE, NONE, NONE, NONE, NONE, item);
 const piece = (item, color) => ({ item, color });
 const PLAIN = wear(NONE, NONE, NONE, NONE);
 
@@ -43,6 +44,11 @@ const ROWS = [
     ['gari', wear(piece('beret', 1), piece('vest', 9), piece('trousers', 1), piece('dress', 1), piece('mustache', 1)), 'waistcoat, beret'],
     ['zoki', wear(piece('bucket', 14), NONE, piece('board', 12), piece('sandals', 9), piece('sunglasses', 1)), 'beach day'],
     ['slavko', wear(piece('hardhat', 13), piece('tank', 0), piece('jeans', 11), piece('boots', 9), piece('mouthguard', 3)), 'hard hat, mouthguard'],
+  ]],
+  ['Hands: gloves, fists and weapons', [
+    ['djox', holding(piece('mma', 1)), 'MMA gloves', 'jab'], ['luka', holding(piece('bare', 0)), 'bare knuckles', 'cross'],
+    ['gari', holding(piece('knuckles', 5)), 'brass knuckles', 'hook'], ['zoki', holding(piece('bat', 14)), 'baseball bat'],
+    ['saki', holding(piece('sword', 9)), 'sword', 'jab'],
   ]],
 ];
 
