@@ -58,7 +58,7 @@ function newMatch() {
   G.fighters.forEach(f => Object.assign(f, { healUsed: false, meter: 0, askedRematch: false }));
   Music.start('fight');
   // drawing only; online, both show the one seat 0 picked
-  G.arena = SEL.online ? SEL.online.arena : pickArena(G.arena);
+  G.arena = SEL.online ? SEL.online.arena : SEL.arena || pickArena(G.arena);
   showArena(G.arena);
   startRound();
   if (G.training) startPractice();

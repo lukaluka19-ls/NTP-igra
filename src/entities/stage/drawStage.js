@@ -4,6 +4,7 @@ import { W, H, GROUND, FLOOR_Y, STAGE_W, TAU } from '../../constants/game.js';
 import { ctx } from '../../utils/context.js';
 import { drawGlow, cachedSprite, makeLayer } from '../../utils/cache.js';
 import { G } from '../../state/gameState.js';
+import { paintFloorTiles, TILE, FAR_SCALE, NEAR_SCALE } from './floorTiles.js';
 import { LAYERS, FLOOR_BLEED, EMBLEM_W, EMBLEM_H, currentArena } from './layers.js';
 
 const torches = () => currentArena().torches?.() ?? [];
@@ -44,9 +45,9 @@ function drawPerspectiveLines() {
   ctx.lineWidth = 2;
   ctx.strokeStyle = currentArena().floorLines;
   ctx.beginPath();
-  for (let worldX = 0; worldX <= STAGE_W; worldX += 120) {
-    ctx.moveTo(W / 2 + (worldX - G.cam) * 0.62, FLOOR_Y);
-    ctx.lineTo(W / 2 + (worldX - G.cam) * 1.6, H);
+  for (let worldX = 0; worldX <= STAGE_W; worldX += TILE) {
+    ctx.moveTo(W / 2 + (worldX - G.cam) * FAR_SCALE, FLOOR_Y);
+    ctx.lineTo(W / 2 + (worldX - G.cam) * NEAR_SCALE, H);
   }
   ctx.stroke();
 }
@@ -63,6 +64,8 @@ function drawTorchLight(offset) {
 
 function drawFloor() {
   ctx.drawImage(LAYERS.floor, -FLOOR_BLEED, FLOOR_Y, LAYERS.floor.lw, LAYERS.floor.lh);
+  const { tile } = currentArena();
+  if (tile) paintFloorTiles(ctx, G.cam, tile);
   drawPerspectiveLines();
   drawTorchLight(wallOffset());
   ctx.drawImage(LAYERS.floorShadow, -FLOOR_BLEED, FLOOR_Y, LAYERS.floorShadow.lw, LAYERS.floorShadow.lh);

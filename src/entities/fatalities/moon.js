@@ -9,6 +9,8 @@ import { makeLayer, cachedSprite, drawGlow } from '../../utils/cache.js';
 import { radialGradient, fillCircleWith } from '../../utils/canvas.js';
 import { ctx } from '../../utils/context.js';
 import { rnd } from '../../utils/math.js';
+import { currentArena } from '../stage/layers.js';
+import { drawFighter } from '../fighters/fighterRenderer.js';
 import { popText, ring, sparks } from '../effects/particles.js';
 import { registerFatality, launchLoser } from './registry.js';
 
@@ -16,6 +18,10 @@ const KICK = 60, IMPACT = 130, CELEBRATE = 175;
 const CRATERS = [[-24, -18, 11], [20, -30, 7], [26, 14, 12], [-8, 28, 8], [-34, 12, 5]];
 // the jagged line the moon breaks along, top to bottom
 const CRACK = [[0, -1], [0.22, -0.45], [-0.16, -0.06], [0.2, 0.4], [0, 1]];
+
+// the hole in the ceiling of an arena with a roof, around the moon
+const HOLE = [[-128, -30], [-104, -92], [-40, -118], [22, -108], [88, -124], [126, -58], [116, 10], [134, 62], [70, 88], [28, 116], [-46, 98], [-92, 112], [-118, 44]];
+const OPENING = 30;                                  // frames it takes to break open
 
 const moonX = () => G.cam - W / 2 + MOON.x;          // the sky does not scroll, the stage does
 
@@ -43,7 +49,31 @@ function drawMoonHalf(side, drift) {
   ctx.restore();
 }
 
-function drawMoon({ drift }) {
+function traceHole(size) {
+  ctx.beginPath();
+  for (const [x, y] of HOLE) ctx.lineTo(moonX() + x * size, MOON.y + y * size);
+  ctx.closePath();
+}
+
+function drawMoonThroughRoof(moon) {
+  ctx.save();
+  traceHole(moon.open);
+  ctx.lineWidth = 16;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#8d8478';
+  ctx.stroke();
+  ctx.fillStyle = '#0b0f1d';
+  ctx.fill();
+  ctx.clip();
+  drawOpenMoon(moon);
+  ctx.restore();
+  const { t, l: loser } = G.fat;                     // he flies out through the hole, not behind it
+  if (t > KICK && !loser.hidden) drawFighter(loser);
+}
+
+const drawMoon = moon => (currentArena().roof ? drawMoonThroughRoof : drawOpenMoon)(moon);
+
+function drawOpenMoon({ drift }) {
   drawGlow(moonX(), MOON.y, 170, 170, 'rgba(255,200,140,0.5)', 'rgba(255,120,60,0)');
   drawMoonHalf(-1, drift);
   drawMoonHalf(1, drift);
@@ -76,6 +106,14 @@ function scatterMoonRocks() {
   }
 }
 
+function breakRoof() {
+  G.shake = 16;
+  sfx('crash');
+  for (let i = 0; i < 26; i++) {
+    G.effects.push({ type: 'plate', x: moonX() + rnd(-110, 110), y: MOON.y + rnd(-90, 90), vx: rnd(-4, 4), vy: rnd(-3, 3), rot: rnd(0, 6), vr: rnd(-0.2, 0.2), w: rnd(10, 34), h: rnd(8, 20), life: 120, max: 120, color: i % 2 ? '#8d8478' : '#5f574e' });
+  }
+}
+
 function breakMoon(loser) {
   const center = [moonX(), MOON.y];
   loser.hidden = true;
@@ -96,7 +134,9 @@ function celebrate(kicker) {
 
 function moonFatality(fatality) {
   const { t, w: kicker, l: loser } = fatality;
-  const moon = fatality.obj = fatality.obj || { drift: 0 };
+  const moon = fatality.obj = fatality.obj || { drift: 0, open: 0 };
+  moon.open = Math.min(1, t / OPENING);
+  if (t === 1 && currentArena().roof) breakRoof();
   if (t === 10) {
     popText(kicker.x, GROUND - 380, 'TO THE MOON!', 50, 'gold');
     voice(kicker.char.key + '_fatality', 'Prooooobaj! To the moon!', 0.7, 0.3);

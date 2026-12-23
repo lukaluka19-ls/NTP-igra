@@ -1,8 +1,8 @@
 // Painting shared by the arenas. The sky always holds the moon at the same spot: Gari's fatality breaks it.
 
-import { H, FLOOR_Y } from '../../../constants/game.js';
+import { H, FLOOR_Y, MOON } from '../../../constants/game.js';
 import { seedRandom, seededRandom, seededRange } from '../../../utils/math.js';
-import { linearGradient, fillRectWith } from '../../../utils/canvas.js';
+import { linearGradient, fillRectWith, fillCircleWith } from '../../../utils/canvas.js';
 import { paintStars, paintMoon } from '../paintSky.js';
 
 export const nightSky = (stops, seed) => (b, w, h, moonAlpha) => {
@@ -13,6 +13,26 @@ export const nightSky = (stops, seed) => (b, w, h, moonAlpha) => {
   paintMoon(b, w, h);
   b.globalAlpha = 1;
 };
+
+// the moon is there by day too, only pale
+export const daySky = stops => (b, w, h, moonAlpha) => {
+  fillRectWith(b, linearGradient(b, 0, 0, 0, h, stops), 0, 0, w, h);
+  b.globalAlpha = moonAlpha * 0.75;
+  fillCircleWith(b, '#eef4fa', MOON.x, MOON.y, MOON.r);
+  for (const [x, y, r] of [[-20, -14, 13], [16, 8, 17], [-8, 28, 9], [26, -26, 8]]) fillCircleWith(b, 'rgba(120,160,200,0.35)', MOON.x + x, MOON.y + y, r);
+  b.globalAlpha = 1;
+};
+
+// low houses and trees far behind, by day
+export function paintTown(b, w) {
+  seedRandom(19);
+  for (let x = -20; x < w; x += seededRange(60, 110)) {
+    const top = seededRange(400, 450);
+    fillRectWith(b, '#c9b8a8', x, top, 90, H - top);
+    fillRectWith(b, '#a9573f', x - 4, top - 12, 98, 14);
+  }
+  for (let x = 0; x < w; x += 26) fillCircleWith(b, seededRandom() < 0.5 ? '#5c8a3c' : '#49752f', x, seededRange(490, 510), seededRange(24, 40));
+}
 
 // a row of buildings with some windows lit
 export function paintSkyline(b, w, { base, min, max, color, light, lit = 0.25 }) {

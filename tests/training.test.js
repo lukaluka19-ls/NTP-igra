@@ -16,6 +16,7 @@ function startTraining() {
   tap('KeyT');
   tap('Enter');
   tap('Enter');          // dressed as they are
+  tap('Enter');          // any arena
   step(5);
   tap('KeyD');
   tap('Enter');
