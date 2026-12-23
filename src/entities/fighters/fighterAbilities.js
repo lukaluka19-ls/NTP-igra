@@ -8,7 +8,10 @@ import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { hitReact } from '../../engine/combat.js';
 import { signatureOf, superOf, abilityOf } from './signatures/registry.js';
-import { popText, ring, aura, healBit, tokenBit } from '../effects/particles.js';
+import { popText, ring, aura, healBit, tokenBit, poisonBit } from '../effects/particles.js';
+
+// what rises from a burning fighter; drawing only
+const BURN_BITS = { tokens: tokenBit, poison: poisonBit };
 
 export const abilityMethods = {
   startCorba() {
@@ -45,7 +48,7 @@ export const abilityMethods = {
     Object.assign(this, { superMove, sigHit: false, vx: 0, attack: null, pj: 0, pjT: 0 });
     const signature = abilityOf(this);
     if (signature.spins) this.burn = 0;
-    popText(this.x, GROUND - 360, signature.shout, superMove ? 68 : 54, signature.shoutStyle || 'gold');
+    popText(this.x, GROUND - 360, signature.shout, signature.shoutSize || (superMove ? 68 : 54), signature.shoutStyle || 'gold');
     if (superMove) {
       popText(this.x, GROUND - 420, 'SUPER!', 44, 'red');
       Object.assign(G, { flash: 0.5, flashColor: '#ffcc00', shake: 16 });
@@ -97,6 +100,6 @@ export const abilityMethods = {
       this.hp = Math.max(1, this.hp - BURN_PER_FRAME);
       this.lastHit = G.frame;
     }
-    if (G.frame % 2 === 0) G.effects.push(tokenBit(this));
+    if (G.frame % 2 === 0) G.effects.push(BURN_BITS[this.burnKind](this));
   },
 };

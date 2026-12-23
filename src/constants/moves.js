@@ -31,7 +31,7 @@ export const SIGNATURE_DAMAGE = 14;
 export const BURN_PER_FRAME = 0.07;
 // Ludaja's pumpkin stays on the head this long: no jumping, no crouching
 export const HEAVY_HEAD_FRAMES = 180;
-const SWARM_BURN = 130;
+const SWARM_BURN = 130, POISON_BURN = 150;
 // Slavko's footballer from the floor
 export const POPUP = { special: true, dmg: SIGNATURE_DAMAGE, kb: 4, launch: -17, knockdown: true, heavy: true, big: true, type: 'mid' };
 // frames before it is live, how close counts as stepping on it, and the pop-up itself
@@ -94,6 +94,10 @@ export const PROJ = {
   header:  { special: true, dmg: 32, kb: 16, launch: -12, knockdown: true,   r: 26, vx: 0,    vy: 0,    g: 0,    vr: 0.5,  heavy: true, big: true, type: 'mid' },
   // dazeHits: the stun ends with a knockdown on this hit
   psychic: { special: true, dazeHits: 3, dmg: 0,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
+  // Vladimir's spit: most of its damage is the poison
+  poison:  { special: true, dmg: SIGNATURE_DAMAGE - POISON_BURN * BURN_PER_FRAME, kb: 3, stun: 18, r: 22, vx: 13, vy: -3, g: 0.25, vr: 0, type: 'mid', burn: POISON_BURN, burnKind: 'poison' },
+  // and his super
+  bill:    { special: true, dmg: 30, kb: 16, launch: -12, knockdown: true,   r: 34, vx: 17,   vy: 0,    g: 0,    vr: 0,    heavy: true, big: true, type: 'mid' },
   // Mare's super: a big blob of glue that glues you in place for 2 s
   superglue: { special: true, dmg: 20, kb: 2, daze: GLUED_FRAMES, dazeText: 'GLUED!', heavy: true, big: true, r: 52, vx: 11, vy: 0, g: 0, vr: 0, type: 'mid' },
 };
@@ -103,4 +107,4 @@ export const BALL = { life: 300, hits: 2, laterDamage: 6, bounce: 9, returnSpeed
 
 export const SWARM_HEIGHT = GROUND - 40;      // shin height, so it can be jumped
 export const TWO_HANDED = { chair: 5 };   // how far above the hands it leaves
-export const LAUNCH_POINT = { swarm: 'head', psychic: 'head' };   // thrown from here instead of the front hand
+export const LAUNCH_POINT = { swarm: 'head', psychic: 'head', poison: 'head' };   // thrown from here instead of the front hand

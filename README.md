@@ -111,6 +111,7 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 | Saki | History book | a joke that pops the loser's head |
 | Dragan | Barrel of beer | falls down drunk |
 | Mare | snorts glue: 15% stronger and faster for 2 s; super: a blob that glues you to the floor for 2 s | glues you head to toe until you run out of breath |
+| Vladimir | Trovanje: spits toxic fluid that poisons you; super: Timesheet Penalties, a 5000 dinar bill shot at you | a giant 5000 dinar bill flattens the loser |
 
 ## Add a fighter
 
