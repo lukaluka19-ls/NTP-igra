@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara'];
+const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara', 'Vladimir'];
 
 // the named fighter starts the super from that far away
 function castSuper(name, distance = 400) {
@@ -38,6 +38,17 @@ test('the penalty goes high unless down is held, and only the matching block sto
     step(120);
     assert.strictEqual(100 - opponent.hp < 10, blocked, `down ${aimDown}, lost ${100 - opponent.hp}`);
   }
+});
+
+test("Vladimir's bill knocks down, and can be blocked", () => {
+  const open = castSuper('Vladimir');
+  open.stepUntil(() => open.opponent.hp < 100, 150);
+  assert.strictEqual(open.opponent.state, 'fall');
+  assert.ok(Math.abs(100 - open.opponent.hp - 30) < 0.2, `did ${100 - open.opponent.hp} damage`);
+  const guarded = castSuper('Vladimir');
+  hold(guarded.opponent, blockHigh);
+  guarded.step(150);
+  assert.ok(100 - guarded.opponent.hp < 10, `lost ${100 - guarded.opponent.hp}`);
 });
 
 test('the bench press cannot grab from a distance', () => {

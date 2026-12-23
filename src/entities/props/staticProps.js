@@ -129,20 +129,54 @@ function paintGlueTube(turned = false) {
   outline('#2b2b2b', 1.5);
 }
 
-function paintGlueDrop() {
+// a drop with its point towards -x; colors from top to bottom
+function paintDrop([light, middle, dark], edge) {
   ctx.beginPath();
   ctx.moveTo(-26, 0);
   ctx.quadraticCurveTo(-8, -15, 6, -13);
   ctx.arc(6, 0, 13, -Math.PI / 2, Math.PI / 2);
   ctx.quadraticCurveTo(-8, 15, -26, 0);
   ctx.closePath();
-  ctx.fillStyle = verticalGradient(-14, 14, [[0, '#ffffff'], [0.5, GLUE], [1, '#d8d2b8']]);
+  ctx.fillStyle = verticalGradient(-14, 14, [[0, light], [0.5, middle], [1, dark]]);
   ctx.fill();
-  outline(GLUE_EDGE, 2);
+  outline(edge, 2);
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.beginPath();
   ctx.ellipse(8, -5, 5, 3, -0.3, 0, TAU);
   ctx.fill();
+}
+
+// ---------- Vladimir's 5000 dinar bill ----------
+function drawBillPortrait() {
+  ctx.fillStyle = '#e9e0f0';
+  ctx.beginPath();
+  ctx.ellipse(27, 0, 17, 21, 0, 0, TAU);
+  ctx.fill();
+  outline('#5b3d7a', 1.2);
+  ctx.fillStyle = '#6d4f8c';
+  circlePath(27, -5, 7.5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(27, 14, 12, 8, 0, Math.PI, TAU);
+  ctx.fill();
+}
+
+function paintBill() {
+  ctx.fillStyle = verticalGradient(-28, 28, [[0, '#cdb8e0'], [0.5, '#dfe6cf'], [1, '#a98fc6']]);
+  ctx.fillRect(-56, -28, 112, 56);
+  ctx.strokeStyle = '#4a2d68';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-56, -28, 112, 56);
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(-52, -24, 104, 48);
+  drawBillPortrait();
+  ctx.fillStyle = '#3f2160';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 23px Arial';
+  ctx.fillText('5000', -22, -4);
+  ctx.font = '900 9px Arial';
+  ctx.fillText('DINARA', -22, 14);
 }
 
 function drawWeightPlates(side) {
@@ -306,7 +340,9 @@ const PROPS = {
   pumpkin: { x: -38,  y: -46, w: 76,  h: 80,  detail: 4,   paint: paintPumpkin },
   glueTube: { x: -50, y: -20, w: 100, h: 40,  detail: 2,   paint: () => paintGlueTube() },
   glueTubeTurned: { x: -50, y: -20, w: 100, h: 40, detail: 2, paint: () => paintGlueTube(true) },
-  glueDrop: { x: -30, y: -18, w: 52,  h: 36,  detail: 4,   paint: paintGlueDrop },
+  glueDrop: { x: -30, y: -18, w: 52,  h: 36,  detail: 4,   paint: () => paintDrop(['#ffffff', GLUE, '#d8d2b8'], GLUE_EDGE) },
+  poisonDrop: { x: -30, y: -18, w: 52, h: 36, detail: 2,   paint: () => paintDrop(['#d8ff8a', '#7ddb2c', '#3c8a12'], '#23560a') },
+  bill:    { x: -58,  y: -30, w: 116, h: 60,  detail: 4,   paint: paintBill },
   tank:    { x: -150, y: -130, w: 360, h: 134, detail: 2.6, paint: paintTank },
 };
 
@@ -336,5 +372,7 @@ export const drawGlueTube = (x, y, rot, s, flip) => drawProp('glueTube', x, y, r
 // at any angle, with the label the right way up
 export const drawGlueTubeAt = (x, y, rot, s) => drawProp(Math.cos(rot) < 0 ? 'glueTubeTurned' : 'glueTube', x, y, rot, s, s);
 export const drawGlueDrop = (x, y, rot, s) => drawProp('glueDrop', x, y, rot, s, s);
+export const drawPoisonDrop = (x, y, rot, s) => drawProp('poisonDrop', x, y, rot, s, s);
+export const drawBill = (x, y, rot, scaleX, scaleY) => drawProp('bill', x, y, rot, scaleX, scaleY);
 export const GLUE_COLORS = { body: GLUE, edge: GLUE_EDGE };
 export const drawTank = (x, y, s, flip) => drawProp('tank', x, y, 0, s * flip, s);

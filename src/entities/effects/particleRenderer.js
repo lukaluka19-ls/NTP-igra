@@ -64,6 +64,13 @@ function drawTokenBit(e, a) {
   ctx.globalAlpha = 1;
 }
 
+function drawBubble(e, a) {
+  ctx.globalAlpha = Math.min(1, a * 1.5);
+  fillDot(e.x, e.y, e.size, '#76d82a');
+  outline('#2f6b0c', 1.5);
+  ctx.globalAlpha = 1;
+}
+
 // floating words pop in big, then settle; kept inside the visible part of the stage
 function drawPopText(e, a) {
   const pop = 1 + Math.max(0, (e.life - e.max + 8) / 8) * 0.6;
@@ -87,6 +94,7 @@ const EFFECT_DRAWERS = {
   ring: drawRing,
   plus: drawPlus,
   tok: drawTokenBit,
+  bubble: drawBubble,
   text: drawPopText,
 };
 

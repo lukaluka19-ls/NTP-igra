@@ -64,6 +64,11 @@ export function tokenBit(fighter) {
   return { type: 'tok', x: rnd(box.x0, box.x1), y: rnd(box.y0, box.y1), vx: rnd(-1, 1), vy: rnd(-2.2, -0.6), life: 34, max: 34, text: pickRandom(TOKENS), color: Math.random() < 0.75 ? '#e8875b' : '#ffffff' };
 }
 
+export function poisonBit(fighter) {
+  const box = fighter.hurtbox();
+  return { type: 'bubble', x: rnd(box.x0, box.x1), y: rnd(box.y0, box.y1), vx: rnd(-0.6, 0.6), vy: rnd(-2.2, -0.8), life: 34, max: 34, size: rnd(3, 8) };
+}
+
 // ---------- motion per particle type ----------
 function drift(e) { e.x += e.vx; e.y += e.vy; }
 function fall(e, gravity) { drift(e); e.vy += gravity; }
@@ -89,6 +94,7 @@ const EFFECT_MOTION = {
   ball: e => { fall(e, 0.5); e.rot = (e.rot || 0) + e.vx * 0.1; bounceOnFloor(e, GROUND - 9, -0.6, 0.85); },
   confetti: e => { drift(e); e.vy = Math.min(e.vy + 0.1, 2.4); e.vx *= 0.99; e.rot += e.vr; },
   tok: drift,
+  bubble: drift,
   flame: drift,
   plus: drift,
 };

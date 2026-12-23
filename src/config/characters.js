@@ -10,9 +10,10 @@
 //             "pumpkin", "headbutt", "psychic", "football"         (Ludaja, Zoki, Kosmajac, Kare)
 //             "sniff"    - snorts glue: 15% stronger for 2 s          (Mare) -> glued fatality
 //             "tiger"    - a tiger pounces once and runs away        (Kumara) -> party fatality
+//             "trovanje" - spits poison that drains health         (Vladimir) -> bill fatality
 // superAbility : the full-meter move (RIGHT, LEFT, LEFT, RIGHT). Left out = the stand-in "placeholder"
 //             "centaur", "skewer", "bench", "penalty", "context", "overflow", "flood",
-//             "pumpkinhead", "corner", "levitation", "tackle", "superglue", "elephant"  (in the order below)
+//             "pumpkinhead", "corner", "levitation", "tackle", "superglue", "elephant", "timesheet"  (in the order below)
 // head      : the head cut out of a photo (no background, no neck), in public/images/heads/; worn in the fight.
 //             Without it the fight shows the photo in an oval.
 // eyes      : the pupils in the head photo, in pixels [left x, y, right x, y]; mouth: the middle of the lips [x, y].
@@ -43,4 +44,5 @@ export const CHARACTERS = [
   { file: "Kare.png", head: "kare.png", eyes: [56, 105, 101, 106], mouth: [79, 156], crown: [5, 5, 143],     signature: "football", superAbility: "tackle", face: { x: 100, y: 108, h: 200 }, skin: "#dfad8f", shorts: "#ffffff", trim: "#c62828", gloves: "#212121" },
   { file: "mare.png", head: "mare.png", eyes: [91, 129, 161, 130], mouth: [122, 207], crown: [4, 5, 197], signature: "sniff", superAbility: "superglue", face: { x: 115, y: 140, h: 255 }, skin: "#dcab92", shorts: "#ff8f00", trim: "#c62828", gloves: "#eceff1" },
   { file: "kumara.png", head: "kumara.png", eyes: [37, 92, 78, 91], mouth: [58, 136], crown: [4, 8, 120], signature: "tiger", superAbility: "elephant", flag: "thai", face: { x: 84, y: 135, h: 205 }, skin: "#e9bea6", shorts: "#1a237e", trim: "#d32f2f", gloves: "#d32f2f" },
+  { file: "vladimir.png", head: "vladimir.png", eyes: [39, 82, 80, 81], mouth: [63, 127], crown: [3, 6, 113], signature: "trovanje", superAbility: "timesheet", face: { x: 121, y: 118, h: 162 }, skin: "#dda98a", shorts: "#1a237e", trim: "#7cff3a", gloves: "#2e7d32" },
 ];

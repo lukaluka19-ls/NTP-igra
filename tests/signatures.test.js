@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara'];
+const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara', 'Vladimir'];
 
 // starts the named fighter's signature from the given distance; returns the frame the opponent got dazed
 function dazeWith(name, distance) {
@@ -134,7 +134,7 @@ function signatureDamage(name, distance = 400) {
 }
 
 test('signatures that hit do the same damage, except the kick with the long run-up', () => {
-  for (const name of ['Zebi', 'Slavko', 'Djox', 'Luka', 'Saki']) {
+  for (const name of ['Zebi', 'Slavko', 'Djox', 'Luka', 'Saki', 'Vladimir']) {
     const damage = signatureDamage(name, name === 'Djox' ? 100 : 400);   // the spin only hits up close
     assert.ok(Math.abs(damage - 14) < 0.2, `${name} did ${damage.toFixed(1)} damage`);
   }
@@ -293,6 +293,20 @@ test('a blocked pumpkin leaves the head alone', () => {
 
 test("Ludaja's pumpkin does a little more damage", () => {
   assert.ok(Math.abs(signatureDamage('Ludaja') - 16) < 0.2);
+});
+
+test("Vladimir's spit poisons, unless it is blocked", () => {
+  for (const blocks of [false, true]) {
+    const { player, opponent, step, stepUntil } = startFight({ p1: ROSTER.indexOf('Vladimir'), cpu: 0 });
+    player.x = opponent.x - 400;
+    if (blocks) opponent.controller.read = () => ({ right: true });
+    player.startSig();
+    stepUntil(() => opponent.hp < 100, 150);
+    assert.strictEqual(opponent.burn > 0, !blocks);
+    const hp = opponent.hp;
+    step(60);
+    assert.strictEqual(opponent.hp < hp, !blocks, 'the poison drains health');
+  }
 });
 
 test("Zebi's horse is drawn all the way through the charge", () => {
