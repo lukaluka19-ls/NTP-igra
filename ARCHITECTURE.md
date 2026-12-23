@@ -79,13 +79,15 @@ Every file is an ES module that imports what it uses.
 | `fighterGeometry.js` | positions and hit boxes |
 | `fighterAnimation.js` | poses |
 
+`bodyMotion.js` is the exception: it is not mixed in, and only changes the drawing (see "Body motion").
+
 ## Bodies
 
-All fighters share one body, an original boxer painted in code by `entities/fighters/paintedBody.js`; faces and colours make them different. Each part (torso, upper arm, forearm, thigh, shin, foot) is a shape from a width profile along its bone, lit like a real body (round light, soft muscle shading, thin skin-coloured edges), with satin boxing trunks in the fighter's shorts and trim colours. Every part is painted once per colour and outfit (`cachedSprite`) and hung between two skeleton joints. `bodyParts.js` draws the boxing gloves (also cached) and the head: the photo cut out along the hair, ears and jaw (`head` in `config/characters.js`, no background and no circle), raised a little so the neck shows, with a faint dark edge. The whole fighter is mirrored when he faces left, so a photo whose face is turned left is marked `looks: "left"` and mirrored once more: the face always turns where the fighter faces. It is drawn smaller than its hit box so the fighter reads as a man, not a bobblehead; hats and face pieces move up with it (`headLift`). A fighter without a cut-out wears the photo in an oval. Each fighter's `skin` is matched to the face photo. To see the body on its own, open `/fighter-look.html` while `npm run dev` runs.
+All fighters share one body, sculpted in code; faces and colours make them different. `entities/fighters/bodyShape.js` is the data: each part (torso, upper arm, forearm, thigh, shin, foot) has a width profile along its bone, muscles, grooves and the ends that fade into the next part. `bodyPainter.js` turns a part into a height map and lights it pixel by pixel. That is slow, so it is split: `formOf` (shape and light) is shared by every fighter in the same cut of clothes, and `paintPart` only puts the colours on. `paintedBody.js` caches the pictures (`cachedSprite`) and hangs them between two skeleton joints, with a second picture laid over for the light from above, so a limb is lit from the right side whichever way it points. `bodyParts.js` draws the boxing gloves (also cached) and the head: the photo cut out along the hair, ears and jaw (`head` in `config/characters.js`, no background and no circle), raised a little so the neck shows, with a faint dark edge. The whole fighter is mirrored when he faces left, so a photo whose face is turned left is marked `looks: "left"` and mirrored once more: the face always turns where the fighter faces. It is drawn smaller than its hit box so the fighter reads as a man, not a bobblehead; hats and face pieces move up with it (`headLift`). A fighter without a cut-out wears the photo in an oval. Each fighter's `skin` is matched to the face photo. To see the body on its own, open `/fighter-look.html` while `npm run dev` runs.
 
 ### Clothes
 
-Fighters are shown with nothing on while the player chooses; after picking one, the player dresses him from nothing in the wardrobe (`entities/overlays/WardrobePanel.js`, phase `dress` on the select screen). The items are in `config/wardrobe.js`, six slots (head, face, top, hands, bottom, feet) with a colour each; cloth can carry a `pattern` (stripes, hoops, tartan, dots). `state/outfitState.js` cleans and cycles outfits; `SEL.outfits` holds one per side and `startMatch` copies it to `fighter.outfit`. The CPU gets a random one. Online, the outfit travels with the `pick` message and the `start` message carries both.
+Fighters are shown with nothing on while the player chooses; after picking one, the player dresses him from nothing in the wardrobe (`entities/overlays/WardrobePanel.js`, phase `dress` on the select screen). The items are in `config/wardrobe.js`, six slots (head, face, top, hands, bottom, feet) with a colour each, plus the stance; cloth can carry a `pattern` (stripes, hoops, tartan, dots). `state/outfitState.js` cleans and cycles outfits; `SEL.outfits` holds one per side and `startMatch` copies it to `fighter.outfit`. The CPU gets a random one. Online, the outfit travels with the `pick` message and the `start` message carries both.
 
 Clothes that hug the body (shirts, trousers, socks, shoes) are painted over the part as cloth, slightly wider than the skin, on the stretch of the bone listed in `covers` (`paintedBody.js`). A top that reaches the shoulders ends at the torso's `neckline`, high at the back and lower in front, so the back runs smoothly up to the neck. Shapes on top (hats, face pieces, hood, skirt, belt, suit, collar, zip, cape) are drawn by `entities/fighters/clothes.js`. Hats and face pieces are drawn for a standard head and fitted onto each fighter's own: face pieces onto his eyes and mouth, hats onto the top of his hair and the width of his forehead (`eyes`, `mouth` and `crown` in `config/characters.js`, measured on the head photo; `faceFrame` and `crownFrame` in `bodyParts.js`). The hoodie's hood is down, behind the neck, so it fits any head. The hands slot swaps the gloves for MMA gloves, taped or brass knuckles, a bat or a sword (`entities/fighters/hands.js`, a weapon in the front hand); reach and hit boxes stay those of the fist. Clothes only change drawing: never read `outfit` in the fight.
 
@@ -138,6 +140,12 @@ A move can leave something behind: `burn: frames` drains health (`burnKind` pick
 ### Attack animation
 
 `attackTarget` in `fighterAnimation.js` picks a pose by phase: `<pose>Wind` during startup, `<pose>` while active, then `<pose>Follow` for the first part of the recovery. Wind and Follow are optional. The attack circle follows the drawn limb, so the strike pose decides what a move can reach.
+
+### Body motion
+
+Each fighter has two skeletons. `fighter.sk` comes straight from the pose and decides hit boxes and reach. `fighter.look` is what gets drawn: `moveBody` in `entities/fighters/bodyMotion.js` starts from the same pose and adds weight. Planted feet keep their place on the stage and step after the body (two-bone leg solving), walking and running have their own stride, `DRIVE` says how far hips and shoulders go into each blow, and a hit or block knocks the body out of place on a damped spring. The stance picked in the wardrobe (`constants/stances.js`), getting up, the ends of a jump and falling have poses that are only drawn, so `POSES.idle` still decides the hit boxes of a standing fighter.
+
+The fight must never read `fighter.look` or `fighter.motion`; `tests/bodyMotion.test.js` checks that. States in `EXACT` (signatures, fatalities, throws) are drawn as posed, because their props are placed on `fighter.sk`. A new attack pose gets a row in `DRIVE`.
 
 ## Patterns
 
@@ -218,7 +226,7 @@ Titles use Faster One and body text Carter One, named in `styles/base.css` for t
 
 ### Sprite cache: `utils/cache.js`
 
-Anything expensive and unchanging is painted once and then copied: `cachedSprite`, `textSprite`, `makeLayer`, `drawGlow`.
+Anything expensive and unchanging is painted once and then copied: `cachedSprite`, `textSprite`, `makeLayer`, `drawGlow`. The browser can empty every canvas at any time (a graphics driver reset, a sleeping laptop), so `repaintAfterLoss` in `Game.js` throws all of it away and paints again. A picture kept anywhere other than `SPRITES` or `LAYERS` has to be dropped there too.
 
 ## Online play
 
@@ -242,12 +250,13 @@ Both browsers run the whole fight. Only inputs cross the network.
 | Task | Touch |
 |---|---|
 | Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, cut the head with `tools/heads/` (an entry in its `heads.js`), check the select screen layout |
-| Change the body look | `PARTS` (widths along each bone, muscle shading) in `entities/fighters/paintedBody.js`; check it on `/fighter-look.html` |
+| Change the body look | `PARTS` (widths, muscles, grooves) in `entities/fighters/bodyShape.js`; light and skin in `bodyPainter.js`; check it on `/fighter-look.html` |
 | Add a piece of clothing | an entry in `config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `entities/fighters/clothes.js` |
+| Add a stance | an entry in `constants/stances.js` and its name in `config/wardrobe.js` |
 | Rebind keys | `config/controls.js` |
 | Change damage or speed | `constants/moves.js` |
 | Change movement or input feel | `constants/fighter.js` |
-| Add an attack | `constants/moves.js`, a pose in `constants/poses.js` (plus optional `<pose>Wind` and `<pose>Follow`), `chooseGroundMove` in `fighterAttacks.js` |
+| Add an attack | `constants/moves.js`, a pose in `constants/poses.js` (plus optional `<pose>Wind` and `<pose>Follow`), a row in `DRIVE` (`bodyMotion.js`), `chooseGroundMove` in `fighterAttacks.js` |
 | Tune hit boxes and timing | press `F2` in a fight (`entities/overlays/BoxOverlay.js`) |
 | Add a fatality | new file in `entities/fatalities/`, then `fatality` and `fatal` in the signature file |
 | Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS`; one marked `live` is run by `projectiles/liveBall.js` |

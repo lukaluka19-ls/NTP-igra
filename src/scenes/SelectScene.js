@@ -15,6 +15,7 @@ import { localController } from '../engine/controllers/localController.js';
 import { CHARS, isLocked, playable } from '../entities/fighters/roster.js';
 import { Fighter } from '../entities/fighters/Fighter.js';
 import { drawFighter } from '../entities/fighters/fighterRenderer.js';
+import { moveBody } from '../entities/fighters/bodyMotion.js';
 import { drawFaceRect } from '../entities/fighters/portraits.js';
 import { signatureOf } from '../entities/fighters/signatures/registry.js';
 import { LAYERS } from '../entities/stage/layers.js';
@@ -159,6 +160,7 @@ function posePreview(f, locked, outfit) {
   if (f.state !== wanted) f.setState(wanted);
   f.animate();
   f.computeSkeleton();
+  moveBody(f);
 }
 
 // roster index shown on the right, or null while nobody is known

@@ -62,6 +62,11 @@ export const POSES = {
   drink:      { tA: -25, fSh: 160, fEl: 40,  rSh: 150, rEl: 50,  fTh: 22,  fKn: -28,  rTh: -18, rKn: -12 },
   flex:       { tA: 0,   fSh: 90,  fEl: 90,  rSh: 85,  rEl: 95,  fTh: 30,  fKn: -15,  rTh: -30, rKn: -10 },
   cast:       { tA: 5,   fSh: 95,  fEl: -5,  rSh: 165, rEl: 5,   fTh: 25,  fKn: -25,  rTh: -20, rKn: -10 },
+  // drawn only (entities/fighters/bodyMotion.js): getting up and the two ends of a jump
+  pushUp:     { tA: 38,  fSh: 50,  fEl: 60,  rSh: -38, rEl: 8,   fTh: 100, fKn: -130, rTh: 55,  rKn: -120 },
+  kneel:      { tA: 34,  fSh: 62,  fEl: 60,  rSh: -5,  rEl: 45,  fTh: 88,  fKn: -100, rTh: 12,  rKn: -100 },
+  takeOff:    { tA: 4,   fSh: 80,  fEl: 95,  rSh: 60,  rEl: 110, fTh: 28,  fKn: -40,  rTh: -22, rKn: -28 },
+  reachDown:  { tA: 14,  fSh: 60,  fEl: 95,  rSh: 45,  rEl: 105, fTh: 38,  fKn: -42,  rTh: -4,  rKn: -45 },
   // caught in glue mid-struggle, arms half up
   ride:       { tA: -6,  fSh: 60,  fEl: 50,  rSh: 165, rEl: 25,  fTh: 82,  fKn: -95,  rTh: 70,  rKn: -88 },
   stuck:      { tA: 4,   fSh: 70,  fEl: 75,  rSh: 45,  rEl: 95,  fTh: 16,  fKn: -14,  rTh: -14, rKn: -8 },

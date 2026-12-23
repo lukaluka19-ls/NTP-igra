@@ -13,7 +13,7 @@ const WEAPON_BOX = { left: -22, top: -104, width: 74, height: 132 };
 const WEAPON_TILT = 0.35;
 const STEEL = '#cfd8dc';
 
-function fill(context, style, width = 1.2) {
+function fill(context, style, width = 0.6) {
   context.fillStyle = style;
   context.fill();
   context.lineWidth = width;

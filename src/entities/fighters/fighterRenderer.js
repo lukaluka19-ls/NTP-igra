@@ -9,7 +9,7 @@ import { circlePath, moveTo, lineTo, star } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { outfitPieces, outfitKey } from '../../state/outfitState.js';
 import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, drawHead, headLift, faceFrame, crownFrame, setLineScale } from './bodyParts.js';
-import { drawArm, drawLeg, drawTorso } from './paintedBody.js';
+import { drawArm, drawLeg, drawTorso, drawWaist } from './paintedBody.js';
 import { drawHat, drawHood, drawSkirt, drawTopDetails, drawCape } from './clothes.js';
 import { drawHand } from './hands.js';
 import { drawPumpkin } from '../props/staticProps.js';
@@ -18,7 +18,8 @@ import { abilityOf } from './signatures/registry.js';
 const SWIPE_STEPS = 6, SWIPE_WIDTH = 13;
 const PUMPKIN_HAT_HEIGHT = 40;   // above the middle of the head, so the face still shows
 // the photo head is drawn smaller than its hit box, so the body reads as a real man, not a bobblehead
-const HEAD_SCALE = 0.84, HEAD_LINE = 1.2, CLOTH_LINE = 0.45;
+const HEAD_SCALE = 0.74, HEAD_LINE = 1.2, CLOTH_LINE = 0.45;
+const FACE_LIFT = 11;             // the cut-out head sits this much above its joint (headLift)
 const CLOTH = new Map();
 
 // fighter.outfit (state/outfitState.js) as the list of pieces to draw
@@ -31,7 +32,7 @@ function clothOf(fighter) {
 // ---------- body ----------
 // at(up, out) = a point measured from the hip along the leaning spine
 function bodyFrame(fighter) {
-  const sk = fighter.sk, lean = sk.tA * D2R;
+  const sk = fighter.look, lean = sk.tA * D2R;
   const up = [Math.sin(lean), -Math.cos(lean)], out = [Math.cos(lean), Math.sin(lean)];
   const at = (a, b) => [sk.hip[0] + up[0] * a + out[0] * b, sk.hip[1] + up[1] * a + out[1] * b];
   return { sk, at, lean, colors: fighter.colors, cloth: clothOf(fighter) };
@@ -39,12 +40,12 @@ function bodyFrame(fighter) {
 
 function drawRearLeg(body) {
   const { sk } = body;
-  drawLeg(body, { hip: sk.hip, knee: sk.rKnee, ankle: sk.rAnk }, true);
+  drawLeg(body, { hip: sk.hip, knee: sk.rKnee, ankle: sk.rAnk, foot: sk.rFoot }, true);
 }
 
 function drawFrontLeg(body) {
   const { sk } = body;
-  drawLeg(body, { hip: sk.hip, knee: sk.fKnee, ankle: sk.fAnk }, false);
+  drawLeg(body, { hip: sk.hip, knee: sk.fKnee, ankle: sk.fAnk, foot: sk.fFoot }, false);
 }
 
 const handsOf = cloth => cloth.find(piece => piece.slot === 'hands');
@@ -62,10 +63,14 @@ function drawFrontArm(body) {
 }
 
 // a smaller head sits lower, so it still rests on the neck
+function drawnHead(sk, lean = sk.tA * D2R) {
+  const drop = (1 - HEAD_SCALE) * L.HRY;
+  return [sk.head[0] - Math.sin(lean) * drop, sk.head[1] + Math.cos(lean) * drop];
+}
+
 function drawHeadUnlessLost({ sk, lean, cloth }, fighter) {
   if (fighter.headless) return;
-  const drop = (1 - HEAD_SCALE) * L.HRY;
-  const x = sk.head[0] - Math.sin(lean) * drop, y = sk.head[1] + Math.cos(lean) * drop;
+  const [x, y] = drawnHead(sk, lean);
   const tilt = lean * 0.4 + fighter.headSnap;
   drawHead(fighter.char, x, y, tilt, HEAD_SCALE, HEAD_LINE);
   const lift = headLift(fighter.char) * HEAD_SCALE;
@@ -128,9 +133,12 @@ function drawBody(f) {
   const ride = f.state === 'sig' ? abilityOf(f).ride : undefined;
   if (ride) { drawRider(f, ride); return; }
   const head = drawOtherShape(f);
-  if (head) drawHeadUnlessLost({ sk: { ...f.sk, head }, lean: 0, cloth: clothOf(f) }, f);
+  if (head) drawHeadUnlessLost({ sk: { ...f.look, head }, lean: 0, cloth: clothOf(f) }, f);
   else drawHumanBody(f);
 }
+
+// degrees forward from hanging straight down
+const thighAngle = ({ hip, fKnee }) => Math.atan2(fKnee[0] - hip[0], fKnee[1] - hip[1]) / D2R;
 
 function drawHumanBody(f) {
   const body = bodyFrame(f);
@@ -138,9 +146,11 @@ function drawHumanBody(f) {
   drawCape(body);
   drawRearLeg(body);
   drawRearArm(body);
-  drawTorso(body, { hip: body.sk.hip, shoulder: body.sk.sh });
-  drawTopDetails(body);
+  const spine = { hip: body.sk.hip, shoulder: body.sk.chest || body.sk.sh };
+  drawTorso(body, spine);
   drawFrontLeg(body);
+  drawWaist(body, spine, thighAngle(body.sk));
+  drawTopDetails(body);
   drawSkirt(body);
   if (!f.headless) drawHood(body);
   drawHeadUnlessLost(body, f);
@@ -149,7 +159,7 @@ function drawHumanBody(f) {
 }
 
 function drawDizzyStars(f) {
-  const head = f.toWorld(f.sk.head);
+  const head = f.toWorld(f.look.head);
   for (let i = 0; i < 3; i++) {
     const angle = G.frame * 0.12 + i * 2.1;
     star(head[0] + Math.cos(angle) * 40, head[1] - 52 + Math.sin(angle) * 9, 8, '#ffeb3b');
@@ -160,7 +170,7 @@ const justHit = f => G.hitstop > 0 && f.is('stunned') && G.frame - f.lastHit <= 
 
 // the path between the recorded points, bent around the shoulder or hip like the limb swings
 function swipeCurve(f) {
-  const pivot = f.toWorld(f.attack?.limb.endsWith('Toe') ? f.sk.hip : f.sk.sh);
+  const pivot = f.toWorld(f.attack?.limb.endsWith('Toe') ? f.look.hip : f.look.sh);
   const polar = ([x, y]) => [Math.atan2(y - pivot[1], x - pivot[0]), Math.hypot(x - pivot[0], y - pivot[1])];
   const curve = [];
   for (let i = 1; i < f.swipe.length; i++) {
@@ -220,7 +230,7 @@ export function drawFighter(f) {
   if (hurt) {
     ctx.globalAlpha = 0.35;
     ctx.beginPath();
-    traceSilhouette(f.sk);
+    traceSilhouette(f.look);
     ctx.fillStyle = '#fff';
     ctx.fill();
   }
@@ -242,10 +252,11 @@ function traceSilhouette(sk) {
   traceCapsule(sk.rElb, sk.rHand, ...FOREARM);
   traceCapsule(sk.sh, sk.fElb, ...UPPER_ARM);
   traceCapsule(sk.fElb, sk.fHand, ...FOREARM);
+  const [headX, headY] = drawnHead(sk);
   moveTo(at(0, 20));
   [at(60, 27), at(92, 2), at(60, -25), at(0, -20)].forEach(lineTo);
   ctx.closePath();
-  for (const [p, radius] of [[sk.head, L.HRX], [sk.fHand, 14], [sk.rHand, 14]]) {
+  for (const [p, radius] of [[[headX, headY - FACE_LIFT], L.HRX * HEAD_SCALE], [sk.fHand, 14], [sk.rHand, 14]]) {
     ctx.moveTo(p[0] + radius, p[1]);
     ctx.arc(p[0], p[1], radius, 0, TAU, true);
   }

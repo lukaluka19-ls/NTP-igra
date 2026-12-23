@@ -46,7 +46,7 @@ export function outfitPieces(outfit) {
   return SLOTS.map(slot => {
     const piece = outfit?.[slot] || PLAIN_OUTFIT[slot];
     return { slot, ...itemOf(slot, piece.item), paint: PALETTE[piece.color] || PALETTE[0] };
-  }).filter(piece => piece.key !== 'none');
+  }).filter(piece => piece.key !== 'none' && piece.slot !== 'stance');
 }
 
 export const outfitKey = outfit => SLOTS.map(slot => `${outfit?.[slot]?.item || 'none'}${outfit?.[slot]?.color ?? 0}`).join('.');

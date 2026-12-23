@@ -21,7 +21,7 @@ function solveLeg(hip, thigh, knee) {
   return { knee: kneePoint, ankle, toe };
 }
 
-function solveArm(shoulder, upper, elbow) {
+export function solveArm(shoulder, upper, elbow) {
   const elbowPoint = add(shoulder, dir(upper), L.UA);
   const hand = add(elbowPoint, dir(upper + elbow), L.FA);
   return { elbow: elbowPoint, hand };

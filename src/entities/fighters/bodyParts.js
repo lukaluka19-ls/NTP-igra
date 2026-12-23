@@ -29,44 +29,75 @@ export function traceCapsule(a, b, ra, rb, rm) {
 // drawn with +x along the forearm: the cuff over the wrist, the padded fist past it
 const GLOVE_BOX = { left: -16, top: -17, width: 48, height: 34 };
 
+// a soft spot of light (or shade) laid on leather
+function sheen(context, x, y, rx, ry, angle, color, alpha) {
+  context.save();
+  context.translate(x, y);
+  context.rotate(angle);
+  context.scale(1, ry / rx);
+  const spot = context.createRadialGradient(0, 0, 0, 0, 0, rx);
+  spot.addColorStop(0, `rgba(${color},${alpha})`);
+  spot.addColorStop(1, `rgba(${color},0)`);
+  context.fillStyle = spot;
+  context.fillRect(-rx, -rx, rx * 2, rx * 2);
+  context.restore();
+}
+
+// one padded piece of leather: round shading, then creases and shine inside its outline
+function leather(context, trace, base, [x, y, radius], details) {
+  context.save();
+  context.beginPath();
+  trace();
+  context.clip();
+  const round = context.createRadialGradient(x - radius * 0.25, y - radius * 0.4, radius * 0.1, x, y, radius);
+  round.addColorStop(0, shade(base, 0.16));
+  round.addColorStop(0.45, base);
+  round.addColorStop(0.8, shade(base, -0.42));
+  round.addColorStop(1, shade(base, -0.7));
+  context.fillStyle = round;
+  context.fillRect(-20, -20, 60, 40);
+  details?.();
+  context.restore();
+}
+
+function stitch(context, color, points) {
+  context.beginPath();
+  context.moveTo(...points[0]);
+  context.quadraticCurveTo(...points[1], ...points[2]);
+  context.lineWidth = 0.9;
+  context.strokeStyle = color;
+  context.stroke();
+}
+
 function paintGlove(context, color, tone) {
-  const base = shade(color, tone), dark = shade(base, -0.5), edge = shade(base, -0.62);
+  const base = shade(color, tone), seam = shade(base, -0.6), SHADE = '10,4,4', SHINE = '255,250,240';
   context.translate(-GLOVE_BOX.left, -GLOVE_BOX.top);
-  context.lineWidth = 1.2;
-  context.strokeStyle = edge;
-  context.beginPath();
-  context.roundRect(-14, -10.5, 17, 21, 4);
-  const cuff = context.createLinearGradient(0, -11, 0, 11);
-  cuff.addColorStop(0, shade(base, 0.2));
-  cuff.addColorStop(0.45, base);
-  cuff.addColorStop(1, dark);
-  context.fillStyle = cuff;
-  context.fill();
-  context.stroke();
-  context.fillStyle = 'rgba(255,255,255,0.88)';
-  context.fillRect(-9, -10, 3.5, 20);
-  context.beginPath();
-  context.ellipse(13, -1.5, 15.5, 14, 0, 0, TAU);
-  const fist = context.createRadialGradient(9, -8, 1, 12, -1, 18);
-  fist.addColorStop(0, shade(base, 0.55));
-  fist.addColorStop(0.35, base);
-  fist.addColorStop(1, dark);
-  context.fillStyle = fist;
-  context.fill();
-  context.stroke();
-  context.beginPath();
-  context.ellipse(9, 10, 10, 4.8, -0.15, 0, TAU);
-  const thumb = context.createLinearGradient(0, 6, 0, 15);
-  thumb.addColorStop(0, base);
-  thumb.addColorStop(1, dark);
-  context.fillStyle = thumb;
-  context.fill();
-  context.stroke();
-  context.beginPath();
-  context.moveTo(21, -11);
-  context.quadraticCurveTo(26, -2, 21, 7);
-  context.strokeStyle = shade(base, -0.4);
-  context.stroke();
+  leather(context, () => context.roundRect(-14, -9.5, 19, 19, 3.5), base, [-5, -1, 16], () => {
+    context.fillStyle = shade('#eeeae2', tone);
+    context.fillRect(-10.5, -10, 5, 20);
+    sheen(context, -5, 9, 14, 7, 0, SHADE, 0.6);
+    sheen(context, -5, -9, 14, 3.5, 0, SHADE, 0.35);
+    for (const x of [-10.8, -5.2]) stitch(context, seam, [[x, -10], [x + 1.4, 0], [x, 10]]);
+  });
+  // the padded fist: flat over the knuckles, narrower at the wrist
+  leather(context, () => {
+    context.moveTo(-1, -9);
+    context.bezierCurveTo(4, -16, 18, -17, 25, -11);
+    context.bezierCurveTo(30.5, -6, 30.5, 4, 26, 9);
+    context.bezierCurveTo(19, 14, 5, 13, -1, 9);
+    context.bezierCurveTo(-3, 4, -3, -4, -1, -9);
+  }, base, [13, -2, 19], () => {
+    sheen(context, 1, 0, 5, 12, 0, SHADE, 0.45);                       // creases where the wrist bends
+    stitch(context, seam, [[3, -13], [5.5, -8], [4, -3]]);
+    stitch(context, seam, [[19.5, -15], [25, -4], [20, 9]]);
+    sheen(context, 12, -9, 9, 3.4, -0.08, SHINE, 0.5);
+    sheen(context, 25, -6, 3.2, 5, 0.3, SHINE, 0.25);
+    sheen(context, 14, 11, 15, 5, 0, SHADE, 0.4);
+  });
+  leather(context, () => context.ellipse(9.5, 7.5, 10.5, 5, -0.13, 0, TAU), base, [9, 6, 12], () => {
+    sheen(context, 8, 5, 6, 1.8, -0.13, SHINE, 0.32);
+    sheen(context, 18, 8, 5, 5, 0, SHADE, 0.35);
+  });
 }
 
 function gloveSprite(color, tone) {

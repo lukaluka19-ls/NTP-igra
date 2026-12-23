@@ -1,4 +1,4 @@
-// The wardrobe on the select screen: one row per slot (head, face, top, hands, bottom, feet) with
+// The wardrobe on the select screen: one row per slot (head, face, top, hands, bottom, feet, stance) with
 // arrows for the item and a swatch for its colour, plus RANDOM and READY.
 
 import { W } from '../../constants/game.js';
@@ -13,20 +13,20 @@ import { mkText, plainText } from './text.js';
 import { goldFrame, drawButton } from './widgets.js';
 
 const PANEL = { x: W / 2 - 250, y: 428, w: 500, h: 204 };
-const ROW_TOP = PANEL.y + 50, ROW_GAP = 25;
-const LABELS = { head: 'HEAD', face: 'FACE', top: 'TOP', hands: 'HANDS', bottom: 'BOTTOM', feet: 'FEET' };
+const ROW_TOP = PANEL.y + 51, ROW_GAP = 22;
+const LABELS = { head: 'HEAD', face: 'FACE', top: 'TOP', hands: 'HANDS', bottom: 'BOTTOM', feet: 'FEET', stance: 'STANCE' };
 const BUTTONS = {
   random: { x: PANEL.x + 382, y: PANEL.y + 60, w: 102, h: 40 },
   ready: { x: PANEL.x + 382, y: PANEL.y + 116, w: 102, h: 52 },
 };
 
 function rowRects(i) {
-  const y = ROW_TOP + i * ROW_GAP - 11;
+  const y = ROW_TOP + i * ROW_GAP - 10;
   return {
-    row: { x: PANEL.x + 12, y, w: 362, h: 22 },
-    back: { x: PANEL.x + 98, y, w: 28, h: 22 },
-    next: { x: PANEL.x + 274, y, w: 28, h: 22 },
-    swatch: { x: PANEL.x + 316, y: y + 2, w: 46, h: 18 },
+    row: { x: PANEL.x + 12, y, w: 362, h: 20 },
+    back: { x: PANEL.x + 98, y, w: 28, h: 20 },
+    next: { x: PANEL.x + 274, y, w: 28, h: 20 },
+    swatch: { x: PANEL.x + 316, y: y + 2, w: 46, h: 16 },
   };
 }
 
@@ -73,7 +73,7 @@ function drawRow(outfit, slot, i, selected) {
   drawArrow(rects.back, false);
   plainText(item.name, PANEL.x + 200, y, 15, '#fff');
   drawArrow(rects.next, true);
-  if (item.key === 'none') return;
+  if (item.color === undefined) return;
   const swatch = rects.swatch;
   roundedBox(swatch.x, swatch.y, swatch.w, swatch.h, 4, PALETTE[piece.color]);
   outline(hitBox(swatch) ? '#ff6b5a' : '#ffcc00', 2);
