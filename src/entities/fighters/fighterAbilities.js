@@ -85,6 +85,8 @@ export const abilityMethods = {
   // some moves keep going through light hits for part of the way
   isBracing() { return this.state === 'sig' && Boolean(abilityOf(this).braces?.(this)); },
   isSpinning() { return this.state === 'sig' && Boolean(abilityOf(this).spins); },
+  // runs straight over the opponent instead of pushing him
+  isPassing() { return this.state === 'sig' && Boolean(abilityOf(this).passes?.(this)); },
   tickBuff() {
     if (this.buff <= 0) return;
     this.buff--;

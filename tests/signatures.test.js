@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Vladimir'];
+const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara', 'Vladimir'];
 
 // starts the named fighter's signature from the given distance; returns the frame the opponent got dazed
 function dazeWith(name, distance) {
@@ -72,6 +72,34 @@ test("Mare's superglue hits hard and glues the opponent for 2 seconds", () => {
   assert.ok(glued, 'stuck in the glue');
   assert.ok(Math.abs(frames - 120) <= 2, `glued for ${frames} frames`);
   assert.strictEqual(player.glueHeld, 0, 'the puddle goes with the stun');
+});
+
+test("Kumara's tiger pounces once and runs off the stage", () => {
+  const { player, opponent, stepUntil } = startFight({ p1: ROSTER.indexOf('Kumara'), cpu: 0 });
+  opponent.controller.read = () => ({});
+  player.x = opponent.x - 450;
+  player.startSig();
+  stepUntil(() => opponent.hp < 100, 120);
+  assert.ok(Math.abs(100 - opponent.hp - 14) < 0.2, `did ${100 - opponent.hp} damage`);
+  stepUntil(() => player.tiger === null, 300);
+  assert.strictEqual(player.tiger, null, 'the tiger is gone');
+  assert.ok(Math.abs(100 - opponent.hp - 14) < 0.2, 'it bit only once');
+});
+
+test("Kumara's elephant tramples and stuns for 3 seconds", () => {
+  const game = startFight({ p1: ROSTER.indexOf('Kumara'), cpu: 0 });
+  const { player, opponent, stepUntil } = game;
+  player.x = opponent.x - 400;
+  player.startSig(true);
+  stepUntil(() => opponent.state === 'dazed', 200);
+  assert.ok(Math.abs(100 - opponent.hp - 20) < 0.2, `did ${100 - opponent.hp} damage`);
+  let frames = 0;
+  for (let i = 0; i < 400 && opponent.state === 'dazed'; i++) {
+    const before = opponent.t;
+    game.step();
+    if (opponent.t !== before) frames++;
+  }
+  assert.ok(Math.abs(frames - 180) <= 2, `stunned for ${frames} frames`);
 });
 
 test('a dazed fighter stays dazed when punched', () => {

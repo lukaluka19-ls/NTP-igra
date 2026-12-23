@@ -33,6 +33,8 @@ export const BURN_PER_FRAME = 0.07;
 export const HEAVY_HEAD_FRAMES = 180;
 const SWARM_BURN = 130, POISON_BURN = 150;
 // Slavko's footballer from the floor
+// Kumara's tiger: one pounce, then it runs away
+export const TIGER = { special: true, dmg: SIGNATURE_DAMAGE, kb: 10, stun: 26, heavy: true, type: 'mid' };
 export const POPUP = { special: true, dmg: SIGNATURE_DAMAGE, kb: 4, launch: -17, knockdown: true, heavy: true, big: true, type: 'mid' };
 // frames before it is live, how close counts as stepping on it, and the pop-up itself
 export const TRAP = { arm: 30, reach: 40, spring: 18 };
@@ -41,6 +43,9 @@ const superHit = { special: true, heavy: true, big: true, type: 'mid' };
 const hold = { special: true, graze: true, kb: 0, type: 'unblockable' };
 const finisher = { special: true, heavy: true, big: true, knockdown: true, type: 'unblockable' };
 export const CHARGE = { ...superHit, dmg: 28, kb: 18, launch: -14, knockdown: true };
+// Kumara's elephant tramples you and leaves you seeing stars for 3 s
+export const TRAMPLED_FRAMES = 180;
+export const TRAMPLE = { ...superHit, dmg: 20, kb: 2, daze: TRAMPLED_FRAMES, dazeText: 'TRAMPLED!' };
 export const SKEWER_BLOCKED = { ...superHit, dmg: 20, kb: 8 };
 export const SKEWER_SPIN = { ...hold, dmg: 6 };
 export const SKEWER_FLING = { ...finisher, dmg: 16, kb: 20, launch: -14 };

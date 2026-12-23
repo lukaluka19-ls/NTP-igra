@@ -47,7 +47,7 @@ src/
     fatalities/            one file per fatality
     projectiles/           motion, impacts, rendering
     effects/               particles and their rendering
-    props/                 static (cached) and live props, Mare's glue
+    props/                 static (cached) and live props, Mare's glue, the winner's flag
     stage/                 background painting and ambience
       arenas/              one file per place to fight in
     overlays/              HUD, text, banners, help, online dialog, wardrobe
@@ -161,9 +161,11 @@ registerSignature('book', {
   fatality: 'foosball',                      // optional, default is 'launch'
   spins: true,                               // optional: steered by the fighter; nothing stops, pushes or stuns them
   braces(fighter) {},                        // optional: true while light hits must not interrupt
+  passes(fighter) {},                        // optional: true while it runs over the opponent instead of pushing him
   linger(fighter, opponent) {},              // optional: runs every frame, for what the move leaves behind
   drawLingering(fighter) {},                 // optional: stage space, drawn on the floor (see foosball.js)
   drawOver(fighter) {},                      // optional: stage space, drawn over the fighters (see superglue.js)
+  ride(fighter) {},                          // optional: in his body's space, draws what he sits on and returns how high (see elephant.js)
 });
 
 registerFatality('chair', {
@@ -200,7 +202,7 @@ A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` ret
 
 ### Phones: `engine/TouchControls.js`
 
-On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, SUPER taps R L L R, BREAK presses Q, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap, and again whenever the phone is turned to landscape. Add `?touch` to the address to try the controls with a mouse.
+On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, SUPER taps R L L R, BREAK presses Q, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. `InputHandler.js` cancels `touchend` so quick taps cannot zoom an iPhone; that also drops the tap's `click`, so page buttons that listen for `click` must be inside `#playOnline`, a `dialog` or `#help` (the `#touch` controls use pointer events). In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap, and again whenever the phone is turned to landscape. Add `?touch` to the address to try the controls with a mouse.
 
 ### Command history: `engine/ControlHistory.js`
 

@@ -116,7 +116,17 @@ function placeBody(pose, jitter = 0) {
 // a move may draw another body; it returns where the head goes
 const drawOtherShape = f => (f.state === 'sig' ? abilityOf(f).shape?.(f) : undefined);
 
+// a move may also put him on something: ride draws it and says how high to lift him
+function drawRider(f, ride) {
+  ctx.save();
+  ctx.translate(0, -ride(f));
+  drawHumanBody(f);
+  ctx.restore();
+}
+
 function drawBody(f) {
+  const ride = f.state === 'sig' ? abilityOf(f).ride : undefined;
+  if (ride) { drawRider(f, ride); return; }
   const head = drawOtherShape(f);
   if (head) drawHeadUnlessLost({ sk: { ...f.sk, head }, lean: 0, cloth: clothOf(f) }, f);
   else drawHumanBody(f);
@@ -253,7 +263,7 @@ function drawGhost(ghost, color, alpha) {
 }
 
 export function drawFighterTrail(f) {
-  if (f.gone || f.hidden || (f.state === 'sig' && abilityOf(f).shape)) return;
+  if (f.gone || f.hidden || (f.state === 'sig' && (abilityOf(f).shape || abilityOf(f).ride))) return;
   const count = f.trail.length;
   f.trail.forEach((ghost, i) => drawGhost(ghost, f.colors.skin, 0.07 + 0.2 * (i / Math.max(1, count))));
 }

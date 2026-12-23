@@ -236,7 +236,7 @@ export function hitReact(attacker, defender, move, point) {
 export function separate(a, b) {
   if (a.gone || b.gone || Math.abs(a.y - b.y) > 130) return;
   if (a.is('passable') || b.is('passable')) return;
-  if (a.isVaulting() || b.isVaulting()) return;
+  if (a.isVaulting() || b.isVaulting() || a.isPassing() || b.isPassing()) return;
   const distance = b.x - a.x;
   if (Math.abs(distance) >= BODY_WIDTH) return;
   const overlap = BODY_WIDTH - Math.abs(distance), side = distance === 0 ? a.facing : Math.sign(distance);

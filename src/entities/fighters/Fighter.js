@@ -48,7 +48,7 @@ export class Fighter {
       input: BLANK, history: new ControlHistory(), queue: null, healReq: 0, burstReq: 0, jumpReq: 0,
       wasCrouch: false, guard: null, airAttacked: false, airJumped: false, wallJumped: false, flip: 0,
       superMove: false, sigHit: false, buff: 0, boost: 'beer', burn: 0, burnKind: 'tokens', heavyHead: 0, grab: null, heldBy: null, grabbedStunned: false, traps: [], dizzyNext: false,
-      superX: 0, flood: 0, reversed: 0, glueShot: 0, glueHeld: 0, stuck: false,
+      superX: 0, flood: 0, reversed: 0, glueShot: 0, glueHeld: 0, stuck: false, tiger: null,
     });
   }
   resetAnimation() {
