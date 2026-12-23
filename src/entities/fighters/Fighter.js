@@ -16,6 +16,7 @@ import { reactionMethods } from './fighterReactions.js';
 import { abilityMethods } from './fighterAbilities.js';
 import { geometryMethods } from './fighterGeometry.js';
 import { animationMethods } from './fighterAnimation.js';
+import { createMotion, moveBody } from './bodyMotion.js';
 
 export class Fighter {
   constructor(char, idx, controller) {
@@ -32,6 +33,8 @@ export class Fighter {
     this.resetCombat();
     this.resetAnimation();
     this.computeSkeleton();
+    this.motion = createMotion();
+    this.look = this.sk;
   }
   resetBody() {
     this.x = STAGE_W / 2 + (this.idx === 0 ? -230 : 230);
@@ -90,6 +93,7 @@ export class Fighter {
     if (!this.is('stunned')) this.combo = 0;
     this.animate();
     this.computeSkeleton();
+    moveBody(this);
     this.updateTrail();
     this.updateSwipe();
     if (this.state === 'attack') this.checkAttack(o);
@@ -116,14 +120,14 @@ export class Fighter {
     const { trails } = FIGHTER_STATES[this.state];
     const fast = Boolean(trails && trails(this));
     const everyOther = G.frame % 2 === 0;
-    if (fast && everyOther) this.trail.push({ x: this.x, y: this.y, lift: this.lift, rot: this.rot, facing: this.facing, scale: this.scale, squash: this.squash, sk: this.sk });
+    if (fast && everyOther) this.trail.push({ x: this.x, y: this.y, lift: this.lift, rot: this.rot, facing: this.facing, scale: this.scale, squash: this.squash, sk: this.look });
     else if (!fast && this.trail.length && everyOther) this.trail.shift();
     while (this.trail.length > 5) this.trail.shift();
   }
   // where the striking limb has just been, from the end of the wind-up into the follow-through
   updateSwipe() {
     const a = this.state === 'attack' ? this.attack : null;
-    if (a && a.f >= a.startup && a.f <= a.startup + a.active + 3) this.swipe.push(this.limbWorld(a.limb));
+    if (a && a.f >= a.startup && a.f <= a.startup + a.active + 3) this.swipe.push(this.toWorld(this.look[a.limb]));
     else this.swipe.shift();
     while (this.swipe.length > 5) this.swipe.shift();
   }
