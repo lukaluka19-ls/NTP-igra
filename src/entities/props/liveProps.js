@@ -55,6 +55,46 @@ export function drawPsychicWave(x, y, t, dir) {
   ctx.restore();
 }
 
+// ---------- Kofi's guitar riff: notes riding sound waves ----------
+export function drawNote(x, y, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#1a1a1a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6, 4.5, -0.4, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillRect(4, -20, 2.5, 20);
+  ctx.beginPath();
+  ctx.moveTo(6.5, -20);
+  ctx.quadraticCurveTo(14, -14, 11, -6);
+  ctx.quadraticCurveTo(11, -12, 6.5, -14);
+  ctx.fill();
+  ctx.restore();
+}
+
+const NOTE_COLORS = ['#ffd54f', '#ff8a65', '#81d4fa', '#ce93d8'];
+export function drawRiff(x, y, t, dir) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const r = 14 + ((t * 2 + i * 14) % 42);
+    ctx.strokeStyle = `rgba(255,224,130,${1 - r / 60})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(x - dir * r * 0.7, y, r, dir > 0 ? -0.8 : Math.PI - 0.8, dir > 0 ? 0.8 : Math.PI + 0.8);
+    ctx.stroke();
+  }
+  ctx.restore();
+  for (let i = 0; i < 4; i++) {
+    const along = ((t * 0.05) + i / 4) % 1;
+    drawNote(x - dir * along * 70, y + Math.sin(t * 0.3 + i * 1.7) * 26, 1.1 - along * 0.4, NOTE_COLORS[i]);
+  }
+}
+
 // ---------- CORBA ----------
 function drawSteam(t) {
   ctx.strokeStyle = 'rgba(255,255,255,0.45)';
@@ -94,11 +134,11 @@ export function drawBowl(x, y, s, t) {
 // ---------- what a fighter is holding / what is flying ----------
 function handPositions(f) {
   const front = f.limbWorld('fHand'), rear = f.limbWorld('rHand');
-  return { front, mid: [(front[0] + rear[0]) / 2, Math.min(front[1], rear[1])] };
+  return { front, rear, mid: [(front[0] + rear[0]) / 2, Math.min(front[1], rear[1])] };
 }
 
 export function drawProps(f) {
-  if (f.state === 'sig') abilityOf(f).drawProp(f, handPositions(f));
+  if (f.state === 'sig') abilityOf(f).drawProp?.(f, handPositions(f));
 }
 
 export function drawLingering(f) {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara'];
+const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara', 'Neven', 'Mirta', 'Kofi', 'Rajs'];
 
 // the named fighter starts the super from that far away
 function castSuper(name, distance = 400) {
@@ -19,14 +19,26 @@ const hold = (opponent, buttons) => { opponent.controller.read = () => buttons()
 const blockHigh = () => ({ right: true });
 const blockLow = () => ({ right: true, down: true });
 
+// these supers power up their user instead of hitting
+const POWER_UPS = ['Neven', 'Mirta', 'Kofi'];
+
 test('every super reaches an opponent who does nothing', () => {
-  for (const name of ROSTER) {
+  for (const name of ROSTER.filter(n => !POWER_UPS.includes(n))) {
     const { player, opponent, step } = castSuper(name, name === 'Djox' ? 100 : 400);
     step(500);
     assert.ok(opponent.hp < 100, name);
     assert.strictEqual(player.grab, null, name);
     assert.notStrictEqual(player.state, 'sig', name);
     assert.notStrictEqual(opponent.state, 'held', name);
+  }
+});
+
+test('the power-up supers power up their user', () => {
+  for (const name of POWER_UPS) {
+    const { player, step } = castSuper(name);
+    step(120);
+    assert.ok(player.buff > 0, name);
+    assert.notStrictEqual(player.state, 'sig', name);
   }
 });
 

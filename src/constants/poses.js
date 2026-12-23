@@ -64,6 +64,14 @@ export const POSES = {
   cast:       { tA: 5,   fSh: 95,  fEl: -5,  rSh: 165, rEl: 5,   fTh: 25,  fKn: -25,  rTh: -20, rKn: -10 },
   // caught in glue mid-struggle, arms half up
   ride:       { tA: -6,  fSh: 60,  fEl: 50,  rSh: 165, rEl: 25,  fTh: 82,  fKn: -95,  rTh: 70,  rKn: -88 },
+  // Kofi's guitar: strumming hand at the belly, the other on the neck
+  guitar:     { tA: 4,   fSh: 35,  fEl: 85,  rSh: 75,  rEl: 25,  fTh: 22,  fKn: -28,  rTh: -18, rKn: -12 },
+  // Rajs gets his hands under the floor, then heaves it up
+  heave:      { tA: 34,  fSh: 40,  fEl: 10,  rSh: 32,  rEl: 14,  fTh: 85,  fKn: -115, rTh: 30,  rKn: -115 },
+  heaveUp:    { tA: -8,  fSh: 125, fEl: 30,  rSh: 118, rEl: 36,  fTh: 36,  fKn: -48,  rTh: -22, rKn: -34 },
+  // Neven's padel serve: ball tossed up, racket back, then the swing
+  serveWind:  { tA: -16, fSh: -55, fEl: 95,  rSh: 170, rEl: 0,   fTh: 24,  fKn: -24,  rTh: -22, rKn: -10 },
+  serve:      { tA: 26,  fSh: 75,  fEl: 0,   rSh: 25,  rEl: 100, fTh: 36,  fKn: -36,  rTh: -28, rKn: -4 },
   stuck:      { tA: 4,   fSh: 70,  fEl: 75,  rSh: 45,  rEl: 95,  fTh: 16,  fKn: -14,  rTh: -14, rKn: -8 },
   dizzy:      { tA: 10,  fSh: 5,   fEl: 20,  rSh: -5,  rEl: 15,  fTh: 15,  fKn: -20,  rTh: -15, rKn: -15 },
   headbutt:   { tA: 62,  fSh: -40, fEl: 20,  rSh: -50, rEl: 20,  fTh: 60,  fKn: -40,  rTh: -38, rKn: -10 },

@@ -51,7 +51,8 @@ export const FIGHTER_STATES = {
   getup: { update: f => f.updateGetUp(), pose: () => [POSES.crouch, 0.22], untouchable: true },
   held: { update: f => f.updateHeld(), pose: () => [POSES.hit, 0.55], stunned: true, untouchable: true, passable: true },
   dizzy: { update: slowDown, pose: dizzyTarget, stars: true },
-  victim: { update: slowDown, pose: dizzyTarget, untouchable: true, passable: true },
+  // once a fatality has killed him he holds still: no swaying, no breathing
+  victim: { update: slowDown, pose: f => (f.ko ? [f.pose, 1] : dizzyTarget(f)), untouchable: true, passable: true },
   fat: { update: slowDown, pose: () => [fatalityPose(), 0.35, fatalityRotation()], untouchable: true, busy: true, trails: always, winReady: true },
   win: { update: f => { f.vx = 0; }, pose: winTarget },
 };

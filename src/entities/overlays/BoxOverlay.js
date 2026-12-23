@@ -39,7 +39,7 @@ function drawAttack(fighter) {
   const attack = fighter.attack;
   if (fighter.state !== 'attack' || !attack) return;
   const phase = fighter.attackPhase(), { label, color } = PHASES[phase];
-  const point = fighter.limbWorld(attack.limb);
+  const point = fighter.hitWorld(attack.limb);
   drawCapsule({ a: fighter.strikeBase(attack.limb), b: point, r: HIT_RADIUS }, color);
   const [count, total] = phaseCount(attack, phase);
   plainText(`${attack.name} · ${label} ${count}/${total}`, fighter.x, fighter.hurtbox().y0 - 18, 18, color);

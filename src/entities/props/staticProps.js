@@ -295,6 +295,161 @@ function paintTank() {
   drawTankHull();
 }
 
+// ---------- Neven's work item, a card flying flat (origin in its middle) ----------
+function paintTicket() {
+  roundedBox(-30, -20, 60, 40, 3, '#ffffff');
+  outline('#4a5560', 2);
+  ctx.fillStyle = '#cc293d';
+  ctx.fillRect(-30, -20, 5, 40);
+  ctx.fillStyle = '#0078d4';
+  ctx.fillRect(-25, -20, 55, 11);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 8px Arial';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('BUG 4521', -21, -14);
+  ctx.fillStyle = '#9aa5b1';
+  for (const [y, w] of [[-3, 46], [3, 38], [9, 30]]) ctx.fillRect(-21, y, w, 3);
+  roundedBox(12, 12, 15, 6, 3, '#e0a100');
+}
+
+// ---------- Kofi's guitar: body at the origin, neck towards +x ----------
+function paintGuitar() {
+  ctx.fillStyle = '#5d3a1a';
+  ctx.fillRect(10, -5, 80, 10);
+  outline('#1b0f05', 2);
+  roundedBox(86, -9, 22, 18, 4, '#3e2410');
+  outline('#1b0f05', 2);
+  ctx.fillStyle = '#c9c9c9';
+  for (const x of [91, 97, 103]) { ctx.fillRect(x, -12, 3, 3); ctx.fillRect(x, 9, 3, 3); }
+  ctx.beginPath();
+  ctx.ellipse(-22, 0, 22, 26, 0, 0, TAU);
+  ctx.ellipse(8, 0, 17, 20, 0, 0, TAU);
+  ctx.fillStyle = '#d98a2b';
+  ctx.fill();
+  outline('#4a2a0c', 3);
+  circlePath(-4, 0, 8);
+  ctx.fillStyle = '#2a1606';
+  ctx.fill();
+  ctx.fillStyle = '#3e2410';
+  ctx.fillRect(-34, -7, 6, 14);
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 0.7;
+  for (const y of [-3, -1, 1, 3]) { ctx.beginPath(); ctx.moveTo(-31, y); ctx.lineTo(92, y); ctx.stroke(); }
+}
+
+// ---------- Rajs's egg (his face is put on it where it is drawn) ----------
+function paintEgg() {
+  ctx.beginPath();
+  ctx.moveTo(0, -28);
+  ctx.bezierCurveTo(16, -28, 22, -2, 22, 8);
+  ctx.bezierCurveTo(22, 22, 12, 29, 0, 29);
+  ctx.bezierCurveTo(-12, 29, -22, 22, -22, 8);
+  ctx.bezierCurveTo(-22, -2, -16, -28, 0, -28);
+  ctx.fillStyle = verticalGradient(-28, 29, [[0, '#fffaf0'], [0.6, '#f3e6cf'], [1, '#d9c3a0']]);
+  ctx.fill();
+  outline('#8a7550', 2);
+}
+
+// ---------- Neven's padel racket: grip at the origin, face towards +x ----------
+function paintRacket() {
+  roundedBox(0, -4, 34, 8, 3, '#202020');
+  ctx.fillStyle = '#e53935';
+  ctx.fillRect(4, -4, 4, 8);
+  ctx.beginPath();
+  ctx.ellipse(62, 0, 32, 28, 0, 0, TAU);
+  ctx.fillStyle = '#1565c0';
+  ctx.fill();
+  outline('#0d1b2a', 3);
+  ctx.beginPath();
+  ctx.ellipse(62, 0, 25, 21, 0, 0, TAU);
+  ctx.fillStyle = '#e3f2fd';
+  ctx.fill();
+  ctx.fillStyle = '#0d47a1';
+  for (let x = 44; x <= 80; x += 7) for (let y = -14; y <= 14; y += 7) if ((x - 62) ** 2 / 600 + y * y / 420 < 1) { circlePath(x, y, 1.8); ctx.fill(); }
+}
+
+// ---------- Mirta's giant walking stick: the rubber tip at the origin, the crook at the top, curling to +x ----------
+const CANE_LENGTH = 340;
+function paintCane() {
+  ctx.lineCap = 'round';
+  const trace = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(0, -CANE_LENGTH + 34);
+    ctx.arc(30, -CANE_LENGTH + 34, 30, Math.PI, Math.PI * 2);
+    ctx.lineTo(60, -CANE_LENGTH + 62);
+  };
+  trace();
+  ctx.strokeStyle = '#3e2410';
+  ctx.lineWidth = 19;
+  ctx.stroke();
+  trace();
+  ctx.strokeStyle = '#8d5a2b';
+  ctx.lineWidth = 13;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,220,170,0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-3, -20);
+  ctx.lineTo(-3, -CANE_LENGTH + 40);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,20,5,0.5)';
+  ctx.lineWidth = 2;
+  for (let y = -60; y > -CANE_LENGTH + 50; y -= 70) { ctx.beginPath(); ctx.moveTo(-5, y); ctx.lineTo(5, y - 8); ctx.stroke(); }
+  roundedBox(-11, -24, 22, 24, 6, '#1b1b1b');
+  roundedBox(-11, -CANE_LENGTH * 0.62, 22, 10, 3, '#c9a227');
+}
+
+// ---------- Kofi's upright piano, origin under the middle ----------
+function paintPiano() {
+  roundedBox(-95, -210, 190, 150, 6, '#141414');
+  outline('#000', 4);
+  ctx.fillStyle = '#2b2b2b';
+  ctx.fillRect(-80, -196, 160, 70);
+  ctx.fillStyle = '#c9a227';
+  ctx.fillRect(-20, -188, 40, 6);
+  roundedBox(-105, -64, 210, 24, 4, '#1c1c1c');
+  outline('#000', 3);
+  ctx.fillStyle = '#f7f3ea';
+  ctx.fillRect(-100, -62, 200, 18);
+  ctx.fillStyle = '#111';
+  for (let x = -100; x < 100; x += 10) ctx.fillRect(x, -62, 1, 18);
+  for (let x = -94; x < 96; x += 10) if ((x + 94) % 70 !== 20 && (x + 94) % 70 !== 60) ctx.fillRect(x, -62, 6, 10);
+  ctx.fillStyle = '#141414';
+  ctx.fillRect(-90, -40, 18, 40);
+  ctx.fillRect(72, -40, 18, 40);
+  ctx.fillRect(-72, -40, 144, 12);
+  outline('#000', 2);
+}
+
+// ---------- Rajs's foosball table, side on, origin under the middle ----------
+const FOOS_RODS = [-96, -58, -20, 20, 58, 96];
+function paintFoosTable() {
+  ctx.fillStyle = '#3e2410';
+  for (const x of [-118, 104]) ctx.fillRect(x, -110, 14, 110);
+  ctx.fillRect(-118, -30, 236, 10);
+  roundedBox(-135, -180, 270, 76, 6, '#6d4320');
+  outline('#1b0f05', 3);
+  ctx.fillStyle = '#2e7d32';
+  ctx.fillRect(-125, -186, 250, 8);
+  FOOS_RODS.forEach((x, i) => {
+    ctx.fillStyle = i % 2 ? '#1565c0' : '#d32f2f';
+    circlePath(x, -196, 8);
+    ctx.fill();
+    ctx.fillRect(x - 7, -190, 14, 10);
+  });
+  ctx.fillStyle = '#cfd8dc';
+  ctx.fillRect(-168, -146, 336, 5);
+  ctx.fillStyle = '#212121';
+  for (const x of [-170, 146]) roundedBox(x, -152, 24, 17, 6, '#212121');
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 20px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('FOOSBALL', 0, -128);
+}
+
 // ---------- static props: painted once, then rotated and copied ----------
 // box = area covered around the prop's origin; detail = extra resolution for props drawn enlarged
 const PROPS = {
@@ -308,6 +463,13 @@ const PROPS = {
   glueTubeTurned: { x: -50, y: -20, w: 100, h: 40, detail: 2, paint: () => paintGlueTube(true) },
   glueDrop: { x: -30, y: -18, w: 52,  h: 36,  detail: 4,   paint: paintGlueDrop },
   tank:    { x: -150, y: -130, w: 360, h: 134, detail: 2.6, paint: paintTank },
+  ticket:  { x: -32,  y: -22, w: 64,  h: 44,  detail: 2,   paint: paintTicket },
+  guitar:  { x: -46,  y: -28, w: 158, h: 56,  detail: 2,   paint: paintGuitar },
+  egg:     { x: -24,  y: -30, w: 48,  h: 62,  detail: 2,   paint: paintEgg },
+  racket:  { x: -2,   y: -32, w: 98,  h: 64,  detail: 2,   paint: paintRacket },
+  cane:    { x: -14,  y: -348, w: 92,  h: 350, detail: 1.5, paint: paintCane },
+  piano:   { x: -108, y: -214, w: 216, h: 216, detail: 1.5, paint: paintPiano },
+  foosTable: { x: -172, y: -206, w: 344, h: 208, detail: 1.5, paint: paintFoosTable },
 };
 
 function paintProp(context, prop) {
@@ -338,3 +500,10 @@ export const drawGlueTubeAt = (x, y, rot, s) => drawProp(Math.cos(rot) < 0 ? 'gl
 export const drawGlueDrop = (x, y, rot, s) => drawProp('glueDrop', x, y, rot, s, s);
 export const GLUE_COLORS = { body: GLUE, edge: GLUE_EDGE };
 export const drawTank = (x, y, s, flip) => drawProp('tank', x, y, 0, s * flip, s);
+export const drawTicket = (x, y, rot, s) => drawProp('ticket', x, y, rot, s, s);
+export const drawGuitar = (x, y, rot, s) => drawProp('guitar', x, y, rot, s, s);
+export const drawEgg = (x, y, rot, s) => drawProp('egg', x, y, rot, s, s);
+export const drawRacket = (x, y, rot, s) => drawProp('racket', x, y, rot, s, s);
+export const drawCane = (x, y, rot, s, flip) => drawProp('cane', x, y, rot, s * flip, s);
+export const drawPiano = (x, y, rot, s) => drawProp('piano', x, y, rot, s, s);
+export const drawFoosTable = (x, y, rot, s, flip) => drawProp('foosTable', x, y, rot, s * flip, s);

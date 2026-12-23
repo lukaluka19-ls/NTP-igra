@@ -87,7 +87,7 @@ export const attackMethods = {
   checkAttack(o) {
     const a = this.attack;
     if (a.hit || this.attackPhase() !== 'active') return;
-    if (tryHit(this, o, a, this.limbWorld(a.limb), HIT_RADIUS, this.strikeBase(a.limb))) a.hit = true;
+    if (tryHit(this, o, a, this.hitWorld(a.limb), HIT_RADIUS, this.strikeBase(a.limb))) a.hit = true;
   },
   startThrow(o) {
     this.setState('throw');

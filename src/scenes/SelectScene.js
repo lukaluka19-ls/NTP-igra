@@ -29,7 +29,7 @@ import { registerScene, changeScene } from './registry.js';
 import { SEL } from '../state/selectionState.js';
 import { online, pickFighter, quitOnline } from '../engine/online/session.js';
 
-const TW = 88, TH = 104, TG = 10, PER_ROW = 7;   // two rows fit above the info box and between the two fighters
+const TW = 78, TH = 92, TG = 8, PER_ROW = 7;   // three rows fit above the info box and between the two fighters
 const SB = { back: { x: 24, y: 20, w: 130, h: 46 } };
 
 function tileRect(i) {

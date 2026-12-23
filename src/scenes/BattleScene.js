@@ -1,6 +1,6 @@
 // Draws the fight.
 
-import { W, H } from '../constants/game.js';
+import { W, H, GROUND } from '../constants/game.js';
 import { ctx } from '../utils/context.js';
 import { G } from '../state/gameState.js';
 import { shakeScreen, zoomView } from '../engine/Camera.js';
@@ -24,6 +24,7 @@ import { SEL } from '../state/selectionState.js';
 import { pressed } from '../engine/InputHandler.js';
 import { online } from '../engine/online/session.js';
 import { mkText } from '../entities/overlays/text.js';
+import { abilityOf } from '../entities/fighters/signatures/registry.js';
 import { registerScene, changeScene } from './registry.js';
 
 // busy fighters are drawn last, so their attack stays on top
@@ -75,8 +76,20 @@ function punchCamera() {
   ctx.translate(-x, -y);
 }
 
+// a move may tip the whole arena (Rajs's lift); drawing only
+function tiltArena() {
+  const angle = G.fighters.reduce((sum, f) => sum + ((f.state === 'sig' && abilityOf(f).tilt?.(f)) || 0), 0);
+  if (!angle) return;
+  ctx.fillStyle = '#05030a';
+  ctx.fillRect(0, 0, W, H);
+  ctx.translate(W / 2, GROUND);
+  ctx.rotate(angle);
+  ctx.translate(-W / 2, -GROUND);
+}
+
 function renderFight() {
   ctx.save();
+  tiltArena();
   shakeScreen();
   zoomView();
   punchCamera();

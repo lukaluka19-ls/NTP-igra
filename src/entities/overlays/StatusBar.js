@@ -110,6 +110,7 @@ function infoRow(f, right) {
   drawMeterRow(f, x, side, right, align);
   const boost = BOOSTS[f.boost];
   if (f.buff > 0) plainText(boost.label + ' ' + Math.ceil(f.buff / 60) + 's', x, 158, 12, boost.color, align);
+  if (f.doom > 0) plainText('WIN IN ' + Math.ceil(f.doom / 60) + 's OR DIE', x, 174, 13, '#ff1744', align);
 }
 
 function drawTimer() {

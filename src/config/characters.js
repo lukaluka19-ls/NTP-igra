@@ -10,9 +10,14 @@
 //             "pumpkin", "headbutt", "psychic", "football"         (Ludaja, Zoki, Kosmajac, Kare)
 //             "sniff"    - snorts glue: 15% stronger for 2 s          (Mare) -> glued fatality
 //             "tiger"    - a tiger pounces once and runs away        (Kumara) -> party fatality
+//             "tickets"  - three Azure DevOps tickets in a fan          (Neven) -> padel fatality
+//             "pills"    - 4 red pills: +50% damage, win in 15 s or die  (Mirta, also his super)
+//             "guitar"   - a riff that swaps left and right           (Kofi) -> piano fatality
+//             "egg"      - an egg with his face on it                 (Rajs) -> tableflip fatality
 // superAbility : the full-meter move (RIGHT, LEFT, LEFT, RIGHT). Left out = the stand-in "placeholder"
 //             "centaur", "skewer", "bench", "penalty", "context", "overflow", "flood",
-//             "pumpkinhead", "corner", "levitation", "tackle", "superglue", "elephant"  (in the order below)
+//             "pumpkinhead", "corner", "levitation", "tackle", "superglue", "elephant",
+//             "rage", "pills", "prava", "lift"  (in the order below)
 // head      : the head cut out of a photo (no background, no neck), in public/images/heads/; worn in the fight.
 //             Without it the fight shows the photo in an oval.
 // eyes      : the pupils in the head photo, in pixels [left x, y, right x, y]; mouth: the middle of the lips [x, y].
@@ -43,4 +48,8 @@ export const CHARACTERS = [
   { file: "Kare.png", head: "kare.png", eyes: [56, 105, 101, 106], mouth: [79, 156], crown: [5, 5, 143],     signature: "football", superAbility: "tackle", face: { x: 100, y: 108, h: 200 }, skin: "#dfad8f", shorts: "#ffffff", trim: "#c62828", gloves: "#212121" },
   { file: "mare.png", head: "mare.png", eyes: [91, 129, 161, 130], mouth: [122, 207], crown: [4, 5, 197], signature: "sniff", superAbility: "superglue", face: { x: 115, y: 140, h: 255 }, skin: "#dcab92", shorts: "#ff8f00", trim: "#c62828", gloves: "#eceff1" },
   { file: "kumara.png", head: "kumara.png", eyes: [37, 92, 78, 91], mouth: [58, 136], crown: [4, 8, 120], signature: "tiger", superAbility: "elephant", flag: "thai", face: { x: 84, y: 135, h: 205 }, skin: "#e9bea6", shorts: "#1a237e", trim: "#d32f2f", gloves: "#d32f2f" },
+  { file: "neven.png", head: "neven.png", eyes: [45, 91, 88, 91], mouth: [65, 129], crown: [4, 10, 114], signature: "tickets", superAbility: "rage", face: { x: 106, y: 105, h: 190 }, skin: "#ebbfa5", shorts: "#0078d4", trim: "#ffffff", gloves: "#111111" },
+  { file: "mirta.png", head: "mirta.png", eyes: [30, 81, 75, 78], mouth: [56, 128], crown: [3, 9, 115], signature: "pills", superAbility: "pills", face: { x: 113, y: 115, h: 190 }, skin: "#d9a68a", shorts: "#b71c1c", trim: "#ffffff", gloves: "#fdd835" },
+  { file: "kofi.png", head: "kofi.png", eyes: [25, 73, 61, 73], mouth: [43, 99], crown: [4, 5, 80], signature: "guitar", superAbility: "prava", face: { x: 89, y: 88, h: 150 }, skin: "#efc3a8", shorts: "#5d4037", trim: "#ffd54f", gloves: "#4e342e" },
+  { file: "rajs.png", head: "rajs.png", eyes: [20, 74, 61, 74], mouth: [44, 117], crown: [3, 14, 120], looks: "left", signature: "egg", superAbility: "lift", face: { x: 88, y: 98, h: 170 }, skin: "#dcb29b", shorts: "#2e7d32", trim: "#ffffff", gloves: "#1565c0" },
 ];

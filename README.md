@@ -112,6 +112,10 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 | Dragan | Barrel of beer | falls down drunk |
 | Kumara | a tiger pounces once and runs away; super: rides an elephant that stuns you for 3 s | 30 friends from Thailand jump on you; a Thai flag drops when he wins |
 | Mare | snorts glue: 15% stronger and faster for 2 s; super: a blob that glues you to the floor for 2 s | glues you head to toe until you run out of breath |
+| Neven | throws three Azure DevOps tickets; super: goes big and red for 6 s, hits harder and takes less (his hit box stays normal size) | a padel serve that cuts you in half |
+| Mirta | 4 red pills (his only move, also his super): +50% damage, but he must win the round within 15 s or he drops dead and loses it | throws a giant walking stick that splits you in half |
+| Kofi | a guitar riff that swaps your left and right for 4 s; super: PRAVA VISINA, half his size and +50% damage for 8 s | drops a piano on you |
+| Rajs | throws an egg with his face on it; super: lifts the arena for 4 s, you slide down and slam into the edge | flips the foosball table on you |
 
 ## Add a fighter
 

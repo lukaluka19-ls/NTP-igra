@@ -91,14 +91,16 @@ function finishingBlow(attacker, defender, point, dirX) {
   roundOver(attacker.idx, defender.idx, 'finish');
 }
 
+const armorOf = fighter => (fighter.buff > 0 ? BOOSTS[fighter.boost].armor ?? 1 : 1);
+
 function dealDamage(attacker, defender, move, counter) {
   const comboScale = Math.max(0.4, 1 - defender.combo * 0.12);
-  const damage = move.dmg * comboScale * (attacker.buff > 0 ? BOOSTS[attacker.boost].damage : 1) * (counter ? 1.25 : 1) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1);
+  const damage = move.dmg * comboScale * (attacker.buff > 0 ? BOOSTS[attacker.boost].damage : 1) * (counter ? 1.25 : 1) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1) * armorOf(defender);
   defender.hp = Math.max(G.training ? 1 : 0, defender.hp - damage);   // nobody drops in training
   chargeMeters(attacker, defender, move, damage);
   defender.combo++;
   if (move.burn && !defender.isSpinning()) defender.burn = move.burn;
-  if (move.reverse) defender.reversed = move.reverse;
+  if (move.reverse) Object.assign(defender, { reversed: move.reverse, reverseMark: move.reverseMark || 'pumpkin' });
   if (move.heavyHead && !defender.isSpinning()) weighHead(defender, move);
   defender.lastHit = G.frame;
   if (defender.combo >= 2) G.combos[attacker.idx] = { n: defender.combo, t: 90 };

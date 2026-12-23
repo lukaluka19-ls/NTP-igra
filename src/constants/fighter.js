@@ -7,10 +7,15 @@ export const METER_PER_DAMAGE_DEALT = 0.7, METER_PER_DAMAGE_TAKEN = 1.2;
 export const BURST_BUFFER = 10, BURST_RANGE = 280;
 export const CORBA_TIME = 60;   // frames spent drinking (a hit interrupts it)
 export const CORBA_HEAL = 25;   // 25% of max HP, once per match
-// a power-up from a signature (fighter.buff frames, fighter.boost the kind): damage dealt, walking speed, body size
+// a power-up from a signature (fighter.buff frames, fighter.boost the kind): damage dealt, walking speed, body size;
+// optional: armor = share of the damage he still takes, skin = his body colour meanwhile, flush = a tint over his face,
+// looksOnly = the size is only drawn: hit boxes and reach stay normal (fighterGeometry.js)
 export const BOOSTS = {
   beer: { frames: 360, damage: 1.5, speed: 1.15, size: 1.25, glow: 'rgba(255,61,0,0.55)', label: 'BEER POWER', color: '#ff7043' },
   glue: { frames: 120, damage: 1.15, speed: 1.15, size: 1, glow: 'rgba(255,244,190,0.5)', label: 'GLUE RUSH', color: '#fff3b0' },
+  rage: { frames: 360, looksOnly: true, damage: 1.25, speed: 1.05, size: 1.3, armor: 0.6, skin: '#d63c28', flush: 'rgba(235,30,10,0.5)', glow: 'rgba(255,30,0,0.5)', label: 'SPRINT RAGE', color: '#ff5a3c' },
+  pills: { frames: 1800, damage: 1.5, speed: 1, size: 1, glow: 'rgba(255,23,68,0.5)', label: '4 RED PILLS', color: '#ff1744' },
+  prava: { frames: 480, damage: 1.5, speed: 1, size: 0.5, glow: 'rgba(255,213,79,0.5)', label: 'PRAVA VISINA', color: '#ffd54f' },
 };
 
 // ---------- defence (frames are 1/60 s) ----------
@@ -46,4 +51,6 @@ export const RUN_ACCELERATION = 0.35;
 export const FALL_GRAVITY = 1.25;        // a jump comes down faster than it went up
 export const STEP_PER_PIXEL = Math.PI / 94;   // a foot covers about 94 px per half step, so it does not slide
 export const BODY_WIDTH = 72;
+// Mirta's pills: he must win the round this soon after taking them, or he drops dead and loses it
+export const PILL_DOOM_FRAMES = 900;
 export const CHAR_DEFAULTS = { signature: 'barbell', superAbility: 'placeholder', skin: '#e0ac80', gloves: '#151515', shorts: '#1e3a8a', trim: '#f5c518', locked: 0 };

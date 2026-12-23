@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara'];
+const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara', 'Neven', 'Mirta', 'Kofi', 'Rajs'];
 
 // puts the named fighter at FINISH HIM and types the opponent's name
 function startFatalityAs(name) {
@@ -67,4 +67,27 @@ test('Saki picks the joke when the fatality is used', () => {
     return spoken.at(-1).text;
   };
   assert.notStrictEqual(tellJokeAt(100), tellJokeAt(101));
+});
+
+test('the loser lies still once a fatality is over', () => {
+  for (const name of ROSTER) {
+    const { opponent, step } = finishFatalityAs(name);
+    const where = () => [...Object.values(opponent.pose), opponent.x, opponent.y, opponent.rot].map(v => (Math.round(v * 100) / 100 + 0).toFixed(2)).join(' ');   // + 0 turns -0 into 0
+    const before = where();
+    step(60);
+    assert.strictEqual(where(), before, name);
+  }
+});
+
+test("Neven's serve cuts the opponent in half", () => {
+  const { opponent } = finishFatalityAs('Neven');
+  assert.ok(opponent.slice && opponent.slice.landed, 'the top half fell off');
+});
+
+test("Mirta's cane splits the opponent from head to toe", () => {
+  const { opponent } = finishFatalityAs('Mirta');
+  const cut = opponent.slice;
+  assert.ok(cut && cut.landed, 'both halves fell');
+  assert.ok(Math.abs(Math.cos(cut.angle)) < 0.01, 'the cut is upright');
+  assert.ok(cut.halves[0].rot > 1.4 && cut.halves[1].rot < -1.4, 'the halves fell apart');
 });

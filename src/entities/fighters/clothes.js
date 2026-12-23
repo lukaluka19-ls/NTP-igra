@@ -505,28 +505,81 @@ export function drawCape({ at, sk, cloth }) {
 
 const along = (a, b, share) => [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share];
 
-// a flared skirt from the waist to past the hem of the shorts, spread by the two knees
+// the hem over one knee: it follows the knee, but cloth only spreads so far and always hangs down a little
+const HEM_BACK = -48, HEM_FRONT = 66, HEM_DROP = 54, HEM_FLARE = 20, SEAT = 34, BULGE = 26;
+function hemOver(hip, knee) {
+  const [x, y] = along(hip, knee, 1.04);
+  return [hip[0] + Math.min(HEM_FRONT, Math.max(HEM_BACK, x - hip[0])), Math.max(y, hip[1] + HEM_DROP)];
+}
+
+// a point beside the middle of the thigh, on its outer side (side -1 behind, 1 in front)
+function bulge(hip, knee, side) {
+  const length = Math.hypot(knee[0] - hip[0], knee[1] - hip[1]) || 1;
+  const across = [(knee[1] - hip[1]) / length * side, -(knee[0] - hip[0]) / length * side];
+  const middle = along(hip, knee, 0.55);
+  return [middle[0] + across[0] * BULGE, middle[1] + across[1] * BULGE];
+}
+
+// the hem from back to front in soft scallops (folds); a kilt hangs straighter
+function traceHem(back, front, folds, sag) {
+  for (let i = 1; i <= folds; i++) {
+    const from = along(back, front, (i - 1) / folds), to = along(back, front, i / folds);
+    ctx.quadraticCurveTo((from[0] + to[0]) / 2, Math.max(from[1], to[1]) + sag, to[0], to[1]);
+  }
+}
+
+// a skirt from the waist to the knees: wide enough over the hips to hide the trunks, the sides curved,
+// spread by the knees but hanging under gravity, with folds down to the hem
 export function drawSkirt({ sk, at, cloth }) {
   const skirt = pieceIn(cloth, 'bottom');
   if (skirt?.extra !== 'skirt') return;
-  const hems = [along(sk.hip, sk.rKnee, 1.02), along(sk.hip, sk.fKnee, 1.02)].sort((a, b) => a[0] - b[0]);
-  const back = [hems[0][0] - 16, hems[0][1]], front = [hems[1][0] + 16, hems[1][1]];
-  const waistBack = at(16, -25), waistFront = at(16, 25);
-  const middle = [(back[0] + front[0]) / 2, Math.max(back[1], front[1]) + 4];
+  const kilt = skirt.pattern === 'tartan';
+  const knees = [sk.rKnee, sk.fKnee].sort((a, b) => a[0] - b[0]);
+  const back = hemOver(sk.hip, knees[0]), front = hemOver(sk.hip, knees[1]);
+  back[0] = Math.min(back[0] - HEM_FLARE, sk.hip[0] - SEAT);
+  front[0] += HEM_FLARE;
+  const waistBack = at(20, -29), waistFront = at(20, 28), waistMiddle = at(22, 0);
+  // each side bulges out over its thigh, so a raised knee lifts the cloth instead of poking out; the back always covers the seat
+  const hipBack = bulge(sk.hip, knees[0], -1), hipFront = bulge(sk.hip, knees[1], 1);
+  hipBack[0] = Math.min(hipBack[0], at(2, -33)[0], sk.hip[0] - SEAT - 10);
+  hipFront[0] = Math.max(hipFront[0], at(2, 32)[0]);
+  const trace = () => {
+    ctx.beginPath();
+    moveTo(waistBack);
+    ctx.quadraticCurveTo(hipBack[0], hipBack[1], back[0], back[1]);
+    traceHem(back, front, kilt ? 3 : 5, kilt ? 3 : 7);
+    ctx.quadraticCurveTo(hipFront[0], hipFront[1], waistFront[0], waistFront[1]);
+    ctx.quadraticCurveTo(waistMiddle[0], waistMiddle[1], waistBack[0], waistBack[1]);
+    ctx.closePath();
+  };
+  trace();
+  fillAndOutline(skirt.paint);
+  if (kilt) drawTartan(skirt.paint, waistBack, back, front, waistFront);
+  trace();
+  drawFolds(skirt.paint, waistBack, waistFront, back, front, kilt ? 6 : 4);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = shade(skirt.paint, -0.25);
   ctx.beginPath();
   moveTo(waistBack);
-  lineTo(back);
-  ctx.quadraticCurveTo(middle[0], middle[1] + 6, front[0], front[1]);
-  lineTo(waistFront);
-  ctx.closePath();
-  fillAndOutline(skirt.paint);
-  if (skirt.pattern === 'tartan') drawTartan(skirt.paint, waistBack, back, front, waistFront);
-  ctx.strokeStyle = shade(skirt.paint, -0.3);
-  ctx.lineWidth = 1.5;
-  for (const share of [0.25, 0.5, 0.75]) seg(along(waistBack, waistFront, share), along(back, front, share));
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = shade(skirt.paint, -0.25);
-  seg(waistBack, waistFront);
+  ctx.quadraticCurveTo(waistMiddle[0], waistMiddle[1], waistFront[0], waistFront[1]);
+  ctx.stroke();
+}
+
+// pleats from the waistband down to the hem, fanning out like the cloth
+function drawFolds(color, waistBack, waistFront, back, front, count) {
+  ctx.save();
+  ctx.clip();
+  ctx.lineCap = 'round';
+  for (let i = 1; i < count; i++) {
+    const share = i / count, top = along(waistBack, waistFront, share), bottom = along(back, front, share);
+    ctx.strokeStyle = shade(color, -0.28);
+    ctx.lineWidth = 1.6;
+    seg(along(top, bottom, 0.15), [bottom[0], bottom[1] + 4]);
+    ctx.strokeStyle = shade(color, 0.18);
+    ctx.lineWidth = 1.2;
+    seg(along(top, bottom, 0.3), [bottom[0] + 3, bottom[1] + 4]);
+  }
+  ctx.restore();
 }
 
 // a check of dark bands and thin yellow lines, inside the kilt

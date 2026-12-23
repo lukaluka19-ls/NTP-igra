@@ -69,6 +69,12 @@ export const FLOOD = { life: 360, drain: 0.06, slow: 0.45, haste: 0.35 };
 export const REVERSED_FRAMES = 360;
 // Mare's super: how long the glue holds the opponent (frames)
 export const GLUED_FRAMES = 120;
+// Rajs lifts the arena: the opponent slides down to the low side and slams into the edge
+export const TILT_FRAMES = 240;
+export const TILT_SLIDE = { special: true, dmg: 4, kb: 0, daze: TILT_FRAMES, dazeText: 'WHOAAA!', type: 'unblockable' };
+export const TILT_SLAM = { ...superHit, dmg: 20, kb: 0, type: 'unblockable' };
+// Kofi's guitar: left and right swapped this long
+const OUT_OF_TUNE_FRAMES = 240;
 
 // the fallback for a fighter without a super
 export const SLAM = { special: true, dmg: 24, kb: 16, launch: -13, knockdown: true, heavy: true, big: true, type: 'mid' };
@@ -100,6 +106,13 @@ export const PROJ = {
   // dazeHits: the stun ends with a knockdown on this hit
   psychic: { special: true, dazeHits: 3, dmg: 0,  kb: 1,  daze: 180,                    r: 38, vx: 9,    vy: 0,    g: 0,    vr: 0,    type: 'mid' },
   // Mare's super: a big blob of glue that glues you in place for 2 s
+  // Neven's Azure DevOps tickets, three in a fan; together they do a signature's damage (the combo scaling
+  // takes 12% off the second and 24% off the third)
+  ticket:  { special: true, dmg: SIGNATURE_DAMAGE / 2.64, kb: 4, stun: 14, r: 24, vx: 15, vy: -2, g: 0.08, vr: 0.25, type: 'mid' },
+  // Kofi's guitar riff: dizzy, left and right swapped
+  riff:    { special: true, dmg: 8, kb: 3, stun: 20, reverse: OUT_OF_TUNE_FRAMES, reverseMark: 'notes', r: 40, vx: 10, vy: 0, g: 0, vr: 0, type: 'mid' },
+  // Rajs's egg with his face on it
+  egg:     { special: true, dmg: SIGNATURE_DAMAGE, kb: 8, stun: 26, r: 32, vx: 14, vy: -6, g: 0.3, vr: 0.15, heavy: true, type: 'mid' },
   superglue: { special: true, dmg: 20, kb: 2, daze: GLUED_FRAMES, dazeText: 'GLUED!', heavy: true, big: true, r: 52, vx: 11, vy: 0, g: 0, vr: 0, type: 'mid' },
 };
 

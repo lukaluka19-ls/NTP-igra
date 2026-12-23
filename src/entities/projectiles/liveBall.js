@@ -36,7 +36,7 @@ function bounceAround(p) {
 const strikes = (fighter, p) => {
   if (fighter.state !== 'attack' || fighter.attackPhase() !== 'active' || p.struck === fighter.attack) return false;
   const { limb } = fighter.attack, centre = [p.x, p.y];
-  const strike = { a: fighter.strikeBase(limb), b: fighter.limbWorld(limb), r: HIT_RADIUS };
+  const strike = { a: fighter.strikeBase(limb), b: fighter.hitWorld(limb), r: HIT_RADIUS };
   return capsulesTouch(strike, { a: centre, b: centre, r: p.r });
 };
 

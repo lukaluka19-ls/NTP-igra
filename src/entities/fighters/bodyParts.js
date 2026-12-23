@@ -205,14 +205,27 @@ function drawBlankHead(character) {
   ctx.fill();
 }
 
+// the same head with a colour laid over the face only (a flushed face)
+function flushedSprite(character, line, flush) {
+  return cachedSprite(`head|${character.key}|${line}|${character.cutOk}|${flush}`, () => {
+    const plain = headSprite(character, line);
+    return makeLayer(plain.lw, plain.lh, context => {
+      context.drawImage(plain, 0, 0, plain.lw, plain.lh);
+      context.globalCompositeOperation = 'source-atop';
+      context.fillStyle = flush;
+      context.fillRect(0, 0, plain.lw, plain.lh);
+    }, RES * 1.5);
+  });
+}
+
 // scale and line: drawing only (the hit box keeps the full head)
-export function drawHead(character, x, y, tilt, scale = 1, line = 3) {
+export function drawHead(character, x, y, tilt, scale = 1, line = 3, flush = null) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
   ctx.scale(scale, scale);
   if (character.ok) {
-    const sprite = headSprite(character, line), box = headBox(character);
+    const sprite = flush ? flushedSprite(character, line, flush) : headSprite(character, line), box = headBox(character);
     ctx.drawImage(sprite, box.left, box.top, sprite.lw, sprite.lh);
   } else drawBlankHead(character);
   ctx.restore();

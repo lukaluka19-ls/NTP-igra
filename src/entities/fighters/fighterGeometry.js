@@ -1,6 +1,7 @@
 // Where the body parts are on the stage.
 
 import { L } from '../../constants/poses.js';
+import { BOOSTS } from '../../constants/fighter.js';
 import { skeleton } from './skeleton.js';
 
 // what can be hit: [from joint, to joint, radius]
@@ -13,19 +14,26 @@ const BODY_PARTS = [
 const ELBOW_OF = { fHand: 'fElb', rHand: 'rElb' };
 
 export const geometryMethods = {
+  // a power-up that only looks bigger (looksOnly, Neven's rage) keeps hit boxes and reach at normal size
+  hitScale() {
+    return this.buff > 0 && BOOSTS[this.boost].looksOnly ? 1 : this.scale;
+  },
   hurtShapes() {
-    return BODY_PARTS.map(([a, b, r]) => ({ a: this.limbWorld(a), b: this.limbWorld(b), r: r * this.scale }));
+    const s = this.hitScale();
+    return BODY_PARTS.map(([a, b, r]) => ({ a: this.hitWorld(a), b: this.hitWorld(b), r: r * s }));
   },
   // where a striking limb starts: half way down the forearm, or the ankle
   strikeBase(limb) {
-    if (!ELBOW_OF[limb]) return this.limbWorld(limb.replace('Toe', 'Ank'));
-    const elbow = this.limbWorld(ELBOW_OF[limb]), hand = this.limbWorld(limb);
+    if (!ELBOW_OF[limb]) return this.hitWorld(limb.replace('Toe', 'Ank'));
+    const elbow = this.hitWorld(ELBOW_OF[limb]), hand = this.hitWorld(limb);
     return [(elbow[0] + hand[0]) / 2, (elbow[1] + hand[1]) / 2];
   },
   computeSkeleton() { this.sk = skeleton(this.pose); },
+  // limbWorld: where a joint is drawn; hitWorld: where it counts for hits
   limbWorld(name) { return this.toWorld(this.sk[name]); },
-  toWorld(p) {
-    const s = this.scale, x = p[0] * this.facing * s, y = p[1] * s;
+  hitWorld(name) { return this.toWorld(this.sk[name], this.hitScale()); },
+  toWorld(p, s = this.scale) {
+    const x = p[0] * this.facing * s, y = p[1] * s;
     const cos = Math.cos(this.rot), sin = Math.sin(this.rot);
     return [this.x + x * cos - y * sin, this.y - this.lift + x * sin + y * cos];
   },

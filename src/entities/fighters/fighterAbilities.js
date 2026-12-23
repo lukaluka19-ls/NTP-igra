@@ -7,6 +7,7 @@ import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { hitReact } from '../../engine/combat.js';
+import { roundOver } from '../../state/roundState.js';
 import { signatureOf, superOf, abilityOf } from './signatures/registry.js';
 import { popText, ring, aura, healBit, tokenBit } from '../effects/particles.js';
 
@@ -88,6 +89,22 @@ export const abilityMethods = {
     if (this.buff <= 0) return;
     this.buff--;
     if (G.frame % 3 === 0) G.effects.push(aura(this));
+  },
+  // Mirta's pills: the round must be won before this runs out
+  tickDoom() {
+    if (this.doom <= 0 || G.phase !== 'fight') return;
+    this.doom--;
+    if (this.doom > 0 && this.doom <= 300 && this.doom % 60 === 0) sfx('tick');
+    if (this.doom === 0 && !G.training) this.dropDead();   // nobody drops in training
+  },
+  dropDead() {
+    this.hp = 0;
+    Object.assign(this, { buff: 0, attack: null, queue: null, vy: -8, vx: -this.facing * 4, juggles: 9 });
+    this.setState('fall');
+    Object.assign(G, { shake: 20, flash: 0.5, flashColor: '#ff1744' });
+    sfx('heavy');
+    popText(this.x, GROUND - 380, 'TOO MANY PILLS!', 48, 'red', 120);
+    roundOver(1 - this.idx, this.idx, 'ko');
   },
   tickHeavyHead() {
     if (this.heavyHead > 0) this.heavyHead--;

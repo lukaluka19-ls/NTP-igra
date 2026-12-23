@@ -13,6 +13,7 @@ import { drawArm, drawLeg, drawTorso } from './paintedBody.js';
 import { drawHat, drawHood, drawSkirt, drawTopDetails, drawCape } from './clothes.js';
 import { drawHand } from './hands.js';
 import { drawPumpkin } from '../props/staticProps.js';
+import { drawNote } from '../props/liveProps.js';
 import { abilityOf } from './signatures/registry.js';
 
 const SWIPE_STEPS = 6, SWIPE_WIDTH = 13;
@@ -34,7 +35,14 @@ function bodyFrame(fighter) {
   const sk = fighter.sk, lean = sk.tA * D2R;
   const up = [Math.sin(lean), -Math.cos(lean)], out = [Math.cos(lean), Math.sin(lean)];
   const at = (a, b) => [sk.hip[0] + up[0] * a + out[0] * b, sk.hip[1] + up[1] * a + out[1] * b];
-  return { sk, at, lean, colors: fighter.colors, cloth: clothOf(fighter) };
+  return { sk, at, lean, colors: boostedColors(fighter), cloth: clothOf(fighter) };
+}
+
+// a power-up may change his skin (Neven's rage)
+const activeBoost = fighter => (fighter.buff > 0 ? BOOSTS[fighter.boost] : null);
+function boostedColors(fighter) {
+  const skin = activeBoost(fighter)?.skin;
+  return skin ? { ...fighter.colors, skin } : fighter.colors;
 }
 
 function drawRearLeg(body) {
@@ -67,10 +75,10 @@ function drawHeadUnlessLost({ sk, lean, cloth }, fighter) {
   const drop = (1 - HEAD_SCALE) * L.HRY;
   const x = sk.head[0] - Math.sin(lean) * drop, y = sk.head[1] + Math.cos(lean) * drop;
   const tilt = lean * 0.4 + fighter.headSnap;
-  drawHead(fighter.char, x, y, tilt, HEAD_SCALE, HEAD_LINE);
+  drawHead(fighter.char, x, y, tilt, HEAD_SCALE, HEAD_LINE, activeBoost(fighter)?.flush);
   const lift = headLift(fighter.char) * HEAD_SCALE;
   drawHat(cloth, x + Math.sin(tilt) * lift, y - Math.cos(tilt) * lift, tilt, HEAD_SCALE, faceFrame(fighter.char), crownFrame(fighter.char));
-  if (fighter.heavyHead > 0 || fighter.reversed > 0) drawPumpkin(x, y - PUMPKIN_HAT_HEIGHT * HEAD_SCALE - lift, tilt, HEAD_SCALE);
+  if (fighter.heavyHead > 0 || (fighter.reversed > 0 && fighter.reverseMark === 'pumpkin')) drawPumpkin(x, y - PUMPKIN_HAT_HEIGHT * HEAD_SCALE - lift, tilt, HEAD_SCALE);
 }
 
 function drawGlowingEyes(head) {
@@ -148,6 +156,16 @@ function drawHumanBody(f) {
   drawFrontArm(body);
 }
 
+// out of tune (Kofi's riff): notes circle the head instead of stars
+const NOTE_COLORS = ['#ffd54f', '#81d4fa', '#ff8a65'];
+function drawCirclingNotes(f) {
+  const head = f.toWorld(f.sk.head);
+  for (let i = 0; i < 3; i++) {
+    const angle = G.frame * 0.1 + i * 2.1;
+    drawNote(head[0] + Math.cos(angle) * 44, head[1] - 50 + Math.sin(angle) * 10, 0.9, NOTE_COLORS[i]);
+  }
+}
+
 function drawDizzyStars(f) {
   const head = f.toWorld(f.sk.head);
   for (let i = 0; i < 3; i++) {
@@ -208,11 +226,7 @@ function tumble(f) {
   ctx.translate(-f.x, 55 - f.y);
 }
 
-export function drawFighter(f) {
-  if (f.gone || f.hidden) return;
-  drawGroundShadow(f);
-  if (f.buff > 0) drawPowerGlow(f);
-  const hurt = justHit(f);
+function drawFigure(f, hurt) {
   ctx.save();
   tumble(f);
   placeBody(f, hurt ? (G.hitstop % 2 ? 5 : -5) : 0);    // the victim shakes while the hit freezes
@@ -225,8 +239,64 @@ export function drawFighter(f) {
     ctx.fill();
   }
   ctx.restore();
+}
+
+// ---------- cut in half (fatalities): fighter.slice, in stage space ----------
+// { x, y, angle, length, halves: [{ dx, dy, rot, px, py }, { ... }] }: the cut runs through (x, y) at angle;
+// halves[0] is the side its normal points to (below a level cut, right of an upright one). Each half is turned
+// by rot about its pivot (px, py; the cut's point if not given), then moved by (dx, dy).
+const CUT_REACH = 600;
+function clipSide(cut, side) {
+  const d = [Math.cos(cut.angle), Math.sin(cut.angle)], n = [-d[1] * side, d[0] * side];
+  const a = [cut.x - d[0] * CUT_REACH, cut.y - d[1] * CUT_REACH], b = [cut.x + d[0] * CUT_REACH, cut.y + d[1] * CUT_REACH];
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.lineTo(b[0], b[1]);
+  ctx.lineTo(b[0] + n[0] * CUT_REACH, b[1] + n[1] * CUT_REACH);
+  ctx.lineTo(a[0] + n[0] * CUT_REACH, a[1] + n[1] * CUT_REACH);
+  ctx.closePath();
+  ctx.clip();
+}
+
+function drawCutFace(cut) {
+  ctx.save();
+  ctx.translate(cut.x, cut.y);
+  ctx.rotate(cut.angle);
+  ctx.fillStyle = '#b71c1c';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, cut.length, 6, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHalf(f, cut, index) {
+  const half = cut.halves[index], px = half.px ?? cut.x, py = half.py ?? cut.y;
+  ctx.save();
+  ctx.translate(px + half.dx, py + half.dy);
+  ctx.rotate(half.rot);
+  ctx.translate(-px, -py);
+  ctx.save();
+  clipSide(cut, index === 0 ? 1 : -1);
+  drawFigure(f, false);
+  ctx.restore();
+  drawCutFace(cut);
+  ctx.restore();
+}
+
+function drawSliced(f, cut) {
+  drawHalf(f, cut, 0);
+  drawHalf(f, cut, 1);
+}
+
+export function drawFighter(f) {
+  if (f.gone || f.hidden) return;
+  drawGroundShadow(f);
+  if (f.buff > 0) drawPowerGlow(f);
+  if (f.slice) drawSliced(f, f.slice);
+  else drawFigure(f, justHit(f));
   drawSwipe(f);
   if (f.is('stars')) drawDizzyStars(f);
+  if (f.reversed > 0 && f.reverseMark === 'notes') drawCirclingNotes(f);
 }
 
 // ---------- after-images: one flat silhouette each ----------

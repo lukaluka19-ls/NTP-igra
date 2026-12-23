@@ -77,8 +77,9 @@ export const WARDROBE = {
     { key: 'trousers', name: 'Trousers', color: 1, covers: { torso: [-9, 0.16], thigh: ALL, shin: [-9, 0.92] } },
     { key: 'jeans', name: 'Jeans', color: 11, covers: { torso: [-9, 0.16], thigh: ALL, shin: [-9, 0.92] } },
     { key: 'joggers', name: 'Joggers', color: 10, covers: { torso: [-9, 0.16], thigh: ALL, shin: [-9, 0.8] } },
-    { key: 'skirt', name: 'Skirt', color: 8, extra: 'skirt' },
-    { key: 'kilt', name: 'Kilt', color: 4, extra: 'skirt', pattern: 'tartan' },
+    // the skirt shape is drawn on top; covers paints the same cloth over the trunks, so none peeks out when he bends
+    { key: 'skirt', name: 'Skirt', color: 8, extra: 'skirt', covers: { torso: [-9, 0.16], thigh: [-9, 0.8] } },
+    { key: 'kilt', name: 'Kilt', color: 4, extra: 'skirt', pattern: 'tartan', covers: { torso: [-9, 0.16], thigh: [-9, 0.8] } },
     { key: 'trackpants', name: 'Track pants', color: 11, covers: { torso: [-9, 0.16], thigh: ALL, shin: [-9, 0.88] }, pattern: 'stripes' },
     { key: 'cargo', name: 'Cargo shorts', color: 14, covers: { torso: [-9, 0.16], thigh: [-9, 0.95] } },
     { key: 'board', name: 'Beach shorts', color: 12, covers: { torso: [-9, 0.16], thigh: [-9, 0.9] }, pattern: 'dots' },

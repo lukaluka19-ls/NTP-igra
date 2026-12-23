@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
 
-const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara'];
+const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara', 'Neven', 'Mirta', 'Kofi', 'Rajs'];
 
 // starts the named fighter's signature from the given distance; returns the frame the opponent got dazed
 function dazeWith(name, distance) {
@@ -299,4 +299,79 @@ test("Zebi's horse is drawn all the way through the charge", () => {
   const { player, step } = startFight({ p1: ROSTER.indexOf('Zebi'), cpu: 0 });
   player.startSig(true);
   for (let frame = 0; frame < 120; frame++) step();
+});
+
+test("Neven's three tickets add up to one signature's damage", () => {
+  const { player, opponent, step } = startFight({ p1: ROSTER.indexOf('Neven'), cpu: 0 });
+  opponent.controller.read = () => ({});
+  player.x = opponent.x - 350;
+  player.startSig();
+  step(150);
+  assert.ok(Math.abs(100 - opponent.hp - 14) < 0.3, `did ${100 - opponent.hp} damage`);
+});
+
+test("Neven's rage makes him look bigger for 6 seconds, with his hit box and reach unchanged", () => {
+  const { player, step, stepUntil } = startFight({ p1: ROSTER.indexOf('Neven'), cpu: 0 });
+  const normal = player.hurtShapes(), reach = player.hitWorld('fHand');
+  player.startSig(true);
+  stepUntil(() => player.state === 'idle', 120);
+  step(60);
+  assert.strictEqual(player.boost, 'rage');
+  assert.ok(player.buff > 250 && player.buff <= 360, `${player.buff} frames left`);
+  assert.ok(player.scale > 1.2, `drawn at ${player.scale}`);
+  const head = player.hurtShapes()[0];
+  assert.strictEqual(head.r, normal[0].r, 'head hit box the normal size');
+  assert.ok(Math.abs(head.a[1] - normal[0].a[1]) < 25, 'head hit box at the normal height');
+  assert.ok(Math.abs(player.hitWorld('fHand')[0] - reach[0]) < 25, 'normal reach');
+  stepUntil(() => player.buff === 0, 400);
+  assert.strictEqual(player.buff, 0, 'over after 6 s');
+});
+
+test("Mirta drops dead 15 seconds after the pills and the round goes to the opponent", () => {
+  const { G, player, opponent, step, stepUntil } = startFight({ p1: ROSTER.indexOf('Mirta'), cpu: 0 });
+  opponent.controller.read = () => ({});
+  player.startSig();
+  stepUntil(() => player.doom > 0, 120);
+  assert.strictEqual(player.boost, 'pills');
+  const doom = player.doom;
+  step(doom - 2);
+  assert.strictEqual(G.phase, 'fight', 'still alive just before');
+  stepUntil(() => G.phase !== 'fight', 10);
+  assert.strictEqual(G.phase, 'ko');
+  assert.deepStrictEqual([...G.wins], [0, 1]);
+  assert.strictEqual(player.hp, 0);
+});
+
+test("Kofi's riff swaps the opponent's left and right", () => {
+  const { player, opponent, stepUntil } = startFight({ p1: ROSTER.indexOf('Kofi'), cpu: 0 });
+  opponent.controller.read = () => ({});
+  player.x = opponent.x - 400;
+  player.startSig();
+  stepUntil(() => opponent.reversed > 0, 150);
+  assert.ok(opponent.reversed > 200, `reversed for ${opponent.reversed}`);
+  assert.strictEqual(opponent.reverseMark, 'notes');
+});
+
+test("Kofi's PRAVA VISINA halves his size and adds half again to his damage", () => {
+  const { player, step, stepUntil } = startFight({ p1: ROSTER.indexOf('Kofi'), cpu: 0 });
+  player.startSig(true);
+  stepUntil(() => player.state === 'idle', 120);
+  step(90);
+  assert.strictEqual(player.boost, 'prava');
+  assert.ok(Math.abs(player.scale - 0.5) < 0.02, `scale ${player.scale}`);
+});
+
+test("Rajs's lift slides the opponent into the edge and holds him for the 4 seconds", () => {
+  const { player, opponent, step, stepUntil } = startFight({ p1: ROSTER.indexOf('Rajs'), cpu: 0 });
+  player.x = opponent.x - 300;
+  const startX = opponent.x;
+  player.startSig(true);
+  stepUntil(() => opponent.state === 'dazed', 60);
+  step(120);
+  assert.ok(player.slide.slammed, 'slammed into the edge');
+  assert.ok(opponent.x - startX > 200, `slid ${opponent.x - startX} px`);
+  assert.ok(100 - opponent.hp > 20, `did ${100 - opponent.hp} damage`);
+  assert.strictEqual(opponent.state, 'dazed');
+  stepUntil(() => player.state !== 'sig', 300);
+  assert.notStrictEqual(opponent.state, 'dazed', 'free once the floor drops');
 });

@@ -47,7 +47,7 @@ src/
     fatalities/            one file per fatality
     projectiles/           motion, impacts, rendering
     effects/               particles and their rendering
-    props/                 static (cached) and live props, Mare's glue, the winner's flag
+    props/                 static (cached) and live props, Mare's glue, the winner's flag, Kumara's tiger
     stage/                 background painting and ambience
       arenas/              one file per place to fight in
     overlays/              HUD, text, banners, help, online dialog, wardrobe
@@ -129,7 +129,7 @@ Each move in `ATTACKS` sets `hitstop`, `blockstop` and `blockstun`; other hits u
 
 ### Lasting effects
 
-A move can leave something behind: `burn: frames` drains health, `heavyHead: frames` (the pumpkin) stops jumping and crouching by dropping those buttons in `recordInput` (`fighterInput.js`). `reverse: frames` (Ludaja's super) swaps left and right in `setInput`. All three are set in `dealDamage`, so a blocked hit leaves nothing. Mare's super glues the opponent: a `daze` that sets `fighter.stuck`, so he stands frozen in the `stuck` pose instead of swaying (`superglue.js`; the glue is painted by `entities/props/glue.js`). A super can leave something too: `linger` runs for the signature and the super every frame, as for Dragan's flood. A signature can power up its user: `buff` frames of the kind `boost`, a row of `BOOSTS` in `constants/fighter.js` (damage, walking speed, size, glow, HUD label), as Dragan's beer and Mare's glue rush do.
+A move can leave something behind: `burn: frames` drains health, `heavyHead: frames` (the pumpkin) stops jumping and crouching by dropping those buttons in `recordInput` (`fighterInput.js`). `reverse: frames` (Ludaja's super) swaps left and right in `setInput`. All three are set in `dealDamage`, so a blocked hit leaves nothing. Mare's super glues the opponent: a `daze` that sets `fighter.stuck`, so he stands frozen in the `stuck` pose instead of swaying (`superglue.js`; the glue is painted by `entities/props/glue.js`). A super can leave something too: `linger` runs for the signature and the super every frame, as for Dragan's flood. A signature can power up its user: `buff` frames of the kind `boost`, a row of `BOOSTS` in `constants/fighter.js` (damage, walking speed, size, glow, HUD label; optionally `armor`, the share of damage he still takes, `skin` / `flush` to colour his body and face, and `looksOnly` when the size is only drawn: `hitScale()` in `fighterGeometry.js` then keeps hit boxes and reach normal, as for Neven's rage), as Dragan's beer, Mare's glue rush, Neven's rage, Mirta's pills and Kofi's PRAVA VISINA do. Mirta's pills also set `doom`: `tickDoom` (`fighterAbilities.js`) counts it down in the fight and, at zero, he drops dead and the round goes to the opponent. A `reverse` move sets `reverseMark` too, which says what is drawn over the head (the pumpkin, or Kofi's notes).
 
 ### Ability meter
 
@@ -157,7 +157,7 @@ registerSignature('book', {
   reach: [200, 520],                         // optional: CPU uses it at this distance
   update(fighter, opponent) {},              // return true when finished
   pose(fighter) {},
-  drawProp(fighter, hands) {},
+  drawProp(fighter, hands) {},               // optional; hands = { front, rear, mid }
   fatality: 'foosball',                      // optional, default is 'launch'
   spins: true,                               // optional: steered by the fighter; nothing stops, pushes or stuns them
   braces(fighter) {},                        // optional: true while light hits must not interrupt
@@ -166,6 +166,7 @@ registerSignature('book', {
   drawLingering(fighter) {},                 // optional: stage space, drawn on the floor (see foosball.js)
   drawOver(fighter) {},                      // optional: stage space, drawn over the fighters (see superglue.js)
   ride(fighter) {},                          // optional: in his body's space, draws what he sits on and returns how high (see elephant.js)
+  tilt(fighter) {},                          // optional: radians the whole arena is drawn turned by (see lift.js); drawing only
 });
 
 registerFatality('chair', {
@@ -180,6 +181,8 @@ registerFatality('chair', {
   length: 330,                  // frames until the match ends
 });
 ```
+
+The loser of a fatality is dead: once `ko` is set he stays in `victim` and holds his last pose (no swaying, no breathing), or lies in `down`. A fatality may cut him in half by setting `fighter.slice`: a cut through a point at any angle, and a turn and shift for each half (across in `padel.js`, head to toe in `cane.js`); `fighterRenderer.js` then draws the body twice, clipped on either side of the cut.
 
 *Add a super:* register it the same way, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`. One that takes hold of the opponent uses `seize`, `carry`, `strikeHeld` and `letGo` from `entities/fighters/holding.js`; its numbers go under "supers" in `constants/moves.js`. A `shape(fighter)` hook draws another body under the head and returns where the head goes, as the horse does.
 
