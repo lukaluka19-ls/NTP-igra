@@ -32,7 +32,7 @@ src/
   Game.js                  fixed 60 Hz loop, canvas sizing
   assets/fonts/            Faster One (titles) and Carter One (body), inlined by base.css
   styles/                  main.css imports base.css, help.css, online.css and touch.css
-  config/                  what a person edits: characters, controls, voices, jokes, wardrobe
+  config/                  what a person edits: characters, controls, voices, jokes, rivalries, wardrobe
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
   state/                   gameState (G), selectionState (picked fighters), fighterState (state table),
@@ -225,7 +225,7 @@ Stores recent taps and clicks with the fighter's own clock. The clock stops duri
 
 ### Fonts
 
-Titles use Faster One and body text Carter One, named in `styles/base.css` for the page and in `entities/overlays/text.js` for the canvas. Carter One has no đ, č or ć, so those fall back to Segoe UI. Signs painted on the arenas keep their own fonts.
+Titles use Faster One and body text Carter One, named in `styles/base.css` for the page and in `entities/overlays/text.js` for the canvas. Carter One has no đ, č or ć, so those fall back to Segoe UI. Signs painted on the arenas keep their own fonts, and the Serbian speech bubbles on the VS screen use Trebuchet MS (`inkFont`).
 
 ### Sprite cache: `utils/cache.js`
 
@@ -252,10 +252,11 @@ Both browsers run the whole fight. Only inputs cross the network.
 
 | Task | Touch |
 |---|---|
-| Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, cut the head with `tools/heads/` (an entry in its `heads.js`), check the select screen layout |
+| Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, lines in `config/rivalries.js`, cut the head with `tools/heads/` (an entry in its `heads.js`), check the select screen layout |
 | Change the body look | `PARTS` (widths, muscles, grooves) in `entities/fighters/bodyShape.js`; light and skin in `bodyPainter.js`; check it on `/fighter-look.html` |
 | Add a piece of clothing | an entry in `config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `entities/fighters/clothes.js` |
 | Add a stance | an entry in `constants/stances.js` and its name in `config/wardrobe.js` |
+| Change what fighters say before a match | `config/rivalries.js` (picked by `state/banter.js`, shown by `VersusScene.js`) |
 | Rebind keys | `config/controls.js` |
 | Change damage or speed | `constants/moves.js` |
 | Change movement or input feel | `constants/fighter.js` |

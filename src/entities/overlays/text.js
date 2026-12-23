@@ -65,8 +65,21 @@ export function plainText(text, x, y, size, color = '#ddd', align = 'center') {
   drawTextSprite(sprite, x, y, align);
 }
 
-export function wrapText(text, x, y, maxWidth, lineHeight, size, color) {
-  measureCtx.font = plainFont(size);
+// Carter One has no đ, č or ć, and speech bubbles are full of them
+export const inkFont = size => `bold ${size}px "Trebuchet MS", "Segoe UI", Arial, sans-serif`;
+
+// dark text without an outline, for speech bubbles
+export function inkText(text, x, y, size, color = '#1a0a05') {
+  const font = inkFont(size);
+  const sprite = cachedSprite(`ink|${font}|${color}|${text}`, () => textSprite(text, font, size, 4, (b, cx, cy) => {
+    Object.assign(b, { font, textAlign: 'center', textBaseline: 'middle', fillStyle: color });
+    b.fillText(text, cx, cy);
+  }));
+  drawTextSprite(sprite, x, y, 'center');
+}
+
+export function wrapLines(text, maxWidth, size, font = plainFont(size)) {
+  measureCtx.font = font;
   const lines = [''];
   for (const word of text.split(' ')) {
     const current = lines[lines.length - 1];
@@ -74,5 +87,9 @@ export function wrapText(text, x, y, maxWidth, lineHeight, size, color) {
     if (measureCtx.measureText(candidate).width > maxWidth && current) lines.push(word);
     else lines[lines.length - 1] = candidate;
   }
-  lines.filter(Boolean).forEach((line, i) => plainText(line, x, y + i * lineHeight, size, color));
+  return lines.filter(Boolean);
+}
+
+export function wrapText(text, x, y, maxWidth, lineHeight, size, color) {
+  wrapLines(text, maxWidth, size).forEach((line, i) => plainText(line, x, y + i * lineHeight, size, color));
 }
