@@ -28,13 +28,21 @@ if (window.speechSynthesis) {
   speechSynthesis.onvoiceschanged = pickVoice;
 }
 
-// lang, e.g. 'de-DE', picks a matching voice when the computer has one
+// languages close enough to read each other's text
+const SIMILAR = { sr: ['sr', 'hr', 'bs'] };
+
+function speakerFor(lang) {
+  const code = lang.slice(0, 2), voices = speechSynthesis.getVoices();
+  return (SIMILAR[code] || [code]).map(near => voices.find(voice => voice.lang.startsWith(near))).find(Boolean);
+}
+
+// lang, e.g. 'de-DE', picks a matching voice when the computer has one, otherwise the usual voice reads it
 export function say(text, rate = 0.85, pitch = 0.3, lang) {
   if (!settings.voice || !window.speechSynthesis || !text) return;
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  const speaker = lang ? speechSynthesis.getVoices().find(voice => voice.lang.startsWith(lang.slice(0, 2))) : VOICE;
-  if (lang) utterance.lang = lang;
+  const speaker = (lang && speakerFor(lang)) || VOICE;
+  if (lang) utterance.lang = speaker?.lang || lang;
   if (speaker) utterance.voice = speaker;
   utterance.rate = rate;
   utterance.pitch = pitch;
