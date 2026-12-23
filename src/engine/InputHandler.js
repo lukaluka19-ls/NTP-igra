@@ -72,6 +72,11 @@ function moveMouse(event) {
   [mouse.x, mouse.y] = toGamePoint(event);
   mouse.moved = true;
 }
+// iPhones zoom on two quick taps despite the CSS; cancelling touchend stops that, but also the tap's click
+const needsClick = event => Boolean(event.target?.closest?.('#playOnline, dialog, #help'));
+function blockTapZoom(event) { if (!needsClick(event)) event.preventDefault(); }
+
+addEventListener('touchend', blockTapZoom, { passive: false });
 addEventListener('keydown', pressKey);
 addEventListener('keyup', releaseKey);
 addEventListener('blur', releaseAll);
