@@ -55,11 +55,23 @@ function burstMind(p) {
   for (let i = 0; i < 3; i++) ring([p.x, p.y], 10, 6 + i * 4, 22, '#c77dff');
 }
 
+function splashPoison(p) {
+  sfx('squish');
+  sparks([p.x, p.y], '#9cff3a', 20, 8);
+  for (let i = 0; i < 16; i++) G.effects.push({ type: 'bubble', x: p.x, y: p.y, vx: rnd(-5, 5), vy: rnd(-5, 2), life: 30, max: 30, size: rnd(4, 10) });
+}
+
+function shredBill(p) {
+  sfx('crash');
+  for (let i = 0; i < 16; i++) plate(p.x, p.y, rnd(-8, 8), rnd(-9, -2), rnd(0, 6), rnd(-0.4, 0.4), rnd(10, 20), rnd(7, 12), 70, i % 3 ? '#b9a3cf' : '#a9c79a');
+}
+
 const IMPACTS = {
   chair: smashHeavy, book: scatterPages, swarm: burstSwarm,
   pumpkin: p => splatPumpkin(p.x, p.y, 14), football: bounceBall, psychic: burstMind,
   superglue: p => splatGlue(p.x, p.y, 34),
   ticket: scatterTicket, riff: p => sparks([p.x, p.y], '#ffd54f', 20, 8), egg: crackEgg,
+  poison: splashPoison, bill: shredBill,
   history: scatterPages, pumpkinhat: p => splatPumpkin(p.x, p.y, 10), header: bounceBall,
 };
 export function projImpact(p) { IMPACTS[p.kind](p, Math.min(p.y, GROUND)); }

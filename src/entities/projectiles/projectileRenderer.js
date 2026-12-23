@@ -1,7 +1,7 @@
 // Draws each projectile kind.
 
 import { G } from '../../state/gameState.js';
-import { drawChair, drawBook, drawBarbell, drawBall, drawPumpkin, drawGlueDrop, drawTicket, drawEgg } from '../props/staticProps.js';
+import { drawChair, drawBook, drawBarbell, drawBall, drawPumpkin, drawGlueDrop, drawTicket, drawEgg, drawPoisonDrop, drawBill } from '../props/staticProps.js';
 import { drawSwarm, drawPsychicWave, drawRiff } from '../props/liveProps.js';
 import { drawHead } from '../fighters/bodyParts.js';
 
@@ -25,6 +25,8 @@ const PROJECTILE_DRAWERS = {
   ticket: p => drawTicket(p.x, p.y, p.rot, 1.1),
   riff: p => drawRiff(p.x, p.y, p.life, Math.sign(p.vx) || 1),
   egg: drawFaceEgg,
+  poison: p => drawPoisonDrop(p.x, p.y, Math.atan2(p.vy, p.vx), 1.3 + Math.sin(p.life * 0.5) * 0.1),
+  bill: p => drawBill(p.x, p.y, Math.sin(p.life * 0.5) * 0.07, 1.1, 1.1),
   superglue: p => drawGlueDrop(p.x, p.y, Math.atan2(p.vy, p.vx) + Math.sin(p.life * 0.5) * 0.08, 2.8 + Math.sin(p.life * 0.4) * 0.15),
 };
 

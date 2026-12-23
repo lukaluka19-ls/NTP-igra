@@ -116,6 +116,7 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 | Mirta | 4 red pills (his only move, also his super): +50% damage, but he must win the round within 15 s or he drops dead and loses it | throws a giant walking stick that splits you in half |
 | Kofi | a guitar riff that swaps your left and right for 4 s; super: PRAVA VISINA, half his size and +50% damage for 8 s | drops a piano on you |
 | Rajs | throws an egg with his face on it; super: lifts the arena for 4 s, you slide down and slam into the edge | flips the foosball table on you |
+| Vladimir | Trovanje: spits toxic fluid that poisons you; super: Timesheet Penalties, a 5000 dinar bill shot at you | a giant 5000 dinar bill flattens the loser |
 
 ## Add a fighter
 

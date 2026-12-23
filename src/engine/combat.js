@@ -99,7 +99,7 @@ function dealDamage(attacker, defender, move, counter) {
   defender.hp = Math.max(G.training ? 1 : 0, defender.hp - damage);   // nobody drops in training
   chargeMeters(attacker, defender, move, damage);
   defender.combo++;
-  if (move.burn && !defender.isSpinning()) defender.burn = move.burn;
+  if (move.burn && !defender.isSpinning()) Object.assign(defender, { burn: move.burn, burnKind: move.burnKind || 'tokens' });
   if (move.reverse) Object.assign(defender, { reversed: move.reverse, reverseMark: move.reverseMark || 'pumpkin' });
   if (move.heavyHead && !defender.isSpinning()) weighHead(defender, move);
   defender.lastHit = G.frame;

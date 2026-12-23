@@ -14,10 +14,11 @@
 //             "pills"    - 4 red pills: +50% damage, win in 15 s or die  (Mirta, also his super)
 //             "guitar"   - a riff that swaps left and right           (Kofi) -> piano fatality
 //             "egg"      - an egg with his face on it                 (Rajs) -> tableflip fatality
+//             "trovanje" - spits poison that drains health         (Vladimir) -> bill fatality
 // superAbility : the full-meter move (RIGHT, LEFT, LEFT, RIGHT). Left out = the stand-in "placeholder"
 //             "centaur", "skewer", "bench", "penalty", "context", "overflow", "flood",
 //             "pumpkinhead", "corner", "levitation", "tackle", "superglue", "elephant",
-//             "rage", "pills", "prava", "lift"  (in the order below)
+//             "rage", "pills", "prava", "lift", "timesheet"  (in the order below)
 // head      : the head cut out of a photo (no background, no neck), in public/images/heads/; worn in the fight.
 //             Without it the fight shows the photo in an oval.
 // eyes      : the pupils in the head photo, in pixels [left x, y, right x, y]; mouth: the middle of the lips [x, y].
@@ -52,4 +53,5 @@ export const CHARACTERS = [
   { file: "mirta.png", head: "mirta.png", eyes: [30, 81, 75, 78], mouth: [56, 128], crown: [3, 9, 115], signature: "pills", superAbility: "pills", face: { x: 113, y: 115, h: 190 }, skin: "#d9a68a", shorts: "#b71c1c", trim: "#ffffff", gloves: "#fdd835" },
   { file: "kofi.png", head: "kofi.png", eyes: [25, 73, 61, 73], mouth: [43, 99], crown: [4, 5, 80], signature: "guitar", superAbility: "prava", face: { x: 89, y: 88, h: 150 }, skin: "#efc3a8", shorts: "#5d4037", trim: "#ffd54f", gloves: "#4e342e" },
   { file: "rajs.png", head: "rajs.png", eyes: [20, 74, 61, 74], mouth: [44, 117], crown: [3, 14, 120], looks: "left", signature: "egg", superAbility: "lift", face: { x: 88, y: 98, h: 170 }, skin: "#dcb29b", shorts: "#2e7d32", trim: "#ffffff", gloves: "#1565c0" },
+  { file: "vladimir.png", head: "vladimir.png", eyes: [39, 82, 80, 81], mouth: [63, 127], crown: [3, 6, 113], signature: "trovanje", superAbility: "timesheet", face: { x: 121, y: 118, h: 162 }, skin: "#dda98a", shorts: "#1a237e", trim: "#7cff3a", gloves: "#2e7d32" },
 ];
