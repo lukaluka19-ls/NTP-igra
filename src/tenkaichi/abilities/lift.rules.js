@@ -1,8 +1,9 @@
 // Super: ARENA LIFT. The caster heaves up their end of the arena, and the other one, on their feet or in
 // the air, slides away from them downhill, hits the end of the slide and is left seeing stars for up to
-// 4 s, within the rules of a daze. Nothing dodges or blocks it: one who is down or spinning is caught as
+// 1 s, within the rules of a daze. Nothing dodges or blocks it: one who is down or spinning is caught as
 // soon as they can be, while the arena is up. The times and the damage are those of the 2D game, except
-// that the arena is let down soon after the slam, so that the caster can follow up.
+// that the daze is much shorter, since there is no getting away, and the arena is let down soon after
+// the slam, so that the caster can follow up.
 
 import { STATES } from '../sim/states.js';
 import { ABILITY_DAMAGE, perTick } from '../sim/tuning.js';
@@ -11,7 +12,7 @@ export const HEAVE_AT = 22, TILT_TICKS = 240, DROP_AT = HEAVE_AT + TILT_TICKS;
 export const SETTLE_TICKS = 30;        // the arena stays up this long after the slam
 export const MISSED_TICKS = DROP_AT + 16;
 export const SLIDE_LENGTH = 12;        // metres, or as far as the wall
-export const DAZE = 240, DAZE_HITS = 3;
+export const DAZE = 60, DAZE_HITS = 3;
 
 const PULL = 0.008, TOP_SPEED = perTick(18);    // metres a tick, the first each tick
 const GRAB = Object.freeze({ damage: 4 });
@@ -19,6 +20,8 @@ const SLAM = Object.freeze({
   damage: ABILITY_DAMAGE.super - GRAB.damage, daze: DAZE, dazeHits: DAZE_HITS, dazeKey: 'lift',
   stun: 40, push: perTick(3), releases: true,
 });
+
+const SUITS_FROM = 8;    // metres between the bodies: the computer heaves only from this far off
 
 const canBeCaught = ({ state, ability }) => !STATES[state].untouchable && !ability?.spins;
 
@@ -74,7 +77,8 @@ function isOver(cast) {
 
 export const lift = Object.freeze({
   braces: true,
-  suits: ({ foe }) => canBeCaught(foe),
+  unsaved: true,    // for the computer: nothing gets away from it, so it spends the bar as it comes
+  suits: ({ foe, reach }) => reach >= SUITS_FROM && canBeCaught(foe),
   update(cast) {
     if (cast.tick === HEAVE_AT) {
       cast.data.isTilted = true;

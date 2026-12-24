@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
+import { CHARACTERS } from '../src/config/characters.js';
 import { createCpu, headFor, look } from '../src/tenkaichi/sim/cpu.js';
 import { enter } from '../src/tenkaichi/sim/fighter.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
@@ -74,6 +75,27 @@ for (const [how, move] of Object.entries(MASHERS)) {
     assert.ok(share >= 0.25 && share <= 0.65, `wins ${Math.round(share * 100)}%`);
   });
 }
+
+// a match of two computers of the same fighter, and how often supers were cast in it
+function countSupers(seed, abilities) {
+  const match = createMatch({ keys: ['djox', 'rajs'], seed, abilities: [abilities, abilities], arena: { rocks: scatterRocks(seed) } });
+  const cpus = [computer(seed * 2), opponentComputer(seed * 2 + 1)];
+  let casts = 0;
+  while (!match.result) {
+    step(match, [cpus[0](match), cpus[1](match)]);
+    casts += match.fighters.filter(({ state, stateTicks }) => state === 'super' && stateTicks === 0).length;
+  }
+  return casts;
+}
+
+test('the computer gets every fighter\'s super off, at least twice in five matches', () => {
+  const seeds = SEEDS.slice(0, 6);
+  for (const { signature, superAbility } of CHARACTERS) {
+    const casts = seeds.reduce((sum, seed) => sum + countSupers(seed, { signature, super: superAbility }), 0);
+    const share = casts / (2 * seeds.length);    // for each fighter in each match
+    assert.ok(share >= 0.4, `${superAbility}: ${share.toFixed(2)} a match`);
+  }
+});
 
 test('the same seeds give the same fight', () => {
   assert.deepStrictEqual(playComputers(3), playComputers(3));

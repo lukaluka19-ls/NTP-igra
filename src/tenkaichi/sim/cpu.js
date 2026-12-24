@@ -19,7 +19,7 @@ const CHASE_REACTION = 8;     // and a launched opponent has to have been flying
 const HESITATION = 45;        // at most this long between two plans, a third of it at close quarters
 const GUARD_TICKS = 30;       // a raised guard stays up at least this long
 const PARRY_EVERY = 26;       // and is tapped anew this often, in case a blow meets the tap
-const BLOCK_SHARE = 0.7, WAKE_BLOCK_SHARE = 0.9, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.3, CHASE_SHARE = 0.7;
+const BLOCK_SHARE = 0.6, WAKE_BLOCK_SHARE = 0.8, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.45, CHASE_SHARE = 0.7;
 // against a move that comes at it, and one left lying in wait near it
 const RUSH_BLOCK_SHARE = 0.45, RUSH_DODGE_SHARE = 0.3, TRAP_DODGE_SHARE = 0.6;
 const GRIP_BLOCK_SHARE = 0.5;    // and against one about to take hold from afar
@@ -32,17 +32,17 @@ const BEAST_BLOCK_SHARE = 0.35, BEAST_DODGE_SHARE = 0.4;
 const BALL_BLOCK_SHARE = 0.2, BALL_MEET_SHARE = 0.6, KICK_BACK_SHARE = 0.5;
 const KICK_LEAD = 5, KICK_WITHIN = 1;    // it presses when the ball will be this near its body that many ticks on
 // how often it strikes first or covers up, when one who can fight comes within reach or recovers there
-const ON_ARRIVAL = Object.freeze({ strike: 0.3, cover: 0.6 });
+const ON_ARRIVAL = Object.freeze({ strike: 0.3, cover: 0.5 });
 const ON_RECOVERY = Object.freeze({ strike: 0.05, cover: 0.3 });
 
 const CLOSE = 1.5, FAR = 9;           // metres between the two bodies
 const DASH_FROM = 6, ARRIVED = 0.8;
 const INTERCEPT_REACH = 2.4;        // from further out than a blow lunges, so that the guard is up in time
-const DANGER_REACH = 3, DANGER_SHOT = 9, DANGER_RUSH = 14;
+const DANGER_REACH = 3, DANGER_SHOT = 16, DANGER_RUSH = 14;
 const HEAL_BELOW = 80;
-// how often it saves a bar that fills for its super, and once that bar has sat full this long, how often at
-// each choice it takes the super if the moment is right
-const SAVE_SHARE = 0.6, SUPER_PATIENCE = 240, SUPER_SHARE = 0.6;
+// how often it saves a bar that fills for its super; once that bar has sat full for SUPER_PATIENCE, how often
+// at each choice it takes the super, or makes room for it; and after SAVE_LIMIT it gives up saving
+const SAVE_SHARE = 0.6, SUPER_PATIENCE = 180, SUPER_SHARE = 0.6, SAVE_LIMIT = 480;
 const ROOM = 8;            // metres between the bodies it takes a move to be at its best when thrown or run up
 const ROOM_TICKS = 45;     // it gives up getting that far after this long
 const ADAPT_TICKS = 60;    // with its controls swapped, this long before it has got the hang of it
@@ -99,24 +99,34 @@ const affords = name => ({ me }) => me.energy >= ENERGY_COSTS[name];
 const suits = slot => sight => canCast(sight.me, slot) && findRules(sight.me.abilities[slot], slot).suits(sight);
 const SIGNATURE = perform('signature'), SUPER = perform('super');
 // the energy is there, the moment is not right this close but would be from further off
-const wantsRoom = sight => canCast(sight.me, 'signature') && !suits('signature')(sight)
-  && suits('signature')({ ...sight, reach: ROOM });
-// backs off until its signature suits, and casts it
-const makeRoom = () => plan(ROOM_TICKS,
-  (into, sight) => (suits('signature')(sight) ? { signature: true } : { z: -1, dash: true }),
+const wantsRoom = slot => sight => canCast(sight.me, slot) && !suits(slot)(sight) && suits(slot)({ ...sight, reach: ROOM });
+// backs off until the move suits, and casts it
+const makeRoom = slot => () => plan(ROOM_TICKS,
+  (into, sight) => (suits(slot)(sight) ? { [slot]: true } : { z: -1, dash: true }),
   sight => Boolean(STATES[sight.me.state].casts));
+const ROOM_FOR_SIGNATURE = makeRoom('signature'), ROOM_FOR_SUPER = makeRoom('super');
 // a signature that runs at them belongs to middle range too
 const suitsRush = sight => Boolean(findRules(sight.me.abilities.signature, 'signature').rushes) && suits('signature')(sight);
 const isLow = ({ me }) => me.energy < MAX_ENERGY / 2;
-const SPENDING = Object.freeze([smallShot, bigShot, SIGNATURE, makeRoom]);    // what takes from the bar
-const isOverdue = (mind, sight) =>
-  mind.isSaving && mind.fullTicks >= SUPER_PATIENCE && suits('super')(sight) && mind.random() < SUPER_SHARE;
+const SPENDING = Object.freeze([smallShot, bigShot, SIGNATURE, ROOM_FOR_SIGNATURE]);    // what takes from the bar
 
-// decided anew each time the bar fills; in training, where it is always full, nothing is kept back
-function noteBar(mind, { match, me }) {
-  const isFull = canCast(me, 'super');
-  if (isFull && mind.fullTicks === 0) mind.isSaving = !match.isTraining && mind.random() < SAVE_SHARE;
-  if (!isFull) mind.isSaving = false;
+// a bar it has saved long enough: the super now, or room for it, or nothing
+function claimSuper(mind, sight) {
+  if (!mind.isSaving || mind.fullTicks < SUPER_PATIENCE) return null;
+  const isNow = suits('super')(sight);
+  if (!isNow && !wantsRoom('super')(sight)) return null;
+  if (mind.random() >= SUPER_SHARE) return null;
+  return isNow ? SUPER : ROOM_FOR_SUPER;
+}
+
+// no bar is kept for a super whose rules say so, nor in training, where it is always full
+const isWorthSaving = ({ match, me }) => !match.isTraining && !findRules(me.abilities.super, 'super').unsaved;
+
+// decided anew each time the bar fills
+function noteBar(mind, sight) {
+  const isFull = canCast(sight.me, 'super');
+  if (isFull && mind.fullTicks === 0) mind.isSaving = isWorthSaving(sight) && mind.random() < SAVE_SHARE;
+  if (!isFull || mind.fullTicks >= SAVE_LIMIT) mind.isSaving = false;
   mind.fullTicks = isFull ? mind.fullTicks + 1 : 0;
 }
 
@@ -124,11 +134,12 @@ function noteBar(mind, { match, me }) {
 const CHOICES = Object.freeze({
   close: [
     [34, punch(4)], [14, punch(2)], [24, smash], [8, guard], [7, backOff], [5, circle],
-    [8, SIGNATURE, suits('signature')], [8, makeRoom, wantsRoom], [14, SUPER, suits('super')],
+    [8, SIGNATURE, suits('signature')], [8, ROOM_FOR_SIGNATURE, wantsRoom('signature')], [14, SUPER, suits('super')],
+    [8, ROOM_FOR_SUPER, wantsRoom('super')],
   ],
   guarded: [    // the opponent holds a block
-    [60, smash], [20, punch(3)], [20, circle], [12, SIGNATURE, suits('signature')], [12, makeRoom, wantsRoom],
-    [25, SUPER, suits('super')],
+    [60, smash], [20, punch(3)], [20, circle], [12, SIGNATURE, suits('signature')],
+    [12, ROOM_FOR_SIGNATURE, wantsRoom('signature')], [25, SUPER, suits('super')], [12, ROOM_FOR_SUPER, wantsRoom('super')],
   ],
   middle: [
     [60, approach], [22, smallShot, affords('smallShot')], [10, circle], [8, gather, isLow],
@@ -159,13 +170,17 @@ const wantsDrink = ({ me, foe, reach }) =>
 
 // with a time to win in, it does not stand off
 const isPressed = ({ me, foe, reach }) => me.doom > 0 && reach > CLOSE && !STATES[foe.state].untouchable;
+// nor does it hold back
+const PASSIVE = Object.freeze([guard, backOff, circle, wait]);
+const isHeldBack = (make, { me }) => me.doom > 0 && PASSIVE.includes(make);
 
 function choosePlan(mind, sight) {
   if (isPressed(sight)) return approach();
   if (wantsDrink(sight)) return drink();
-  if (isOverdue(mind, sight)) return SUPER();
+  const claim = claimSuper(mind, sight);
+  if (claim) return claim();
   const open = CHOICES[nameSituation(sight)]
-    .filter(([, make, isOpen]) => (!isOpen || isOpen(sight)) && !(mind.isSaving && SPENDING.includes(make)));
+    .filter(([, make, isOpen]) => (!isOpen || isOpen(sight)) && !isHeldBack(make, sight) && !(mind.isSaving && SPENDING.includes(make)));
   let roll = mind.random() * open.reduce((sum, [weight]) => sum + weight, 0);
   const [, make] = open.find(([weight]) => (roll -= weight) < 0) ?? open.at(-1);
   return make(mind);
@@ -290,7 +305,7 @@ const isSpent = ({ plan: current, into }, sight) => into >= current.ticks || cur
 function carryOn(mind, sight) {
   if (mind.plan && isSpent(mind, sight)) {
     const longest = sight.reach > CLOSE ? HESITATION : HESITATION / 3;
-    mind.pause = isOpen(sight) ? 0 : Math.floor(mind.random() * longest);
+    mind.pause = isOpen(sight) || sight.me.doom > 0 ? 0 : Math.floor(mind.random() * longest);
     mind.plan = null;
   }
   if (mind.plan) return;
