@@ -111,9 +111,9 @@ const ON_FOOT = Object.freeze({ lift: 0, isLegless: false });
 export const findTint = ({ boost }) => (boost && findLook(boost.key).tint) || null;
 
 // how a move turns and tips the drawn body on top of its own way
-export function findTurn(fighter) {
+export function findTurn(fighter, still = false) {
   if (fighter.state !== 'signature' && fighter.state !== 'super') return LEVEL;
-  return findLook(fighter.ability.key).turn?.(fighter) ?? LEVEL;
+  return findLook(fighter.ability.key).turn?.(fighter, still) ?? LEVEL;
 }
 
 // what a move has the drawn body sit on or turn into

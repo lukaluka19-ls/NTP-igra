@@ -3,13 +3,15 @@
 //   pose(fighter)   what the body does: { clip, from, to }, a clip of ABILITY_CUES (view/clips.js)
 //                   spread over those ticks of the move, or left to run without them; { clip, share }
 //                   holds it that share of the way through
-//   turn(fighter)   { yaw, pitch }: radians the drawn body is turned and tipped on top of its own way
+//   turn(fighter, still)  { yaw, pitch }: radians the drawn body is turned and tipped on top of its own way;
+//                   still: reduced motion is asked for, so no shaking
 //   tilt(fighter)   radians the whole view is rolled; not for one who asks for reduced motion
 //   mount(fighter)  of one on an animal: { lift, isLegless }: how many metres above the feet the body is
 //                   drawn, and whether its legs are gone, as with those turned into a horse
-//   create({ portrait })  builds what is drawn: { object, show({ match, casters, heads, glows, camera, time }),
+//   create({ portrait })  builds what is drawn: { object, show({ match, casters, heads, glows, camera, time, still }),
 //                   dispose() }; portrait: the head picture of the fighter whose move it is, if they
-//                   have one; casters: who is in the move now; heads: where each fighter's head is
+//                   have one; casters: who is in the move now; heads: where each fighter's head is;
+//                   still: reduced motion is asked for, so nothing flashes
 //   carried(caster, victim)  of a grab: { yaw, pitch } added to how the one held is drawn
 //   dazed           how the one its daze holds stands, { clip, share }, and the word for it on the HUD, label
 //   tint            of a power-up: the light the body gives off, [red, green, blue]

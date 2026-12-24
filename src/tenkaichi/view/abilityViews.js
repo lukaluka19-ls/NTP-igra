@@ -21,9 +21,8 @@ export function createAbilityViews(keys = [], findPortrait = () => null) {
   const shapes = new Set(distinct.flatMap(key => findLook(key).shapes ?? []));
 
   // fighters: as they are to be seen
-  function show({ match, fighters, heads, glows, camera, time }) {
-    built.forEach(({ key, view }) =>
-      view.show({ match, casters: fighters.filter(fighter => isCasting(fighter, key)), heads, glows, camera, time }));
+  function show({ fighters, ...scene }) {
+    built.forEach(({ key, view }) => view.show({ ...scene, casters: fighters.filter(fighter => isCasting(fighter, key)) }));
   }
 
   function dispose() {

@@ -220,10 +220,11 @@ function keepBetween({ pos, vel }, axis, { low, high }) {
   vel[axis] = 0;
 }
 
-// keeps a body's feet between two corners, { low, high }, as closed walls would; a rock still pushes it out
-export function lockIn(fighter, box, rocks) {
+// keeps a body's feet between two corners, { low, high }, as closed walls would; the arena still has
+// the last word
+export function lockIn(fighter, box, arena) {
   AXES.forEach(axis => keepBetween(fighter, axis, box));
-  pushOffRocks(fighter.pos, rocks);
+  confine(fighter.pos, arena);
 }
 
 export function separate(first, second, arena) {

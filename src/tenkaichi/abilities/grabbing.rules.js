@@ -3,14 +3,24 @@
 
 import { STATES } from '../sim/states.js';
 
-// takes hold of them, unless their guard takes the blow `guarded` instead; the way the caster faces is
-// kept, to carry them by
-export function take(cast, guarded) {
-  if (!cast.seize(guarded)) return false;
+// the way the caster faces is kept, to carry them by
+function keepHold(cast) {
   const { me, foe, data } = cast;
   Object.assign(data, { isCaught: true, yaw: me.yaw, from: { ...me.pos } });
   cast.report('seized', foe.pos);
-  return true;
+}
+
+// takes hold of them, unless their guard takes the blow `guarded` instead. It is settled once both have
+// acted; then(isHeld) is told how it went
+export function take(cast, guarded, then = () => {}) {
+  cast.seize({
+    guarded,
+    then: outcome => {
+      const isHeld = outcome === 'held';
+      if (isHeld) keepHold(cast);
+      then(isHeld);
+    },
+  });
 }
 
 // a spot so many metres ahead of an anchor, to its right and above the floor, the way the caster faced

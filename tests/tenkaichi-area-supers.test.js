@@ -5,6 +5,7 @@ import * as contextTimes from '../src/tenkaichi/abilities/context.rules.js';
 import { findLook } from '../src/tenkaichi/abilities/looks.js';
 import * as overflowTimes from '../src/tenkaichi/abilities/overflow.rules.js';
 import { advanceFlight, createFlight, restartFlight } from '../src/tenkaichi/scenes/flight.js';
+import { createCast } from '../src/tenkaichi/sim/casting.js';
 import { createCpu } from '../src/tenkaichi/sim/cpu.js';
 import { enter } from '../src/tenkaichi/sim/fighter.js';
 import { strike } from '../src/tenkaichi/sim/hits.js';
@@ -12,7 +13,7 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import {
-  ABILITY_DAMAGE, BODY_HEIGHT, BODY_RADIUS, CHIP_SHARE, COMBO_DAMAGE, ENERGY_COSTS, MAX_ENERGY, MAX_HEALTH,
+  ABILITY_DAMAGE, ARENA_RADIUS, BODY_HEIGHT, BODY_RADIUS, CHIP_SHARE, COMBO_DAMAGE, ENERGY_COSTS, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
 
 const SECOND = 60;
@@ -363,3 +364,13 @@ for (const key of AREA_SUPERS) {
     assert.ok(hits >= 10 && hits <= 70, `hit ${hits} of 80`);
   });
 }
+
+test('the window never holds them outside the arena', () => {
+  const match = duel('context');
+  const [a, b] = match.fighters;
+  tick(match, SUPER);
+  b.pos = { x: 0, y: 0, z: ARENA_RADIUS - 5 };
+  createCast(match, a, a.ability).lockIn({ low: { x: 30, y: 0, z: 50 }, high: { x: 35, y: 3, z: ARENA_RADIUS } });
+  const out = Math.hypot(b.pos.x, b.pos.z);
+  assert.ok(out <= ARENA_RADIUS + 1e-9, `${out}`);
+});

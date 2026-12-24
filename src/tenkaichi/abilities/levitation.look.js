@@ -19,12 +19,10 @@ const buildRing = () => [createPart(new THREE.TorusGeometry(1, 0.035, 6, 36), VI
 
 function create() {
   const rings = createPropPool(buildRing(), POOL, { emissive: VIOLET, emissiveIntensity: 0.8 });
-  const meshes = rings.object.children;
 
-  // a ring of this many metres round a body, the pool's `used`th
-  function placeRing(used, { pos }, metres) {
-    meshes[used]?.scale.setScalar(metres);
-    rings.place(pos.x, pos.y + CHEST, pos.z);
+  // a ring of this many metres round a body
+  function placeRing({ pos }, metres) {
+    rings.place(pos.x, pos.y + CHEST, pos.z, 0, 0, 0, metres);
   }
 
   function gather(glows, head, { stateTicks }) {
@@ -43,11 +41,11 @@ function create() {
 
   function show({ match, casters, heads, glows, time }) {
     rings.begin();
-    casters.forEach((caster, used) => {
+    casters.forEach(caster => {
       const index = match.fighters.indexOf(caster), foe = match.fighters[1 - index];
       if (caster.stateTicks < TAKE_AT) {
         gather(glows, heads[index], caster);
-        placeRing(used, foe, WIDE + (TIGHT - WIDE) * caster.stateTicks / TAKE_AT);
+        placeRing(foe, WIDE + (TIGHT - WIDE) * caster.stateTicks / TAKE_AT);
       } else if (caster.ability.isCaught && foe.state === 'held') hang(glows, foe, time);
     });
     rings.end();

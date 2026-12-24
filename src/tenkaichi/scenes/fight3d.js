@@ -332,10 +332,11 @@ function aimCamera(entrance, ticks, still) {
   return shown;
 }
 
-function showFighters(entrance, ticks) {
+function showFighters(entrance, ticks, still) {
   const { fighters, result } = stage.flight.match;
   const roles = { entrant: entrance?.index ?? null, result };
-  stage.views.forEach((fighterView, i) => fighterView.show(fighters[i], ticks, result, pickPart(i, roles), fighters[1 - i]));
+  stage.views.forEach((fighterView, i) =>
+    fighterView.show(fighters[i], ticks, result, pickPart(i, roles), fighters[1 - i], still));
 }
 
 // what was drawn, for the HUD: the sim ticks since the last time, the entrance and whether close up
@@ -347,11 +348,11 @@ function drawFight() {
   const news = cues.take();
   stage.drawnTick = time;
   playCues(news, stage.characters, stage.calls);
-  showFighters(entrance, ticks);
+  showFighters(entrance, ticks, still);
   stage.benchEffect?.show(player.pos, opponent.pos, match.tick, isEffectOn(match.tick));
   news.forEach(stage.chase.react);
   const shown = aimCamera(entrance, ticks, still);
-  stage.effects.show({ match, cues: news, ticks, time, camera, heads: stage.views.map(fighterView => fighterView.head) });
+  stage.effects.show({ match, cues: news, ticks, time, camera, heads: stage.views.map(fighterView => fighterView.head), still });
   if (!still) stage.arena.animate(time / 60);
   stage.arena.follow(focus.copy((shown ?? player).pos));    // shadows are sharp around whoever is looked at
   drawView(stage.arena.scene, camera);

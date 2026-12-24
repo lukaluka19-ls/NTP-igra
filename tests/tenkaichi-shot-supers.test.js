@@ -560,6 +560,22 @@ test('no more than three flashes begin in any second, however many are asked for
   begun.forEach((at, i) => assert.ok(i < 3 || at - begun[i - 3] >= SECOND, `four within a second: ${begun.join()}`));
 });
 
+test('the caster shakes as the rage builds, but not when motion is reduced', () => {
+  const { files } = createStandIn();
+  const view = createFighterView(files, { key: 'neven' });
+  const fighter = {
+    pos: { x: 0, y: 0, z: 0 }, yaw: 1, state: 'super', stateTicks: 3, action: 1, vel: { x: 0, y: 0, z: 0 },
+    boost: null, ability: { key: 'rage' },
+  };
+  const drawnYaw = still => {
+    view.show(fighter, 1, null, null, null, still);
+    return view.object.children[0].rotation.y;
+  };
+  assert.notStrictEqual(drawnYaw(false), fighter.yaw);
+  assert.strictEqual(drawnYaw(true), fighter.yaw);
+  view.dispose();
+});
+
 test('with reduced motion there is no flash', () => {
   const board = createFlashBoard(findFlash);
   assert.strictEqual(board.show([POWER_UP], 1, true), null);
@@ -574,7 +590,7 @@ function createStandIn() {
   const body = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   const scene = new THREE.Group();
   scene.add(bone, body);
-  const animations = ['idle', 'hover'].map(name =>
+  const animations = ['idle', 'hover', 'charge'].map(name =>
     new THREE.AnimationClip(name, 1, [new THREE.VectorKeyframeTrack('Bip01_Head.position', [0], [0, 1, 0])]));
   return { files: { anims: { animations }, [MODEL_BY_FIGHTER.neven]: { scene } }, material: body.material };
 }

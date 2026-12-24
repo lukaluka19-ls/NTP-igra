@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert';
+import * as THREE from 'three';
 import { DROP_AT as BENCH_DROP_AT, GRAB_AT, PRESSES } from '../src/tenkaichi/abilities/bench.rules.js';
+import { SETTLE_TICKS as LIFT_SETTLE_TICKS, HEAVE_AT } from '../src/tenkaichi/abilities/lift.rules.js';
+import { findLook } from '../src/tenkaichi/abilities/looks.js';
 import { MISSED_TICKS as LEVITATION_MISSED, RANGE, TAKE_AT } from '../src/tenkaichi/abilities/levitation.rules.js';
 import { DROP_AT as ROD_DOWN_AT, FLING_AT, RAISED } from '../src/tenkaichi/abilities/skewer.rules.js';
 import { OPEN_TICKS, STANCE_TICKS } from '../src/tenkaichi/abilities/tackle.rules.js';
@@ -10,12 +13,14 @@ import { enter } from '../src/tenkaichi/sim/fighter.js';
 import { strike } from '../src/tenkaichi/sim/hits.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
+import { MOVES } from '../src/tenkaichi/sim/moves.js';
 import { createRandom } from '../src/tenkaichi/sim/random.js';
 import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import {
   ABILITY_DAMAGE, ARENA_RADIUS, BODY_RADIUS, COMBO_DAMAGE, ENERGY_COSTS, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
 import { advanceFlight, createFlight } from '../src/tenkaichi/scenes/flight.js';
+import { createAbilityViews } from '../src/tenkaichi/view/abilityViews.js';
 import { findCarry, pickCue } from '../src/tenkaichi/view/clips.js';
 
 const SECOND = 60;
@@ -396,6 +401,104 @@ test('two who reach for each other with the same super on the same tick both com
   }
 });
 
+// ---------- both at once ----------
+
+// whoever is fighter 0, the same two moves on the same ticks: the fighter doing `first` is at index `side`
+function exchange(side, { first, second, gap = 1.5, ticks }) {
+  const moves = [first, second];
+  const seats = side === 0 ? moves : [...moves].reverse();
+  const match = duel('bench', { gap, abilities: abilitiesOf('bench') });
+  match.fighters.forEach((fighter, i) => { fighter.abilities = { ...seats[i].abilities }; });
+  const events = [];
+  for (let t = 0; t < ticks; t++) events.push(...tick(match, ...seats.map(move => move.inputAt(t))));
+  return { match, events, first: match.fighters[side], second: match.fighters[1 - side] };
+}
+
+const doing = (abilities, at, input) => ({ abilities, inputAt: t => (t === at ? input : IDLE_INPUT) });
+const casting = (key, at) => doing(abilitiesOf(key), at, SUPER);
+
+// the tick on which the two bench presses first take hold, that of the cast being 0
+const BENCH_TAKES_AT = GRAB_AT;
+// and on which the rod comes down
+const ROD_TAKES_AT = ROD_DOWN_AT;
+
+for (const side of [0, 1]) {
+  test(`two different grabs on one tick cancel each other (fighter ${side} benches)`, () => {
+    const bench = casting('bench', ROD_TAKES_AT - BENCH_TAKES_AT);
+    const { match, events } = exchange(side, { first: bench, second: casting('skewer', 0), ticks: ROD_TAKES_AT + 1 });
+    assert.strictEqual(count(events, 'seized'), 0);
+    assert.deepStrictEqual(match.fighters.map(lost), [0, 0]);
+  });
+
+  test(`a grab and a move's blow on one tick trade (fighter ${side} benches)`, () => {
+    const signature = { signature: 'headbutt', super: null };
+    const butting = doing(signature, 0, press({ signature: true }));
+    const alone = duel('bench', { gap: 1.5, abilities: signature });
+    tick(alone, press({ signature: true }));
+    let buttsAt = 0;
+    while (!alone.events.some(event => event.type === 'butted')) {
+      tick(alone);
+      buttsAt++;
+    }
+    const bench = casting('bench', buttsAt - BENCH_TAKES_AT);
+    const { events, first } = exchange(side, { first: bench, second: butting, ticks: buttsAt + 1 });
+    assert.deepStrictEqual([count(events, 'seized'), count(events, 'butted'), lost(first)], [1, 1, ABILITY_DAMAGE.signature]);
+  });
+
+  test(`a grab and a punch on one tick trade (fighter ${side} benches)`, () => {
+    const jabbing = doing(abilitiesOf('bench'), BENCH_TAKES_AT - MOVES.jab.startup, press({ melee: true }));
+    const { match, first, second } = exchange(side, { first: casting('bench', 0), second: jabbing, ticks: BENCH_TAKES_AT + 1 });
+    assert.deepStrictEqual([second.state, lost(first)], ['held', MOVES.jab.damage]);
+    hold(match, MOVES.jab.active);
+    assert.strictEqual(lost(first), MOVES.jab.damage, 'one held does not go on punching');
+  });
+}
+
+test('two lifts on one tick cancel once, and both are over soon after', () => {
+  const match = duel('lift', { gap: 6 });
+  const [a, b] = match.fighters;
+  tick(match, SUPER, SUPER);
+  let ticks = 0;
+  for (; a.state === 'super' || b.state === 'super'; ticks++) tick(match);
+  assert.ok(ticks <= HEAVE_AT + LIFT_SETTLE_TICKS, `${ticks}`);
+  assert.deepStrictEqual(match.fighters.map(lost), [0, 0]);
+});
+
+// a guard let go of at any moment round the one the grab lands on
+for (const key of ['skewer', 'levitation', 'tackle']) {
+  for (const side of [0, 1]) {
+    test(`a guard dropped as ${key} lands does not leave them stunned for good (fighter ${side} casts)`, () => {
+      const stuck = [];
+      for (let release = 1; release < 2 * SECOND; release++) {
+        const match = duel(key);
+        const victim = match.fighters[1 - side];
+        const seats = inputs => (side === 0 ? inputs : [...inputs].reverse());
+        for (let t = 0; t < 6 * SECOND; t++) {
+          step(match, seats([t === 0 ? SUPER : IDLE_INPUT, t < release ? BLOCK : IDLE_INPUT]));
+        }
+        if (!isAtRest(victim)) stuck.push(`${release}: ${victim.state} ${victim.stun}`);
+      }
+      assert.deepStrictEqual(stuck, []);
+    });
+  }
+}
+
+test('the levitation\'s ring closes in on them as the mind gathers', () => {
+  const match = duel('levitation');
+  const view = findLook('levitation').create({});
+  const heads = [new THREE.Vector3(), new THREE.Vector3()];
+  const measureRing = () => {
+    view.show({ match, casters: [match.fighters[0]], heads, glows: { add() {} }, time: match.tick });
+    return view.object.children.find(mesh => mesh.visible).scale.x;
+  };
+  tick(match, SUPER);
+  const wide = measureRing();
+  hold(match, TAKE_AT - 2);
+  const tight = measureRing();
+  assert.ok(wide > 2 && tight < 0.6, `${wide} then ${tight}`);
+  view.dispose();
+});
+
 // ---------- combos ----------
 
 test('a super after a signature\'s daze and a punch is trimmed to the combo limit', () => {
@@ -415,6 +518,24 @@ test('what still drains counts towards the limit a super is trimmed to', () => {
   perform(match);
   hold(match, 3 * SECOND);
   assert.ok(lost(b) <= COMBO_DAMAGE + SLACK && lost(b) > COMBO_DAMAGE - 1, `${lost(b)}`);
+});
+
+test('a burn is scaled to what the combo has room left for', () => {
+  const match = duel('bench');
+  const [, b] = match.fighters;
+  land(match, { damage: 20, stun: 90 });
+  land(match, { damage: 2, stun: 90, burn: { ticks: 60, damage: 8 } });
+  hold(match, 2 * SECOND);
+  assert.ok(Math.abs(lost(b) - COMBO_DAMAGE) < SLACK, `${lost(b)}`);
+});
+
+test('a burn that replaces a running one has its room as well', () => {
+  const match = duel('bench');
+  const [, b] = match.fighters;
+  land(match, { damage: 15, stun: 90, burn: { ticks: 60, damage: 8 } });
+  land(match, { damage: 1, stun: 90, burn: { ticks: 60, damage: 8 } });
+  hold(match, 2 * SECOND);
+  assert.ok(Math.abs(lost(b) - 24) < SLACK, `${lost(b)}`);
 });
 
 test('a super of its own, out of any combo, does its full 20 after one', () => {
@@ -541,4 +662,23 @@ test('the one held is drawn tipped as the move has them, and nobody else is', ()
     assert.strictEqual(pickCue(b).clip, 'held');
     assert.ok(pickCue(a).clip, key);
   }
+});
+
+// the colours the mark is drawn in while the rod is still to fall
+function listMarkColours(still) {
+  const match = duel('skewer');
+  const views = createAbilityViews(['skewer']);
+  const colours = new Set();
+  tick(match, SUPER);
+  while (match.fighters[0].stateTicks < ROD_DOWN_AT - 10) {
+    tick(match);
+    views.show({ match, fighters: match.fighters, heads: [], glows: { add() {} }, time: match.tick, still });
+    views.object.traverseVisible(mesh => { if (mesh.isMesh) colours.add(mesh.material.color.getHex()); });
+  }
+  views.dispose();
+  return colours.size;
+}
+
+test('the mark under the rod changes colour, but not when motion is reduced', () => {
+  assert.deepStrictEqual([listMarkColours(false), listMarkColours(true)], [2, 1]);
 });

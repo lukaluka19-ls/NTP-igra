@@ -16,5 +16,5 @@ export const rageLook = Object.freeze({
   pose: fighter => (isBuilding(fighter)
     ? { clip: 'charge', from: 0, to: BLOW_UP_AT }
     : { clip: 'flex', from: BLOW_UP_AT, to: LAST_TICK }),
-  turn: fighter => ({ yaw: isBuilding(fighter) ? Math.sin(fighter.stateTicks * SHAKE_PACE) * SHAKE : 0, pitch: 0 }),
+  turn: (fighter, still) => ({ yaw: isBuilding(fighter) && !still ? Math.sin(fighter.stateTicks * SHAKE_PACE) * SHAKE : 0, pitch: 0 }),
 });

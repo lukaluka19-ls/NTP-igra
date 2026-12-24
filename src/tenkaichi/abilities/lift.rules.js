@@ -29,11 +29,21 @@ function findDownhill({ me, foe }) {
   return flat > 0 ? { x: x / flat, z: z / flat } : { x: Math.sin(me.yaw), z: Math.cos(me.yaw) };
 }
 
-function catchThem(cast) {
-  if (!cast.seize(null, { catchesFlying: true })) return;
+function startSlide(cast) {
   cast.data.slide = { way: findDownhill(cast), speed: 0, gone: 0 };
   cast.report('seized', cast.foe.pos);
   cast.strike(GRAB);
+}
+
+// two arenas heaved at once: neither gets the other, and both are let down soon
+function giveUp(cast) {
+  Object.assign(cast.data, { isTilted: false, slamTick: cast.tick });
+}
+
+const SEIZURES = Object.freeze({ held: startSlide, clashed: giveUp, missed: () => {} });
+
+function catchThem(cast) {
+  cast.seize({ catchesFlying: true, then: outcome => SEIZURES[outcome](cast) });
 }
 
 // lands on them as they are held, so that they get no tick of their own, and lets them go

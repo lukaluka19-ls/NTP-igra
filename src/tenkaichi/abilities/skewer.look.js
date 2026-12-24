@@ -43,15 +43,17 @@ function create() {
     rods.place(spot.x, spot.y + RAISED + HIPS - 0.4 + drop, spot.z);
   }
 
-  function markSpot({ ability: { spot }, stateTicks }) {
+  // steady for one who asks for reduced motion
+  function markSpot({ ability: { spot }, stateTicks }, still) {
     if (stateTicks >= DROP_AT) return;
-    rings[Math.floor(stateTicks / FLASH_TICKS) % rings.length].place(spot.x, spot.y + LIFT, spot.z);
+    const flash = still ? 0 : Math.floor(stateTicks / FLASH_TICKS) % rings.length;
+    rings[flash].place(spot.x, spot.y + LIFT, spot.z);
   }
 
-  function show({ casters }) {
+  function show({ casters, still }) {
     props.begin();
     casters.filter(({ ability }) => ability.spot).forEach(caster => {
-      markSpot(caster);
+      markSpot(caster, still);
       drawRod(caster);
     });
     props.end();

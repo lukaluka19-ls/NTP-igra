@@ -140,14 +140,14 @@ export function createEffects(cover, abilities = createAbilityViews()) {
   }
 
   // ticks: sim ticks since the last drawing; time: all of them so far; camera: already in its place;
-  // heads: where each fighter's head is
-  function show({ match, cues, ticks, time, camera, heads }) {
+  // heads: where each fighter's head is; still: reduced motion is asked for
+  function show({ match, cues, ticks, time, camera, heads, still }) {
     cues.forEach(cue => react(cue, match, camera.position));
     glows.begin();
     match.shots.forEach(shot => drawShot(glows, shot, abilities.shapes.has(shot.name)));
     const fighters = match.fighters.map(fighter => restAfterResult(fighter, match.result));
     fighters.forEach((fighter, i) => showFighter(fighter, i, time));
-    abilities.show({ match, fighters, heads, glows, camera, time });
+    abilities.show({ match, fighters, heads, glows, camera, time, still });
     sparks.draw(glows, ticks);
     glows.end();
     rocks.show(match.arena.rocks, camera.position, match.fighters, ticks);

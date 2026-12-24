@@ -12,7 +12,7 @@ const AHEAD = 4, SIDE = 4.5;             // metres: in front of the caster, and 
 const LIFTED = 2.5, SLAMMED = -0.5;      // metres above the caster's feet
 
 const BLOCKED = Object.freeze({
-  damage: ABILITY_DAMAGE.super, push: perTick(8), blockstun: 24, guardDamage: 40,
+  damage: ABILITY_DAMAGE.super, stun: 24, push: perTick(8), blockstun: 24, guardDamage: 40,
 });
 const WALL = Object.freeze({ damage: 6 });
 const DROP = Object.freeze({ damage: ABILITY_DAMAGE.super - 2 * WALL.damage, launch: perTick(20) });

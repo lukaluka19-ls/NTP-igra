@@ -17,7 +17,7 @@ const SUITS_FROM = 3;              // metres between the bodies: nearer, a blow 
 const ROOTED = perTick(1);         // the computer aims it only at one slower than this, or busy
 
 const BLOCKED = Object.freeze({
-  damage: ABILITY_DAMAGE.super, push: perTick(8), blockstun: 24, guardDamage: 40,
+  damage: ABILITY_DAMAGE.super, stun: 24, push: perTick(8), blockstun: 24, guardDamage: 40,
 });
 const SPIN = Object.freeze({ damage: 3 });
 const FLING = Object.freeze({ damage: ABILITY_DAMAGE.super - (TURNS - 1) * SPIN.damage, launch: perTick(30) });

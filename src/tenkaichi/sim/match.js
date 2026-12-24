@@ -5,7 +5,7 @@
 import { act, noteButtons } from './actions.js';
 import { cure, feelInput, wearAilments } from './ailments.js';
 import { isInFront, measureReach } from './body.js';
-import { freeHeld, lingerThings, wadeAll } from './casting.js';
+import { createPending, freeHeld, lingerThings, settleGrabs, wadeAll } from './casting.js';
 import { createFighter, enter } from './fighter.js';
 import { canBeHit, dropDead, findBlows, landBlows, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
@@ -62,13 +62,16 @@ function forgetCombo([fighter, opponent]) {
   fighter.chases = 0;
 }
 
-// The blows of the moves land once both have acted, so that two on the same tick trade, and after the
-// combos that are over have been forgotten, so that such a blow begins the next one.
+// The grabs and blows of the moves are settled once both have acted, so that two on the same tick trade,
+// and after the combos that are over have been forgotten, so that such a blow begins the next one. The
+// grabs go first: a blow of the one who is taken lands all the same. Returns what settleGrabs does
 function actBoth(match, inputs) {
-  const pairs = pairUp(match.fighters), blows = [];
-  pairs.forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i], blows));
+  const pairs = pairUp(match.fighters), pending = createPending();
+  pairs.forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i], pending));
   pairs.forEach(forgetCombo);
-  blows.forEach(blow => strikeBody(match, ...blow));
+  const cutOff = settleGrabs(match, pending.grabs);
+  pending.blows.forEach(blow => strikeBody(match, ...blow));
+  return cutOff;
 }
 
 // the stick as far as the state lets it through; a dash only when it lets all of it through
@@ -181,9 +184,9 @@ function fight(match, inputs) {
     wearOff(fighter, match.tick);
   });
   const felt = fighters.map((fighter, i) => feelInput(fighter, inputs[i]));
-  actBoth(match, felt);
+  const cutOff = actBoth(match, felt);
   move(match, felt);
-  landBlows(match, findBlows(fighters));
+  landBlows(match, findBlows(fighters, cutOff));
   spawnShots(match);
   moveShots(match);
   lingerThings(match);

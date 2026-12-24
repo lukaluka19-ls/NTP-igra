@@ -34,17 +34,18 @@ function reaches(attacker, defender, move) {
   return measureReach(attacker, defender) <= move.reach && isInFront(attacker, defender);
 }
 
-function findBlow(attacker, defender) {
-  const { attack } = attacker;
+function findBlow(attacker, defender, attack) {
   if (!attack || attack.hasHit) return null;
   const move = MOVES[attack.name];
   if (!move || !isActive(move, attack.tick) || !canBeHit(defender, move) || !reaches(attacker, defender, move)) return null;
   return { attacker, defender, move, attack };
 }
 
-// both are looked at before either lands, so that two blows on the same tick trade
-export function findBlows([first, second]) {
-  return [findBlow(first, second), findBlow(second, first)].filter(Boolean);
+// both are looked at before either lands, so that two blows on the same tick trade. cutOff: by fighter,
+// a blow that a grab of this tick has taken from them
+export function findBlows([first, second], cutOff = []) {
+  return [findBlow(first, second, first.attack ?? cutOff[0]), findBlow(second, first, second.attack ?? cutOff[1])]
+    .filter(Boolean);
 }
 
 const stopAttacker = ({ attacker }) => Object.assign(attacker.vel, { x: 0, y: 0, z: 0 });
@@ -204,12 +205,23 @@ const goesThrough = ({ ability }, move) => Boolean(ability?.spins || (ability?.b
 
 const isComboed = (attacker, defender) => Boolean(STATES[defender.state].helpless) && attacker.combo.hits > 0;
 
-// no blow does more than the combo under way has room left for, what still drains included. The blows
-// of the body alone stay under it by their stuns; with moves in the mix they would not
+// what the combo under way has left to take, what still drains included
+const measureComboRoom = ({ boost, combo, comboDrain }) => COMBO_DAMAGE * (boost?.damage ?? 1) - combo.damage - comboDrain;
+
+// no blow does more than the combo under way has room for. The blows of the body alone stay under it by
+// their stuns; with moves in the mix they would not
 function limitToCombo({ attacker, defender }, damage) {
   if (!isComboed(attacker, defender)) return damage;
-  const room = COMBO_DAMAGE * (attacker.boost?.damage ?? 1) - attacker.combo.damage - attacker.comboDrain;
-  return Math.min(damage, Math.max(0, room));
+  return Math.min(damage, Math.max(0, measureComboRoom(attacker)));
+}
+
+// The burn a blow leaves, scaled to the room in the combo, which includes what the one it takes the
+// place of was still to drain. Returns it with what it adds to the drain of the combo, or nothing
+function fitBurn({ attacker, defender, move }) {
+  const { burn } = defender;
+  const replaced = burn ? Math.min(attacker.comboDrain, burn.left * burn.rate) : 0;
+  const damage = Math.min(move.burn.damage, measureComboRoom(attacker) + replaced);
+  return damage > NO_HEALTH ? { burn: { ...move.burn, damage }, added: damage - replaced } : {};
 }
 
 function wound(match, blow) {
@@ -227,8 +239,9 @@ function wound(match, blow) {
     knockOut(match, blow);
     return;
   }
-  afflict(defender, move);
-  if (move.burn && defender.burn) attacker.comboDrain += move.burn.damage;
+  const { burn, added } = move.burn ? fitBurn(blow) : {};
+  afflict(defender, { ...move, burn });
+  if (burn && defender.burn) attacker.comboDrain += added;
   if (!move.graze && !goesThrough(defender, move)) affect(match, blow);
 }
 

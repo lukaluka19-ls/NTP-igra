@@ -38,37 +38,61 @@ function boost(match, fighter, key) {
   report(match, 'powerUp', fighter, { ability: key });
 }
 
-// two who began the same move on the same tick reach for each other at once
-const isSameReach = (fighter, victim) => victim.ability?.key === fighter.ability.key && victim.stateTicks === fighter.stateTicks;
+// one who is out of reach, spinning or thrown (unless the hold catches the flying) cannot be taken
+function canHold({ state, ability }, catchesFlying) {
+  const { untouchable, flying } = STATES[state];
+  return !untouchable && (!flying || catchesFlying) && !ability?.spins;
+}
 
-// taken hold of and turned to the holder: the other one can do nothing until the move lets go. One who
-// is out of reach, spinning or thrown (unless the hold catches the flying) cannot be taken, nor one who
-// reaches for the holder just so
-function hold(fighter, victim, { catchesFlying = false } = {}) {
-  const { untouchable, flying } = STATES[victim.state];
-  const isOutOfIt = untouchable || (flying && !catchesFlying);
-  if (isOutOfIt || victim.ability?.spins || isSameReach(fighter, victim)) return false;
+// taken hold of and turned to the holder: the other one can do nothing until the move lets go
+function hold(fighter, victim) {
   enter(victim, 'held');
   Object.assign(victim.vel, { x: 0, y: 0, z: 0 });
   victim.yaw = Math.atan2(fighter.pos.x - victim.pos.x, fighter.pos.z - victim.pos.z);
   fighter.ability.isHolding = true;
-  return true;
 }
 
-// takes hold, unless their guard is up against it: then the blow `guarded` lands on the guard instead.
-// Without one nothing guards against it. True when they are held
-function seize(match, fighter, victim, guarded, strike, reachesFor) {
-  if (!guarded || !isGuarded(match.tick, fighter, victim)) return hold(fighter, victim, reachesFor);
-  strike(guarded);
-  return false;
+// A grab: { fighter, victim, guarded, catchesFlying, then }. It takes hold, unless their guard is up
+// against it: then the blow `guarded` lands on the guard instead. Without one nothing guards against it.
+// then(outcome): 'held', 'missed', or 'clashed' with a grab of theirs. True when they are held
+function settleGrab(match, { fighter, victim, guarded, catchesFlying, then }) {
+  const isInReach = canHold(victim, catchesFlying);
+  const isStopped = isInReach && Boolean(guarded) && isGuarded(match.tick, fighter, victim);
+  const isHeld = isInReach && !isStopped;
+  if (isStopped) strikeBody(match, fighter, victim, guarded);
+  if (isHeld) hold(fighter, victim);
+  then(isHeld ? 'held' : 'missed');
+  return isHeld;
 }
 
-// ability: { key, slot } of the move; blows: a list that its blows are left in to land later, without one
-// they land at once; input: what the caster asks for on this tick, nothing for a thing left behind
-export function createCast(match, fighter, { key, slot }, blows = null, input = IDLE_INPUT) {
+// what the moves of one tick have coming once both fighters have acted
+export const createPending = () => ({ blows: [], grabs: [] });
+
+// Grabs are settled together, so that neither fighter goes first: each is judged on how the two stand
+// after both have acted, and two that would connect cancel each other. Returns, by fighter, the blow
+// under way that being held has cut off, which is still to have its tick
+export function settleGrabs(match, grabs) {
+  const connecting = grabs.filter(({ victim, catchesFlying }) => canHold(victim, catchesFlying));
+  const cutOff = match.fighters.map(({ attack }) => attack);
+  grabs.filter(grab => !connecting.includes(grab)).forEach(grab => grab.then('missed'));
+  if (connecting.length > 1) connecting.forEach(grab => grab.then('clashed'));
+  else connecting.forEach(grab => settleGrab(match, grab));
+  return match.fighters.map((fighter, i) => (fighter.state === 'held' ? cutOff[i] : null));
+}
+
+// ability: { key, slot } of the move; pending: where its blows and grabs are left to be settled later,
+// without it they are at once; input: what the caster asks for on this tick, nothing for a thing left behind
+export function createCast(match, fighter, { key, slot }, pending = null, input = IDLE_INPUT) {
   const owner = match.fighters.indexOf(fighter);
   const foe = match.fighters[1 - owner];
-  const land = blow => (blows ? blows.push([fighter, foe, blow]) : strikeBody(match, fighter, foe, blow));
+  const land = blow => (pending ? pending.blows.push([fighter, foe, blow]) : strikeBody(match, fighter, foe, blow));
+  // true when they are held at once; one that is left for later answers through then alone
+  const seize = ({ guarded = null, catchesFlying = false, then = () => {} } = {}) => {
+    const grab = { fighter, victim: foe, guarded, catchesFlying, then };
+    if (!pending) return settleGrab(match, grab);
+    pending.grabs.push(grab);
+    return false;
+  };
   // a blow of the move, whatever the reach, which is for the move to measure; false when they cannot be hit
   const strike = blow => canBeHit(foe, blow) && Boolean(land(blow));
   const isHolding = () => Boolean(fighter.ability?.isHolding) && foe.state === 'held';
@@ -85,11 +109,11 @@ export function createCast(match, fighter, { key, slot }, blows = null, input = 
     report: (type, pos) => report(match, type, fighter, { ability: key, ...(pos && { pos: { ...pos } }) }),
     strike,
     boost: () => boost(match, fighter, key),
-    seize: (guarded, reachesFor) => seize(match, fighter, foe, guarded, strike, reachesFor),
+    seize,
     soak: damage => soak(match, fighter, foe, damage),
     isHolding,
     carry: pos => { if (isHolding()) carry(foe, pos, match.arena); },
-    lockIn: box => lockIn(foe, box, match.arena.rocks),
+    lockIn: box => lockIn(foe, box, match.arena),
     leave: thing => match.things.push({ ...thing, key, slot, owner, age: 0 }),
     // what this move of theirs has left before
     takeBack: () => { match.things = match.things.filter(thing => thing.key !== key || thing.owner !== owner); },

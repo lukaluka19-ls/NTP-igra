@@ -15,7 +15,7 @@ const RISING = 5;                                  // ticks to get them up there
 const AHEAD = 1.2, LOW = 0.5, BOUNCE = 0.5;        // metres: where they are kept up, and how high a kick sends them
 
 const SLIDE = Object.freeze({ damage: 5 });
-const BLOCKED = Object.freeze({ ...SLIDE, push: perTick(8), blockstun: 24, guardDamage: 30 });
+const BLOCKED = Object.freeze({ ...SLIDE, stun: 24, push: perTick(8), blockstun: 24, guardDamage: 30 });
 const KICK = Object.freeze({ damage: 3 });
 const LAST_KICK = Object.freeze({ damage: ABILITY_DAMAGE.super - SLIDE.damage - (KICKS - 1) * KICK.damage, launch: perTick(30) });
 
@@ -24,14 +24,15 @@ function open(cast) {
   Object.assign(cast.data, { rush: 0, braces: false, isComing: false });
 }
 
-function grab(cast) {
-  if (!cast.inReach(CATCH_REACH) || !take(cast, BLOCKED)) {
-    open(cast);
-    return false;
-  }
+function startJuggle(cast) {
   cast.strike(SLIDE);
   beginPhase(cast, 'juggle');
   Object.assign(cast.data, { rush: 0, isComing: false });
+}
+
+function grab(cast) {
+  if (cast.inReach(CATCH_REACH)) take(cast, BLOCKED, isHeld => (isHeld ? startJuggle(cast) : open(cast)));
+  else open(cast);
   return false;
 }
 

@@ -152,11 +152,12 @@ export function createFighterView(files, character) {
   object.add(pivot, shadow.mesh);
 
   // fighter: its sim data; ticks: how many sim ticks passed since the last call; result: the match's;
-  // part: theirs outside the fight, as pickPart names it; other: the other fighter, who may have hold of them
-  function show(fighter, ticks, result = null, part = null, other = null) {
+  // part: theirs outside the fight, as pickPart names it; other: the other fighter, who may have hold of them;
+  // still: reduced motion is asked for
+  function show(fighter, ticks, result = null, part = null, other = null, still = false) {
     const seen = restAfterResult(fighter, result, part);
     const seconds = ticks / TICKS_PER_SECOND;
-    const turn = findTurn(seen);
+    const turn = findTurn(seen, still);
     const { lift, isLegless } = findMount(seen);
     place(seen, easeLean(seen, seconds, isLeaning(seen), turn.pitch), turn.yaw, findCarry(seen, other), lift, seconds);
     animator.animate(seen, seconds);
