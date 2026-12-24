@@ -18,7 +18,7 @@ function measureAngle(speed) {
 // pitch is positive forwards, roll is positive towards the fighter's right
 function aimLean(fighter) {
   if (fighter.pos.y <= 0) return UPRIGHT;
-  const { ahead, right } = localizeVelocity(fighter);
+  const { ahead, right } = localizeVelocity({ vel: fighter.vel, heading: fighter.yaw });
   const speed = Math.hypot(ahead, right);
   if (speed === 0) return UPRIGHT;
   const angle = measureAngle(speed);

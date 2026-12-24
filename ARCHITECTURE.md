@@ -116,6 +116,8 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and two f
 
 Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you are (djox otherwise), or use 3D FIGHT (key 3) on the title screen, which is offered on a web address with WebGL2 and no touch screen. A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. So far you fly round a rajs who drifts on a script, in the river arena; Escape, Back or the gamepad's Back returns to the title.
 
+Movement is locked on to the opponent. Running into them stops you without pushing them. Flying forward above or below them carries on past (`heading` holds while forward is held) as the fighter turns to face them, never faster than `MAX_TURN`.
+
 `src/tenkaichi/` is split by what a file may know:
 
 | Folder | Holds |

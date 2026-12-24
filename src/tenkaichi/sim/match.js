@@ -1,6 +1,6 @@
 // The whole 3D fight as plain data, moved on one 1/60 s tick at a time.
 
-import { accelerate, face, fly, localizeVelocity, separate, storeVelocity } from './movement.js';
+import { accelerate, face, fly, keepHeading, localizeVelocity, separate, steer, storeVelocity } from './movement.js';
 import { ARENA_RADIUS, CEILING, START_GAP } from './tuning.js';
 
 export function createMatch({ keys, seed, arena = { radius: ARENA_RADIUS, ceiling: CEILING } }) {
@@ -11,11 +11,13 @@ export function createMatch({ keys, seed, arena = { radius: ARENA_RADIUS, ceilin
 }
 
 function createFighter(key, z, yaw) {
-  return { key, pos: { x: 0, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, yaw, state: 'idle', stateTicks: 0 };
+  return { key, pos: { x: 0, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, yaw, heading: yaw, passing: false, state: 'idle', stateTicks: 0 };
 }
 
 export function step(match, [firstInput, secondInput]) {
   const [first, second] = match.fighters;
+  steer(first, second, firstInput);
+  steer(second, first, secondInput);
   const firstVelocity = accelerate(localizeVelocity(first), firstInput);
   const secondVelocity = accelerate(localizeVelocity(second), secondInput);
 
@@ -26,6 +28,8 @@ export function step(match, [firstInput, secondInput]) {
 
   face(first, second);
   face(second, first);
+  keepHeading(first);
+  keepHeading(second);
   storeVelocity(first, firstVelocity);
   storeVelocity(second, secondVelocity);
   updateState(first, firstInput);

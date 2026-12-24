@@ -294,10 +294,12 @@ test('closing in from above and below does not spin the fighters round', () => {
   place(a, 0, 0, 0);
   place(b, 0, 8, 0.4);
   const before = [a.yaw, b.yaw];
+  let last = before;
   for (let i = 0; i < SECOND; i++) {
     hold(match, 1, { z: 1, dash: true }, { z: 1, dash: true });
-    assertNear(Math.cos(a.yaw - before[0]), 1);
-    assertNear(Math.cos(b.yaw - before[1]), 1);
+    // they fly past one another at different heights and turn round, never faster than MAX_TURN
+    assert.ok(Math.abs(a.yaw - last[0]) <= MAX_TURN + 1e-9 && Math.abs(b.yaw - last[1]) <= MAX_TURN + 1e-9);
+    last = [a.yaw, b.yaw];
   }
 });
 
@@ -337,4 +339,42 @@ test('passing under the opponent turns you round smoothly', () => {
     Object.assign(b.pos, { x: 0.1, y: 10, z: a.pos.z + 0.2 });
     assert.ok(measureSharpestTurn(match, input) <= MAX_TURN + 1e-9);
   }
+});
+
+test('walking into the opponent stops at touching range without pushing them', () => {
+  const match = startMatch();
+  const [a, b] = match.fighters;
+  const stood = { ...b.pos };
+  hold(match, SECOND * 3, { z: 1 });
+  const rested = { ...a.pos };
+  hold(match, SECOND, { z: 1 });
+  assertNear(measureGap(match), 2 * BODY_RADIUS);
+  assert.deepStrictEqual(b.pos, stood);
+  assert.deepStrictEqual([a.pos, a.state], [rested, 'idle']);
+});
+
+test('flying over or under the opponent carries you past and turns you to face them', () => {
+  for (const [height, dash] of [[3, false], [3, true], [0, false]]) {
+    const match = startMatch();
+    const [a, b] = match.fighters;
+    a.pos.y = height;
+    if (!height) b.pos.y = 3;
+    const sharpest = measureSharpestTurn(match, { z: 1, dash }, SECOND * (dash ? 1 : 3));
+    assert.ok(a.pos.z > b.pos.z + 2, `still at z ${a.pos.z}`);
+    assert.ok(sharpest <= MAX_TURN + 1e-9);
+    hold(match, SECOND * 2);
+    const towards = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z);
+    assert.ok(Math.cos(a.yaw - towards) > 0.999, `facing ${a.yaw}, opponent at ${towards}`);
+  }
+});
+
+test('after passing over, letting go and pressing forward goes back towards the opponent', () => {
+  const match = startMatch();
+  const [a, b] = match.fighters;
+  a.pos.y = 3;
+  hold(match, SECOND * 3, { z: 1 });
+  hold(match, SECOND * 2);
+  const before = a.pos.z - b.pos.z;
+  hold(match, SECOND / 2, { z: 1 });
+  assert.ok(a.pos.z - b.pos.z < before - 2);
 });

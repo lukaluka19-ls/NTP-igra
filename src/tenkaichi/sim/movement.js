@@ -1,22 +1,24 @@
-// Locked-on flight. A velocity is steered as { ahead, right, up }, measured from the line to the opponent.
+// Locked-on flight. A velocity is steered as { ahead, right, up }, measured along the fighter's heading:
+// the way they face, except while flying past the opponent, when it holds until forward is let go.
 // y is up and yaw 0 faces +z, so at yaw 0 a fighter's right is -x.
 
-import { ACCELERATION, BODY_RADIUS, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, RISE_SPEED } from './tuning.js';
+import { ACCELERATION, BODY_RADIUS, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, PASS_RADIUS, RISE_SPEED } from './tuning.js';
 
 const MIN_GAP = 2 * BODY_RADIUS;
 const SAME_SPOT = 1e-6;
+const TOUCHING = 1e-9;
 const SEPARATION_PASSES = 4;
 
 const aheadOf = yaw => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
 const rightOf = yaw => ({ x: -Math.cos(yaw), z: Math.sin(yaw) });
 
-export function localizeVelocity({ vel, yaw }) {
-  const ahead = aheadOf(yaw), right = rightOf(yaw);
+export function localizeVelocity({ vel, heading }) {
+  const ahead = aheadOf(heading), right = rightOf(heading);
   return { ahead: vel.x * ahead.x + vel.z * ahead.z, right: vel.x * right.x + vel.z * right.z, up: vel.y };
 }
 
 export function storeVelocity(fighter, { ahead, right, up }) {
-  const forwards = aheadOf(fighter.yaw), sideways = rightOf(fighter.yaw);
+  const forwards = aheadOf(fighter.heading), sideways = rightOf(fighter.heading);
   fighter.vel.x = forwards.x * ahead + sideways.x * right;
   fighter.vel.y = up;
   fighter.vel.z = forwards.z * ahead + sideways.z * right;
@@ -25,6 +27,19 @@ export function storeVelocity(fighter, { ahead, right, up }) {
 const hasDirection = ({ x, y, z }) => x !== 0 || y !== 0 || z !== 0;
 // a dash with no direction goes at the opponent
 const aim = input => (input.dash && !hasDirection(input) ? { ...input, z: 1 } : input);
+
+// decides, before a tick, whether forward still means towards the opponent
+export function steer(fighter, opponent, input) {
+  const isForward = aim(input).z > 0;
+  const isLevel = Math.abs(opponent.pos.y - fighter.pos.y) < MIN_GAP;
+  const isNear = Math.hypot(opponent.pos.x - fighter.pos.x, opponent.pos.z - fighter.pos.z) < PASS_RADIUS;
+  fighter.passing = isForward && (fighter.passing || (isNear && !isLevel));
+  if (!fighter.passing) fighter.heading = fighter.yaw;
+}
+
+export function keepHeading(fighter) {
+  if (!fighter.passing) fighter.heading = fighter.yaw;
+}
 
 export function accelerate(velocity, input) {
   const { x, y, z } = aim(input);
@@ -49,19 +64,27 @@ function approach(value, target, stride) {
   return Math.abs(gap) > stride ? value + Math.sign(gap) * stride : target;
 }
 
-// moves one fighter for one tick, and stops velocity.up at the ground and the ceiling
+// moves one fighter for one tick, and stops the velocity at the ground, the ceiling and the opponent
 export function fly(fighter, opponent, velocity, arena) {
   const towardsX = opponent.pos.x - fighter.pos.x, towardsZ = opponent.pos.z - fighter.pos.z;
   const distance = Math.hypot(towardsX, towardsZ);
-  // going only half the way means two fighters, one above the other, never swap sides and flip round
-  const advance = Math.min(velocity.ahead, distance / 2);
   const height = fighter.pos.y + velocity.up;
 
-  if (distance < BODY_RADIUS) slide(fighter, advance, velocity.right);
-  else orbit(fighter, opponent, limitTurn(velocity.right / distance), advance);
+  if (fighter.passing || distance < BODY_RADIUS) slide(fighter, velocity.ahead, velocity.right);
+  else orbit(fighter, opponent, limitTurn(velocity.right / distance), velocity.ahead);
   fighter.pos.y = height;
   confine(fighter.pos, arena);
   if (fighter.pos.y !== height) velocity.up = 0;
+  stopAt(fighter, opponent, velocity, arena);
+}
+
+// running into the opponent stops the one who moves, and leaves the other where they are
+function stopAt(fighter, opponent, velocity, arena) {
+  const { gap, direction } = measureGap(opponent, fighter);
+  if (gap >= MIN_GAP - TOUCHING) return;
+  shift(fighter.pos, direction, MIN_GAP - gap, arena);
+  velocity.ahead = Math.min(velocity.ahead, 0);
+  if (velocity.up * direction.y < 0) velocity.up = 0;
 }
 
 // close up, a sideways speed would swing round the opponent far too fast
@@ -79,7 +102,7 @@ function orbit(fighter, opponent, turn, advance) {
 
 // too close to the opponent's spot to turn about it
 function slide(fighter, advance, strafe) {
-  const ahead = aheadOf(fighter.yaw), right = rightOf(fighter.yaw);
+  const ahead = aheadOf(fighter.heading), right = rightOf(fighter.heading);
   fighter.pos.x += ahead.x * advance + right.x * strafe;
   fighter.pos.z += ahead.z * advance + right.z * strafe;
 }
