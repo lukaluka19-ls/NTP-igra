@@ -1,6 +1,6 @@
 // The whole 3D fight as plain data, moved on one 1/60 s tick at a time.
 
-import { accelerate, face, fly, isDashing, localizeVelocity, separate, storeVelocity } from './movement.js';
+import { accelerate, face, fly, localizeVelocity, separate, storeVelocity } from './movement.js';
 import { ARENA_RADIUS, CEILING, START_GAP } from './tuning.js';
 
 export function createMatch({ keys, seed, arena = { radius: ARENA_RADIUS, ceiling: CEILING } }) {
@@ -40,8 +40,8 @@ function updateState(fighter, input) {
 }
 
 function pickState({ pos, vel }, input) {
-  if (isDashing(input)) return 'dash';
   const isMoving = Math.hypot(vel.x, vel.y, vel.z) > 0;
+  if (input.dash && isMoving) return 'dash';
   if (pos.y > 0) return isMoving ? 'fly' : 'hover';
   return isMoving ? 'run' : 'idle';
 }

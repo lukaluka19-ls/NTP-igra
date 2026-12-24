@@ -4,7 +4,7 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { createRandom } from '../src/tenkaichi/sim/random.js';
 import {
-  ACCELERATION, ARENA_RADIUS, BODY_RADIUS, CEILING, DASH_SPEED, FLY_SPEED, RISE_SPEED, START_GAP,
+  ACCELERATION, ARENA_RADIUS, BODY_RADIUS, CEILING, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, RISE_SPEED, START_GAP,
 } from '../src/tenkaichi/sim/tuning.js';
 
 const SECOND = 60;
@@ -154,10 +154,39 @@ test('a released dash brakes to a standstill', () => {
   assert.strictEqual(measureSpeed(a), 0);
 });
 
+test('a dash with no direction goes at the opponent', () => {
+  const match = startMatch();
+  const [a] = match.fighters;
+  hold(match, SECOND / 4, { dash: true });
+  assertNear(a.vel.z, DASH_SPEED);
+  assert.ok(measureGap(match) < START_GAP - 4);
+  assert.strictEqual(a.state, 'dash');
+});
+
+test('a dash climbs and dives faster, and brakes when released', () => {
+  const match = startMatch();
+  const [a] = match.fighters;
+  hold(match, SECOND / 2, { y: 1, dash: true });
+  assertNear(a.vel.y, DASH_RISE_SPEED);
+  assert.ok(DASH_RISE_SPEED > RISE_SPEED);
+  assert.strictEqual(a.pos.z, -START_GAP / 2);
+  hold(match, SECOND / 3);
+  assert.strictEqual(measureSpeed(a), 0);
+  hold(match, SECOND / 4, { y: -1, dash: true });
+  assertNear(a.vel.y, -DASH_RISE_SPEED);
+});
+
+test('a dash into the ground is not a dash', () => {
+  const match = startMatch();
+  const [a] = match.fighters;
+  hold(match, SECOND / 4, { y: -1, dash: true });
+  assert.deepStrictEqual([a.pos.y, a.state], [0, 'idle']);
+});
+
 test('the state follows how a fighter moves', () => {
   const match = startMatch();
   const [a] = match.fighters;
-  const seen = [[{ x: 1 }, 'run'], [{ y: 1 }, 'fly'], [{}, 'hover'], [{ z: -1, dash: true }, 'dash'], [{ y: 1, dash: true }, 'fly']];
+  const seen = [[{ x: 1 }, 'run'], [{ y: 1 }, 'fly'], [{}, 'hover'], [{ z: -1, dash: true }, 'dash'], [{ y: 1, dash: true }, 'dash']];
   for (const [input, state] of seen) {
     hold(match, SECOND / 2, input);
     assert.strictEqual(a.state, state);

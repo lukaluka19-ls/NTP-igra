@@ -1,4 +1,5 @@
-// Files of the 3D mode, fetched from the tenkaichi/ folder beside the page.
+// Files of the 3D mode, fetched from the tenkaichi/ folder beside the page, and the head
+// pictures the 2D game keeps in images/.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -6,14 +7,15 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 const FOLDER = 'tenkaichi/';
 export const STALL_MS = 20000;
-const LOADERS = { glb: GLTFLoader, hdr: HDRLoader, jpg: THREE.TextureLoader };
+const LOADERS = { glb: GLTFLoader, hdr: HDRLoader, jpg: THREE.TextureLoader, png: THREE.TextureLoader };
+const locate = file => (file.startsWith('images/') ? file : FOLDER + file);
 
 function createFetcher() {
   const manager = new THREE.LoadingManager();
   async function load(file, onBytes) {
     const Loader = LOADERS[file.split('.').pop()];
     try {
-      return await new Loader(manager).loadAsync(FOLDER + file, onBytes);
+      return await new Loader(manager).loadAsync(locate(file), onBytes);
     } catch (cause) {
       // the image loader rejects with a bare event, which says nothing on screen
       throw new Error(`${file} did not load`, { cause });

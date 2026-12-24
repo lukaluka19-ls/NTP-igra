@@ -1,7 +1,7 @@
 // Locked-on flight. A velocity is steered as { ahead, right, up }, measured from the line to the opponent.
 // y is up and yaw 0 faces +z, so at yaw 0 a fighter's right is -x.
 
-import { ACCELERATION, BODY_RADIUS, DASH_SPEED, FLY_SPEED, RISE_SPEED } from './tuning.js';
+import { ACCELERATION, BODY_RADIUS, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, RISE_SPEED } from './tuning.js';
 
 const MIN_GAP = 2 * BODY_RADIUS;
 const SAME_SPOT = 1e-6;
@@ -22,21 +22,25 @@ export function storeVelocity(fighter, { ahead, right, up }) {
   fighter.vel.z = forwards.z * ahead + sideways.z * right;
 }
 
-export const isDashing = input => input.dash && (input.x !== 0 || input.z !== 0);
+const hasDirection = ({ x, y, z }) => x !== 0 || y !== 0 || z !== 0;
+// a dash with no direction goes at the opponent
+const aim = input => (input.dash && !hasDirection(input) ? { ...input, z: 1 } : input);
 
 export function accelerate(velocity, input) {
+  const { x, y, z } = aim(input);
   const topSpeed = input.dash ? DASH_SPEED : FLY_SPEED;
-  const reach = topSpeed / Math.max(1, Math.hypot(input.x, input.z));
-  const gapAhead = input.z * reach - velocity.ahead;
-  const gapRight = input.x * reach - velocity.right;
+  const topRise = input.dash ? DASH_RISE_SPEED : RISE_SPEED;
+  const reach = topSpeed / Math.max(1, Math.hypot(x, z));
+  const gapAhead = z * reach - velocity.ahead;
+  const gapRight = x * reach - velocity.right;
   const gap = Math.hypot(gapAhead, gapRight);
   // a fighter still faster than the top speed, as after a dash, brakes as hard as it sped up
   const stride = ACCELERATION * Math.max(topSpeed, Math.hypot(velocity.ahead, velocity.right));
   const share = gap > stride ? stride / gap : 1;
   return {
-    ahead: share === 1 ? input.z * reach : velocity.ahead + gapAhead * share,
-    right: share === 1 ? input.x * reach : velocity.right + gapRight * share,
-    up: approach(velocity.up, input.y * RISE_SPEED, RISE_SPEED * ACCELERATION),
+    ahead: share === 1 ? z * reach : velocity.ahead + gapAhead * share,
+    right: share === 1 ? x * reach : velocity.right + gapRight * share,
+    up: approach(velocity.up, y * topRise, ACCELERATION * Math.max(topRise, Math.abs(velocity.up))),
   };
 }
 

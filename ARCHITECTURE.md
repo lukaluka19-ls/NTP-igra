@@ -112,7 +112,7 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips. `tools/m
 
 ## 3D mode
 
-Open the game with `?3d` in the address. A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. So far it shows the river arena; Escape or Back returns to the title.
+Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you are (djox otherwise). A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. So far you fly round a rajs who drifts on a script, in the river arena; Escape, Back or the gamepad's Back returns to the title.
 
 `src/tenkaichi/` is split by what a file may know:
 
@@ -120,17 +120,23 @@ Open the game with `?3d` in the address. A browser without WebGL2 gets the 2D ga
 |---|---|
 | `sim/` | the rules. Pure: no three.js, no DOM, no `Math.random` (use `createRandom`), fixed 60 Hz step. It imports nothing outside `sim/` but `config/characters.js`, and `tests/architecture.test.js` enforces that |
 | `view/` | drawing with three.js. It reads the sim and never changes it |
-| `input/` | keyboard and gamepad turned into the sim's input object (not there yet) |
+| `input/` | `bindings.js`, and `readInput.js`, which turns keyboard and gamepad into the sim's input object |
 | `scenes/` | the screens, registered through `scenes/registry.js` and loaded by `index.js` |
 | `abilities/` | one file per signature and super, rules and looks apart (not there yet) |
 
-- **It loads files** from `tenkaichi/` beside the page (`view/assets.js`), so it needs a web address: from disk it shows the error screen. It is part of the same single script as the 2D game, with no dynamic import.
+- **It loads files** from `tenkaichi/` and the head pictures from `images/heads/`, beside the page (`view/assets.js`), so it needs a web address: from disk it shows the error screen. It is part of the same single script as the 2D game, with no dynamic import.
 - **Nothing 3D runs at load.** `view/renderer.js` makes the `WebGLRenderer` on first use, because the 2D game does not need one and the test harness has no WebGL. `fit()` in `Game.js` calls its `resize()`; it draws at 720p, and at less in a smaller window.
-- **The scene** `fight3d` hides `#game` and shows `#view3d` (WebGL), `#hud3d` (2D, over it) and, while loading or in trouble, the DOM panel `#load3d`. Its phases are loading, ready and error.
+- **The scene** `fight3d` hides `#game` and shows `#view3d` (WebGL), `#hud3d` (2D, over it) and, while loading, paused or in trouble, the DOM panel `#load3d`. Its phases are loading, ready and error. `update` moves the sim one tick; `render` draws where it got to, without interpolating, and advances animations and the camera by the ticks since the last picture.
+- **Pause.** The window losing focus pauses; a click or Enter resumes. `scenes/flight.js` holds the match and the paused flag, and the stand-in opponent's script.
 - **Loading** fails after 20 s in which nothing arrives. `startLoad` (`scenes/loadAttempt.js`) throws away a load that ends after the player left.
 - **Leaving** frees what was loaded and what the arena made; the renderer stays for the next time.
 - **A lost graphics context** stops the drawing and says so until it is restored.
-- **An arena** is a `scene`, `follow(point)` for the shadow box, `ripple(seconds)` and `dispose()` (`view/arenas/river.js`). The ground is flat at height 0 inside the sim's `ARENA_RADIUS` and everything else stands outside it. Keep it under 100k triangles and 40 draw calls; `tests/tenkaichi-arena.test.js` checks both.
+- **Controls.** WASD or arrows move round the opponent, Space up, C down, Shift or a double tap of a direction dashes (`DOUBLE_TAP_TICKS`); left stick, A, B, RB and Back on a gamepad. The keys come from `engine/InputHandler.js`; the 3D mode adds no key listeners. The sim dashes on `input.dash` alone, at the opponent when no direction is held, so a double tap keeps `dash` true while the direction is down.
+- **A fighter on screen** (`view/fighterView.js`) is its own `SkeletonUtils.clone` of the model `tools/models/roster.json` gives, with one clip per sim state (`ANIMATION_BY_STATE`; dash is `fly` played faster) and 0.15 s cross-fades. Shared geometry and materials are freed with the loaded files; the view frees only its skeleton, mask and shadow. three.js renames bones on load: `Bip01 Head` is `Bip01_Head`.
+- **The mask** (`view/mask.js`) is the fighter's head cut-out on a card in front of the head bone, with a cream edge, a brown back and an elastic band. The photo is never mapped onto the 3D face. A fighter without a head picture gets none.
+- **The camera** (`view/chaseCamera.js`) sits behind and above your fighter, looks at the opponent and backs off until both are in frame at any height difference. It stays above the ground, and with reduced motion it does not lag or swing.
+- **Shadows.** The sun's shadow box follows the player; `view/blobShadow.js` puts a soft patch under anyone in the air, so height can be read.
+- **An arena** is a `scene`, `follow(point)` for the shadow box, `floorAt(x, z)` for the camera, `ripple(seconds)` and `dispose()` (`view/arenas/river.js`). The ground is flat at height 0 inside the sim's `ARENA_RADIUS` and everything else stands outside it. Keep it under 100k triangles and 40 draw calls; `tests/tenkaichi-arena.test.js` checks both.
 
 ## One frame
 

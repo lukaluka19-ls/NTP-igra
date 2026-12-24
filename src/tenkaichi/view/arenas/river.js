@@ -1,7 +1,7 @@
 // The river arena: the sky, the sun, the water and everything that stands on the land.
 
 import * as THREE from 'three';
-import { createGround, createRocks, LAND_REACH, RIVER } from './riverLand.js';
+import { createGround, createRocks, heightAt, LAND_REACH, RIVER } from './riverLand.js';
 import { createSplav } from './splav.js';
 import { createSun } from './sunlight.js';
 
@@ -103,6 +103,7 @@ export function buildRiver(files) {
   return {
     scene,
     follow: sun.follow,                                             // shadows are cast around this point
+    floorAt: (x, z) => Math.max(0, heightAt(x, z)),                 // what the camera stays above
     ripple: seconds => ripples.offset.set(seconds * 0.035, seconds * 0.012),
     dispose: () => freeArena(scene, sun, ripples),
   };
