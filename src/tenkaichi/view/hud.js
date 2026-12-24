@@ -179,7 +179,15 @@ export function createHud(canvas) {
     canvas.height = Math.round(H * RES);
   }
 
-  function paintFight({ names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes }) {
+  // under the readings, so that they stay clear
+  function paintFlash({ colour, opacity }) {
+    ctx.globalAlpha = opacity;
+    fillBox(0, 0, W, H, colour);
+    ctx.globalAlpha = 1;
+  }
+
+  function paintFight({ names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash }) {
+    if (flash) paintFlash(flash);
     paintFighter(SIDES[0], names[0], vitals[0], ' · H');
     paintFighter(SIDES[1], names[1], vitals[1], '');
     if (training) paintTraining(training);
@@ -207,7 +215,8 @@ export function createHud(canvas) {
   // names, vitals ({ health, energy, guard, healUsed, badges }), combos (hits or null) and calls (words
   // or null): the player's and the opponent's; clock: the time left as text; training: the lines shown instead of it, or null;
   // banner: a word on how it ended, or null; isCloseUp: the winner fills the middle;
-  // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner
+  // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner;
+  // flash ({ colour, opacity }) over the whole screen, or null
   const draw = shown => paintAfresh(paintFight, shown);
   // name: of who has stepped up; isOwn: whether that is the player
   const drawEntrance = shown => paintAfresh(paintEntrance, shown);

@@ -1,7 +1,7 @@
 // What the HUD works out from the fight before it draws it.
 
 import * as THREE from 'three';
-import { findLook } from '../abilities/looks.js';
+import { findDazedLook, findLook } from '../abilities/looks.js';
 import { MAX_HEALTH } from '../sim/tuning.js';
 
 const TICKS_PER_SECOND = 60;
@@ -22,8 +22,11 @@ export function formatClock(ticks) {
 const countDown = (words, ticks) => `${words} ${Math.ceil(ticks / TICKS_PER_SECOND)} s`;
 
 // what is on a fighter for a while, in words with the seconds left: a power-up and what hits have left
-export function listBadges({ boost, burn, heavyHead, reversed, doom }) {
+export function listBadges(fighter) {
+  const { boost, burn, heavyHead, reversed, doom, stun } = fighter;
+  const dazed = findDazedLook(fighter);
   return [
+    dazed && countDown(dazed.label, stun),
     boost && countDown(findLook(boost.key).label, boost.ticks),
     burn && countDown(findLook(burn.key).label, burn.left),
     heavyHead > 0 && countDown('Heavy head', heavyHead),
@@ -72,6 +75,32 @@ export function createShoutBoard(findCheer = () => undefined) {
     return [0, 1].map(i => (sides[i]?.left > 0 ? sides[i].text : null));
   }
   const clear = () => { sides = []; };
+  return { show, clear };
+}
+
+const FLASH_TICKS = 18, FLASH_STRENGTH = 0.35;
+const FLASH_GAP = 21;    // ticks from one flash to the next, so that no more than three begin in a second
+
+// The flash over the whole screen as a power-up takes hold. findColour(ability): that of its look, if
+// it has one. There is none for one who has asked for reduced motion.
+export function createFlashBoard(findColour) {
+  let colour = null, age = FLASH_GAP;
+
+  // { colour, opacity } to draw, or null; ticks: since the last call; still: reduced motion is asked for
+  function show(cues, ticks, still) {
+    age += ticks;
+    const asked = cues.filter(cue => cue.type === 'powerUp').map(cue => findColour(cue.ability)).find(Boolean);
+    if (asked && age >= FLASH_GAP) {
+      colour = asked;
+      age = 0;
+    }
+    if (still || !colour || age >= FLASH_TICKS) return null;
+    return { colour, opacity: FLASH_STRENGTH * (1 - age / FLASH_TICKS) };
+  }
+  const clear = () => {
+    colour = null;
+    age = FLASH_GAP;
+  };
   return { show, clear };
 }
 

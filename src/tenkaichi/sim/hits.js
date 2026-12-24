@@ -214,7 +214,7 @@ function limitToCombo({ attacker, defender }, damage) {
 function wound(match, blow) {
   const { attacker, defender, move } = blow;
   const least = match.isTraining ? 1 : 0;    // nobody drops in training
-  const taken = defender.ability?.spins ? SPIN_DAMAGE_TAKEN : 1;
+  const taken = (defender.ability?.spins ? SPIN_DAMAGE_TAKEN : 1) * (defender.boost?.armor ?? 1);
   const damage = Math.min(limitToCombo(blow, measureDamage(blow)) * taken, defender.health - least);
   takeHealth(blow, damage);
   attacker.combo.hits++;

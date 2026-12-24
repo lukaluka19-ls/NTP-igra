@@ -34,7 +34,7 @@ import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.j
 import { createFrameClock } from '../view/frameClock.js';
 import { createHud } from '../view/hud.js';
 import {
-  createComboBoard, createShoutBoard, createTrainingBoard, formatClock, listBadges, locateArrow,
+  createComboBoard, createFlashBoard, createShoutBoard, createTrainingBoard, formatClock, listBadges, locateArrow,
 } from '../view/hudReadouts.js';
 import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
@@ -59,6 +59,7 @@ const focus = new THREE.Vector3();
 const comboBoard = createComboBoard();
 const shoutBoard = createShoutBoard(ability => findLook(ability).cheer?.words);
 const trainingBoard = createTrainingBoard();
+const flashBoard = createFlashBoard(ability => findLook(ability).flash);
 const hud = createHud(hudCanvas);
 const clock = createFrameClock();
 
@@ -271,6 +272,7 @@ function clearBoards() {
   comboBoard.clear();
   shoutBoard.clear();
   trainingBoard.clear();
+  flashBoard.clear();
 }
 
 function enterFight3d() {
@@ -347,7 +349,7 @@ function drawFight() {
   stage.arena.follow(focus.copy((shown ?? player).pos));    // shadows are sharp around whoever is looked at
   drawView(stage.arena.scene, camera);
   if (news.some(cue => cue.type === 'newMatch')) clearBoards();
-  return { news, ticks, entrance, isCloseUp: Boolean(shown) };
+  return { news, ticks, entrance, isCloseUp: Boolean(shown), flash: flashBoard.show(news, ticks, still) };
 }
 
 function listNotes() {
@@ -393,7 +395,7 @@ const listTraining = ({ isTraining, fighters }) =>
 
 // during the entrance there is only the name of who has stepped up
 function drawHud(drawn) {
-  const { entrance, isCloseUp } = drawn;
+  const { entrance, isCloseUp, flash } = drawn;
   const { match } = stage.flight;
   const names = stage.characters.map(character => character.name);
   if (entrance) {
@@ -407,6 +409,7 @@ function drawHud(drawn) {
     training: listTraining(match),
     ...listShouts(match, drawn),
     isCloseUp,
+    flash,
     arrow: isCloseUp ? null : findArrow(...match.fighters),
     notes: listNotes(),
   });

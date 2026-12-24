@@ -19,7 +19,7 @@ export const tickets = Object.freeze({
   suits: suitsThrow,
   update(cast) {
     const toss = THROWS_AT.indexOf(cast.tick);
-    if (toss >= 0) cast.shoot('ticket', RISES[toss]);
+    if (toss >= 0) cast.shoot('ticket', { rise: RISES[toss] });
     return cast.tick >= LAST_TICK;
   },
 });

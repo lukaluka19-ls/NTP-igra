@@ -12,7 +12,7 @@ const TUMBLE = 0.2;            // radians a tick
 const RIBS = 6;
 const POOL = 14;               // of both fighters' in the air and in hand, and one on each head
 
-function buildPumpkin() {
+export function buildPumpkin() {
   const lobe = i => {
     const angle = i / RIBS * Math.PI * 2;
     const solid = new THREE.SphereGeometry(0.2, 12, 10).scale(1, 1.25, 1);

@@ -37,12 +37,14 @@ function drawShot(glows, { owner, name, pos, vel, age }, hasShape) {
   drawTrail(glows, pos, vel, SIDE_COLOURS[owner], metres * 0.8, Math.min(TRAIL_DOTS, Math.floor(age / TRAIL_SPACING)));
 }
 
-// a wide faint glow with motes rising round the body
-function drawAura(glows, { pos }, colour, time) {
-  glows.add(pos.x, pos.y + 1, pos.z, colour, 2.8, 0.4);
+// a wide faint glow with motes rising round the body, smaller round one who has shrunk
+function drawAura(glows, { pos, boost }, colour, time) {
+  const size = Math.min(1, boost?.size ?? 1);
+  glows.add(pos.x, pos.y + size, pos.z, colour, 2.8 * size, 0.4);
   for (let k = 0; k < MOTES; k++) {
     const rise = (time * 1.6 + k * 23) % 100 / 100, angle = k * 2.4 + time * 0.04;
-    glows.add(pos.x + Math.cos(angle) * 0.65, pos.y + rise * 2.3, pos.z + Math.sin(angle) * 0.65, colour, 0.4 - rise * 0.25, 1 - rise);
+    const out = 0.65 * size;
+    glows.add(pos.x + Math.cos(angle) * out, pos.y + rise * 2.3 * size, pos.z + Math.sin(angle) * out, colour, (0.4 - rise * 0.25) * size, 1 - rise);
   }
 }
 
@@ -55,15 +57,16 @@ function drawEmbers(glows, { pos }, colour, time) {
 }
 
 // an orb that grows while it is held in front of the body
-function drawGathering(glows, { pos, yaw }, place, colour, metres) {
-  const ahead = aheadOf(yaw);
-  glows.add(pos.x + ahead.x * place.ahead, pos.y + place.height, pos.z + ahead.z * place.ahead, colour, metres, 0.95);
+function drawGathering(glows, { pos, yaw, boost }, place, colour, metres) {
+  const ahead = aheadOf(yaw), size = boost?.size ?? 1;    // lower on one who has shrunk
+  glows.add(pos.x + ahead.x * place.ahead, pos.y + place.height * size, pos.z + ahead.z * place.ahead, colour, metres, 0.95);
 }
 
-function drawStars(glows, { pos }, colour, time) {
+function drawStars(glows, { pos, boost }, colour, time) {
+  const height = 1.95 * (boost?.size ?? 1);
   for (let k = 0; k < STARS; k++) {
     const angle = time * 0.12 + k * Math.PI * 2 / STARS;
-    glows.add(pos.x + Math.cos(angle) * 0.4, pos.y + 1.95, pos.z + Math.sin(angle) * 0.4, STAR_COLOUR, 0.22, 1);
+    glows.add(pos.x + Math.cos(angle) * 0.4, pos.y + height, pos.z + Math.sin(angle) * 0.4, STAR_COLOUR, 0.22, 1);
   }
 }
 

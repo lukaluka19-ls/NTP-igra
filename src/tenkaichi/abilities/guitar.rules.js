@@ -8,6 +8,6 @@ export const THROW_AT = 26, LAST_TICK = 46;
 export const REVERSED_TICKS = 240;
 
 export const guitar = createThrow('riff', {
-  damage: ABILITY_DAMAGE.signature, reverse: REVERSED_TICKS, speed: perTick(20), turn: perTick(1.8), radius: 0.7,
+  damage: ABILITY_DAMAGE.signature, reverse: REVERSED_TICKS, reverseKey: 'guitar', speed: perTick(20), turn: perTick(1.8), radius: 0.7,
   stun: 20, push: perTick(3), rockDamage: 0,
 }, { throwAt: THROW_AT, lastTick: LAST_TICK });

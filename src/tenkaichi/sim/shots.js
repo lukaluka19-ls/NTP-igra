@@ -34,16 +34,23 @@ function climb(way, rise) {
   return { x: way.x * share, y: Math.sin(pitch), z: way.z * share };
 }
 
-// no more than it can bend back before it is there, so that it still arrives
-function limitRise(rise, from, target, { speed, turn }) {
-  const to = chestOf(target);
-  const ticks = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / speed;
-  return Math.min(rise, turn * ticks / 2);
+// the way turned to the right by so much, or to the left if negative
+function veer({ x, y, z }, aside) {
+  const cos = Math.cos(aside), sin = Math.sin(aside);
+  return { x: x * cos - z * sin, y, z: z * cos + x * sin };
 }
 
-// from the chest, or from the shot's own height above the feet. rise: radians it leaves above the
-// line to the other one, and homes back from
-export function spawnShot(match, owner, name, rise = 0) {
+// no more than it can bend back before it is there, so that it still arrives
+function limitBend(angle, from, target, { speed, turn }) {
+  const to = chestOf(target);
+  const ticks = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / speed;
+  const most = turn * ticks / 2;
+  return Math.min(Math.max(angle, -most), most);
+}
+
+// from the chest, or from the shot's own height above the feet. rise and aside: radians it leaves above
+// and to the right of the line to the other one, and homes back from
+export function spawnShot(match, owner, name, { rise = 0, aside = 0 } = {}) {
   const fighter = match.fighters[owner], target = match.fighters[1 - owner];
   const blow = findShot(name);
   if (blow.bounces) {
@@ -52,7 +59,8 @@ export function spawnShot(match, owner, name, rise = 0) {
   }
   const { radius, speed, height } = blow;
   const from = height ? { ...fighter.pos, y: Math.min(fighter.pos.y + height, match.arena.ceiling) } : chestOf(fighter);
-  const way = climb(aimAt(from, target, fighter.yaw), limitRise(rise, from, target, blow));
+  const aimed = climb(aimAt(from, target, fighter.yaw), limitBend(rise, from, target, blow));
+  const way = veer(aimed, limitBend(aside, from, target, blow));
   const pos = extend(from, way, BODY_RADIUS + radius);
   match.shots.push({ owner, name, pos, vel: scale(way, speed), age: 0, isHoming: true });
   match.events.push({ type: 'shot', name, fighter: owner, pos: { ...pos } });

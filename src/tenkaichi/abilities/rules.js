@@ -8,6 +8,7 @@ import { bench } from './bench.rules.js';
 import { book } from './book.rules.js';
 import { centaur } from './centaur.rules.js';
 import { chair } from './chair.rules.js';
+import { corner } from './corner.rules.js';
 import { egg } from './egg.rules.js';
 import { elephant } from './elephant.rules.js';
 import { foosball } from './foosball.rules.js';
@@ -15,22 +16,29 @@ import { football } from './football.rules.js';
 import { guitar } from './guitar.rules.js';
 import { headbutt } from './headbutt.rules.js';
 import { levitation } from './levitation.rules.js';
+import { penalty } from './penalty.rules.js';
 import { pills } from './pills.rules.js';
+import { prava } from './prava.rules.js';
 import { probaj } from './probaj.rules.js';
 import { psychic } from './psychic.rules.js';
 import { pumpkin } from './pumpkin.rules.js';
+import { pumpkinhead } from './pumpkinhead.rules.js';
+import { rage } from './rage.rules.js';
 import { skewer } from './skewer.rules.js';
 import { sniff } from './sniff.rules.js';
 import { STAND_INS } from './standIn.rules.js';
+import { superglue } from './superglue.rules.js';
 import { tackle } from './tackle.rules.js';
 import { tickets } from './tickets.rules.js';
 import { tiger } from './tiger.rules.js';
+import { timesheet } from './timesheet.rules.js';
 import { tokens } from './tokens.rules.js';
 import { trovanje } from './trovanje.rules.js';
 
 export const ABILITY_RULES = Object.freeze({
-  barbell, beer, bench, book, centaur, chair, egg, elephant, foosball, football, guitar, headbutt, levitation, pills,
-  probaj, psychic, pumpkin, skewer, sniff, tackle, tickets, tiger, tokens, trovanje,
+  barbell, beer, bench, book, centaur, chair, corner, egg, elephant, foosball, football, guitar, headbutt, levitation,
+  penalty, pills, prava, probaj, psychic, pumpkin, pumpkinhead, rage, skewer, sniff, superglue, tackle, tickets, tiger,
+  timesheet, tokens, trovanje,
 });
 
 export const findRules = (key, slot) => ABILITY_RULES[key] ?? STAND_INS[slot];

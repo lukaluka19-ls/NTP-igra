@@ -352,10 +352,21 @@ function compensate(mind, input) {
   return { ...input, x: 0 - input.x, z: 0 - input.z };
 }
 
+// a move of its own that bends to the side held as it strikes
+const isCurving = ({ me }) => Boolean(STATES[me.state].casts && findRules(me.ability.key, me.ability.slot).curves);
+
+// it picks a side, or none, and holds it
+function holdCurve(mind) {
+  mind.curve ??= Math.floor(mind.random() * 3) - 1;
+  return { ...IDLE_INPUT, x: mind.curve };
+}
+
 function think(mind, match, index) {
   const sight = look(match, index);
   mind.reversedTicks = sight.me.reversed > 0 ? mind.reversedTicks + 1 : 0;
   if (STATES[sight.me.state].helpless) return endure(mind, sight);
+  if (isCurving(sight)) return holdCurve(mind);
+  mind.curve = null;
   if (isSteering(sight)) return compensate(mind, { ...IDLE_INPUT, ...headFor(sight) });
   decide(mind, sight);
   if (!mind.plan) return drop(mind);
@@ -369,7 +380,7 @@ function think(mind, match, index) {
 export function createCpu(seed) {
   const mind = {
     random: createRandom(seed), plan: null, into: 0, pause: 0,
-    threatTicks: 0, trapTicks: 0, launchTicks: 0, reversedTicks: 0, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
+    threatTicks: 0, trapTicks: 0, launchTicks: 0, reversedTicks: 0, curve: null, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
   };
   return (match, index) => think(mind, match, index);
 }

@@ -163,7 +163,7 @@ function drink(fighter, opponent, input) {
 
 function perform(fighter, opponent, input, match, blows) {
   const { key, slot } = fighter.ability;
-  const isDone = findRules(key, slot).update(createCast(match, fighter, fighter.ability, blows));
+  const isDone = findRules(key, slot).update(createCast(match, fighter, fighter.ability, blows, input));
   // a parried blow of the move has already ended it
   if (isDone && STATES[fighter.state].casts) release(fighter, opponent, input);
 }

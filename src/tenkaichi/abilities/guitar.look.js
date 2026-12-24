@@ -48,17 +48,18 @@ function create() {
   const waves = createLit(buildWave(), WAVES), notes = createLit(buildNotes(), 2);
   const props = groupPools([guitars, waves, notes]);
 
-  function play({ pos, yaw }) {
-    const ahead = aheadOf(yaw);
-    guitars.place(pos.x + ahead.x * HELD.ahead, pos.y + HELD.height, pos.z + ahead.z * HELD.ahead, 0, yaw, 0.35);
+  function play({ pos, yaw, boost }) {
+    const ahead = aheadOf(yaw), size = boost?.size ?? 1;
+    guitars.place(pos.x + ahead.x * HELD.ahead * size, pos.y + HELD.height * size, pos.z + ahead.z * HELD.ahead * size,
+      0, yaw, 0.35, size);
   }
 
   function show({ match, casters, heads, time }) {
     props.begin();
     casters.forEach(play);
     match.shots.filter(shot => shot.name === 'riff').forEach(shot => placeAlong(waves, shot, shot.age * ROLLING));
-    match.fighters.forEach(({ reversed }, i) => {
-      if (reversed > 0) notes.place(heads[i].x, heads[i].y + ABOVE_HEAD, heads[i].z, 0, time * CIRCLING);
+    match.fighters.forEach(({ reversed, reversedKey }, i) => {
+      if (reversed > 0 && reversedKey === 'guitar') notes.place(heads[i].x, heads[i].y + ABOVE_HEAD, heads[i].z, 0, time * CIRCLING);
     });
     props.end();
   }

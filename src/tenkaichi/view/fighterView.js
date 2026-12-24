@@ -7,7 +7,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import MODEL_BY_FIGHTER from '../../../tools/models/roster.json' with { type: 'json' };
 import { STATES } from '../sim/states.js';
 import { createBlobShadow } from './blobShadow.js';
-import { findCarry, findMount, findTurn, pickCue } from './clips.js';
+import { findCarry, findMount, findTint, findTurn, pickCue } from './clips.js';
 import { createLean } from './lean.js';
 import { wearMask } from './mask.js';
 import { restAfterResult } from './restAfterResult.js';
@@ -89,6 +89,24 @@ function createAnimator(body, clips) {
 // only a body that flies under its own power leans
 const isLeaning = ({ state }) => STATES[state].free || STATES[state].motion === 'chase';
 
+// Colours one body: the materials of a model are shared, so this one gets copies of its own, the first
+// time it is asked. meshes: those of the body alone, not of the mask
+function createTint(meshes) {
+  const shared = meshes.map(mesh => mesh.material);
+  let own = null;
+
+  // light: [red, green, blue] the body gives off, or null for the model's own look
+  function show(light) {
+    if (light) {
+      own ??= shared.map(material => material.clone());
+      own.forEach(material => material.emissive?.setRGB(...light));
+    }
+    meshes.forEach((mesh, i) => { mesh.material = light ? own[i] : shared[i]; });
+  }
+  const dispose = () => own?.forEach(material => material.dispose());
+  return { show, dispose };
+}
+
 // the shared geometry and materials of the model are freed with the loaded files, not here
 function freeSkeletons(body) {
   body.traverse(node => node.skeleton?.dispose());
@@ -119,6 +137,7 @@ export const pickPortrait = (files, character) => files[headOf(character)]?.imag
 export function createFighterView(files, character) {
   const body = cloneBody(files[modelOf(character)].scene);
   const animator = createAnimator(body, files.anims.animations);
+  const tint = createTint(body.getObjectsByProperty('isMesh', true));    // before the mask joins them
   const headBone = body.getObjectByName(HEAD_BONE);
   const thighs = THIGH_BONES.map(name => body.getObjectByName(name)).filter(Boolean);    // no clip scales them
   const head = new THREE.Vector3();     // where it is, for what is drawn on it
@@ -141,6 +160,7 @@ export function createFighterView(files, character) {
     const { lift, isLegless } = findMount(seen);
     place(seen, easeLean(seen, seconds, isLeaning(seen), turn.pitch), turn.yaw, findCarry(seen, other), lift, seconds);
     animator.animate(seen, seconds);
+    tint.show(findTint(seen));
     thighs.forEach(thigh => thigh.scale.setScalar(isLegless ? SHRUNK : 1));
     headBone.getWorldPosition(head);
     shadow.follow(seen.pos);
@@ -149,6 +169,7 @@ export function createFighterView(files, character) {
   function dispose() {
     object.removeFromParent();
     mask?.dispose();
+    tint.dispose();
     shadow.dispose();
     freeSkeletons(body);
   }

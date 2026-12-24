@@ -6,6 +6,7 @@ import { findRules } from '../abilities/rules.js';
 import { isInFront, measureFromSpine, measureReach } from './body.js';
 import { enter, rest } from './fighter.js';
 import { canBeHit, isGuarded, report, strikeBody } from './hits.js';
+import { IDLE_INPUT } from './input.js';
 import { carry } from './movement.js';
 import { spawnShot } from './shots.js';
 import { pushOffRocks } from './rocks.js';
@@ -61,8 +62,8 @@ function seize(match, fighter, victim, guarded, strike) {
 }
 
 // ability: { key, slot } of the move; blows: a list that its blows are left in to land later, without one
-// they land at once
-export function createCast(match, fighter, { key, slot }, blows = null) {
+// they land at once; input: what the caster asks for on this tick, nothing for a thing left behind
+export function createCast(match, fighter, { key, slot }, blows = null, input = IDLE_INPUT) {
   const owner = match.fighters.indexOf(fighter);
   const foe = match.fighters[1 - owner];
   const land = blow => (blows ? blows.push([fighter, foe, blow]) : strikeBody(match, fighter, foe, blow));
@@ -70,10 +71,10 @@ export function createCast(match, fighter, { key, slot }, blows = null) {
   const strike = blow => canBeHit(foe, blow) && Boolean(land(blow));
   const isHolding = () => Boolean(fighter.ability?.isHolding) && foe.state === 'held';
   return {
-    match, me: fighter, foe,
+    match, me: fighter, foe, input,
     tick: fighter.stateTicks,    // into the move; a thing left behind has its own age
     data: fighter.ability,
-    shoot: (name, rise) => spawnShot(match, owner, name, rise),
+    shoot: (name, bend) => spawnShot(match, owner, name, bend),
     // whether the other one is in front and no further than this between the two bodies
     inReach: metres => measureReach(fighter, foe) <= metres && isInFront(fighter, foe),
     // whether the other one's body is within radius of a point

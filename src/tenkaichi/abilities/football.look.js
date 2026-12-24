@@ -12,7 +12,7 @@ const ROLL = 0.22;          // radians a tick
 const POOL = 4;             // one of each fighter's in play, and one of each at their feet
 
 // white with a black five-sided patch over each corner of a twelve-cornered solid
-function buildBall(radius) {
+export function buildBall(radius) {
   const corners = new THREE.IcosahedronGeometry(1, 0).attributes.position;
   const seen = new Map();
   for (let i = 0; i < corners.count; i++) {

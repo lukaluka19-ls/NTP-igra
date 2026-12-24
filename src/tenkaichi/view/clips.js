@@ -4,7 +4,7 @@
 // action; any other loops. at: its time follows the sim instead of running by itself. rate: how fast
 // it runs. While a signature or super lasts, its look says which of ABILITY_CUES it is.
 
-import { findLook } from '../abilities/looks.js';
+import { findDazedLook, findLook } from '../abilities/looks.js';
 import { MOVES, SHOTS } from '../sim/moves.js';
 import { localizeVelocity } from '../sim/movement.js';
 import { GET_UP_TICKS, HEAL_TICKS, perTick } from '../sim/tuning.js';
@@ -90,6 +90,14 @@ const spanning = (from, to) => ({ stateTicks }, duration) =>
 
 const holding = share => (fighter, duration) => duration * share;
 
+const DAZED = loop('dazed', { fade: SNAPPY });
+
+// swaying, unless the move that dazed them says how they stand
+function cueDaze(fighter) {
+  const pose = findDazedLook(fighter);
+  return pose ? { ...ABILITY_CUES[pose.clip], at: holding(pose.share) } : DAZED;
+}
+
 function cueAbility(fighter) {
   const { clip, from, to, share } = findLook(fighter.ability.key).pose(fighter);
   if (share !== undefined) return { ...ABILITY_CUES[clip], at: holding(share) };
@@ -98,6 +106,9 @@ function cueAbility(fighter) {
 
 const LEVEL = Object.freeze({ yaw: 0, pitch: 0 });
 const ON_FOOT = Object.freeze({ lift: 0, isLegless: false });
+
+// the light a power-up has the body give off, or null
+export const findTint = ({ boost }) => (boost && findLook(boost.key).tint) || null;
 
 // how a move turns and tips the drawn body on top of its own way
 export function findTurn(fighter) {
@@ -131,7 +142,7 @@ const CUES = Object.freeze({
   signature: cueAbility, super: cueAbility,
   held: ABILITY_CUES.held,
   stunned: cueHit,
-  dazed: loop('dazed', { fade: SNAPPY }),
+  dazed: cueDaze,
   launched: loop('launched', { fade: SNAPPY }), tumble: loop('launched'),
   down: once('down', { fade: SETTLE }),
   getUp: once('getUp', { fade: SMOOTH, at: spread(GET_UP_TICKS) }),
