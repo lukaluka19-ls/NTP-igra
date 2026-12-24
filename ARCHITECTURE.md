@@ -50,7 +50,7 @@ src/
     props/                 static (cached) and live props, Mare's glue, the winner's flag, Kumara's tiger
     stage/                 background painting and ambience
       arenas/              one file per place to fight in
-    overlays/              HUD, text, banners, help, online dialog, wardrobe
+    overlays/              HUD, text, banners, help, online dialog, wardrobe, arena picker
 tools/preview/             fighterLook.js for /fighter-look.html (dev only): the body standing, fighting and dressed
                            (?big=<fighter>&pose=<pose> shows one fighter close up, ?all&head=<item> every fighter in it)
 tools/heads/               cuts the heads out of photos (dev only, see server.mjs)
@@ -196,7 +196,7 @@ The loser of a fatality is dead: once `ko` is set he stays in `victim` and holds
 
 *Add a super:* register it the same way, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`. One that takes hold of the opponent uses `seize`, `carry`, `strikeHeld` and `letGo` from `entities/fighters/holding.js`; its numbers go under "supers" in `constants/moves.js`. A `shape(fighter)` hook draws another body under the head and returns where the head goes, as the horse does.
 
-*Add an arena:* a new file in `entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality. Arenas only change drawing.
+*Add an arena:* a new file in `entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality, or set `roof: true` and the fatality breaks a hole in the ceiling first (`lounge.js`). `tile(column, row)` gives a floor of coloured squares that scrolls with the camera (`stage/floorTiles.js`). Arenas only change drawing. The picker (`entities/overlays/ArenaPanel.js`, phase `arena` on the select screen) lists every registered arena by itself, with a picture from `arenaPicture` in `stage/layers.js`. `SEL.arena` holds the pick, null for a random one. Online, each `pick` message carries the player's arena and seat 0 draws one of the two into `start`.
 
 *Add a signature:* new file in `entities/fighters/signatures/` that imports `registerSignature`, then `signature: 'key'` in `config/characters.js`. An unknown key silently falls back to `barbell`.
 

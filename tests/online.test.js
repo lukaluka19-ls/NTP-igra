@@ -50,6 +50,9 @@ async function startOnlineFight(room) {
   await tap(games, guest, 'Enter');
   await tap(games, guest, 'KeyD');          // the wardrobe: a cap
   await tap(games, guest, 'Enter');
+  await tap(games, guest, 'KeyA');          // the last arena; the host leaves it to chance
+  await tap(games, guest, 'Enter');
+  await tap(games, host, 'Enter');
   await tap(games, host, 'Enter');
   await tap(games, host, 'Enter');
   await runUntil(games, () => games.every(game => game.G.scene === 'fight' && game.G.phase === 'fight'));
@@ -66,6 +69,11 @@ test('two players pick their fighters and fight the same fight', async () => {
   const hats = game => game.G.fighters.map(f => f.outfit.head.item).join(' v ');
   assert.strictEqual(hats(host), 'none v cap', 'each game shows the clothes the other player picked');
   assert.strictEqual(hats(guest), 'none v cap');
+
+  const asked = guest.sandbox.__sel.arena;
+  assert.ok(asked, 'the guest picked an arena');
+  assert.strictEqual(host.G.arena, asked, 'the arena the guest asked for');
+  assert.strictEqual(guest.G.arena, asked);
 
   const seen = games.map(() => new Map());
   host.down('KeyD');

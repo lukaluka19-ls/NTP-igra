@@ -26,6 +26,8 @@ test('after picking a fighter the player dresses him, and he fights in those clo
   tap('KeyD');                 // top: a tank top
   tap('KeyK');                 // in the next colour
   tap('Enter');
+  assert.strictEqual(SEL.phase, 'arena');
+  tap('Enter');
   assert.strictEqual(SEL.phase, 'cpu');
   sandbox.__step(200);
   assert.strictEqual(sandbox.__game.scene, 'vs');

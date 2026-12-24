@@ -24,6 +24,7 @@ import { mkText, plainText, wrapText } from '../entities/overlays/text.js';
 import { goldFrame, drawButton } from '../entities/overlays/widgets.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { updateWardrobe, drawWardrobe, WARDROBE_HINT } from '../entities/overlays/WardrobePanel.js';
+import { updateArenaPicker, drawArenaPicker, pickedArena, ARENA_HINT } from '../entities/overlays/ArenaPanel.js';
 import { PLAIN_OUTFIT } from '../config/wardrobe.js';
 import { cleanOutfit, randomOutfit } from '../state/outfitState.js';
 import { registerScene, changeScene } from './registry.js';
@@ -89,15 +90,23 @@ function lockPick() {
   voice(character.key, character.name, 0.85, 0.3);
 }
 
-// the wardrobe is done: on to the opponent
 function finishDressing() {
+  SEL.phase = 'arena';
+  SEL.t = 0;
+  sfx('lock');
+}
+
+// the arena is picked: on to the opponent
+function finishArena() {
+  SEL.arena = pickedArena(SEL.arenaPicker);
   SEL.phase = nextPhase();
   SEL.t = 0;
   sfx('lock');
-  if (online.active) pickFighter(SEL.p1, SEL.outfits[0]);
+  if (online.active) pickFighter(SEL.p1, SEL.outfits[0], SEL.arena);
 }
 
 function goBack() {
+  if (SEL.phase === 'arena') { SEL.phase = 'dress'; sfx('tick'); return; }
   if (SEL.phase === 'dress') { SEL.phase = 'p1'; SEL.p1 = -1; SEL.outfits[0] = PLAIN_OUTFIT; sfx('tick'); return; }
   if (online.active) { quitOnline(); return; }
   if (SEL.phase === 'p1') { changeScene('title'); return; }
@@ -167,7 +176,7 @@ function posePreview(f, locked, outfit) {
 function rivalIndex() {
   if (online.active) return online.picks[1 - online.seat];
   if (SEL.phase === 'dummy') return SEL.cur;
-  return SEL.phase === 'p1' || SEL.phase === 'dress' ? null : SEL.cpuCur;
+  return ['p1', 'dress', 'arena'].includes(SEL.phase) ? null : SEL.cpuCur;
 }
 
 function rivalOutfit() {
@@ -192,6 +201,7 @@ function selectStep() {
   if (pressed.Escape || clicked(SB.back)) { goBack(); return; }
   if (picking()) choosePlayer();
   else if (SEL.phase === 'dress') { if (updateWardrobe(SEL.outfits[0], SEL.wardrobe)) finishDressing(); }
+  else if (SEL.phase === 'arena') { if (updateArenaPicker(SEL.arenaPicker)) finishArena(); }
   else if (SEL.phase === 'cpu') chooseOpponent();
   else if (SEL.phase === 'done' && SEL.t >= 70) { changeScene(training() ? 'fight' : 'vs'); return; }
   updatePreviews();
@@ -230,6 +240,7 @@ const playerName = () => online.active ? 'YOU' : 'PLAYER 1';
 function selectStatus() {
   if (SEL.phase === 'p1') return playerName();
   if (SEL.phase === 'dress') return 'PICK YOUR CLOTHES';
+  if (SEL.phase === 'arena') return online.active ? 'IF YOU TWO DISAGREE, ONE IS DRAWN' : 'WHERE DO YOU WANT TO FIGHT?';
   if (SEL.phase === 'dummy') return 'CHOOSE YOUR DUMMY';
   if (SEL.phase === 'waiting') return 'WAITING FOR YOUR OPPONENT...';
   return SEL.phase === 'cpu' ? 'CPU IS CHOOSING...' : 'GET READY!';
@@ -287,25 +298,33 @@ function drawInfoPanel(character) {
   else drawCharacterDetails(character, y);
 }
 
-function renderSelect() {
-  const choosing = SEL.phase === 'p1';
-  ctx.drawImage(LAYERS.stone, 0, 0, W, H);
-  mkText('CHOOSE YOUR FIGHTER', W / 2, 70, 66, 'gold');
-  mkText(selectStatus(), W / 2, 116, 24, choosing ? 'green' : 'red');
-  if (SEL.left) drawPreview(SEL.left, 'L');
-  if (SEL.right) drawPreview(SEL.right, 'R');
-  else drawUnknownOpponent();
-  plainText(playerName(), 205, 160, 18, '#7dff9a');
-  plainText(rivalName(), W - 205, 160, 18, '#ff6b5a');
+// what is in the middle while a fighter is being picked, dressed or matched up
+function drawFighterGrid(choosing) {
   CHARS.forEach(drawTile);
   drawCursor(choosing ? SEL.cur : SEL.p1, '#3dff5a', online.active ? 'YOU' : 'P1');
   if (SEL.phase === 'dummy') drawCursor(SEL.cur, '#ff2a2a', 'DUMMY');
   else if (!choosing && SEL.phase !== 'dress' && !online.active) drawCursor(SEL.cpuCur, '#ff2a2a', rivalName());
   if (SEL.phase === 'dress') drawWardrobe(SEL.outfits[0], SEL.wardrobe);
   else drawInfoPanel(CHARS[picking() ? SEL.cur : SEL.p1]);
+}
+
+const HINTS = { dress: WARDROBE_HINT, arena: ARENA_HINT };
+const PICK_HINT = 'Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER   ·   ESC: back';
+
+function renderSelect() {
+  const choosing = SEL.phase === 'p1';
+  ctx.drawImage(LAYERS.stone, 0, 0, W, H);
+  mkText(SEL.phase === 'arena' ? 'CHOOSE YOUR ARENA' : 'CHOOSE YOUR FIGHTER', W / 2, 70, 66, 'gold');
+  mkText(selectStatus(), W / 2, 116, 24, choosing ? 'green' : 'red');
+  if (SEL.left) drawPreview(SEL.left, 'L');
+  if (SEL.right) drawPreview(SEL.right, 'R');
+  else drawUnknownOpponent();
+  plainText(playerName(), 205, 160, 18, '#7dff9a');
+  plainText(rivalName(), W - 205, 160, 18, '#ff6b5a');
+  if (SEL.phase === 'arena') drawArenaPicker(SEL.arenaPicker);
+  else drawFighterGrid(choosing);
   drawButton(SB.back, 'BACK', 24);
-  const hint = SEL.phase === 'dress' ? WARDROBE_HINT : 'Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER   ·   ESC: back';
-  plainText(hint, W / 2, 640, 13, 'rgba(255,220,180,0.75)');
+  plainText(HINTS[SEL.phase] || PICK_HINT, W / 2, 640, 13, 'rgba(255,220,180,0.75)');
   drawEmbers();
 }
 
