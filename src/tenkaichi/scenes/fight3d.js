@@ -1,16 +1,16 @@
 // The 3D fight. So far you fly round a drifting opponent in the river arena, with a panel while
-// it loads, is paused or something is wrong. The frames are timed to pick the quality, and with
-// &bench in the address the minute is flown by script and measured.
+// it loads, is paused or something is wrong. M turns the music on or off. The frames are timed to
+// pick the quality, and with &bench in the address the minute is flown by script and measured.
 
 import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
 import { G } from '../../state/gameState.js';
 import { keys, pressed } from '../../engine/InputHandler.js';
-import { Music, musicMode } from '../../engine/musicHandler.js';
+import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
 import { CHARS } from '../../entities/fighters/roster.js';
-import { createInputReader, findGamepad, wantsToLeave, wantsToResume } from '../input/readInput.js';
-import { openRenderer, isContextLost, drawView, setDrawHeight, readDrawStats, waitForDrawing } from '../view/renderer.js';
+import { createFreshPress, createInputReader, findGamepad, wantsPadResume, wantsToLeave, wantsToResume } from '../input/readInput.js';
+import { openRenderer, isContextLost, dropGpuCopies, drawView, setDrawHeight, readDrawStats, waitForDrawing } from '../view/renderer.js';
 import { loadAssets } from '../view/assets.js';
 import { RIVER_FILES, buildRiver } from '../view/arenas/river.js';
 import { createFighterView, listFighterFiles } from '../view/fighterView.js';
@@ -26,7 +26,8 @@ import { advanceFlight, createFlight, pickFighters } from './flight.js';
 const byId = id => document.getElementById(id);
 const flatCanvas = byId('game'), view = byId('view3d'), hudCanvas = byId('hud3d');
 const panel = byId('load3d'), statusLine = byId('load3dStatus'), errorLine = byId('load3dError');
-const retryButton = byId('load3dRetry'), backButton = byId('load3dBack');
+const resumeButton = byId('load3dResume'), retryButton = byId('load3dRetry'), backButton = byId('load3dBack');
+const ANNOUNCE_DELAY_MS = 100;
 
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);
 const focus = new THREE.Vector3();
@@ -37,6 +38,7 @@ const clock = createFrameClock();
 const stage = {
   phase: 'loading', attempt: null, arrived: 0, total: 0, problem: '',
   characters: [], files: {}, flight: null, readInput: null,
+  padPresses: null,     // { leave, resume }: each true on the tick its button goes down
   arena: null, views: [], chase: null, drawnTick: 0,
   quality: null,        // kept until the page reloads, with the levels that failed
   bench: null,          // { log, report } with &bench in the address
@@ -48,22 +50,44 @@ function describeTrouble() {
   if (isContextLost()) return { status: 'The graphics stopped. Waiting for them to come back...' };
   if (stage.phase === 'loading') return { status: `Loading the fight... ${stage.arrived} of ${stage.total}` };
   if (stage.bench?.report) return { status: describeReport(stage.bench.report) };
-  if (stage.flight.paused) return { status: 'Paused. Click or press Enter to resume.' };
+  if (stage.flight.paused) return { status: 'Paused. Click or press Enter to resume.', canResume: true };
   return null;
+}
+
+function writeStatus() { statusLine.textContent = describeTrouble()?.status ?? ''; }
+
+// a screen reader speaks a live region when its text changes, not when it comes on screen with it
+function announceStatus(panelAppears) {
+  if (!panelAppears) {
+    writeStatus();
+    return;
+  }
+  statusLine.textContent = '';
+  setTimeout(writeStatus, ANNOUNCE_DELAY_MS);
+}
+
+// takes the focus when it comes up, but not again while it stays
+function offerResume(canResume) {
+  const appears = canResume && resumeButton.hidden;
+  resumeButton.hidden = !canResume;
+  if (appears) resumeButton.focus();
 }
 
 function showPanel() {
   const trouble = describeTrouble();
+  const panelAppears = Boolean(trouble) && panel.hidden;
   panel.hidden = !trouble;
-  statusLine.textContent = trouble?.status ?? '';
+  announceStatus(panelAppears);
   errorLine.textContent = trouble?.error ?? '';
   retryButton.hidden = stage.phase !== 'error';
+  offerResume(Boolean(trouble?.canResume));
   // a button that is gone must not keep the keyboard
   if (!trouble) document.activeElement?.blur?.();
 }
 
 // the graphics context can also go while another screen is up, where the panel has no place
 function reportContext() {
+  if (isContextLost() && stage.arena) dropGpuCopies(stage.arena.scene);
   if (G.scene === 'fight3d') showPanel();
 }
 
@@ -137,7 +161,8 @@ function loadStage() {
 
 function retry() {
   loadStage();
-  backButton.focus();
+  // not a button: a held Enter would press it over and over
+  statusLine.focus();
 }
 
 function leaveStage() {
@@ -160,6 +185,7 @@ function prepareFlight() {
     files: { ...RIVER_FILES, ...listFighterFiles(characters) },
     flight: createFlight(characters.map(character => character.key)),
     readInput: createInputReader(),
+    padPresses: { leave: createFreshPress(wantsToLeave), resume: createFreshPress(wantsPadResume) },
   });
 }
 
@@ -179,13 +205,16 @@ function advance(pad) {
 
 function updateFight3d() {
   const pad = findGamepad();
-  if (pressed.Escape || wantsToLeave(pad)) {
+  // both are asked on every tick, so that a button already down is not taken for a new press
+  const isLeaving = stage.padPresses.leave(pad), isResuming = stage.padPresses.resume(pad);
+  if (pressed.Escape || isLeaving) {
     leaveStage();
     return;
   }
+  if (pressed.KeyM) toggleMusic();
   if (stage.bench?.report) return;
   if (stage.flight.paused) {
-    if (wantsToResume(pressed)) setPaused(false);
+    if (wantsToResume(pressed) || isResuming) setPaused(false);
     return;
   }
   if (stage.phase === 'ready' && !isContextLost()) advance(pad);
@@ -257,7 +286,8 @@ function renderFight3d() {
 
 retryButton.addEventListener('click', retry);
 backButton.addEventListener('click', leaveStage);
-// the panel covers the view while paused, and the game is not told about clicks on it
+// the panel covers the view while paused, and the game is not told about clicks on it, those on
+// its Resume button included
 panel.addEventListener('click', () => setPaused(false));
 addEventListener('blur', () => setPaused(true));
 registerScene('fight3d', { enter: enterFight3d, update: updateFight3d, render: renderFight3d });

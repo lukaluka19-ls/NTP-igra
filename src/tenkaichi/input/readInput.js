@@ -7,13 +7,32 @@ const isAnyOn = (codes, state) => codes.some(code => state[code]);
 const isDown = (pad, button) => Boolean(pad?.buttons[button]?.pressed);
 const limit = value => Math.min(Math.max(value, -1), 1);
 
+// one in the standard layout, which PAD_BUTTONS is written for, before any other
 export function findGamepad() {
   const pads = globalThis.navigator?.getGamepads?.() ?? [];
-  return [...pads].find(pad => pad?.connected) ?? null;
+  const connected = [...pads].filter(pad => pad?.connected);
+  return connected.find(pad => pad.mapping === 'standard') ?? connected[0] ?? null;
 }
 
 export const wantsToLeave = pad => isDown(pad, PAD_BUTTONS.leave);
+export const wantsPadResume = pad => PAD_BUTTONS.resume.some(button => isDown(pad, button));
 export const wantsToResume = pressed => isAnyOn(KEYS.resume, pressed);
+
+// Turns "is it down" into "did it just go down": true once, and only on a pad that was seen with it
+// up before, so a button held on the way in or resting pressed does nothing. Ask once per tick.
+export function createFreshPress(isHeld) {
+  let upOn = null;       // index of the pad last seen with it up
+  return function isFreshPress(pad) {
+    if (!pad) {
+      upOn = null;
+      return false;
+    }
+    const held = isHeld(pad);
+    const fresh = held && upOn === pad.index;
+    upOn = held ? null : pad.index;
+    return fresh;
+  };
+}
 
 // x to the right, z forwards: the stick reports forwards as negative
 function readStick(pad) {

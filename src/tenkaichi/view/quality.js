@@ -10,8 +10,12 @@ export const QUALITY_LEVELS = Object.freeze([
 ]);
 
 const START_LEVEL = 1;
-const SLOW_MS = 20;                // with vsync, a level that fits shows 16.7
-const JUDGED_MS = 1000, CALM_MS = 10000;
+// Frames are drawn only when the sim stepped, so on a screen faster than 60 Hz single intervals
+// are uneven (11 and 22 ms at 90 Hz). Their average over a window is 16.7 wherever a level fits.
+const SLOW_MEAN_MS = 18.5;
+const WINDOW_MS = 999;             // a second, less what adding up 60 frame times loses to rounding
+const CALM_WINDOWS = 10;
+const LONGEST_COUNTED_MS = 50;     // so that one stutter cannot make a whole window slow
 const HITCH_MS = 500;              // longer is a one-off stall, which says nothing about the machine's speed
 
 // the level asked for with ?quality=, or null for automatic
@@ -24,14 +28,14 @@ export function createQuality(fixed = null) {
   const raisedTo = new Set();
   let level = fixed ?? START_LEVEL;
   let highest = QUALITY_LEVELS.length - 1;
-  let judged = 0, frames = 0, slowFrames = 0, calm = 0;
+  let elapsed = 0, counted = 0, frames = 0, calmWindows = 0;
 
-  function startJudging() { judged = frames = slowFrames = 0; }
+  function startWindow() { elapsed = counted = frames = 0; }
 
   // forgets the frames so far, as after a pause
   function rest() {
-    startJudging();
-    calm = 0;
+    startWindow();
+    calmWindows = 0;
   }
 
   function lower() {
@@ -48,24 +52,26 @@ export function createQuality(fixed = null) {
     rest();
   }
 
-  function judge(interval) {
-    const isSlow = interval > SLOW_MS;
-    calm = isSlow ? 0 : calm + interval;
-    judged += interval;
+  function judgeWindow() {
+    const isSlow = counted / frames > SLOW_MEAN_MS;
+    calmWindows = isSlow ? 0 : calmWindows + 1;
+    startWindow();
+    if (isSlow) lower();
+    else if (calmWindows >= CALM_WINDOWS) raise();
+  }
+
+  function countFrame(interval) {
+    elapsed += interval;
+    counted += Math.min(interval, LONGEST_COUNTED_MS);
     frames++;
-    slowFrames += Number(isSlow);
-    if (judged >= JUDGED_MS) {
-      if (slowFrames * 2 > frames) lower();
-      startJudging();
-    }
-    if (calm >= CALM_MS) raise();
+    if (elapsed >= WINDOW_MS) judgeWindow();
   }
 
   // interval: milliseconds since the previous frame. Returns whether the level changed.
   function note(interval) {
     if (fixed !== null || interval > HITCH_MS) return false;
     const before = level;
-    judge(interval);
+    countFrame(interval);
     return level !== before;
   }
 

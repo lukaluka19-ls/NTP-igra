@@ -30,7 +30,8 @@
   margin: 0;
 }
 
-#load3d p:empty { display: none; }
+/* the status line stays while empty: a live region out of the page announces nothing */
+#load3dError:empty { display: none; }
 
 #load3dError { color: #ff8a80; }
 
@@ -46,7 +47,8 @@
   cursor: pointer;
 }
 
-#load3d button:focus-visible {
+#load3d button:focus-visible,
+#load3dStatus:focus-visible {
   outline: 4px solid #fff;
   outline-offset: 3px;
 }

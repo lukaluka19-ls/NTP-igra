@@ -54,9 +54,10 @@ src/
     overlays/              HUD, text, banners, help, online dialog, wardrobe
   tenkaichi/               the 3D mode (see "3D mode")
     sim/                   the rules as plain data: match, movement, input shape, tuning, seeded random
-    view/                  three.js drawing only: renderer, loading of files
+    view/                  drawing only: renderer, loading of files, fighters, camera, HUD, quality, benchmark
       arenas/              river.js and the parts it is built from, sunlight.js
-    scenes/                fight3d, registered like the 2D scenes, and its loading attempt
+    input/                 key and gamepad bindings, and the reader that turns them into the sim's input
+    scenes/                fight3d, registered like the 2D scenes, its flight and its loading attempt
 tools/preview/             fighterLook.js for /fighter-look.html (dev only): the body standing, fighting and dressed
                            (?big=<fighter>&pose=<pose> shows one fighter close up, ?all&head=<item> every fighter in it)
 tools/heads/               cuts the heads out of photos (dev only, see server.mjs)
@@ -128,11 +129,12 @@ Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you 
 - **It loads files** from `tenkaichi/` and the head pictures from `images/heads/`, beside the page (`view/assets.js`), so it needs a web address: from disk it shows the error screen. It is part of the same single script as the 2D game, with no dynamic import.
 - **Nothing 3D runs at load.** `view/renderer.js` makes the `WebGLRenderer` on first use, because the 2D game does not need one and the test harness has no WebGL. `fit()` in `Game.js` calls its `resize()`; it draws at the height of the quality level, and at less in a smaller window.
 - **The scene** `fight3d` hides `#game` and shows `#view3d` (WebGL), `#hud3d` (2D, over it) and, while loading, paused or in trouble, the DOM panel `#load3d`. Its phases are loading, ready and error. `update` moves the sim one tick; `render` draws where it got to, without interpolating, and advances animations and the camera by the ticks since the last picture.
-- **Pause.** The window losing focus pauses; a click or Enter resumes. `scenes/flight.js` holds the match and the paused flag, and the stand-in opponent's script.
+- **Pause.** The window losing focus pauses; a click, Enter, the panel's Resume button (focused as it appears) or A or Start on a gamepad resumes. `scenes/flight.js` holds the match and the paused flag, and the stand-in opponent's script.
+- **The panel.** Its status line is a live region, written a moment after the panel appears so that it is read out. Retry leaves the focus on that line: a held Enter must not press a button.
 - **Loading** fails after 20 s in which nothing arrives. `startLoad` (`scenes/loadAttempt.js`) throws away a load that ends after the player left.
 - **Leaving** frees what was loaded and what the arena made; the renderer stays for the next time.
-- **A lost graphics context** stops the drawing and says so until it is restored.
-- **Controls.** WASD or arrows move round the opponent, Space up, C down, Shift or a double tap of a direction dashes (`DOUBLE_TAP_TICKS`); left stick, A, B, RB and Back on a gamepad. The keys come from `engine/InputHandler.js`; the 3D mode adds no key listeners. The sim dashes on `input.dash` alone, at the opponent when no direction is held, so a double tap keeps `dash` true while the direction is down.
+- **A lost graphics context** stops the drawing and says so until it is restored. `dropGpuCopies` (`view/renderer.js`) disposes what the scene had on the graphics card, which three.js uploads again afterwards; without that, disposing it later logs a warning for every old object. It disposes what hangs on the scene's nodes, its background and its environment, so keep GPU resources there.
+- **Controls.** WASD or arrows move round the opponent, Space up, C down, Shift or a double tap of a direction dashes (`DOUBLE_TAP_TICKS`); left stick, A, B, RB and Back on a gamepad. M turns the music on or off, also while paused. A pad with the standard layout is used before any other, and Back and Start count only when they go down (`createFreshPress`). The keys come from `engine/InputHandler.js`; the 3D mode adds no key listeners. The sim dashes on `input.dash` alone, at the opponent when no direction is held, so a double tap keeps `dash` true while the direction is down.
 - **A fighter on screen** (`view/fighterView.js`) is its own `SkeletonUtils.clone` of the model `tools/models/roster.json` gives, with one clip per sim state (`CLIP_BY_STATE`; a dash plays `fly` too) and 0.15 s cross-fades. Shared geometry and materials are freed with the loaded files; the view frees only its skeleton, mask and shadow. three.js renames bones on load: `Bip01 Head` is `Bip01_Head`.
 - **Leaning** (`view/lean.js`). A body in the air tips about its hips the way it moves against the way it faces, forwards, back or sideways: 20 degrees at flying speed, 50 in a dash, eased. It stays upright on the ground, hovering, rising and diving. Only the drawing leans: the sim and the blob shadow do not.
 - **The mask** (`view/mask.js`) is the fighter's head cut-out on a card in front of the head bone, with a cream edge, a brown back and an elastic band. The photo is never mapped onto the 3D face. A fighter without a head picture gets none.
@@ -142,11 +144,11 @@ Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you 
 
 ### Quality and speed
 
-`view/quality.js` holds the levels, cheapest first: 576, 720, 900 and 1080 lines, the shadow map's size and the ground's anisotropic filtering. It starts at 720 and is fed the time between drawn frames (`view/frameClock.js`): a second of mostly frames over 20 ms drops a level, ten seconds without one raise it, and a level that was raised to and failed stays off until the page reloads. Frames after a pause, loading or a lost context are not counted. `?quality=0` to `3` fixes the level. The times are those of the frames drawn, so on a screen faster than 60 Hz they are uneven.
+`view/quality.js` holds the levels, cheapest first: 576, 720, 900 and 1080 lines, the shadow map's size and the ground's anisotropic filtering. It starts at 720 and is fed the time between drawn frames (`view/frameClock.js`). Those are the frames drawn, so on a screen faster than 60 Hz they are uneven (11 and 22 ms at 90 Hz); it therefore judges their average over each second. A second averaging over 18.5 ms drops a level, ten calm seconds in a row raise it, and a level that was raised to and failed stays off until the page reloads. One interval counts for at most 50 ms, so a stutter does not drop a level. Frames after a pause, loading or a lost context are not counted. `?quality=0` to `3` fixes the level.
 
 `view/hud.js` draws the names, the level and the frame rate on `#hud3d` with the 2D game's text helpers.
 
-`?3d&bench` flies a scripted minute (`view/bench.js`), adds a beam and 2,000 particles for two seconds of every five (`view/benchEffect.js`) and waits for the graphics card after each frame by reading a pixel back. The result is shown on screen and left in `window.__bench`: it passes with p95 frame work under 14 ms and under 1% of frames over 25 ms apart. A run in a window that was not in front is not judged, and a background window is throttled.
+`?3d&bench` flies a scripted minute (`view/bench.js`), adds a wide beam and 2,000 particles for two seconds of every five (`view/benchEffect.js`) and waits for the graphics card after each frame by reading a pixel back. A frame's **work** is the sim steps since the last drawing, the JavaScript that draws the view and the HUD, and that blocking `readPixels` wait. The result is shown on screen and left in `window.__bench`, with the work p95 of each quality level too: it passes with p95 frame work under 14 ms and under 1% of frames over 25 ms late. Lateness is the time between drawn frames, so on a 75 Hz screen, where that is 27 ms one time in four with nothing wrong, the benchmark cannot pass. A run in a window that was not in front is not judged, and a background window is throttled.
 
 ## One frame
 

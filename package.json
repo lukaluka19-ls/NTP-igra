@@ -19,6 +19,6 @@
   },
   "version": "1.0.4",
   "dependencies": {
-    "three": "^0.188.0"
+    "three": "0.188.0"
   }
 }

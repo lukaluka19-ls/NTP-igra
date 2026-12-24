@@ -28,42 +28,49 @@ export function scriptInput(tick) {
 // the last two seconds of every five
 export const isEffectOn = tick => tick % EFFECT_CYCLE >= EFFECT_CYCLE - EFFECT_TICKS;
 
-const percentile = (sorted, share) => sorted[Math.max(0, Math.ceil(sorted.length * share) - 1)] ?? 0;
+function percentile(values, share) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(sorted.length * share) - 1)] ?? 0;
+}
 
 export function createBenchLog() {
   const works = [], intervals = [], levels = new Map();
-  let triangles = 0, drawCalls = 0, focused = true;
+  let total = 0, triangles = 0, drawCalls = 0, focused = true;
 
-  function noteTime({ level, height, interval }) {
-    const spent = levels.get(level) ?? { level, height, time: 0 };
-    spent.time += interval;
-    levels.set(level, spent);
+  function findLevel({ level, height }) {
+    if (!levels.has(level)) levels.set(level, { level, height, time: 0, works: [] });
+    return levels.get(level);
   }
 
-  // one frame: work and interval in milliseconds (interval is null after a pause), the quality
+  // one frame: work in milliseconds; interval, the time since the previous drawn frame (null
+  // after a pause), the quality
   // level, the height drawn, what was drawn and whether the window was in front
   function record(frame) {
+    const atLevel = findLevel(frame);
     works.push(frame.work);
+    atLevel.works.push(frame.work);
     triangles = Math.max(triangles, frame.triangles);
     drawCalls = Math.max(drawCalls, frame.drawCalls);
     focused &&= frame.focused;
     if (frame.interval === null) return;
+    total += frame.interval;
+    atLevel.time += frame.interval;
     intervals.push(frame.interval);
-    noteTime(frame);
   }
 
+  const summarizeLevel = ({ level, height, time, works: levelWorks }) =>
+    ({ level, height, share: time / Math.max(1, total), workP95: percentile(levelWorks, 0.95) });
+
   function report() {
-    const sorted = [...works].sort((a, b) => a - b);
-    const total = intervals.reduce((sum, interval) => sum + interval, 0);
-    const workP95 = percentile(sorted, 0.95);
+    const workP95 = percentile(works, 0.95);
     const lateShare = intervals.filter(interval => interval > LATE_MS).length / Math.max(1, intervals.length);
     return {
       frames: works.length,
       seconds: total / 1000,
-      workP50: percentile(sorted, 0.5),
+      workP50: percentile(works, 0.5),
       workP95,
       lateShare,
-      levels: [...levels.values()].map(({ level, height, time }) => ({ level, height, share: time / total })),
+      levels: [...levels.values()].map(summarizeLevel),
       triangles,
       drawCalls,
       focused,
@@ -79,14 +86,15 @@ const describeVerdict = pass => {
   return pass ? 'passed' : 'failed';
 };
 const percent = share => `${(share * 100).toFixed(1)}%`;
+const nameLevel = ({ level, height }) => `level ${level} (${height}p)`;
+const describeLevel = atLevel => `${nameLevel(atLevel)} ${percent(atLevel.share)} of the time, work p95 ${atLevel.workP95.toFixed(1)} ms`;
 
 export function describeReport(report) {
-  const levels = report.levels.map(({ level, height, share }) => `level ${level} (${height}p) ${percent(share)}`);
   return [
-    `Benchmark ${describeVerdict(report.pass)}.`,
+    `Benchmark at ${report.levels.map(nameLevel).join(', ')}: ${describeVerdict(report.pass)}.`,
     `Frame work p50 ${report.workP50.toFixed(1)} ms, p95 ${report.workP95.toFixed(1)} ms (limit ${WORK_LIMIT_MS}).`,
     `Frames later than ${LATE_MS} ms: ${percent(report.lateShare)} (limit ${percent(LATE_LIMIT)}).`,
-    `Quality: ${levels.join(', ')}.`,
+    `Quality: ${report.levels.map(describeLevel).join('; ')}.`,
     `${report.triangles} triangles, ${report.drawCalls} draw calls.`,
   ].join(' ');
 }

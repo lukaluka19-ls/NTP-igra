@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { createInputReader, findGamepad, wantsToLeave } from '../src/tenkaichi/input/readInput.js';
+import { createFreshPress, createInputReader, findGamepad, wantsPadResume, wantsToLeave } from '../src/tenkaichi/input/readInput.js';
 import { DOUBLE_TAP_TICKS } from '../src/tenkaichi/input/bindings.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 
@@ -73,12 +73,35 @@ test('a browser without gamepads has none, and the keyboard still works', () => 
   assert.deepStrictEqual(createInputReader()({}, {}, findGamepad()), IDLE_INPUT);
 });
 
+function plugIn(context, ...pads) {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads }, configurable: true });
+  context.after(() => Object.defineProperty(globalThis, 'navigator', before));
+}
+
 test('empty and unplugged gamepad slots are passed over', context => {
   const plugged = createPad();
-  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [null, { connected: false }, plugged] }, configurable: true });
-  context.after(() => Object.defineProperty(globalThis, 'navigator', before));
+  plugIn(context, null, { connected: false }, plugged);
   assert.strictEqual(findGamepad(), plugged);
+});
+
+test('a pad in the standard layout is used before one that is not', context => {
+  const odd = createPad(), standard = { ...createPad(), mapping: 'standard' };
+  plugIn(context, odd, standard);
+  assert.strictEqual(findGamepad(), standard);
+});
+
+test('a button counts once, when it goes down on a pad that was seen with it up', () => {
+  const isFreshPress = createFreshPress(wantsToLeave);
+  const down = { ...createPad({ buttons: [8] }), index: 0 }, up = { ...createPad(), index: 0 };
+  assert.deepStrictEqual([down, down, up, down, down].map(isFreshPress), [false, false, false, true, false]);
+  assert.deepStrictEqual([up, null, down].map(isFreshPress), [false, false, false]);
+  assert.deepStrictEqual([up, { ...down, index: 1 }].map(isFreshPress), [false, false]);
+});
+
+test('A and Start resume, and no other button does', () => {
+  const resuming = Array.from({ length: 16 }, (_, button) => button).filter(button => wantsPadResume(createPad({ buttons: [button] })));
+  assert.deepStrictEqual(resuming, [0, 9]);
 });
 
 test('the gamepad steers with the left stick, A, B and RB, and Back leaves', () => {

@@ -70,6 +70,53 @@ test('a failed start offers Retry, which tries again', async () => {
   assert.strictEqual(byId('load3dRetry').hidden, false);
 });
 
+const isMusicOn = ({ stored }) => JSON.parse(stored.ntp_settings).music;
+
+function pressM(game, target) {
+  game.emit('keydown', { code: 'KeyM', key: 'm', target });
+  game.sandbox.__step(1);
+  game.emit('keyup', { code: 'KeyM' });
+}
+
+test('M turns the music off and on in the 3D fight, also while paused with the panel focused', () => {
+  const game = open3d();
+  pressM(game);
+  assert.strictEqual(isMusicOn(game), false);
+  game.emit('blur', {});
+  pressM(game, onPanel);
+  assert.strictEqual(isMusicOn(game), true);
+});
+
+test('a gamepad leave button already down does not leave until it is pressed again', () => {
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false }));
+  buttons[8].pressed = true;
+  const pad = { connected: true, index: 0, mapping: 'standard', axes: [0, 0], buttons };
+  const { sandbox } = open3d({ globals: { navigator: { getGamepads: () => [pad] } } });
+  const stepWithButton = pressed => {
+    buttons[8].pressed = pressed;
+    sandbox.__step(1);
+    return sandbox.__game.scene;
+  };
+  assert.deepStrictEqual([true, true, false, true].map(stepWithButton), ['fight3d', 'fight3d', 'fight3d', 'title']);
+});
+
+test('after Retry the focus is on the status line, not on a button a held Enter would press', async () => {
+  const { byId, fire } = open3d();
+  await settle();
+  const focused = [];
+  for (const id of ['load3dStatus', 'load3dBack', 'load3dRetry']) byId(id).focus = () => focused.push(id);
+  fire('load3dRetry', 'click');
+  assert.deepStrictEqual(focused, ['load3dStatus']);
+});
+
+test('the status is written after the panel is on screen, so that it is read out', () => {
+  const timers = [];
+  const { byId } = open3d({ globals: { setTimeout: callback => { timers.push(callback); } } });
+  assert.strictEqual(byId('load3dStatus').textContent, '');
+  timers.forEach(callback => callback());
+  assert.match(byId('load3dStatus').textContent, /^Loading the fight/);
+});
+
 test('the 3D fight plays the fight music', () => {
   const { sandbox, emit, music } = open3d();
   emit('keydown', { code: 'KeyA', key: 'a' });

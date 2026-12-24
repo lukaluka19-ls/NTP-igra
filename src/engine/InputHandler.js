@@ -26,11 +26,12 @@ export const isPressed = codes => codes.some(code => pressed[code]);
 
 // presses on the page's own buttons and dialog are theirs, not the game's
 const isForPage = event => Boolean(event.target?.closest?.('#playOnline, dialog, #touch, #load3d'));
-// except Escape, which leaves the 3D mode also while a button of its loading panel has focus
-const leavesPanel = event => event.code === 'Escape' && Boolean(event.target?.closest?.('#load3d'));
+// except the 3D mode's keys that work also while its panel has focus: leave, and music on or off
+const PANEL_KEYS = ['Escape', 'KeyM'];
+const passesPanel = event => PANEL_KEYS.includes(event.code) && Boolean(event.target?.closest?.('#load3d'));
 
 function pressKey(event) {
-  if (isForPage(event) && !leavesPanel(event)) return;
+  if (isForPage(event) && !passesPanel(event)) return;
   if (!event.repeat) {
     pressed[event.code] = true;
     if (/^[a-z]$/i.test(event.key)) typedQ.push(event.key.toLowerCase());

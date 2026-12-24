@@ -35,6 +35,33 @@ function measureSharpness() {
   return clamp(windowScale, LEAST_SHARPNESS, drawHeight / H);
 }
 
+function dropMaterialCopies(material) {
+  Object.values(material).filter(value => value?.isTexture).forEach(texture => texture.dispose());
+  material.dispose();
+}
+
+function dropShadowMap(shadow) {
+  shadow.dispose();
+  shadow.map = null;        // made again with the next frame
+}
+
+function dropNodeCopies(node) {
+  node.geometry?.dispose();
+  [node.material ?? []].flat().forEach(dropMaterialCopies);
+  node.skeleton?.dispose();
+  if (node.isInstancedMesh) node.dispose();
+  if (node.shadow) dropShadowMap(node.shadow);
+}
+
+// Call when the context is lost. The graphics card's copies are gone, but three.js still waits to
+// delete them when their owner is disposed, and would then hand the restored context objects that
+// are not its own. Disposing now, while the context ignores the calls, ends that wait, and what is
+// drawn again is uploaded again. The pictures' bitmaps stay open, unlike when loaded files are freed.
+export function dropGpuCopies(scene) {
+  scene.traverse(dropNodeCopies);
+  [scene.background, scene.environment].filter(value => value?.isTexture).forEach(texture => texture.dispose());
+}
+
 export function resize() {
   if (!renderer) return;
   const sharpness = measureSharpness();

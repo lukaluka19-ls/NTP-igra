@@ -6,8 +6,12 @@ import { createRandom } from '../sim/random.js';
 import { paintSoftDot } from './softDot.js';
 
 const PARTICLES = 2000, CHEST = 1.2;                 // metres above the feet
-const CLOUD_RADIUS = 2.2, PARTICLE_SIZE = 0.6;
-const BEAM_LAYERS = [{ radius: 1.1, opacity: 0.35, color: '#3a8dff' }, { radius: 0.45, opacity: 0.8, color: '#cfeaff' }];
+const CLOUD_RADIUS = 4.5, PARTICLE_SIZE = 0.9;
+const BEAM_LAYERS = [
+  { radius: 3.2, opacity: 0.2, color: '#1f5fd0' },
+  { radius: 1.8, opacity: 0.35, color: '#3a8dff' },
+  { radius: 0.8, opacity: 0.8, color: '#cfeaff' },
+];
 
 // a tube one metre long, running along +z from the middle of the effect
 function createBeamLayer({ radius, opacity, color }) {

@@ -19,8 +19,9 @@ test('the report gives the middle and the 95th percentile of the frame work, and
 });
 
 test('a run passes with p95 work under 14 ms and under 1% of frames later than 25 ms', () => {
-  assert.strictEqual(measure([...many(995, {}), ...many(5, { interval: 33 })]).pass, true);
-  assert.strictEqual(measure([...many(990, {}), ...many(10, { interval: 33 })]).pass, false);
+  const late = { interval: 33 };
+  assert.strictEqual(measure([...many(995, {}), ...many(5, late)]).pass, true);
+  assert.strictEqual(measure([...many(990, {}), ...many(10, late)]).pass, false);
   assert.strictEqual(measure(many(100, { work: 14 })).pass, false);
 });
 
@@ -34,6 +35,12 @@ test('the time at each quality level is shared out, and the frame after a pause 
   const report = measure([frame({ interval: null }), ...many(30, {}), ...many(10, { level: 2, height: 900 })]);
   assert.deepStrictEqual(report.levels.map(({ height, share }) => [height, share.toFixed(2)]), [[720, '0.75'], [900, '0.25']]);
   assert.strictEqual(report.frames, 41);
+});
+
+test('each level has its own 95th percentile of work, and the verdict names the levels', () => {
+  const report = measure([...many(20, { work: 6 }), ...many(20, { work: 12, level: 2, height: 900 }), frame({ work: 9, interval: null })]);
+  assert.deepStrictEqual(report.levels.map(({ level, workP95 }) => [level, workP95]), [[1, 6], [2, 12]]);
+  assert.match(describeReport(report), /^Benchmark at level 1 \(720p\), level 2 \(900p\): passed\./);
 });
 
 test('the heavy effect runs for two seconds of every five', () => {
