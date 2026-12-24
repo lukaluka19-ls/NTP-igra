@@ -103,9 +103,9 @@ function createShield() {
   return { mesh, follow, dispose };
 }
 
-// textures: the ground's pictures, for the rocks; abilities: the views of the two fighters' moves
-export function createEffects(textures, abilities = createAbilityViews()) {
-  const glows = createGlows(), sparks = createSparks(), rocks = createRockViews(textures);
+// cover: how the arena's rocks look; abilities: the views of the two fighters' moves
+export function createEffects(cover, abilities = createAbilityViews()) {
+  const glows = createGlows(), sparks = createSparks(), rocks = createRockViews(cover);
   const shields = [createShield(), createShield()];
   const object = new THREE.Group();
   object.add(rocks.object, ...shields.map(shield => shield.mesh), abilities.object, glows.object);
@@ -113,7 +113,8 @@ export function createEffects(textures, abilities = createAbilityViews()) {
 
   // a burst on a body is moved to the near side of it, where the camera sees it
   function burstFor(cue, eye) {
-    const style = pickBurst(cue);
+    // an arena's cover may burst in its own colours
+    const style = (cue.type === 'rockBroken' && cover.burst) || pickBurst(cue);
     if (!style) return;
     spot.copy(cue.pos);
     if (ON_A_BODY.has(cue.type)) spot.addScaledVector(towardsEye.copy(eye).sub(spot).normalize(), BODY_RADIUS + 0.15);

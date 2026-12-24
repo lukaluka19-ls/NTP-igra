@@ -56,6 +56,7 @@ const MENU_ASKS = Object.freeze({
 const GRID_ASKS = Object.freeze({
   confirm: pad => isAnyDown(pad, GRID_BUTTONS.confirm),
   back: pad => isAnyDown(pad, GRID_BUTTONS.back),
+  arena: pad => isAnyDown(pad, GRID_BUTTONS.arena),
   leave: pad => isAnyDown(pad, GRID_BUTTONS.leave),
   left: pad => isAnyDown(pad, GRID_BUTTONS.left) || isTipped(pad, 0, -1),
   right: pad => isAnyDown(pad, GRID_BUTTONS.right) || isTipped(pad, 0, 1),

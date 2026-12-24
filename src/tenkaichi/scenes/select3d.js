@@ -1,5 +1,5 @@
-// The fighter select of the 3D fight: who you are and who you face, chosen in a dialog over the 2D
-// canvas. It loads no models, so moving through the fighters never stutters.
+// The select screen of the 3D fight: who you are, who you face and where, chosen in a dialog over the
+// 2D canvas. It loads no models, so moving through the fighters never stutters.
 
 import { W, H } from '../../constants/game.js';
 import { ctx } from '../../utils/context.js';
@@ -12,6 +12,7 @@ import { SEL } from '../../state/selectionState.js';
 import { LAYERS } from '../../entities/stage/layers.js';
 import { CHARS, playable } from '../../entities/fighters/roster.js';
 import { findGamepad } from '../input/readInput.js';
+import { ARENA_CHOICES } from '../view/arenas/arenaTable.js';
 import { COLUMNS } from './picking.js';
 import { createSelectScreen } from './selectScreen.js';
 
@@ -50,6 +51,16 @@ function createOptions() {
   return options;
 }
 
+function createArenaRadio({ key, label }) {
+  const caption = document.createElement('label');
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'radio', value: key });
+  input.setAttribute('name', 'arena3d');    // one group, so the arrows move within it
+  caption.append(input, ` ${label}`);
+  byId('select3dArenas').append(caption);
+  return { key, label, input };
+}
+
 function sayName(fighter) {
   sfx('lock');
   if (fighter) voice(fighter.key, fighter.name, 0.85, 0.3);
@@ -63,7 +74,8 @@ function startFight(keys) {
 function createScreen() {
   const screen = createSelectScreen({
     dialog: byId('select3d'), heading: byId('select3dHeading'), status: byId('select3dStatus'),
-    options: createOptions(), back: byId('select3dBack'), picture: byId('select3dPicture'), name: byId('select3dName'),
+    options: createOptions(), arenas: ARENA_CHOICES.map(createArenaRadio),
+    back: byId('select3dBack'), picture: byId('select3dPicture'), name: byId('select3dName'),
   }, {
     start: startFight,
     leave: () => changeScene('title'),
@@ -72,6 +84,7 @@ function createScreen() {
     moved: () => sfx('tick'),
     picked: sayName,
     refused: () => sfx('nope'),
+    chooseArena: key => { SEL.arena3d = key; },
   });
   byId('select3dFighters').style.gridTemplateColumns = `repeat(${COLUMNS}, minmax(0, 1fr))`;
   return screen;
@@ -81,7 +94,7 @@ let screen = null;    // built on first use, with a button per fighter
 
 function enterSelect3d() {
   screen ??= createScreen();
-  screen.open(CHARS.map(describeFighter), SEL.keys3d);
+  screen.open(CHARS.map(describeFighter), SEL.keys3d, SEL.arena3d);
   if (G.audioOn) Music.start('title');
   if (window.speechSynthesis) speechSynthesis.cancel();
   voice('choose', 'Choose your fighter');
@@ -91,11 +104,13 @@ function renderSelect3d() {
   ctx.drawImage(LAYERS.stone, 0, 0, W, H);
 }
 
-// what a ?3d address asks for: a named fighter or the benchmark go straight into the fight
+// what a ?3d address asks for: a named fighter or the benchmark go straight into the fight, in the
+// arena named with &arena=
 export function openAddress3d(query) {
   const asked = query.get('3d');
   SEL.training = query.has('training');
   SEL.bench3d = query.has('bench');
+  SEL.arena3d = query.get('arena') ?? SEL.arena3d;
   SEL.keys3d = [asked || null, null];
   changeScene(asked || query.has('bench') ? 'fight3d' : 'select3d');
 }

@@ -113,7 +113,8 @@
 
 .menu3d .practice { margin: 12px 0 0; }
 
-.menu3d fieldset.practice {
+.menu3d fieldset.practice,
+.menu3d fieldset.arenas {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -169,6 +170,8 @@
 #select3d { width: min(940px, 96vw); max-height: 96vh; }
 
 #select3dStatus { min-height: 1.4em; margin: 0 0 8px; color: #ffe9a8; }
+
+#select3dArenas { margin: 0 0 12px; }
 
 .menu3d .roster {
   display: flex;

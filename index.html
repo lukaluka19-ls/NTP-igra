@@ -12,7 +12,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="1280" height="720"></canvas>
-  <canvas id="view3d" width="1280" height="720" role="img" aria-label="3D river arena" hidden></canvas>
+  <canvas id="view3d" width="1280" height="720" role="img" aria-label="3D fight" hidden></canvas>
   <canvas id="hud3d" width="1280" height="720" aria-hidden="true" hidden></canvas>
   <div id="load3d" hidden>
     <p id="load3dStatus" role="status" tabindex="-1"></p>
@@ -77,10 +77,13 @@
     </div>
     <div id="select3dFighters" role="listbox" aria-labelledby="select3dHeading"></div>
   </div>
+  <fieldset id="select3dArenas" class="arenas">
+    <legend>Arena</legend>
+  </fieldset>
   <div class="choices">
     <button id="select3dBack" type="button">Back</button>
   </div>
-  <p class="hint">Arrows or W A S D move · Enter or Space picks · Esc goes to the title · M music on or off</p>
+  <p class="hint">Arrows or W A S D move · Enter or Space picks · Tab reaches the arena, or Y on a gamepad · Esc goes to the title · M music on or off</p>
 </dialog>
 <dialog id="pause3d" class="menu3d" aria-labelledby="pause3dHeading">
   <h2 id="pause3dHeading">Paused</h2>

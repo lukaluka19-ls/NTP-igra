@@ -119,7 +119,7 @@ export function buildRiver(files) {
     setDetail,
     follow: sun.follow,                                             // shadows are cast around this point
     floorAt: (x, z) => Math.max(0, heightAt(x, z)),                 // what the camera stays above
-    ripple: seconds => ripples.offset.set(seconds * 0.035, seconds * 0.012),
+    animate: seconds => ripples.offset.set(seconds * 0.035, seconds * 0.012),    // the water's ripples
     dispose: () => freeArena(scene, sun, ripples),
   };
 }

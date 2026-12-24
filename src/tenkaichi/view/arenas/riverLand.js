@@ -88,6 +88,7 @@ function shapeGround() {
 export function createGround({ color, normal, arm }) {
   const material = new THREE.MeshStandardMaterial({ map: color, normalMap: normal, roughnessMap: arm, aoMap: arm, vertexColors: true });
   const ground = new THREE.Mesh(shapeGround(), material);
+  ground.name = 'ground';
   ground.receiveShadow = true;
   return ground;
 }

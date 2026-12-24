@@ -24,7 +24,10 @@ export const MENU_BUTTONS = Object.freeze({ confirm: [0], previous: [12, 14], ne
 export const KEPT_KEYS = Object.freeze([...KEYS.pause, 'KeyM']);
 // nor do those of the browser and the system: Alt, Ctrl, Meta, Tab, the F-keys and the media keys
 export const SYSTEM_KEYS = /^((Alt|Control|Meta|OS)(Left|Right)|Tab|F\d+|(Audio)?Volume\w+|(Media|Browser|Launch)\w+)$/;
-// on the select screen: A picks, B steps back, Back leaves, and the D-pad moves through the grid
-export const GRID_BUTTONS = Object.freeze({ confirm: [0], back: [1], leave: [8], up: [12], down: [13], left: [14], right: [15] });
+// on the select screen: A picks, B steps back, Y changes the arena, Back leaves, and the D-pad moves
+// through the grid
+export const GRID_BUTTONS = Object.freeze({
+  confirm: [0], back: [1], arena: [3], leave: [8], up: [12], down: [13], left: [14], right: [15],
+});
 export const MENU_STICK_PUSH = 0.6;    // how far the left stick has to go to move in a menu or the grid
 export const STICK_DEAD_ZONE = 0.25;

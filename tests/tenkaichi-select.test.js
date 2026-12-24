@@ -108,19 +108,20 @@ function createElement(page) {
 
 const createPad = () => ({ index: 0, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) });
 
-function openScreen({ previous = [null, null], locked } = {}) {
+function openScreen({ previous = [null, null], locked, arena = 'river' } = {}) {
   const page = { focused: null };
   const make = () => createElement(page);
+  const arenas = ['river', 'rooftop', 'random'].map(key => ({ key, label: key, input: Object.assign(make(), { type: 'radio' }) }));
   const elements = {
     dialog: make(), heading: make(), status: make(), back: make(), picture: make(), name: make(),
-    options: Array.from({ length: 19 }, make),
+    options: Array.from({ length: 19 }, make), arenas,
   };
   // as a browser does: the focus goes to the button marked for it, else to the first one
   elements.dialog.showModal = () => {
     elements.dialog.open = true;
     (elements.options.find(option => option.autofocus) ?? elements.options[0]).focus();
   };
-  const heard = { fights: [], leaves: 0, music: 0, refused: 0 };
+  const heard = { fights: [], leaves: 0, music: 0, refused: 0, arenas: [] };
   const screen = createSelectScreen(elements, {
     start: pair => heard.fights.push(pair),
     leave: () => heard.leaves++,
@@ -129,8 +130,9 @@ function openScreen({ previous = [null, null], locked } = {}) {
     moved: () => {},
     picked: () => {},
     refused: () => heard.refused++,
+    chooseArena: key => heard.arenas.push(key),
   });
-  screen.open(roster({ locked }), previous);
+  screen.open(roster({ locked }), previous, arena);
   const press = (code, more) => elements.dialog.fire('keydown', { code, target: page.focused, ...more });
   const pad = createPad();
   const tapPad = button => {
@@ -281,6 +283,29 @@ test('M turns the music on or off once, and a locked fighter is refused', () => 
   assert.deepStrictEqual([heard.music, heard.refused, elements.options[0].attributes['aria-disabled']], [1, 1, 'true']);
 });
 
+const listChecked = elements => elements.arenas.filter(({ input }) => input.checked).map(({ key }) => key);
+
+test('the screen opens with the arena chosen last, and picking one of its radio buttons chooses it', () => {
+  const { elements, heard } = openScreen({ arena: 'rooftop' });
+  assert.deepStrictEqual(listChecked(elements), ['rooftop']);
+  elements.arenas[2].input.fire('change');
+  assert.deepStrictEqual(heard.arenas, ['random']);
+});
+
+test('Y on a gamepad goes round the arenas', () => {
+  const { elements, heard, tapPad, focused } = openScreen();
+  for (let i = 0; i < 3; i++) tapPad(GRID_BUTTONS.arena[0]);
+  assert.deepStrictEqual(heard.arenas, ['rooftop', 'random', 'river']);
+  assert.deepStrictEqual([listChecked(elements), focused()], [['river'], 0]);
+});
+
+test('arrows on an arena\'s radio button are the radio group\'s, not the grid\'s', () => {
+  const { elements, press, focused } = openScreen();
+  let stopped = 0;
+  press('ArrowRight', { target: elements.arenas[0].input, preventDefault: () => stopped++ });
+  assert.deepStrictEqual([focused(), stopped], [0, 0]);
+});
+
 // ---------- in the built game ----------
 const webAddress = search => ({ protocol: 'https:', host: 'ntp.example', search, pathname: '/' });
 const quiet = { console: { ...console, error: () => {} } };
@@ -295,9 +320,15 @@ function openSelect(search = '', browser = {}) {
   const game = loadGame({ address: webAddress(search), globals: { ...quiet, ...browser } });
   const options = [];
   game.byId('select3dFighters').append = (...added) => options.push(...added);
+  const radios = [], { createElement: create } = game.sandbox.document;    // the arenas', in the order shown
+  game.sandbox.document.createElement = tag => {
+    const element = create(tag);
+    if (tag === 'input') radios.push(element);
+    return element;
+  };
   if (game.sandbox.__game.scene === 'title') press3d(game);
   const choose = index => options[index].handlers.click({ detail: 1 });
-  return { ...game, options, choose };
+  return { ...game, options, choose, radios };
 }
 
 const scene = game => game.sandbox.__game.scene;
@@ -415,4 +446,24 @@ test('Escape on the select leaves for the title, and leaving any scene runs its 
   game.byId('select3d').close = () => closes++;
   game.fire('select3d', 'cancel');
   assert.deepStrictEqual([scene(game), closes], ['title', 1]);
+});
+
+const listArenaRequests = asked => asked.filter(file => file.includes('arena/'));
+
+test('the fight is built in the arena chosen: the river asks for its files, and the roof for none', async () => {
+  const fight = async radio => {
+    const game = openSelectWithLoading();
+    game.radios[radio].handlers.change();
+    game.choose(indexOf(game, 'gari'));
+    game.choose(indexOf(game, 'kofi'));
+    await new Promise(resolve => setImmediate(resolve));
+    return { arena: game.sandbox.__sel.arena3d, hasFiles: listArenaRequests(game.asked).length > 0 };
+  };
+  assert.deepStrictEqual(await fight(0), { arena: 'river', hasFiles: true });
+  assert.deepStrictEqual(await fight(1), { arena: 'rooftop', hasFiles: false });
+});
+
+test('a ?3d address may name the arena', () => {
+  const game = loadGame({ address: webAddress('?3d=djox&arena=rooftop'), globals: quiet });
+  assert.strictEqual(game.sandbox.__sel.arena3d, 'rooftop');
 });

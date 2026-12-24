@@ -1,7 +1,7 @@
-// The 3D fight. You fight the computer in the river arena, or practise with &training in the address
-// or from the pause dialog, with a panel while it loads or something is wrong, a dialog while it is
-// paused and another when it is over. Who fights is in SEL.keys3d (see select3d.js). Before the first
-// match each of the two steps up for the camera, which any button skips; after it, the camera closes in
+// The 3D fight. You fight the computer, or practise with &training in the address or from the pause
+// dialog, with a panel while it loads or something is wrong, a dialog while it is paused and another
+// when it is over. Who fights is in SEL.keys3d and where in SEL.arena3d (see select3d.js). Before the
+// first match each of the two steps up for the camera, which any button skips; after it, the camera closes in
 // on the winner. M turns the music on or off. The frames are timed to pick the quality, and with &bench
 // in the address the minute is flown and fought by script and measured.
 
@@ -21,7 +21,7 @@ import {
   openRenderer, isContextLost, dropGpuCopies, drawView, compileView, setDrawHeight, readDrawStats, waitForDrawing,
 } from '../view/renderer.js';
 import { loadAssets } from '../view/assets.js';
-import { RIVER_FILES, buildRiver } from '../view/arenas/river.js';
+import { ARENAS, pickArena } from '../view/arenas/arenaTable.js';
 import { createFighterView, listFighterFiles, pickPortrait } from '../view/fighterView.js';
 import { createChaseCamera } from '../view/chaseCamera.js';
 import { createStagedCamera } from '../view/stagedCamera.js';
@@ -66,7 +66,7 @@ const clock = createFrameClock();
 // phase: loading, ready or error
 const stage = {
   phase: 'loading', attempt: null, arrived: 0, total: 0, problem: '',
-  characters: [], calls: [], files: {}, flight: null, readInput: null,
+  characters: [], calls: [], arenaKey: null, files: {}, flight: null, readInput: null,
   padLeave: null,       // true on the tick the gamepad's Back goes down
   padSkip: null,        // true on the tick a button of the gamepad that skips goes down
   arena: null, views: [], effects: null, chase: null, staged: null, drawnTick: 0,
@@ -164,10 +164,12 @@ function findPortrait(files, key) {
 }
 
 function buildStage(files) {
-  stage.arena = buildRiver(files);
+  const { label, build, cover } = ARENAS[stage.arenaKey];
+  stage.arena = build(files);
+  view.setAttribute('aria-label', `3D fight: ${label}`);
   stage.views = stage.characters.map(character => createFighterView(files, character));
   const abilityKeys = listAbilities(stage.characters).flatMap(({ signature, super: full }) => [signature, full]);
-  stage.effects = createEffects(files, createAbilityViews(abilityKeys, key => findPortrait(files, key)));
+  stage.effects = createEffects(cover(files), createAbilityViews(abilityKeys, key => findPortrait(files, key)));
   stage.arena.scene.add(...stage.views.map(fighterView => fighterView.object), stage.effects.object);
   stage.chase = createChaseCamera(camera, stage.arena.floorAt);
   stage.staged = createStagedCamera(camera, stage.arena.floorAt);
@@ -253,11 +255,13 @@ function prepareFlight() {
   const characters = pickFighters(SEL.keys3d, CHARS.filter(playable));
   stage.quality ??= createQuality(readFixedLevel(query.get('quality')));
   if (isBench) window.__bench = { done: false };
+  const arenaKey = pickArena(SEL.arena3d);    // drawn anew for every flight, kept over its rematches
   Object.assign(stage, {
+    arenaKey,
     bench: isBench ? { log: createBenchLog(), report: null } : null,
     characters,
     calls: characters.map(character => ({ signature: signatureOf(character), super: superOf(character) })),
-    files: { ...RIVER_FILES, ...listFighterFiles(characters) },
+    files: { ...ARENAS[arenaKey].files, ...listFighterFiles(characters) },
     flight: openFlight(characters.map(character => character.key), createSeedPicker(isBench),
       { isTraining: SEL.training && !isBench, isBench, abilities: listAbilities(characters) }),
     readInput: createInputReader(),
@@ -348,7 +352,7 @@ function drawFight() {
   news.forEach(stage.chase.react);
   const shown = aimCamera(entrance, ticks, still);
   stage.effects.show({ match, cues: news, ticks, time, camera, heads: stage.views.map(fighterView => fighterView.head) });
-  if (!still) stage.arena.ripple(time / 60);
+  if (!still) stage.arena.animate(time / 60);
   stage.arena.follow(focus.copy((shown ?? player).pos));    // shadows are sharp around whoever is looked at
   drawView(stage.arena.scene, camera);
   if (news.some(cue => cue.type === 'newMatch')) clearBoards();

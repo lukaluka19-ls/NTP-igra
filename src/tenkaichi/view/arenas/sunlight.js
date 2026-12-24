@@ -7,9 +7,11 @@ export const SHADOW_BOX = 24;                  // metres across
 export const SHADOW_MAP = 1024;                // texels across
 const DISTANCE = 50, DEPTH = 100;
 
+const NOON = Object.freeze({ color: '#fff1dc', intensity: 2.6 });
+
 // toSun: unit vector from the ground to the sun
-export function createSun(toSun) {
-  const light = new THREE.DirectionalLight('#fff1dc', 2.6);
+export function createSun(toSun, { color, intensity } = NOON) {
+  const light = new THREE.DirectionalLight(color, intensity);
   light.castShadow = true;
   light.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
   light.shadow.bias = -0.0004;

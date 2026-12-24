@@ -1,0 +1,31 @@
+// Every arena of the 3D fight. The rules are the same in all of them: a flat round ground with the
+// sim's rocks on it. An arena only changes what that looks like.
+//
+// label: its name on the select screen. files: what build() needs loaded, by name.
+// build(files): { scene, follow(point), floorAt(x, z), animate(seconds), setDetail(level), dispose() }
+// cover(files): how the rocks look, for createRockViews
+
+import { RIVER_FILES, buildRiver } from './river.js';
+import { createRockCover } from './rockCover.js';
+import { buildRooftop } from './rooftop.js';
+import { createDomeCover } from './domeCover.js';
+
+export const ARENAS = Object.freeze({
+  river: Object.freeze({ label: 'River', files: RIVER_FILES, build: buildRiver, cover: createRockCover }),
+  rooftop: Object.freeze({ label: 'Rooftop city', files: Object.freeze({}), build: buildRooftop, cover: createDomeCover }),
+});
+
+export const DEFAULT_ARENA = 'river', RANDOM_ARENA = 'random';
+
+// what can be asked for on the select screen
+export const ARENA_CHOICES = Object.freeze([
+  ...Object.entries(ARENAS).map(([key, { label }]) => Object.freeze({ key, label })),
+  Object.freeze({ key: RANDOM_ARENA, label: 'Random' }),
+]);
+
+// the key of the arena to fight in. random: a number from 0 up to 1
+export function pickArena(choice, random = Math.random) {
+  const keys = Object.keys(ARENAS);
+  if (choice === RANDOM_ARENA) return keys[Math.floor(random() * keys.length)];
+  return keys.includes(choice) ? choice : DEFAULT_ARENA;
+}

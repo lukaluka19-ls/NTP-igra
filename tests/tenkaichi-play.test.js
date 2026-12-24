@@ -11,6 +11,8 @@ import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { MOVES, SHOTS } from '../src/tenkaichi/sim/moves.js';
 import { STATES } from '../src/tenkaichi/sim/states.js';
 import { createEffects } from '../src/tenkaichi/view/effects.js';
+import { createRockCover } from '../src/tenkaichi/view/arenas/rockCover.js';
+import { createDomeCover } from '../src/tenkaichi/view/arenas/domeCover.js';
 import { GLOW_CAPACITY, createGlows } from '../src/tenkaichi/view/glows.js';
 import { isHiding } from '../src/tenkaichi/view/rockViews.js';
 import { BURSTS, SPARK_CAPACITY, createSparks, pickBurst } from '../src/tenkaichi/view/sparks.js';
@@ -223,8 +225,8 @@ test('a big shot that dies out bursts bigger than a small one, and what has no b
 
 const pictures = () => ({ color: new THREE.Texture(), normal: new THREE.Texture() });
 
-function createStage() {
-  const effects = createEffects(pictures());
+function createStage(cover = createRockCover(pictures())) {
+  const effects = createEffects(cover);
   const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 1500);
   camera.position.set(0, 4, -20);
   const show = (match, cues = []) => effects.show({ match, cues, ticks: 1, time: match.tick, camera });
@@ -287,5 +289,14 @@ test('every state can be shown, a blocking fighter holds a shield, and rocks bre
   assert.deepStrictEqual([sizeOf(solid, 0), pieces.visible], [0, true]);
   show(match, [{ type: 'newMatch' }]);
   assert.strictEqual(pieces.visible, false);
+  effects.dispose();
+});
+
+test('broken cover bursts in the colours of its arena, where it has its own', () => {
+  const cover = createDomeCover();
+  const { effects, show, countGlows } = createStage(cover);
+  const match = createMatch({ keys: KEYS, seed: 1, arena: { rocks: [{ pos: { x: 5, y: 0, z: 0 }, radius: 3, health: 0 }] } });
+  show(match, [{ type: 'rockBroken', rock: 0, pos: { x: 5, y: 0, z: 0 } }]);
+  assert.strictEqual(countGlows(), cover.burst.count + 1);    // the spray and its flash
   effects.dispose();
 });
