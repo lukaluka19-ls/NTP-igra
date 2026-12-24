@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { createFreshPress, createInputReader, findGamepad, wantsPadResume, wantsToLeave } from '../src/tenkaichi/input/readInput.js';
+import { createFreshPress, createInputReader, createMenuReader, findGamepad, wantsToLeave, wantsToPause } from '../src/tenkaichi/input/readInput.js';
 import { DOUBLE_TAP_TICKS } from '../src/tenkaichi/input/bindings.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 
@@ -151,9 +151,26 @@ test('a button counts once, when it goes down on a pad that was seen with it up'
   assert.deepStrictEqual([up, { ...down, index: 1 }].map(isFreshPress), [false, false]);
 });
 
-test('A and Start resume, and no other button does', () => {
-  const resuming = Array.from({ length: 16 }, (_, button) => button).filter(button => wantsPadResume(createPad({ buttons: [button] })));
-  assert.deepStrictEqual(resuming, [0, 9]);
+// what the menus are asked when the pad goes from rest to this
+function askMenu(changes) {
+  const read = createMenuReader();
+  read({ ...createPad(), index: 0 });
+  const asked = read({ ...createPad(changes), index: 0 });
+  return Object.keys(asked).filter(name => asked[name]);
+}
+
+test('P and Escape pause, and so do Start and Back on a pad', () => {
+  assert.deepStrictEqual(['KeyP', 'Escape', 'Enter', 'Mouse0'].map(code => wantsToPause(hold(code))), [true, true, false, false]);
+  const pausing = Array.from({ length: 16 }, (_, button) => button).filter(button => askMenu({ buttons: [button] }).includes('pause'));
+  assert.deepStrictEqual(pausing, [8, 9]);
+});
+
+test('in a menu A confirms, and the D-pad or the stick moves', () => {
+  assert.deepStrictEqual(askMenu({ buttons: [0] }), ['confirm']);
+  assert.deepStrictEqual([12, 14].map(button => askMenu({ buttons: [button] })), [['previous'], ['previous']]);
+  assert.deepStrictEqual([13, 15].map(button => askMenu({ buttons: [button] })), [['next'], ['next']]);
+  assert.deepStrictEqual([[0, -1], [-1, 0], [0, 1], [1, 0], [0.3, 0.3]].map(axes => askMenu({ axes })),
+    [['previous'], ['previous'], ['next'], ['next'], []]);
 });
 
 test('the gamepad steers with the left stick, A, B and RB, and Back leaves', () => {

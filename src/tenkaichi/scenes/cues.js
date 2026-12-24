@@ -1,8 +1,10 @@
 // What happened since the last drawing, for the sounds and effects: the sim's events of every tick,
 // and cues for what it keeps no event of (a state or blow begun, a drink that healed, charging that
-// goes on). The sim may run several ticks for one drawing, so they wait here until taken.
+// goes on, the match getting its result). The sim may run several ticks for one drawing, so they
+// wait here until taken.
 
 import { chestOf } from '../sim/body.js';
+import { MAX_HEALTH } from '../sim/tuning.js';
 
 const CHARGING_EVERY = 20;      // ticks
 
@@ -20,19 +22,30 @@ function listCues(fighter, index, before) {
   return cues;
 }
 
+// perfect: won by one who was never worn down
+function tellResult({ result: { winner, by }, fighters }) {
+  const isPerfect = winner !== null && fighters[winner].health >= MAX_HEALTH;
+  return { type: 'over', by, perfect: isPerfect };
+}
+
 export function createCueQueue(match) {
   let waiting = [];
   let seen = match.fighters.map(watch);
+  let isOver = Boolean(match.result);
 
   // after every step
-  function collect({ events, fighters }) {
+  function collect(stepped) {
+    const { events, fighters, result } = stepped;
     waiting.push(...events, ...fighters.flatMap((fighter, i) => listCues(fighter, i, seen[i])));
+    if (result && !isOver) waiting.push(tellResult(stepped));
     seen = fighters.map(watch);
+    isOver = Boolean(result);
   }
 
   // another match takes the place of the one so far
   function startOver({ fighters }) {
     seen = fighters.map(watch);
+    isOver = false;
     waiting.push({ type: 'newMatch' });
   }
 

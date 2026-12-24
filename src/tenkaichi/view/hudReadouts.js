@@ -1,0 +1,57 @@
+// What the HUD works out from the fight before it draws it.
+
+import * as THREE from 'three';
+import { MAX_HEALTH } from '../sim/tuning.js';
+
+const TICKS_PER_SECOND = 60;
+export const HEALTH_SEGMENTS = 3;
+const SEGMENT_HEALTH = MAX_HEALTH / HEALTH_SEGMENTS;
+const COMBO_LINGER = 60;    // ticks a combo stays up after it is over, to be read
+
+// the share of each health segment that is left, the first to empty last
+export const fillSegments = health => Array.from({ length: HEALTH_SEGMENTS },
+  (_, i) => Math.min(1, Math.max(0, (health - i * SEGMENT_HEALTH) / SEGMENT_HEALTH)));
+
+export function formatClock(ticks) {
+  const seconds = Math.ceil(ticks / TICKS_PER_SECOND);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+// The sim forgets a combo as soon as the other one has control again. Here it stays a moment longer.
+export function createComboBoard() {
+  let sides = [];
+  const note = ({ combo: { hits } }, i, ticks) => {
+    const last = sides[i] ?? { hits: 0, left: 0 };
+    sides[i] = hits >= 2 ? { hits, left: COMBO_LINGER } : { hits: last.hits, left: last.left - ticks };
+    return sides[i].left > 0 ? sides[i].hits : null;
+  };
+
+  // the hits to show for each fighter, or null; ticks: since the last call
+  const show = (fighters, ticks) => fighters.map((fighter, i) => note(fighter, i, ticks));
+  const clear = () => { sides = []; };
+  return { show, clear };
+}
+
+// how far along (x, y) from the middle of the picture the edge of the box is
+function reachEdge(x, y, { left, right, top, bottom }, { width, height }) {
+  const across = x > 0 ? (right - width / 2) / x : (left - width / 2) / x;
+  const down = y > 0 ? (bottom - height / 2) / y : (top - height / 2) / y;
+  return Math.min(x === 0 ? Infinity : across, y === 0 ? Infinity : down);
+}
+
+// Where to draw an arrow to a point the camera does not see: on the edge of `box`, pointing at it.
+// null while the point is in the picture. screen: the size of the picture, y downwards.
+export function locateArrow(point, camera, screen, box) {
+  const seen = new THREE.Vector3().copy(point).applyMatrix4(camera.matrixWorldInverse);
+  const isAhead = seen.z < -camera.near;
+  const drawn = seen.clone().applyMatrix4(camera.projectionMatrix);
+  if (isAhead && Math.abs(drawn.x) <= 1 && Math.abs(drawn.y) <= 1) return null;
+
+  // behind the camera the projection turns round, so the way is read from where it stands
+  const x = isAhead ? drawn.x * screen.width / 2 : seen.x;
+  const y = isAhead ? -drawn.y * screen.height / 2 : -seen.y;
+  const isDeadAstern = x === 0 && y === 0;
+  const way = isDeadAstern ? { x: 0, y: 1 } : { x, y };
+  const share = reachEdge(way.x, way.y, box, screen);
+  return { x: screen.width / 2 + way.x * share, y: screen.height / 2 + way.y * share, angle: Math.atan2(way.y, way.x) };
+}

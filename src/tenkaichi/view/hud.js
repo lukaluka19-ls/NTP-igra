@@ -1,12 +1,137 @@
-// The 2D layer over the 3D view: the two names, the quality and the frame rate. It is drawn with
-// the text helpers of the 2D game, which paint on whatever context is set.
+// The 2D layer over the 3D view: each fighter's health, energy, guard and heal, the time, combos,
+// the way to an opponent out of sight and a small note on quality and frame rate. Every reading is
+// also written out, so none depends on colour, and sits on a dark plate, so it can be read against
+// any sky. It is drawn with the helpers of the 2D game, which paint on whatever context is set.
 
 import { W, H } from '../../constants/game.js';
-import { RES, mainCtx, setContext } from '../../utils/context.js';
+import { RES, ctx, mainCtx, setContext } from '../../utils/context.js';
+import { roundedBox } from '../../utils/canvas.js';
 import { mkText, plainText } from '../../entities/overlays/text.js';
+import { MAX_ENERGY, MAX_GUARD } from '../sim/tuning.js';
+import { HEALTH_SEGMENTS, fillSegments } from './hudReadouts.js';
 
-const MARGIN = 32, NAME_Y = 44, NAME_SIZE = 40, NOTE_Y = 36, NOTE_SIZE = 20;
-const VITAL_Y = 86, VITAL_SIZE = 22, VITAL_GAP = 170;
+const PLATE = 'rgba(12,7,6,0.8)', TRACK = '#1c1212', FRAME = '#9a8a7a';
+const HEALTH = '#3ddc5a', HEALTH_LOW = '#ff7043', ENERGY = '#ffd21f', GUARD = '#4fc3f7', GUARD_LOW = '#ff6a5a';
+const TEXT = '#ffffff', QUIET = '#d0d0d0', READY = '#9dffb0';
+
+// from the outer edge of a fighter's own side, mirrored for the opponent
+const PLATE_X = 18, PLATE_Y = 12, PLATE_WIDTH = 470, PLATE_HEIGHT = 146;
+const BAR_X = 34, BAR_WIDTH = 312, SEGMENT_GAP = 6, NUMBER_X = BAR_X + BAR_WIDTH + 12;
+const NAME_Y = 36, NAME_SIZE = 34;
+const HEALTH_Y = 58, HEALTH_HEIGHT = 20;
+const ENERGY_Y = 90, ENERGY_HEIGHT = 14, ENERGY_MARKS = [50, 100], MARK_Y = 116;
+const STATUS_Y = 140, GUARD_BAR_X = BAR_X + 100, GUARD_BAR_WIDTH = 90, HEAL_X = BAR_X + 204;
+const VALUE_SIZE = 22, STATUS_SIZE = 19, MARK_SIZE = 14;
+const LOW_HEALTH = 50, LOW_GUARD = 35;
+
+const CLOCK_Y = 45, CLOCK_SIZE = 40, CLOCK_WIDTH = 132;
+const COMBO_Y = 200, COMBO_SIZE = 38;
+const BANNER_Y = 220, BANNER_SIZE = 90;
+const NOTE_SIZE = 15, NOTE_GAP = 20, NOTE_WIDTH = 270;
+const ARROW_SIZE = 22, ARROW_LABEL_GAP = 52, ARROW_LABEL_SIZE = 20;
+
+// where things go on one side of the screen
+function createSide(isRight) {
+  return {
+    align: isRight ? 'right' : 'left',
+    at: x => (isRight ? W - x : x),
+    // the left edge of a box that starts x in from this side and is `width` wide
+    box: (x, width) => (isRight ? W - x - width : x),
+  };
+}
+const SIDES = [createSide(false), createSide(true)];
+
+function fillBox(x, y, width, height, style) {
+  ctx.fillStyle = style;
+  ctx.fillRect(x, y, width, height);
+}
+
+// a bar that empties towards its own side of the screen
+function paintBar(side, x, y, width, height, share, style) {
+  fillBox(side.box(x, width), y, width, height, TRACK);
+  fillBox(side.box(x, width * share), y, width * share, height, style);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = FRAME;
+  ctx.strokeRect(side.box(x, width), y, width, height);
+}
+
+const writeOn = (side, text, x, y, size, color = TEXT) => plainText(text, side.at(x), y, size, color, side.align);
+
+function paintHealth(side, health) {
+  const width = (BAR_WIDTH - SEGMENT_GAP * (HEALTH_SEGMENTS - 1)) / HEALTH_SEGMENTS;
+  const style = health > LOW_HEALTH ? HEALTH : HEALTH_LOW;
+  fillSegments(health).forEach((share, i) =>
+    paintBar(side, BAR_X + i * (width + SEGMENT_GAP), HEALTH_Y, width, HEALTH_HEIGHT, share, style));
+  writeOn(side, `Health ${health}`, NUMBER_X, HEALTH_Y + HEALTH_HEIGHT / 2, VALUE_SIZE);
+}
+
+// the marks are what the two biggest abilities will cost
+function paintEnergy(side, energy) {
+  paintBar(side, BAR_X, ENERGY_Y, BAR_WIDTH, ENERGY_HEIGHT, energy / MAX_ENERGY, ENERGY);
+  ENERGY_MARKS.forEach(mark => {
+    const x = BAR_X + BAR_WIDTH * mark / MAX_ENERGY - 2;
+    fillBox(side.box(x, 2), ENERGY_Y - 4, 2, ENERGY_HEIGHT + 8, TEXT);
+    plainText(String(mark), side.at(x), MARK_Y, MARK_SIZE, QUIET);
+  });
+  writeOn(side, `Energy ${energy}`, NUMBER_X, ENERGY_Y + ENERGY_HEIGHT / 2, VALUE_SIZE);
+}
+
+// only shown once some of it is gone
+function paintGuard(side, guard) {
+  if (guard >= MAX_GUARD) return;
+  writeOn(side, `Guard ${guard}`, BAR_X, STATUS_Y, STATUS_SIZE);
+  paintBar(side, GUARD_BAR_X, STATUS_Y - 5, GUARD_BAR_WIDTH, 10, guard / MAX_GUARD, guard < LOW_GUARD ? GUARD_LOW : GUARD);
+}
+
+// healKey: how the player asks for it, nothing on the opponent's side
+function paintHeal(side, healUsed, healKey) {
+  if (healUsed) writeOn(side, 'Corba used', HEAL_X, STATUS_Y, STATUS_SIZE, QUIET);
+  else writeOn(side, `Corba ready${healKey}`, HEAL_X, STATUS_Y, STATUS_SIZE, READY);
+}
+
+function paintFighter(side, name, vitals, healKey) {
+  roundedBox(side.box(PLATE_X, PLATE_WIDTH), PLATE_Y, PLATE_WIDTH, PLATE_HEIGHT, 10, PLATE);
+  mkText(name, side.at(BAR_X), NAME_Y, NAME_SIZE, healKey ? 'gold' : 'red', side.align);
+  paintHealth(side, vitals.health);
+  paintEnergy(side, vitals.energy);
+  paintGuard(side, vitals.guard);
+  paintHeal(side, vitals.healUsed, healKey);
+}
+
+function paintClock(clock) {
+  roundedBox((W - CLOCK_WIDTH) / 2, PLATE_Y, CLOCK_WIDTH, 62, 10, PLATE);
+  mkText(clock, W / 2, CLOCK_Y, CLOCK_SIZE, 'gold');
+}
+
+function paintCombo(side, hits) {
+  if (hits) mkText(`${hits} HIT COMBO`, side.at(BAR_X), COMBO_Y, COMBO_SIZE, 'gold', side.align);
+}
+
+function paintArrow({ x, y, angle, label }) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(ARROW_SIZE, 0);
+  ctx.lineTo(-ARROW_SIZE, -ARROW_SIZE);
+  ctx.lineTo(-ARROW_SIZE / 3, 0);
+  ctx.lineTo(-ARROW_SIZE, ARROW_SIZE);
+  ctx.closePath();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#000';
+  ctx.stroke();
+  ctx.fillStyle = TEXT;
+  ctx.fill();
+  ctx.restore();
+  plainText(label, x - Math.cos(angle) * ARROW_LABEL_GAP, y - Math.sin(angle) * ARROW_LABEL_GAP, ARROW_LABEL_SIZE, TEXT);
+}
+
+// in the bottom right corner, out of the way
+function paintNotes(notes) {
+  const height = notes.length * NOTE_GAP + 8, top = H - height - 8;
+  roundedBox(W - NOTE_WIDTH - 8, top, NOTE_WIDTH, height, 6, PLATE);
+  notes.forEach((note, i) => plainText(note, W - 18, top + 4 + NOTE_GAP * (i + 0.5), NOTE_SIZE, TEXT, 'right'));
+}
 
 export function createHud(canvas) {
   const context = canvas.getContext('2d');
@@ -19,21 +144,19 @@ export function createHud(canvas) {
     canvas.height = Math.round(H * RES);
   }
 
-  // one piece of text each, so that the cache of drawn text stays small
-  function paintVitals({ health, energy }, x, align, step) {
-    plainText(`Health ${health}`, x, VITAL_Y, VITAL_SIZE, '#fff', align);
-    plainText(`Energy ${energy}`, x + step, VITAL_Y, VITAL_SIZE, '#fff', align);
+  function paint({ names, vitals, clock, combos, banner, arrow, notes }) {
+    paintFighter(SIDES[0], names[0], vitals[0], ' · H');
+    paintFighter(SIDES[1], names[1], vitals[1], '');
+    paintClock(clock);
+    combos.forEach((hits, i) => paintCombo(SIDES[i], hits));
+    if (arrow) paintArrow(arrow);
+    if (banner) mkText(banner, W / 2, BANNER_Y, BANNER_SIZE, 'gold');
+    paintNotes(notes);
   }
 
-  function paint({ names: [player, opponent], vitals: [own, theirs], notes }) {
-    mkText(player, MARGIN, NAME_Y, NAME_SIZE, 'gold', 'left');
-    mkText(opponent, W - MARGIN, NAME_Y, NAME_SIZE, 'red', 'right');
-    paintVitals(own, MARGIN, 'left', VITAL_GAP);
-    paintVitals(theirs, W - MARGIN, 'right', -VITAL_GAP);
-    notes.forEach((note, i) => plainText(note, W / 2, NOTE_Y + i * NOTE_SIZE * 1.4, NOTE_SIZE, '#fff'));
-  }
-
-  // names and vitals ({ health, energy }): the player's and the opponent's; notes: lines shown between them
+  // names, vitals ({ health, energy, guard, healUsed }) and combos (hits or null): the player's and
+  // the opponent's; clock: the time left as text; banner: a word on how it ended, or null;
+  // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner
   function draw(shown) {
     fitCanvas();
     context.setTransform(RES, 0, 0, RES, 0, 0);

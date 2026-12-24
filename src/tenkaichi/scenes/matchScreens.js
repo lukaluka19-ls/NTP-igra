@@ -1,0 +1,144 @@
+// The pause and end screens of the 3D match: two modal dialogs, worked by mouse, keyboard and
+// gamepad. Which one is up follows from the flight: over, paused or neither.
+
+import { createMenuReader, wantsToPause } from '../input/readInput.js';
+import { hasEnded, restartFlight } from './flight.js';
+
+export function describeResult({ winner, by }, names) {
+  const isDraw = winner === null;
+  const title = isDraw ? 'Draw' : `${names[winner]} wins`;
+  if (by === 'ko') return { title, detail: isDraw ? 'Double knockout.' : 'By knockout.' };
+  return { title, detail: isDraw ? 'Time is up, with equal health.' : 'Time is up, with more health left.' };
+}
+
+// elements: pause { dialog, resume, restart, quit } and end { dialog, heading, detail, rematch, quit }
+// actions: quit(), toggleMusic(), useUpKeys() for the keys that closed a screen, and
+// announce(winner), the index of who won or null
+export function createMatchScreens(elements, actions) {
+  const readPad = createMenuReader();
+  let flight = null, names = [], isBlocked = true, shown = null, announced = null;
+
+  const createScreen = (dialog, buttons, cancel, fill = () => {}) => ({ dialog, buttons, cancel, fill, focused: 0 });
+  const pauseScreen = createScreen(elements.pause.dialog,
+    [elements.pause.resume, elements.pause.restart, elements.pause.quit], resume);
+  const endScreen = createScreen(elements.end.dialog, [elements.end.rematch, elements.end.quit], actions.quit, fillEnd);
+
+  function fillEnd() {
+    const { match } = flight;
+    const { title, detail } = describeResult(match.result, names);
+    elements.end.heading.textContent = title;
+    elements.end.detail.textContent = detail;
+    if (announced !== match) actions.announce(match.result.winner);
+    announced = match;
+  }
+
+  function pickScreen() {
+    if (!flight || isBlocked) return null;
+    if (hasEnded(flight)) return endScreen;
+    return flight.paused ? pauseScreen : null;
+  }
+
+  function focusButton(screen, index) {
+    screen.focused = index;
+    screen.buttons[index].focus();
+  }
+
+  // puts up the screen the flight asks for; one that is already up is left alone
+  function show() {
+    const wanted = pickScreen();
+    if (wanted === shown) return;
+    shown?.dialog.close();    // the browser puts the focus back where it was
+    shown = wanted;
+    if (!shown) return;
+    shown.fill();             // before it opens, so that a screen reader hears it
+    shown.dialog.showModal();
+    focusButton(shown, 0);
+  }
+
+  // a finished match has nothing to pause
+  function pause() {
+    if (!flight || hasEnded(flight)) return;
+    flight.paused = true;
+    show();
+  }
+
+  function resume() {
+    flight.paused = false;
+    actions.useUpKeys();
+    show();
+  }
+
+  function restart() {
+    restartFlight(flight);
+    actions.useUpKeys();
+    show();
+  }
+
+  function moveFocus(screen, step) {
+    const count = screen.buttons.length;
+    focusButton(screen, (screen.focused + step + count) % count);
+  }
+
+  function steer(screen, asked, pressed) {
+    if (asked.previous) moveFocus(screen, -1);
+    if (asked.next) moveFocus(screen, 1);
+    if (asked.confirm) screen.buttons[screen.focused].click();
+    // the dialog hears its own keys; this is for a P pressed with the focus outside it
+    else if (screen === pauseScreen && (asked.pause || pressed.KeyP)) resume();
+  }
+
+  // once a tick, before the flight moves on
+  function handle(pressed, pad) {
+    const asked = readPad(pad);    // on every tick, so that a button already down is not taken for new
+    if (shown) steer(shown, asked, pressed);
+    else if (!isBlocked && (asked.pause || wantsToPause(pressed))) pause();
+  }
+
+  // keys pressed inside a dialog are the page's, so the game does not hear them
+  function hearKey(screen, event) {
+    if (event.repeat) return;
+    if (event.code === 'KeyM') actions.toggleMusic();
+    if (event.code === 'KeyP' && screen === pauseScreen) resume();
+  }
+
+  function listen(screen) {
+    screen.buttons.forEach((button, i) => button.addEventListener('focus', () => { screen.focused = i; }));
+    screen.dialog.addEventListener('keydown', event => hearKey(screen, event));
+    screen.dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      screen.cancel();
+    });
+    // a browser may close a dialog on Escape without asking first
+    screen.dialog.addEventListener('close', () => {
+      if (shown === screen && !screen.dialog.open) screen.cancel();
+    });
+  }
+
+  function close() {
+    shown?.dialog.close();
+    shown = null;
+    flight = null;
+  }
+
+  // another stay in the 3D fight; nothing shows until it is said not to be blocked
+  function open(nextFlight, nextNames) {
+    close();
+    flight = nextFlight;
+    names = nextNames;
+    isBlocked = true;
+  }
+
+  // blocked: loading, an error or another panel is up in place of the fight
+  function setBlocked(blocked) {
+    isBlocked = blocked;
+    show();
+  }
+
+  [pauseScreen, endScreen].forEach(listen);
+  elements.pause.resume.addEventListener('click', resume);
+  elements.pause.restart.addEventListener('click', restart);
+  elements.pause.quit.addEventListener('click', actions.quit);
+  elements.end.rematch.addEventListener('click', restart);
+  elements.end.quit.addEventListener('click', actions.quit);
+  return { open, close, setBlocked, show, pause, handle };
+}

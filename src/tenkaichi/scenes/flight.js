@@ -1,5 +1,5 @@
-// The flight the 3D scene shows: who is in it, the match, whether it is paused and what has happened
-// since it was last drawn. The opponent is a stand-in that stands, faces you and can be hit.
+// The flight the 3D scene shows: who is in it, the match, whether it is paused or over and what has
+// happened since it was last drawn. The opponent is a stand-in that stands, faces you and can be hit.
 
 import { IDLE_INPUT } from '../sim/input.js';
 import { createMatch, step } from '../sim/match.js';
@@ -8,7 +8,7 @@ import { createCueQueue } from './cues.js';
 
 const DEFAULT_PLAYER = 'djox', OPPONENT = 'rajs';
 const SEED = 1;
-export const REMATCH_TICKS = 4 * 60;    // after the result, a new match starts by itself
+export const END_TICKS = 150;    // after the result, so the last blow is seen, the end screen comes up
 
 // asked: the fighter key from the address, which may be empty or unknown
 export function pickFighters(asked, roster) {
@@ -28,23 +28,26 @@ export function createFlight(keys, pickSeed = () => SEED) {
   };
 }
 
-function rematch(flight) {
-  flight.match = startMatch(flight.keys, flight.pickSeed());
-  flight.overTicks = 0;
+export const hasEnded = flight => flight.overTicks >= END_TICKS;
+
+// another match between the same two, from the pause or the end screen
+export function restartFlight(flight) {
+  Object.assign(flight, { match: startMatch(flight.keys, flight.pickSeed()), overTicks: 0, paused: false });
   flight.cues.startOver(flight.match);
 }
 
 // the reader is asked on every tick, also on one where the flight stands still, so that what went
 // down meanwhile is not taken for new when it moves on
-export function pilotFlight(flight, readInput, isStalled) {
+export function pilotFlight(flight, readInput, isStalled, rivalInput) {
   const input = readInput();
-  if (!isStalled) advanceFlight(flight, input);
+  if (!isStalled) advanceFlight(flight, input, rivalInput);
 }
 
-export function advanceFlight(flight, playerInput) {
+// rivalInput: only the benchmark has the opponent do anything
+export function advanceFlight(flight, playerInput, rivalInput = IDLE_INPUT) {
   if (flight.paused) return;
-  step(flight.match, [playerInput, IDLE_INPUT]);
+  step(flight.match, [playerInput, rivalInput]);
   flight.tick++;
   flight.cues.collect(flight.match);
-  if (flight.match.result && ++flight.overTicks >= REMATCH_TICKS) rematch(flight);
+  if (flight.match.result) flight.overTicks++;
 }

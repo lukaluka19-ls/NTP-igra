@@ -151,3 +151,21 @@ test('the 3D fight plays the fight music', () => {
   const shortest = Math.min(...times.slice(1).map((time, i) => time - times[i]));
   assert.ok(Math.abs(shortest - 60 / 144 / 4) < 1e-6, `one music step lasts ${shortest}`);
 });
+
+test('a loading fight has no pause dialog, neither by P nor by the window losing focus', () => {
+  const game = open3d();
+  let shows = 0;
+  game.byId('pause3d').showModal = () => shows++;
+  game.emit('keydown', { code: 'KeyP', key: 'p' });
+  game.sandbox.__step(1);
+  game.emit('blur', {});
+  assert.deepStrictEqual([shows, game.sandbox.__game.scene], [0, 'fight3d']);
+});
+
+test('Quit on the pause dialog and Title on the end dialog leave the 3D fight', () => {
+  for (const button of ['pause3dQuit', 'end3dQuit']) {
+    const { sandbox, fire } = open3d();
+    fire(button, 'click');
+    assert.strictEqual(sandbox.__game.scene, 'title', button);
+  }
+});

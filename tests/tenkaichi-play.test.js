@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
 import { createCueQueue } from '../src/tenkaichi/scenes/cues.js';
-import { REMATCH_TICKS, advanceFlight, createFlight, pilotFlight } from '../src/tenkaichi/scenes/flight.js';
+import { END_TICKS, advanceFlight, createFlight, hasEnded, pilotFlight, restartFlight } from '../src/tenkaichi/scenes/flight.js';
 import { DOUBLE_TAP_TICKS, PAD_BUTTONS } from '../src/tenkaichi/input/bindings.js';
 import { createInputReader } from '../src/tenkaichi/input/readInput.js';
 import { enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
@@ -94,24 +94,53 @@ const run = (flight, ticks) => {
   for (let i = 0; i < ticks; i++) advanceFlight(flight, IDLE_INPUT);
 };
 
-test('a new match with a new seed and new rocks starts a few seconds after the result', () => {
+test('the result stands until another match is asked for, and counts as ended after a moment', () => {
+  const flight = createFlight(KEYS);
+  const first = flight.match;
+  first.fighters[1].health = 0;
+  run(flight, END_TICKS - 1);
+  assert.strictEqual(hasEnded(flight), false);
+  run(flight, 1);
+  assert.strictEqual(hasEnded(flight), true);
+  run(flight, 10 * END_TICKS);
+  assert.strictEqual(flight.match, first);
+  assert.strictEqual(first.result.winner, 0);
+});
+
+test('another match has a new seed and new rocks, and nothing of the last one', () => {
   let seed = 0;
   const flight = createFlight(KEYS, () => ++seed);
   const first = flight.match;
   assert.ok(first.arena.rocks.length > 0);
+  Object.assign(first.fighters[0], { health: 20, energy: 80, guard: 10, healUsed: true });
   first.fighters[1].health = 0;
-  run(flight, REMATCH_TICKS - 1);
-  assert.strictEqual(flight.match, first);
-  assert.strictEqual(first.result.winner, 0);
+  first.arena.rocks[0].health = 0;
+  run(flight, END_TICKS);
+  flight.paused = true;
   flight.cues.take();
-  run(flight, 1);
-  assert.deepStrictEqual([flight.match.seed, flight.match.tick, flight.match.result], [2, 0, null]);
-  assert.deepStrictEqual(flight.match.fighters.map(fighter => fighter.health), [150, 150]);
+  restartFlight(flight);
+  assert.deepStrictEqual([flight.match.seed, flight.match.tick, flight.match.result, flight.match.shots], [2, 0, null, []]);
+  assert.strictEqual(flight.match.timeLeft, createMatch({ keys: KEYS, seed: 2 }).timeLeft);
+  assert.deepStrictEqual(flight.match.fighters, createMatch({ keys: KEYS, seed: 2 }).fighters);
+  assert.ok(flight.match.arena.rocks.every(rock => rock.health > 0));
   assert.notDeepStrictEqual(flight.match.arena.rocks, first.arena.rocks);
-  assert.ok(typesOf(flight.cues.take()).includes('newMatch'));
-  assert.strictEqual(flight.tick, REMATCH_TICKS);
+  assert.deepStrictEqual([flight.paused, flight.overTicks, hasEnded(flight)], [false, 0, false]);
+  assert.deepStrictEqual(typesOf(flight.cues.take()), ['newMatch']);
+  assert.strictEqual(flight.tick, END_TICKS);
   run(flight, 1);
   assert.deepStrictEqual([flight.match.tick, flight.overTicks], [1, 0]);
+});
+
+test('how the match ended is told once, with whether the winner was never hurt', () => {
+  const tellsOf = prepare => {
+    const flight = createFlight(KEYS);
+    prepare(flight.match);
+    run(flight, 3);
+    return flight.cues.take().filter(cue => cue.type === 'over');
+  };
+  assert.deepStrictEqual(tellsOf(match => { match.fighters[1].health = 0; }), [{ type: 'over', by: 'ko', perfect: true }]);
+  const worn = tellsOf(match => Object.assign(match, { timeLeft: 1 }).fighters.forEach((fighter, i) => { fighter.health -= i + 1; }));
+  assert.deepStrictEqual(worn, [{ type: 'over', by: 'time', perfect: false }]);
 });
 
 test('without a way to pick seeds every match is the same, as for the benchmark', () => {

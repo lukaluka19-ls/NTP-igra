@@ -17,7 +17,6 @@
   <div id="load3d" hidden>
     <p id="load3dStatus" role="status" tabindex="-1"></p>
     <p id="load3dError" role="alert"></p>
-    <button id="load3dResume" type="button" hidden>Resume</button>
     <button id="load3dRetry" type="button" hidden>Retry</button>
     <button id="load3dBack" type="button">Back</button>
   </div>
@@ -67,6 +66,40 @@
     <button id="onlineCopyLink" type="button">Copy link</button>
   </div>
   <button id="onlineClose" type="button">Cancel</button>
+</dialog>
+<dialog id="pause3d" class="menu3d" aria-labelledby="pause3dHeading">
+  <h2 id="pause3dHeading">Paused</h2>
+  <div class="choices">
+    <button id="pause3dResume" type="button">Resume</button>
+    <button id="pause3dRestart" type="button">Restart</button>
+    <button id="pause3dQuit" type="button">Quit</button>
+  </div>
+  <table>
+    <caption>Controls</caption>
+    <thead>
+      <tr><th scope="col">Action</th><th scope="col">Keyboard and mouse</th><th scope="col">Gamepad</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Move round the opponent</th><td>W A S D or arrows</td><td>Left stick</td></tr>
+      <tr><th scope="row">Fly up / down</th><td>Space / C</td><td>A / B</td></tr>
+      <tr><th scope="row">Dash, chase a launched opponent</th><td>Shift, or tap a direction twice</td><td>RB</td></tr>
+      <tr><th scope="row">Punch and kick; hold to smash</th><td>Left click or J</td><td>X</td></tr>
+      <tr><th scope="row">Energy shot; hold for a big one</th><td>Right click or K</td><td>Y</td></tr>
+      <tr><th scope="row">Charge energy</th><td>E</td><td>LT</td></tr>
+      <tr><th scope="row">Block; tap just in time to parry</th><td>F</td><td>LB</td></tr>
+      <tr><th scope="row">Corba: heal once a match</th><td>H</td><td>D-pad up</td></tr>
+      <tr><th scope="row">Pause and resume</th><td>P or Esc</td><td>Start or Back</td></tr>
+      <tr><th scope="row">Music on or off</th><td>M</td><td>None</td></tr>
+    </tbody>
+  </table>
+</dialog>
+<dialog id="end3d" class="menu3d" aria-labelledby="end3dHeading" aria-describedby="end3dDetail">
+  <h2 id="end3dHeading"></h2>
+  <p id="end3dDetail"></p>
+  <div class="choices">
+    <button id="end3dRematch" type="button">Rematch</button>
+    <button id="end3dQuit" type="button">Title</button>
+  </div>
 </dialog>
 <script type="module" src="./src/index.js"></script>
 </body>

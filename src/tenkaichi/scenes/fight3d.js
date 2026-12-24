@@ -1,6 +1,7 @@
 // The 3D fight. So far you fight an opponent who only stands there, in the river arena, with a panel
-// while it loads, is paused or something is wrong. M turns the music on or off. The frames are timed
-// to pick the quality, and with &bench in the address the minute is flown by script and measured.
+// while it loads or something is wrong, a dialog while it is paused and another when it is over.
+// M turns the music on or off. The frames are timed to pick the quality, and with &bench in the
+// address the minute is flown and fought by script and measured.
 
 import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
@@ -9,7 +10,7 @@ import { keys, pressed } from '../../engine/InputHandler.js';
 import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
 import { CHARS } from '../../entities/fighters/roster.js';
-import { createFreshPress, createInputReader, findGamepad, wantsPadResume, wantsToLeave, wantsToResume } from '../input/readInput.js';
+import { createFreshPress, createInputReader, findGamepad, wantsToLeave } from '../input/readInput.js';
 import { openRenderer, isContextLost, dropGpuCopies, drawView, setDrawHeight, readDrawStats, waitForDrawing } from '../view/renderer.js';
 import { loadAssets } from '../view/assets.js';
 import { RIVER_FILES, buildRiver } from '../view/arenas/river.js';
@@ -19,21 +20,26 @@ import { createEffects } from '../view/effects.js';
 import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
 import { createFrameClock } from '../view/frameClock.js';
 import { createHud } from '../view/hud.js';
-import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInput } from '../view/bench.js';
+import { createComboBoard, formatClock, locateArrow } from '../view/hudReadouts.js';
+import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
 import { startLoad } from './loadAttempt.js';
-import { REMATCH_TICKS, createFlight, pickFighters, pilotFlight } from './flight.js';
-import { playCues } from './soundCues.js';
+import { createFlight, hasEnded, pickFighters, pilotFlight, restartFlight } from './flight.js';
+import { createMatchScreens } from './matchScreens.js';
+import { announceWinner, playCues } from './soundCues.js';
 
 const byId = id => document.getElementById(id);
 const flatCanvas = byId('game'), view = byId('view3d'), hudCanvas = byId('hud3d');
 const panel = byId('load3d'), statusLine = byId('load3dStatus'), errorLine = byId('load3dError');
-const resumeButton = byId('load3dResume'), retryButton = byId('load3dRetry'), backButton = byId('load3dBack');
+const retryButton = byId('load3dRetry'), backButton = byId('load3dBack');
 const ANNOUNCE_DELAY_MS = 100;
 const BENCH_SEED = 1;
+const CHEST = 1.2;                                    // metres above the feet, where the arrow points
+const ARROW_BOX = Object.freeze({ left: 50, right: W - 50, top: 250, bottom: H - 70 });    // clear of the readings
 
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);
 const focus = new THREE.Vector3();
+const comboBoard = createComboBoard();
 const hud = createHud(hudCanvas);
 const clock = createFrameClock();
 
@@ -41,19 +47,31 @@ const clock = createFrameClock();
 const stage = {
   phase: 'loading', attempt: null, arrived: 0, total: 0, problem: '',
   characters: [], files: {}, flight: null, readInput: null,
-  padPresses: null,     // { leave, resume }: each true on the tick its button goes down
+  padLeave: null,       // true on the tick the gamepad's Back goes down
   arena: null, views: [], effects: null, chase: null, drawnTick: 0,
   quality: null,        // kept until the page reloads, with the levels that failed
   bench: null,          // { log, report } with &bench in the address
   benchEffect: null, updateMs: 0,
 };
 
+const screens = createMatchScreens({
+  pause: { dialog: byId('pause3d'), resume: byId('pause3dResume'), restart: byId('pause3dRestart'), quit: byId('pause3dQuit') },
+  end: { dialog: byId('end3d'), heading: byId('end3dHeading'), detail: byId('end3dDetail'), rematch: byId('end3dRematch'), quit: byId('end3dQuit') },
+}, {
+  quit: leaveStage,
+  toggleMusic,
+  useUpKeys: () => {
+    delete pressed.Escape;
+    delete pressed.KeyP;
+  },
+  announce: winner => announceWinner(stage.characters[winner]),
+});
+
 function describeTrouble() {
   if (stage.phase === 'error') return { error: `The fight could not load: ${stage.problem}.` };
   if (isContextLost()) return { status: 'The graphics stopped. Waiting for them to come back...' };
   if (stage.phase === 'loading') return { status: `Loading the fight... ${stage.arrived} of ${stage.total}` };
   if (stage.bench?.report) return { status: describeReport(stage.bench.report) };
-  if (stage.flight.paused) return { status: 'Paused. Click or press Enter to resume.', canResume: true };
   return null;
 }
 
@@ -69,13 +87,6 @@ function announceStatus(panelAppears) {
   setTimeout(writeStatus, ANNOUNCE_DELAY_MS);
 }
 
-// takes the focus when it comes up, but not again while it stays
-function offerResume(canResume) {
-  const appears = canResume && resumeButton.hidden;
-  resumeButton.hidden = !canResume;
-  if (appears) resumeButton.focus();
-}
-
 function showPanel() {
   const trouble = describeTrouble();
   const panelAppears = Boolean(trouble) && panel.hidden;
@@ -83,9 +94,9 @@ function showPanel() {
   announceStatus(panelAppears);
   errorLine.textContent = trouble?.error ?? '';
   retryButton.hidden = stage.phase !== 'error';
-  offerResume(Boolean(trouble?.canResume));
   // a button that is gone must not keep the keyboard
   if (!trouble) document.activeElement?.blur?.();
+  screens.setBlocked(Boolean(trouble));    // after the blur, which would take the focus off a dialog
 }
 
 // the graphics context can also go while another screen is up, where the panel has no place
@@ -102,13 +113,6 @@ function showLayers(in3d) {
 
 function showProgress(arrived, total) {
   Object.assign(stage, { arrived, total });
-  showPanel();
-}
-
-// does nothing once another screen is up, as after a click on Back bubbles to the panel
-function setPaused(paused) {
-  if (G.scene !== 'fight3d') return;
-  stage.flight.paused = paused;
   showPanel();
 }
 
@@ -172,6 +176,7 @@ function retry() {
 }
 
 function leaveStage() {
+  screens.close();
   dropStage();
   stage.attempt.leave();
   showLayers(false);
@@ -194,8 +199,10 @@ function prepareFlight() {
     files: { ...RIVER_FILES, ...listFighterFiles(characters) },
     flight: createFlight(characters.map(character => character.key), createSeedPicker(query.has('bench'))),
     readInput: createInputReader(),
-    padPresses: { leave: createFreshPress(wantsToLeave), resume: createFreshPress(wantsPadResume) },
+    padLeave: createFreshPress(wantsToLeave),
   });
+  comboBoard.clear();
+  screens.open(stage.flight, characters.map(character => character.name));
 }
 
 function enterFight3d() {
@@ -207,23 +214,29 @@ function enterFight3d() {
 
 function advance(pad) {
   const start = performance.now();
-  const readInput = () => (stage.bench ? scriptInput(stage.flight.match.tick) : stage.readInput(keys, pressed, pad));
-  pilotFlight(stage.flight, readInput, stage.phase !== 'ready' || isContextLost());
+  const isStalled = stage.phase !== 'ready' || isContextLost();
+  if (stage.bench) {
+    const [own, rival] = scriptInputs(stage.flight.tick);
+    pilotFlight(stage.flight, () => own, isStalled, rival);
+    if (hasEnded(stage.flight)) restartFlight(stage.flight);    // the script fights to the end of the minute
+  } else pilotFlight(stage.flight, () => stage.readInput(keys, pressed, pad), isStalled);
   stage.updateMs += performance.now() - start;
 }
 
 function updateFight3d() {
   const pad = findGamepad();
-  // both are asked on every tick, so that a button already down is not taken for a new press
-  const isLeaving = stage.padPresses.leave(pad), isResuming = stage.padPresses.resume(pad);
-  if (pressed.Escape || isLeaving) {
+  const isLeaving = stage.padLeave(pad);    // asked on every tick, so that a button already down is not taken for new
+  // with no fight to pause, Escape and Back leave
+  if (describeTrouble() && (pressed.Escape || isLeaving)) {
     leaveStage();
     return;
   }
+  screens.handle(pressed, pad);
+  if (G.scene !== 'fight3d') return;    // left by a button of a dialog
   if (pressed.KeyM) toggleMusic();
   if (stage.bench?.report) return;
   advance(pad);
-  if (stage.flight.paused && (wantsToResume(pressed) || isResuming)) setPaused(false);
+  screens.show();                       // the end screen comes up by itself
 }
 
 const wantsStillness = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -243,28 +256,51 @@ function drawFight() {
   if (!still) stage.arena.ripple(time / 60);
   stage.arena.follow(focus.copy(player.pos));      // shadows are sharp around the player
   drawView(stage.arena.scene, camera);
+  if (news.some(cue => cue.type === 'newMatch')) comboBoard.clear();
+  return ticks;
 }
 
 function listNotes() {
   const rate = clock.rate();
   const notes = [`Quality ${stage.quality.level()} · ${readDrawStats().height}p${rate ? ` · ${rate} fps` : ''}`];
-  if (stage.bench) notes.push(`Benchmark ${Math.floor(stage.flight.match.tick / 60)} of ${BENCH_TICKS / 60} s`);
-  if (stage.flight.match.result) notes.push(describeResult());
+  if (stage.bench) notes.push(`Benchmark ${Math.floor(stage.flight.tick / 60)} of ${BENCH_TICKS / 60} s`);
   return notes;
 }
 
-function describeResult() {
-  const { match: { result }, overTicks } = stage.flight;
-  const outcome = result.winner === null ? 'Draw' : `${stage.characters[result.winner].name} wins`;
-  return `${outcome}. New match in ${Math.ceil((REMATCH_TICKS - overTicks) / 60)}`;
+// rounded so that no one still standing shows no health
+const readVitals = ({ health, energy, guard, healUsed }) =>
+  ({ health: Math.ceil(health), energy: Math.floor(energy), guard: Math.ceil(guard), healUsed });
+
+function findArrow(player, opponent) {
+  const chest = focus.copy(opponent.pos).setY(opponent.pos.y + CHEST);
+  const arrow = locateArrow(chest, camera, { width: W, height: H }, ARROW_BOX);
+  if (!arrow) return null;
+  const apart = Math.hypot(opponent.pos.x - player.pos.x, opponent.pos.y - player.pos.y, opponent.pos.z - player.pos.z);
+  return { ...arrow, label: `${stage.characters[1].name} ${Math.round(apart)} m` };
 }
 
-// rounded so that no one still standing shows no health
-const readVitals = ({ health, energy }) => ({ health: Math.ceil(health), energy: Math.floor(energy) });
+function pickBanner({ result }) {
+  if (!result) return null;
+  return result.by === 'ko' ? 'K.O.' : 'TIME!';
+}
 
-function drawHud() {
-  const names = stage.characters.map(character => character.name);
-  hud.draw({ names, vitals: stage.flight.match.fighters.map(readVitals), notes: listNotes() });
+// the banner and the combos make way for the end screen, which says it in full
+function listShouts(match, ticks) {
+  if (hasEnded(stage.flight)) return { banner: null, combos: [] };
+  return { banner: pickBanner(match), combos: comboBoard.show(match.fighters, ticks) };
+}
+
+// ticks: of the sim since the last drawing
+function drawHud(ticks) {
+  const { match } = stage.flight;
+  hud.draw({
+    names: stage.characters.map(character => character.name),
+    vitals: match.fighters.map(readVitals),
+    clock: formatClock(match.timeLeft),
+    ...listShouts(match, ticks),
+    arrow: findArrow(...match.fighters),
+    notes: listNotes(),
+  });
 }
 
 // forgets the frame before, so that a gap without drawing is not taken for a slow frame
@@ -285,7 +321,7 @@ function recordFrame(start, interval) {
   waitForDrawing();
   const work = performance.now() - start + stage.updateMs;
   stage.bench.log.record({ work, interval, level: stage.quality.level(), focused: document.hasFocus(), ...readDrawStats() });
-  if (stage.flight.match.tick >= BENCH_TICKS) finishBench();
+  if (stage.flight.tick >= BENCH_TICKS) finishBench();
 }
 
 function timeFrame(start) {
@@ -301,16 +337,12 @@ function renderFight3d() {
     return;
   }
   const start = performance.now();
-  drawFight();
-  drawHud();
+  drawHud(drawFight());
   if (stage.flight.paused || stage.bench?.report) restTiming();
   else timeFrame(start);
 }
 
 retryButton.addEventListener('click', retry);
 backButton.addEventListener('click', leaveStage);
-// the panel covers the view while paused, and the game is not told about clicks on it, those on
-// its Resume button included
-panel.addEventListener('click', () => setPaused(false));
-addEventListener('blur', () => setPaused(true));
+addEventListener('blur', () => { if (G.scene === 'fight3d') screens.pause(); });
 registerScene('fight3d', { enter: enterFight3d, update: updateFight3d, render: renderFight3d });
