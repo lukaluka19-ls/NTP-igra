@@ -1,0 +1,10 @@
+// Distances in metres, speeds in metres per tick. The ground is at y = 0.
+
+const TICKS_PER_SECOND = 60;
+const perTick = perSecond => perSecond / TICKS_PER_SECOND;
+
+export const ARENA_RADIUS = 60, CEILING = 40;
+export const BODY_RADIUS = 0.5, START_GAP = 16;
+
+export const FLY_SPEED = perTick(9), RISE_SPEED = perTick(8), DASH_SPEED = perTick(26);
+export const ACCELERATION = 1 / 8;    // share of the top speed gained in one tick
