@@ -75,3 +75,12 @@ test('the shadow box follows the focus in whole texels, so shadow edges do not s
   }
   assert.ok(light.target.position.distanceTo(focus) < texel);
 });
+
+test('the quality level sets the size of the shadow map and how sharp the ground is filtered', () => {
+  const { setDetail } = buildRiver(files);
+  setDetail({ shadowMap: 2048, anisotropy: 8 });
+  assert.strictEqual(files.color.anisotropy, 8);
+  const { light, resizeShadow } = createSun(new THREE.Vector3(0, 1, 0));
+  resizeShadow(2048);
+  assert.strictEqual(light.shadow.mapSize.x, 2048);
+});

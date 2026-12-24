@@ -79,6 +79,15 @@ function prepareGroundTextures({ color, normal, arm }) {
   }
 }
 
+// a changed filter only reaches the graphics card when the picture is uploaded again
+function filterTextures(textures, anisotropy) {
+  for (const texture of textures) {
+    if (texture.anisotropy === anisotropy) continue;
+    texture.anisotropy = anisotropy;
+    texture.needsUpdate = true;
+  }
+}
+
 // frees what the arena made itself; the loaded files are freed by whoever loaded them
 function freeArena(scene, sun, ripples) {
   scene.traverse(node => {
@@ -100,8 +109,14 @@ export function buildRiver(files) {
   const ripples = water.material.normalMap;
   scene.add(sun.light, sun.light.target, createGround(files), water, createRocks(files), createSplav());
 
+  function setDetail({ shadowMap, anisotropy }) {
+    sun.resizeShadow(shadowMap);
+    filterTextures([files.color, files.normal, files.arm], anisotropy);
+  }
+
   return {
     scene,
+    setDetail,
     follow: sun.follow,                                             // shadows are cast around this point
     floorAt: (x, z) => Math.max(0, heightAt(x, z)),                 // what the camera stays above
     ripple: seconds => ripples.offset.set(seconds * 0.035, seconds * 0.012),

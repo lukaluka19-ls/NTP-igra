@@ -126,7 +126,7 @@ Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you 
 | `abilities/` | one file per signature and super, rules and looks apart (not there yet) |
 
 - **It loads files** from `tenkaichi/` and the head pictures from `images/heads/`, beside the page (`view/assets.js`), so it needs a web address: from disk it shows the error screen. It is part of the same single script as the 2D game, with no dynamic import.
-- **Nothing 3D runs at load.** `view/renderer.js` makes the `WebGLRenderer` on first use, because the 2D game does not need one and the test harness has no WebGL. `fit()` in `Game.js` calls its `resize()`; it draws at 720p, and at less in a smaller window.
+- **Nothing 3D runs at load.** `view/renderer.js` makes the `WebGLRenderer` on first use, because the 2D game does not need one and the test harness has no WebGL. `fit()` in `Game.js` calls its `resize()`; it draws at the height of the quality level, and at less in a smaller window.
 - **The scene** `fight3d` hides `#game` and shows `#view3d` (WebGL), `#hud3d` (2D, over it) and, while loading, paused or in trouble, the DOM panel `#load3d`. Its phases are loading, ready and error. `update` moves the sim one tick; `render` draws where it got to, without interpolating, and advances animations and the camera by the ticks since the last picture.
 - **Pause.** The window losing focus pauses; a click or Enter resumes. `scenes/flight.js` holds the match and the paused flag, and the stand-in opponent's script.
 - **Loading** fails after 20 s in which nothing arrives. `startLoad` (`scenes/loadAttempt.js`) throws away a load that ends after the player left.
@@ -138,7 +138,15 @@ Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you 
 - **The mask** (`view/mask.js`) is the fighter's head cut-out on a card in front of the head bone, with a cream edge, a brown back and an elastic band. The photo is never mapped onto the 3D face. A fighter without a head picture gets none.
 - **The camera** (`view/chaseCamera.js`) sits behind and above your fighter, looks at the opponent and backs off until both are in frame at any height difference. It stays above the ground, and with reduced motion it does not lag or swing.
 - **Shadows.** The sun's shadow box follows the player; `view/blobShadow.js` puts a soft patch under anyone in the air, so height can be read.
-- **An arena** is a `scene`, `follow(point)` for the shadow box, `floorAt(x, z)` for the camera, `ripple(seconds)` and `dispose()` (`view/arenas/river.js`). The ground is flat at height 0 inside the sim's `ARENA_RADIUS` and everything else stands outside it. Keep it under 100k triangles and 40 draw calls; `tests/tenkaichi-arena.test.js` checks both.
+- **An arena** is a `scene`, `follow(point)` for the shadow box, `floorAt(x, z)` for the camera, `ripple(seconds)`, `setDetail({ shadowMap, anisotropy })` and `dispose()` (`view/arenas/river.js`). The ground is flat at height 0 inside the sim's `ARENA_RADIUS` and everything else stands outside it. Keep it under 100k triangles and 40 draw calls; `tests/tenkaichi-arena.test.js` checks both.
+
+### Quality and speed
+
+`view/quality.js` holds the levels, cheapest first: 576, 720, 900 and 1080 lines, the shadow map's size and the ground's anisotropic filtering. It starts at 720 and is fed the time between drawn frames (`view/frameClock.js`): a second of mostly frames over 20 ms drops a level, ten seconds without one raise it, and a level that was raised to and failed stays off until the page reloads. Frames after a pause, loading or a lost context are not counted. `?quality=0` to `3` fixes the level. The times are those of the frames drawn, so on a screen faster than 60 Hz they are uneven.
+
+`view/hud.js` draws the names, the level and the frame rate on `#hud3d` with the 2D game's text helpers.
+
+`?3d&bench` flies a scripted minute (`view/bench.js`), adds a beam and 2,000 particles for two seconds of every five (`view/benchEffect.js`) and waits for the graphics card after each frame by reading a pixel back. The result is shown on screen and left in `window.__bench`: it passes with p95 frame work under 14 ms and under 1% of frames over 25 ms apart. A run in a window that was not in front is not judged, and a background window is throttled.
 
 ## One frame
 

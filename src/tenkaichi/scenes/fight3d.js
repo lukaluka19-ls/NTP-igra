@@ -1,5 +1,6 @@
 // The 3D fight. So far you fly round a drifting opponent in the river arena, with a panel while
-// it loads, is paused or something is wrong.
+// it loads, is paused or something is wrong. The frames are timed to pick the quality, and with
+// &bench in the address the minute is flown by script and measured.
 
 import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
@@ -9,33 +10,44 @@ import { Music, musicMode } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
 import { CHARS } from '../../entities/fighters/roster.js';
 import { createInputReader, findGamepad, wantsToLeave, wantsToResume } from '../input/readInput.js';
-import { openRenderer, isContextLost, drawView } from '../view/renderer.js';
+import { openRenderer, isContextLost, drawView, setDrawHeight, readDrawStats, waitForDrawing } from '../view/renderer.js';
 import { loadAssets } from '../view/assets.js';
 import { RIVER_FILES, buildRiver } from '../view/arenas/river.js';
 import { createFighterView, listFighterFiles } from '../view/fighterView.js';
 import { createChaseCamera } from '../view/chaseCamera.js';
+import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
+import { createFrameClock } from '../view/frameClock.js';
+import { createHud } from '../view/hud.js';
+import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInput } from '../view/bench.js';
+import { createBenchEffect } from '../view/benchEffect.js';
 import { startLoad } from './loadAttempt.js';
 import { advanceFlight, createFlight, pickFighters } from './flight.js';
 
 const byId = id => document.getElementById(id);
-const flatCanvas = byId('game'), view = byId('view3d'), hud = byId('hud3d');
+const flatCanvas = byId('game'), view = byId('view3d'), hudCanvas = byId('hud3d');
 const panel = byId('load3d'), statusLine = byId('load3dStatus'), errorLine = byId('load3dError');
 const retryButton = byId('load3dRetry'), backButton = byId('load3dBack');
 
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);
 const focus = new THREE.Vector3();
+const hud = createHud(hudCanvas);
+const clock = createFrameClock();
 
 // phase: loading, ready or error
 const stage = {
   phase: 'loading', attempt: null, arrived: 0, total: 0, problem: '',
   characters: [], files: {}, flight: null, readInput: null,
   arena: null, views: [], chase: null, drawnTick: 0,
+  quality: null,        // kept until the page reloads, with the levels that failed
+  bench: null,          // { log, report } with &bench in the address
+  effect: null, updateMs: 0,
 };
 
 function describeTrouble() {
   if (stage.phase === 'error') return { error: `The fight could not load: ${stage.problem}.` };
   if (isContextLost()) return { status: 'The graphics stopped. Waiting for them to come back...' };
   if (stage.phase === 'loading') return { status: `Loading the fight... ${stage.arrived} of ${stage.total}` };
+  if (stage.bench?.report) return { status: describeReport(stage.bench.report) };
   if (stage.flight.paused) return { status: 'Paused. Click or press Enter to resume.' };
   return null;
 }
@@ -58,7 +70,7 @@ function reportContext() {
 function showLayers(in3d) {
   flatCanvas.hidden = in3d;
   view.hidden = !in3d;
-  hud.hidden = !in3d;
+  hudCanvas.hidden = !in3d;
 }
 
 function showProgress(arrived, total) {
@@ -78,11 +90,22 @@ function fetchStage() {
   return loadAssets(stage.files, showProgress);
 }
 
+function applyQuality() {
+  const { height, ...detail } = QUALITY_LEVELS[stage.quality.level()];
+  setDrawHeight(height);
+  stage.arena.setDetail(detail);
+}
+
 function buildStage(files) {
   stage.arena = buildRiver(files);
   stage.views = stage.characters.map(character => createFighterView(files, character));
   stage.arena.scene.add(...stage.views.map(fighterView => fighterView.object));
   stage.chase = createChaseCamera(camera, stage.arena.floorAt);
+  if (stage.bench) {
+    stage.effect = createBenchEffect();
+    stage.arena.scene.add(stage.effect.object);
+  }
+  applyQuality();
   stage.drawnTick = stage.flight.match.tick;
   stage.phase = 'ready';
   showPanel();
@@ -92,6 +115,8 @@ function buildStage(files) {
 function dropStage() {
   stage.views.forEach(fighterView => fighterView.dispose());
   stage.views = [];
+  stage.effect?.dispose();
+  stage.effect = null;
   stage.arena?.dispose();
   stage.arena = null;
 }
@@ -125,8 +150,12 @@ function leaveStage() {
 }
 
 function prepareFlight() {
-  const characters = pickFighters(new URLSearchParams(location.search).get('3d'), CHARS);
+  const query = new URLSearchParams(location.search);
+  const characters = pickFighters(query.get('3d'), CHARS);
+  stage.quality ??= createQuality(readFixedLevel(query.get('quality')));
+  if (query.has('bench')) window.__bench = { done: false };
   Object.assign(stage, {
+    bench: query.has('bench') ? { log: createBenchLog(), report: null } : null,
     characters,
     files: { ...RIVER_FILES, ...listFighterFiles(characters) },
     flight: createFlight(characters.map(character => character.key)),
@@ -141,32 +170,89 @@ function enterFight3d() {
   if (G.audioOn) Music.start(musicMode());
 }
 
+function advance(pad) {
+  const start = performance.now();
+  const input = stage.bench ? scriptInput(stage.flight.match.tick) : stage.readInput(keys, pressed, pad);
+  advanceFlight(stage.flight, input);
+  stage.updateMs += performance.now() - start;
+}
+
 function updateFight3d() {
   const pad = findGamepad();
   if (pressed.Escape || wantsToLeave(pad)) {
     leaveStage();
     return;
   }
+  if (stage.bench?.report) return;
   if (stage.flight.paused) {
     if (wantsToResume(pressed)) setPaused(false);
     return;
   }
-  if (stage.phase === 'ready' && !isContextLost()) advanceFlight(stage.flight, stage.readInput(keys, pressed, pad));
+  if (stage.phase === 'ready' && !isContextLost()) advance(pad);
 }
 
 const wantsStillness = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-function renderFight3d() {
-  if (stage.phase !== 'ready' || isContextLost()) return;
+function drawFight() {
   const { tick, fighters } = stage.flight.match;
   const [player, opponent] = fighters;
   const ticks = tick - stage.drawnTick, still = wantsStillness();
   stage.drawnTick = tick;
   stage.views.forEach((fighterView, i) => fighterView.show(fighters[i], ticks));
+  stage.effect?.show(player.pos, opponent.pos, tick, isEffectOn(tick));
   stage.chase.follow(player, opponent, ticks, still);
   if (!still) stage.arena.ripple(tick / 60);
   stage.arena.follow(focus.copy(player.pos));      // shadows are sharp around the player
   drawView(stage.arena.scene, camera);
+}
+
+function listNotes() {
+  const rate = clock.rate();
+  const notes = [`Quality ${stage.quality.level()} · ${readDrawStats().height}p${rate ? ` · ${rate} fps` : ''}`];
+  if (stage.bench) notes.push(`Benchmark ${Math.floor(stage.flight.match.tick / 60)} of ${BENCH_TICKS / 60} s`);
+  return notes;
+}
+
+const drawHud = () => hud.draw({ names: stage.characters.map(character => character.name), notes: listNotes() });
+
+// forgets the frame before, so that a gap without drawing is not taken for a slow frame
+function restTiming() {
+  clock.rest();
+  stage.quality.rest();
+  stage.updateMs = 0;
+}
+
+function finishBench() {
+  stage.bench.report = stage.bench.log.report();
+  window.__bench = { done: true, ...stage.bench.report };
+  showPanel();
+  backButton.focus();
+}
+
+function recordFrame(start, interval) {
+  waitForDrawing();
+  const work = performance.now() - start + stage.updateMs;
+  stage.bench.log.record({ work, interval, level: stage.quality.level(), focused: document.hasFocus(), ...readDrawStats() });
+  if (stage.flight.match.tick >= BENCH_TICKS) finishBench();
+}
+
+function timeFrame(start) {
+  const interval = clock.measure(start);
+  if (stage.bench) recordFrame(start, interval);
+  stage.updateMs = 0;
+  if (interval !== null && stage.quality.note(interval)) applyQuality();
+}
+
+function renderFight3d() {
+  if (stage.phase !== 'ready' || isContextLost()) {
+    restTiming();
+    return;
+  }
+  const start = performance.now();
+  drawFight();
+  drawHud();
+  if (stage.flight.paused || stage.bench?.report) restTiming();
+  else timeFrame(start);
 }
 
 retryButton.addEventListener('click', retry);

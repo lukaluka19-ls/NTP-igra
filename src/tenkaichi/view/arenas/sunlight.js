@@ -20,9 +20,19 @@ export function createSun(toSun) {
   // the sideways and upward directions of the shadow map, as its camera sees them
   const across = new THREE.Vector3(0, 1, 0).cross(toSun).normalize();
   const upward = toSun.clone().cross(across);
-  const texel = SHADOW_BOX / SHADOW_MAP;
   const centre = new THREE.Vector3();
-  const snap = length => Math.round(length / texel) * texel;
+
+  function snap(length) {
+    const texel = SHADOW_BOX / light.shadow.mapSize.x;
+    return Math.round(length / texel) * texel;
+  }
+
+  function resizeShadow(size) {
+    if (light.shadow.mapSize.x === size) return;
+    light.shadow.mapSize.set(size, size);
+    light.shadow.map?.dispose();
+    light.shadow.map = null;          // made again at the new size with the next frame
+  }
 
   // moving by whole texels keeps shadow edges from shimmering
   function follow(point) {
@@ -33,5 +43,5 @@ export function createSun(toSun) {
     light.position.copy(centre).addScaledVector(toSun, DISTANCE);
   }
   follow(new THREE.Vector3());
-  return { light, follow };
+  return { light, follow, resizeShadow };
 }

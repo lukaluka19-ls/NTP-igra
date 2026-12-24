@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
 import { clamp } from '../../utils/math.js';
 
-// 720p is what an integrated GPU holds; a smaller window draws fewer pixels still
-const LEAST_SHARPNESS = 0.25, MOST_SHARPNESS = 1;
+const LEAST_SHARPNESS = 0.25;
 
 let renderer = null;
+let drawHeight = H;          // the most the quality level allows; a smaller window draws fewer pixels still
+const pixel = new Uint8Array(4);
 
 export const supportsWebGL2 = () => Boolean(document.createElement('canvas').getContext('webgl2'));
 
@@ -31,7 +32,7 @@ export const isContextLost = () => Boolean(renderer?.getContext().isContextLost(
 
 function measureSharpness() {
   const windowScale = Math.min(innerWidth / W, innerHeight / H) * (window.devicePixelRatio || 1);
-  return clamp(windowScale, LEAST_SHARPNESS, MOST_SHARPNESS);
+  return clamp(windowScale, LEAST_SHARPNESS, drawHeight / H);
 }
 
 export function resize() {
@@ -40,4 +41,23 @@ export function resize() {
   renderer.setSize(Math.round(W * sharpness), Math.round(H * sharpness), false);
 }
 
+export function setDrawHeight(height) {
+  if (height === drawHeight) return;
+  drawHeight = height;
+  resize();
+}
+
 export function drawView(scene, camera) { renderer.render(scene, camera); }
+
+// of the last frame drawn, shadows included
+export const readDrawStats = () => ({
+  height: renderer.domElement.height,
+  triangles: renderer.info.render.triangles,
+  drawCalls: renderer.info.render.calls,
+});
+
+// reading a pixel back waits until the graphics card has drawn the frame; too slow for play
+export function waitForDrawing() {
+  const gl = renderer.getContext();
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+}
