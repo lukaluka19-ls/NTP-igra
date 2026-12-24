@@ -132,4 +132,20 @@ export const TAUNTS = {
     opens: ['Nemaš upisane sate.', 'To će biti 5000 dinara.'],
     answers: ['Ovo upisujem pod "lak posao".', 'Za to sleduje kazna.'],
   },
+  neven: {
+    opens: ['Imam tri tiketa za tebe. Svi su hitni.', 'Tvoj poraz je već u ovom sprintu.'],
+    answers: ['Upiši to u tiket.', 'Ne nerviraj me. Pocrveneću.'],
+  },
+  mirta: {
+    opens: ['Četiri crvene i gotov si.', 'Imam petnaest sekundi. Dosta mi je.'],
+    answers: ['Požuri, nemam ceo dan.', 'Čekaj samo da popijem svoje.'],
+  },
+  kofi: {
+    opens: ['Ova pesma je za tebe. Kratka je.', 'Sad ćeš da igraš kako ja sviram.'],
+    answers: ['Falširaš.', 'Prava visina se ne meri metrom.'],
+  },
+  rajs: {
+    opens: ['Drži se za nešto. Dižem arenu.', 'Imam jaje sa svojim likom. Hvataj!'],
+    answers: ['Sad će sve da klizi na tvoju stranu.', 'Pazi na sto. Ume da poleti.'],
+  },
 };
