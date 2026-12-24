@@ -70,6 +70,29 @@ test('a failed start offers Retry, which tries again', async () => {
   assert.strictEqual(byId('load3dRetry').hidden, false);
 });
 
+function press3(game) {
+  game.emit('keydown', { code: 'Digit3', key: '3' });
+  game.sandbox.__step(1);
+}
+
+test('the title screen opens the 3D fight where it can run', () => {
+  const game = open3d({ search: '' });
+  press3(game);
+  assert.strictEqual(game.sandbox.__game.scene, 'fight3d');
+});
+
+test('the title screen offers no 3D fight without WebGL2, on a touch screen or from disk', () => {
+  const games = [
+    open3d({ search: '', webgl2: false }),
+    open3d({ search: '', globals: { navigator: { maxTouchPoints: 5 } } }),
+    loadGame(),
+  ];
+  for (const game of games) {
+    press3(game);
+    assert.strictEqual(game.sandbox.__game.scene, 'title');
+  }
+});
+
 const isMusicOn = ({ stored }) => JSON.parse(stored.ntp_settings).music;
 
 function pressM(game, target) {
