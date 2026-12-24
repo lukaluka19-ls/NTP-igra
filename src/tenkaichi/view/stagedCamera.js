@@ -6,14 +6,16 @@ import * as THREE from 'three';
 const degrees = THREE.MathUtils.degToRad;
 
 // A shot, by where the eye is from the feet of who it shows: angle to the side of the way they face,
-// distance on the ground and height; aim is the height looked at. The entrance starts well to one
-// side and drifts round to the front, within the room the rocks leave at a start point.
-const ENTRANCE_FROM = Object.freeze({ angle: degrees(42), distance: 3.9, height: 1.5, aim: 0.9 });
-const ENTRANCE_TO = Object.freeze({ angle: degrees(12), distance: 3.4, height: 1.5, aim: 0.9 });
-const ENTRANCE_STILL = Object.freeze({ angle: degrees(25), distance: 3.7, height: 1.5, aim: 0.9 });
+// distance on the ground and height; aim is the height looked at. The mask is flat and further than
+// about 25 degrees to the side stands visibly off the face, so the entrance starts inside that and
+// drifts round to the front.
+const ENTRANCE_FROM = Object.freeze({ angle: degrees(22), distance: 3.9, height: 1.5, aim: 0.9 });
+const ENTRANCE_TO = Object.freeze({ angle: degrees(6), distance: 3.4, height: 1.5, aim: 0.9 });
+const ENTRANCE_STILL = Object.freeze({ angle: degrees(14), distance: 3.7, height: 1.5, aim: 0.9 });
 // the winner ends between the readings above and the end screen below
 const CLOSING = Object.freeze({ distance: 5.2, height: 1.45, aim: 0.83 });
-const CLOSING_ANGLES = [22, -22, 45, -45, 90, -90, 150, -150].map(degrees);    // the first with a clear view
+// the first with a clear view; the wider ones show the mask off the face, so only then
+const CLOSING_ANGLES = [22, -22, 12, -12, 0, 30, -30, 45, -45, 90, -90, 150, -150].map(degrees);
 const BODY_MIDDLE = 1, BODY_SPAN = 0.7;    // the ball the beaten one would fill, standing in the way
 const HOLD_TICKS = 45, CLOSE_TICKS = 75;    // the last blow is seen out, then the camera moves in
 const GROUND_CLEARANCE = 0.4;
@@ -98,5 +100,18 @@ export function createStagedCamera(camera, floorAt = () => 0) {
     place(winner.pos, mixShots(closing.from, closing.to, share));
     return true;
   }
-  return { showEntrance, closeIn };
+
+  // entrance: whose turn it is, or null; result: the match's. Returns the fighter the camera was taken
+  // for, or null when it is left to whoever has it
+  function takeShot({ fighters, entrance, result, rocks, overTicks, still }) {
+    if (entrance) {
+      const entrant = fighters[entrance.index];
+      showEntrance(entrant, entrance.share, still);
+      return entrant;
+    }
+    if (!result || result.winner === null) return null;
+    const winner = fighters[result.winner], loser = fighters[1 - result.winner];
+    return closeIn(winner, { loser, rocks, overTicks, still }) ? winner : null;
+  }
+  return { showEntrance, closeIn, takeShot };
 }

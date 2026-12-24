@@ -163,3 +163,10 @@ test('the 3D files stay under 40 MB', () => {
   const bytes = sumBytes(ASSETS);
   assert.ok(bytes < MAX_BYTES, `${bytes} bytes`);
 });
+
+test('the licences name where every clip comes from', () => {
+  const licences = fs.readFileSync(path.join(ASSETS, 'LICENSES.md'), 'utf8');
+  const row = licences.split('\n').find(line => line.startsWith('| `anims.glb` |'));
+  const unlisted = readAnimations().animations.map(clip => clip.name).filter(name => !row.includes(`\`${name}\``));
+  assert.deepStrictEqual(unlisted, []);
+});

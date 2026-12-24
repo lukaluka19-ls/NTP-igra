@@ -15,7 +15,7 @@ import { registerScene, changeScene } from '../../scenes/registry.js';
 import { CHARS, playable } from '../../entities/fighters/roster.js';
 import { signatureOf, superOf } from '../../entities/fighters/signatures/registry.js';
 import {
-  createFreshPress, createInputReader, findGamepad, hasSkipPress, isSkipHeld, wantsToLeave,
+  createFreshPress, createInputReader, createSkipPress, findGamepad, hasSkipPress, wantsToLeave,
 } from '../input/readInput.js';
 import {
   openRenderer, isContextLost, dropGpuCopies, drawView, compileView, setDrawHeight, readDrawStats, waitForDrawing,
@@ -75,7 +75,8 @@ const stage = {
 
 const screens = createMatchScreens({
   pause: {
-    dialog: byId('pause3d'), resume: byId('pause3dResume'), restart: byId('pause3dRestart'), quit: byId('pause3dQuit'),
+    dialog: byId('pause3d'), resume: byId('pause3dResume'), restart: byId('pause3dRestart'),
+    select: byId('pause3dSelect'), quit: byId('pause3dQuit'),
     training: byId('pause3dTraining'), dummy: byId('pause3dDummy'),
     modes: ['pause3dStand', 'pause3dBlock', 'pause3dAttack', 'pause3dFight'].map(byId),
   },
@@ -207,6 +208,12 @@ function retry() {
 
 function backToTitle() { changeScene('title'); }
 
+// the second click of a double click that picked the opponent lands on this panel
+function pressBack(event) {
+  if (event?.detail > 1) return;
+  backToTitle();
+}
+
 // training may have been switched on or off since the select screen
 function chooseFighters() {
   SEL.training = stage.flight.match.isTraining;
@@ -247,7 +254,7 @@ function prepareFlight() {
       { isTraining: SEL.training && !isBench, isBench, abilities: listAbilities(characters) }),
     readInput: createInputReader(),
     padLeave: createFreshPress(wantsToLeave),
-    padSkip: createFreshPress(isSkipHeld),
+    padSkip: createSkipPress(),
   });
   clearBoards();
   screens.open(stage.flight, characters.map(character => character.name));
@@ -298,18 +305,12 @@ function updateFight3d() {
 
 const wantsStillness = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-// entrance: as readEntrance has it. true while a staged shot has the camera in place of the chase
+// entrance: as readEntrance has it. Returns whom a staged shot shows, or null while the chase has the camera
 function aimCamera(entrance, ticks, still) {
   const { match: { fighters, result, arena }, overTicks } = stage.flight;
-  if (entrance) {
-    stage.staged.showEntrance(fighters[entrance.index], entrance.share, still);
-    return true;
-  }
-  const winner = result && result.winner !== null ? fighters[result.winner] : null;
-  const loser = winner && fighters[1 - result.winner];
-  if (winner && stage.staged.closeIn(winner, { loser, rocks: arena.rocks, overTicks, still })) return true;
-  stage.chase.follow(...fighters, ticks, still);
-  return false;
+  const shown = stage.staged.takeShot({ fighters, entrance, result, rocks: arena.rocks, overTicks, still });
+  if (!shown) stage.chase.follow(...fighters, ticks, still);
+  return shown;
 }
 
 function showFighters(entrance, ticks) {
@@ -330,13 +331,13 @@ function drawFight() {
   showFighters(entrance, ticks);
   stage.benchEffect?.show(player.pos, opponent.pos, match.tick, isEffectOn(match.tick));
   news.forEach(stage.chase.react);
-  const isCloseUp = aimCamera(entrance, ticks, still);
+  const shown = aimCamera(entrance, ticks, still);
   stage.effects.show({ match, cues: news, ticks, time, camera });
   if (!still) stage.arena.ripple(time / 60);
-  stage.arena.follow(focus.copy(player.pos));      // shadows are sharp around the player
+  stage.arena.follow(focus.copy((shown ?? player).pos));    // shadows are sharp around whoever is looked at
   drawView(stage.arena.scene, camera);
   if (news.some(cue => cue.type === 'newMatch')) clearBoards();
-  return { news, ticks, entrance, isCloseUp };
+  return { news, ticks, entrance, isCloseUp: Boolean(shown) };
 }
 
 function listNotes() {
@@ -440,6 +441,6 @@ function renderFight3d() {
 }
 
 retryButton.addEventListener('click', retry);
-backButton.addEventListener('click', backToTitle);
+backButton.addEventListener('click', pressBack);
 addEventListener('blur', () => { if (G.scene === 'fight3d') screens.pause(); });
 registerScene('fight3d', { enter: enterFight3d, update: updateFight3d, render: renderFight3d, leave: leaveFight3d });

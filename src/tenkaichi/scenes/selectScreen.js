@@ -13,6 +13,7 @@ const CURSOR_KEYS = Object.freeze({ left: KEYS.left, right: KEYS.right, up: KEYS
 const readDirection = code => Object.keys(CURSOR_KEYS).find(direction => CURSOR_KEYS[direction].includes(code));
 
 const isActivation = code => code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
+const isShortcut = ({ ctrlKey, altKey, metaKey }) => Boolean(ctrlKey || altKey || metaKey);
 
 // elements: dialog, heading, status, options (a button per fighter in roster order, then Random),
 // back, and picture and name of the preview.
@@ -95,6 +96,7 @@ export function createSelectScreen(elements, actions) {
       return;
     }
     show();
+    status.textContent = heading.textContent;    // a changed heading alone is not read out
     focusCursor();
   }
 
@@ -111,6 +113,7 @@ export function createSelectScreen(elements, actions) {
     actions.wake();
     // a key held since the pick before must not pick again
     if (event.repeat && isActivation(event.code)) event.preventDefault();
+    if (isShortcut(event)) return;
     if (event.code === 'KeyM' && !event.repeat) actions.toggleMusic();
     const direction = readDirection(event.code);
     if (!direction) return;

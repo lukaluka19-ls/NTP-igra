@@ -147,7 +147,10 @@ export function createChaseCamera(camera, floorAt = () => 0) {
 
   // cue: one of those the scene takes from the fight; a new match starts the camera afresh
   function react({ type }) {
-    if (type === 'newMatch') rig = null;
+    if (type === 'newMatch') {
+      rig = null;
+      jolt = 0;
+    }
     jolt = Math.max(jolt, JOLTS[type] ?? 0);
   }
 

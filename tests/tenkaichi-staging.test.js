@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
 import { PAD_BUTTONS } from '../src/tenkaichi/input/bindings.js';
-import { createInputReader, hasSkipPress, isSkipHeld } from '../src/tenkaichi/input/readInput.js';
+import { createInputReader, createSkipPress, hasSkipPress } from '../src/tenkaichi/input/readInput.js';
 import {
   END_TICKS, INTRO_TICKS, advanceFlight, openFlight, pilotFlight, readEntrance, restartFlight,
 } from '../src/tenkaichi/scenes/flight.js';
@@ -74,9 +74,36 @@ test('nothing skips the entrance while the fight loads or is paused', () => {
 test('the pause keys and buttons and M keep their own use, any other press skips', () => {
   for (const code of ['KeyP', 'Escape', 'KeyM']) assert.strictEqual(hasSkipPress({ [code]: true }), false, code);
   for (const code of ['Space', 'Enter', 'KeyW', 'Mouse2']) assert.strictEqual(hasSkipPress({ [code]: true }), true, code);
-  const padWith = down => ({ buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === down })) });
-  assert.deepStrictEqual(PAD_BUTTONS.pause.map(button => isSkipHeld(padWith(button))), [false, false]);
-  assert.deepStrictEqual([0, 2, 12].map(button => isSkipHeld(padWith(button))), [true, true, true]);
+  assert.deepStrictEqual(PAD_BUTTONS.pause.map(isSkippedByButton), [false, false]);
+  assert.deepStrictEqual([0, 2, 12].map(isSkippedByButton), [true, true, true]);
+});
+
+const padHolding = (...down) => ({ index: 0, buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: down.includes(i) })) });
+
+function isSkippedByButton(button) {
+  const isSkipPress = createSkipPress();
+  isSkipPress(padHolding());
+  return isSkipPress(padHolding(button));
+}
+
+test('the keys the browser and the system use do not skip the entrance', () => {
+  const kept = [
+    'AltLeft', 'AltRight', 'ControlLeft', 'ControlRight', 'MetaLeft', 'MetaRight', 'OSLeft', 'Tab', 'F1', 'F5', 'F12',
+    'AudioVolumeUp', 'AudioVolumeMute', 'VolumeDown', 'MediaPlayPause', 'MediaTrackNext', 'BrowserBack', 'LaunchMail',
+  ];
+  assert.deepStrictEqual(kept.filter(code => hasSkipPress({ [code]: true })), []);
+  assert.strictEqual(hasSkipPress({ KeyF: true }), true);
+});
+
+test('a trigger resting pressed does not stop another button from skipping, once for each press', () => {
+  const isSkipPress = createSkipPress();
+  const asked = [[6], [6], [6, 0], [6, 0], [6], [6, 0]].map(down => isSkipPress(padHolding(...down)));
+  assert.deepStrictEqual(asked, [false, false, true, false, false, true]);
+});
+
+test('a button already down on a pad just seen does not skip', () => {
+  const isSkipPress = createSkipPress();
+  assert.deepStrictEqual([isSkipPress(padHolding(0)), isSkipPress(null), isSkipPress(padHolding(0))], [false, false, false]);
 });
 
 const standing = (changes = {}) => Object.assign(createFighter('neven', 0, 0), changes);
@@ -197,4 +224,15 @@ test('the entrance looks a fighter in the face, drifting in, and with reduced mo
   assert.ok(start.z < -4 && end.z < -4, 'not in front of one facing -z');
   assert.ok(start.distanceTo(end) > 1);
   assert.strictEqual(shown(0, true).distanceTo(shown(1, true)), 0);
+});
+
+test('the shot shows whoever is entering, then the winner once the last blow is seen, else no one', () => {
+  const staged = createStagedCamera(createCamera(), floor);
+  const fighters = [winnerAt(0), { pos: { x: -10, y: 0, z: 12 }, yaw: Math.PI }];
+  const shot = changes => staged.takeShot({ fighters, entrance: null, result: null, rocks: [], overTicks: 0, still: false, ...changes });
+  assert.strictEqual(shot({ entrance: { index: 1, share: 0 } }), fighters[1]);
+  assert.strictEqual(shot({}), null);
+  assert.strictEqual(shot({ result: { winner: 1 }, overTicks: 1 }), null);
+  assert.strictEqual(shot({ result: { winner: 1 }, overTicks: END_TICKS }), fighters[1]);
+  assert.strictEqual(shot({ result: { winner: null }, overTicks: END_TICKS }), null);
 });

@@ -17,7 +17,7 @@ export function createAbilityViews(keys = []) {
   const distinct = [...new Set(keys)];
   const built = distinct.map(buildView).filter(Boolean);
   const object = new THREE.Group();
-  object.add(...built.map(({ view }) => view.object));
+  if (built.length) object.add(...built.map(({ view }) => view.object));
   const shapes = new Set(distinct.flatMap(key => findLook(key).shapes ?? []));
 
   // fighters: as they are to be seen

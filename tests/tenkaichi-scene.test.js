@@ -54,6 +54,14 @@ test('the Back button leaves the 3D fight', () => {
   assert.strictEqual(sandbox.__game.scene, 'title');
 });
 
+test('the second click of a double click on the select does not press Back on the loading panel', () => {
+  const { sandbox, byId } = open3d();
+  byId('load3dBack').handlers.click({ detail: 2 });
+  assert.strictEqual(sandbox.__game.scene, 'fight3d');
+  byId('load3dBack').handlers.click({ detail: 1 });
+  assert.strictEqual(sandbox.__game.scene, 'title');
+});
+
 test('clicks and taps on the loading panel stay with its buttons', () => {
   const { emit } = open3d({ globals: { navigator: { maxTouchPoints: 5 } } });
   const cancelled = [];

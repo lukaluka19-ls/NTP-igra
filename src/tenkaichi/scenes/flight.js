@@ -29,12 +29,11 @@ function startMatch(keys, seed, isTraining, abilities) {
   return { match, rival: createDummy(createCpu(seed)) };
 }
 
-// pickSeed: called once for every match. opponent: what they do outside training, 'fight' or 'stand'
-export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, opponent = 'fight', abilities } = {}) {
+// pickSeed: called once for every match
+export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, abilities } = {}) {
   const started = startMatch(keys, pickSeed(), isTraining, abilities);
   return {
     keys, abilities, pickSeed, ...started, cues: createCueQueue(started.match), paused: false,
-    opponent,
     dummy: 'stand',   // what they do in training
     tick: 0,          // counts on from match to match
     introTicks: 0,    // left of the entrance, while which the match stands
@@ -76,7 +75,8 @@ export function switchTraining(flight, isTraining) {
 export const measureLowestShare = ({ result, fighters }) =>
   (result ? 1 : Math.min(...fighters.map(fighter => fighter.health)) / MAX_HEALTH);
 
-const askRival = ({ match, rival, opponent, dummy }) => rival(match, 1, match.isTraining ? dummy : opponent);
+// outside training the opponent is the computer
+const askRival = ({ match, rival, dummy }) => rival(match, 1, match.isTraining ? dummy : 'fight');
 
 // the reader is asked on every tick, also on one where the flight stands still, so that what went
 // down meanwhile is not taken for new when it moves on

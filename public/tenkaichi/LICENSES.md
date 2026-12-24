@@ -22,7 +22,7 @@
 | `fighters/Male_Adult_20.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_20` | MIT |
 | `fighters/Sports_Male_02.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Sports_Male_02` | MIT |
 | `fighters/Sports_Male_04.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Sports_Male_04` | MIT |
-| `anims.glb` | `idle`, `run`, `jab`, `cross`: Quaternius, Universal Animation Library; `down`, `getUp`, `ko`: Quaternius, Universal Animation Library 2; `hover`, `fly`: posed by `tools/models/float_clips.py` from the idle stance; `hook`, `kick`, `smashCharge`, `smash`, `hitHead`, `hitGut`, `launched`, `block`, `dazed`, `charge`, `shoot`, `drink`, `chase`: posed by `tools/models/fight_clips.py` from the guard of the library's jab; armature: Microsoft Rocketbox, `Sports_Male_04` | CC0 and MIT |
+| `anims.glb` | `idle`, `run`, `jab`, `cross`: Quaternius, Universal Animation Library; `down`, `getUp`, `ko`: Quaternius, Universal Animation Library 2; `hover`, `fly`: posed by `tools/models/float_clips.py` from the idle stance; `hook`, `kick`, `smashCharge`, `smash`, `hitHead`, `hitGut`, `launched`, `block`, `dazed`, `charge`, `shoot`, `drink`, `chase`, `intro`, `victory`, `defeat`, `throwOver`, `throwForward`, `cast`, `flex`, `strum`, `grab`, `held`, `slide`, `ride`: posed by `tools/models/fight_clips.py` from the guard of the library's jab; `strafeLeft`, `strafeRight`, `backpedal`: posed by `tools/models/step_clips.py` from the same guard; armature: Microsoft Rocketbox, `Sports_Male_04` | CC0 and MIT |
 | `arena/sky.hdr` | Poly Haven, sky `kloofendal_48d_partly_cloudy_puresky` | CC0 |
 | `arena/ground_Diffuse.jpg`, `arena/ground_nor_gl.jpg`, `arena/ground_arm.jpg` | Poly Haven, texture `rocky_terrain_02` | CC0 |
 

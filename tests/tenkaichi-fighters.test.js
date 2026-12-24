@@ -19,8 +19,8 @@ test('both fighters are the ones asked for, or djox against rajs for those who a
   assert.deepStrictEqual(keysOf(pickFighters(['nobody', 'nobody'], roster)), ['djox', 'rajs']);
 });
 
-test('the stand-in opponent stays where it is and faces you while you move round it', () => {
-  const flight = createFlight(['djox', 'rajs'], undefined, { opponent: 'stand' });
+test('the training dummy stays where it is and faces you while you move round it', () => {
+  const flight = createFlight(['djox', 'rajs'], undefined, { isTraining: true });
   const [player, opponent] = flight.match.fighters;
   const stood = { ...opponent.pos };
   for (let i = 0; i < 120; i++) advanceFlight(flight, { ...IDLE_INPUT, x: 1 });
@@ -30,7 +30,7 @@ test('the stand-in opponent stays where it is and faces you while you move round
 });
 
 test('a paused flight stands still and carries on when resumed', () => {
-  const flight = createFlight(['djox', 'rajs'], undefined, { opponent: 'stand' });
+  const flight = createFlight(['djox', 'rajs'], undefined, { isTraining: true });
   flight.paused = true;
   const before = structuredClone(flight.match);
   advanceFlight(flight, { ...IDLE_INPUT, z: 1 });

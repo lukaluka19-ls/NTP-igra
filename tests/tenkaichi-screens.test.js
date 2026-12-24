@@ -44,7 +44,7 @@ function openScreens({ blocked = false } = {}) {
     training.fire('change');
   };
   const pause = {
-    dialog: make(), resume: make(), restart: make(), quit: make(),
+    dialog: make(), resume: make(), restart: make(), select: make(), quit: make(),
     training, dummy: make(), modes: ['stand', 'block', 'attack', 'fight'].map(makeMode),
   };
   const end = { dialog: make(), heading: make(), detail: make(), rematch: make(), select: make(), quit: make() };
@@ -57,7 +57,7 @@ function openScreens({ blocked = false } = {}) {
     announce: winner => heard.winners.push(winner),
   });
   let seed = 0;
-  const flight = createFlight(['djox', 'rajs'], () => ++seed, { opponent: 'stand' });
+  const flight = createFlight(['djox', 'rajs'], () => ++seed);
   screens.open(flight, ['Djox', 'Rajs']);
   screens.setBlocked(blocked);
 
@@ -81,6 +81,9 @@ function openScreens({ blocked = false } = {}) {
 const knockOut = game => {
   game.flight.match.fighters[1].health = 0;
   for (let i = 0; i < END_TICKS; i++) game.tick();
+};
+const waitOutQuiet = game => {
+  for (let i = 0; i < 18; i++) game.tick();
 };
 
 test('P or Escape pauses with the focus on Resume, the match stands, and Resume moves it on', () => {
@@ -260,9 +263,35 @@ test('A already held when the end screen comes up does not press Rematch until p
   tick();
   assert.deepStrictEqual([end.dialog.open, flight.match === first], [true, true]);
   pad.buttons[BUTTON.a].pressed = false;
-  tick();
+  waitOutQuiet(game);
   tapPad(BUTTON.a);
   assert.notStrictEqual(flight.match, first);
+});
+
+test('A and a mouse click in the first 18 ticks of the end screen do not choose, and later they do', () => {
+  const game = openScreens();
+  const { flight, end, heard, tick, tapPad } = game;
+  flight.match.fighters[1].health = 0;
+  while (!end.dialog.open) tick();
+  const first = flight.match;
+  const click = button => button.fire('click', { detail: 1 });
+  tapPad(BUTTON.a);    // still flying up
+  [end.rematch, end.select, end.quit].forEach(click);
+  assert.deepStrictEqual([flight.match === first, heard.choices, heard.quits], [true, 0, 0]);
+  waitOutQuiet(game);
+  [end.select, end.quit, end.rematch].forEach(click);
+  assert.deepStrictEqual([flight.match === first, heard.choices, heard.quits], [false, 1, 1]);
+});
+
+test('the pause dialog takes a click at once and offers to choose other fighters', () => {
+  const { screens, page, pause, heard, tapPad } = openScreens();
+  screens.pause();
+  tapPad(BUTTON.down);
+  tapPad(BUTTON.down);
+  assert.strictEqual(page.focused, pause.select);
+  tapPad(BUTTON.a);
+  pause.select.fire('click', { detail: 1 });
+  assert.strictEqual(heard.choices, 2);
 });
 
 test('while something else is up neither screen shows, and a pause asked for then shows afterwards', () => {
@@ -281,6 +310,7 @@ test('a gamepad goes from Rematch to Choose fighters on the end screen and press
   const game = openScreens();
   const { page, end, heard, tapPad } = game;
   knockOut(game);
+  waitOutQuiet(game);
   tapPad(BUTTON.down);
   assert.strictEqual(page.focused, end.select);
   tapPad(BUTTON.a);

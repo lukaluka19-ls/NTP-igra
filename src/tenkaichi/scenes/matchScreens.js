@@ -5,7 +5,7 @@ import { createMenuReader, wantsToPause } from '../input/readInput.js';
 import { hasEnded, restartFlight, switchTraining } from './flight.js';
 
 const PRESSING_KEYS = Object.freeze(['Space', 'Enter', 'NumpadEnter']);    // those that press a button
-const QUIET_TICKS = 18;    // for this long the end screen does not take them: they may still be meant for the fight
+const QUIET_TICKS = 18;    // for this long the end screen does not take presses: they may be meant for the fight
 
 export function describeResult({ winner, by }, names) {
   const isDraw = winner === null;
@@ -14,7 +14,7 @@ export function describeResult({ winner, by }, names) {
   return { title, detail: isDraw ? 'Time is up, with equal health.' : 'Time is up, with more health left.' };
 }
 
-// elements: pause { dialog, resume, restart, quit, training, dummy, modes } and
+// elements: pause { dialog, resume, restart, select, quit, training, dummy, modes } and
 // end { dialog, heading, detail, rematch, select, quit }. training is a checkbox, dummy the group that
 // holds the radio buttons in modes.
 // actions: quit(), chooseFighters(), toggleMusic(), useUpKeys() for the keys that closed a screen, and
@@ -24,8 +24,10 @@ export function createMatchScreens(elements, actions) {
   let flight = null, names = [], isBlocked = true, shown = null, announced = null;
   let quietTicks = 0;
 
-  const { resume: resumeButton, restart: restartButton, quit: quitButton, training, dummy, modes } = elements.pause;
-  const pauseControls = [resumeButton, restartButton, quitButton, training, ...modes];
+  const {
+    resume: resumeButton, restart: restartButton, select: selectButton, quit: quitButton, training, dummy, modes,
+  } = elements.pause;
+  const pauseControls = [resumeButton, restartButton, selectButton, quitButton, training, ...modes];
   const endControls = [elements.end.rematch, elements.end.select, elements.end.quit];
 
   // controls: all there are; listControls: those on screen now, which a gamepad goes through
@@ -109,7 +111,8 @@ export function createMatchScreens(elements, actions) {
   function steer(screen, asked, pressed) {
     if (asked.previous) moveFocus(screen, -1);
     if (asked.next) moveFocus(screen, 1);
-    if (asked.confirm) screen.listControls()[screen.focused].click();
+    // A is also flying up, so it may still be meant for the fight
+    if (asked.confirm && quietTicks === 0) screen.listControls()[screen.focused].click();
     // the dialog hears its own keys; this is for a P pressed with the focus outside it
     else if (screen === pauseScreen && (asked.pause || pressed.KeyP)) resume();
   }
@@ -135,6 +138,12 @@ export function createMatchScreens(elements, actions) {
     if (event.code === 'KeyM') actions.toggleMusic();
     if (event.code === 'KeyP' && screen === pauseScreen) resume();
   }
+
+  // a mouse button that punches may go down as the end screen comes up; detail is 0 for other clicks
+  const unlessStrayClick = action => event => {
+    if (event?.detail > 0 && quietTicks > 0) return;
+    action();
+  };
 
   function listen(screen) {
     screen.controls.forEach((control, i) => control.addEventListener('focus', () => { screen.focused = i; }));
@@ -172,10 +181,11 @@ export function createMatchScreens(elements, actions) {
   [pauseScreen, endScreen].forEach(listen);
   elements.pause.resume.addEventListener('click', resume);
   elements.pause.restart.addEventListener('click', restart);
+  elements.pause.select.addEventListener('click', actions.chooseFighters);
   elements.pause.quit.addEventListener('click', actions.quit);
-  elements.end.rematch.addEventListener('click', restart);
-  elements.end.select.addEventListener('click', actions.chooseFighters);
-  elements.end.quit.addEventListener('click', actions.quit);
+  elements.end.rematch.addEventListener('click', unlessStrayClick(restart));
+  elements.end.select.addEventListener('click', unlessStrayClick(actions.chooseFighters));
+  elements.end.quit.addEventListener('click', unlessStrayClick(actions.quit));
   training.addEventListener('change', changeTraining);
   modes.forEach(mode => mode.addEventListener('change', () => { flight.dummy = mode.value; }));
   return { open, close, setBlocked, show, pause, handle };

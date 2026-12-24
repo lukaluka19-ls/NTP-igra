@@ -4,6 +4,7 @@ import { GRID_BUTTONS } from '../src/tenkaichi/input/bindings.js';
 import { COLUMNS, RANDOM, createPicking, drawOpponent, moveCursor } from '../src/tenkaichi/scenes/picking.js';
 import { createSelectScreen } from '../src/tenkaichi/scenes/selectScreen.js';
 import { loadGame } from './harness.js';
+import MODELS from '../tools/models/roster.json' with { type: 'json' };
 
 // 18 fighters, as in the game: two full rows and four in the last
 const keys = Array.from({ length: 18 }, (_, i) => `f${i}`);
@@ -196,6 +197,22 @@ test('the Back button steps back to your fighter and then leaves', () => {
   assert.strictEqual(heard.leaves, 1);
 });
 
+test('stepping back to choosing yourself says so in the status, which screen readers hear', () => {
+  const { elements } = openScreen();
+  elements.options[4].click();
+  elements.back.click();
+  assert.strictEqual(elements.status.textContent, elements.heading.textContent);
+});
+
+test('a key with Ctrl, Alt or Meta is left to the browser', () => {
+  const { press, focused, heard, elements } = openScreen();
+  let stopped = 0;
+  for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
+    for (const code of ['KeyD', 'KeyM', 'Home', 'ArrowRight']) press(code, { [modifier]: true, preventDefault: () => stopped++ });
+  }
+  assert.deepStrictEqual([focused(), heard.music, stopped, elements.options[0].tabIndex], [0, 0, 0, 0]);
+});
+
 test('Escape and a browser closing the dialog leave from either step', () => {
   for (const escape of [dialog => dialog.fire('cancel'), dialog => {
     dialog.open = false;
@@ -274,8 +291,8 @@ function press3d(game) {
   game.sandbox.__step(1);
 }
 
-function openSelect(search = '') {
-  const game = loadGame({ address: webAddress(search), globals: quiet });
+function openSelect(search = '', browser = {}) {
+  const game = loadGame({ address: webAddress(search), globals: { ...quiet, ...browser } });
   const options = [];
   game.byId('select3dFighters').append = (...added) => options.push(...added);
   if (game.sandbox.__game.scene === 'title') press3d(game);
@@ -292,23 +309,76 @@ test('the select has a button for every fighter and one for Random', () => {
   assert.strictEqual(game.options.length, game.sandbox.__chars.length + 1);
 });
 
-test('the two chosen fighters are the ones the 3D fight is asked for', () => {
-  const game = openSelect();
+// a context that draws nothing, with just the answers three.js needs to set itself up
+function createBlankContext() {
+  const answers = {
+    getShaderPrecisionFormat: () => ({ precision: 1 }),
+    getContextAttributes: () => ({}),
+    getExtension: () => null,
+    getSupportedExtensions: () => [],
+    getParameter: name => (name === 'VERSION' ? 'WebGL 2.0' : new Int32Array(4)),
+  };
+  const isConstant = key => /^[A-Z0-9_]+$/.test(String(key));
+  return new Proxy({}, { get: (_, key) => answers[key] ?? (isConstant(key) ? String(key) : () => ({})) });
+}
+
+// the select in a browser whose 3D fight gets as far as asking for its files, none of which arrive
+function openSelectWithLoading() {
+  const asked = [];
+  const browser = {
+    AbortController, AbortSignal, Headers,
+    Request: class { constructor(url) { this.url = url; } },
+    fetch: ({ url }) => {
+      asked.push(url);
+      return new Promise(() => {});
+    },
+    clearTimeout: () => {},
+    document: {
+      createElementNS: () => ({ addEventListener() {}, removeEventListener() {}, set src(url) { asked.push(url); } }),
+    },
+  };
+  const game = openSelect('', browser);
+  game.byId('view3d').getContext = createBlankContext;
+  return { ...game, asked };
+}
+
+const listFighterRequests = asked => asked.filter(file => /heads|fighters/.test(file));
+
+test('the 3D fight loads the two chosen fighters, you first', async () => {
+  const game = openSelectWithLoading();
   game.choose(indexOf(game, 'gari'));
   game.choose(indexOf(game, 'kofi'));
-  assert.deepStrictEqual([scene(game), chosen(game)], ['fight3d', ['gari', 'kofi']]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepStrictEqual(listFighterRequests(game.asked), [
+    `tenkaichi/fighters/${MODELS.gari}.glb`, 'images/heads/gari.png',
+    `tenkaichi/fighters/${MODELS.kofi}.glb`, 'images/heads/kofi.png',
+  ]);
 });
 
-test('Choose fighters on the end screen comes back to the select, keeping the last picks', () => {
+const findCursor = game => game.options.findIndex(option => option.tabIndex === 0);
+
+test('Choose fighters on the end screen comes back to the select, with the cursor on the last picks', () => {
   const game = openSelect();
   game.choose(indexOf(game, 'gari'));
   game.choose(indexOf(game, 'kofi'));
   game.fire('end3dSelect', 'click');
   assert.strictEqual(scene(game), 'select3d');
   assert.strictEqual(game.byId('view3d').hidden, true);
+  assert.strictEqual(findCursor(game), indexOf(game, 'gari'));
+  game.choose(findCursor(game));
+  assert.strictEqual(findCursor(game), indexOf(game, 'kofi'));
+  game.choose(findCursor(game));
+  assert.deepStrictEqual([scene(game), chosen(game)], ['fight3d', ['gari', 'kofi']]);
+});
+
+test('Choose fighters on the pause dialog of training comes back to the select with training still on', () => {
+  const game = openSelect();
+  game.sandbox.__sel.training = true;    // as an address with &training leaves it
   game.choose(indexOf(game, 'gari'));
   game.choose(indexOf(game, 'kofi'));
-  assert.deepStrictEqual(chosen(game), ['gari', 'kofi']);
+  game.sandbox.__sel.training = false;    // the match is what says it is training
+  game.fire('pause3dSelect', 'click');
+  assert.deepStrictEqual([scene(game), game.sandbox.__sel.training], ['select3d', true]);
 });
 
 test('a plain ?3d address opens the select, carrying &training; a name or &bench goes to the fight', () => {

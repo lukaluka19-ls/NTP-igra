@@ -152,3 +152,20 @@ test('a heavy blow shakes the camera, but not when motion is reduced', () => {
   assert.ok(joltedShift(false) > 0.02);
   assert.strictEqual(joltedShift(true), 0);
 });
+
+test('a jolt left over from the match before does not shake the start of the next', () => {
+  const [me, them] = [fighter(0, 0, 0), fighter(0, 0, 8)];
+  const startMatch = before => {
+    const camera = createLens(), chase = createChaseCamera(camera);
+    before(chase);
+    chase.react({ type: 'newMatch' });
+    chase.follow(me, them, 1, false);
+    return camera.position;
+  };
+  const calm = startMatch(() => {});
+  const jolted = startMatch(chase => {
+    chase.follow(me, them, 1, false);
+    chase.react({ type: 'ko' });
+  });
+  assert.ok(jolted.distanceTo(calm) < 1e-9, `shaken by ${jolted.distanceTo(calm)} m`);
+});

@@ -53,7 +53,7 @@ Press **Training** on the title screen (or `T`), pick your fighter, then the dum
 
 ## 3D fight
 
-A flying fight against the computer in 3D, in the style of Budokai Tenkaichi. Press **3D FIGHT** on the title screen (or `3`), or add `?3d` to the address. Choose your fighter and then your opponent, or leave the opponent to chance with **Random**: click, or move with the arrows or `W` `A` `S` `D` and press `Enter` or `Space`; on a gamepad use the D-pad or stick, A to pick, B to step back and Back to leave. The end screen offers **Choose fighters** again. `?3d=neven` skips the choosing and puts you in as Neven against Rajs, and `?3d&training` opens training. It needs a web address (`npm run dev` or the online game, not `dist\index.html` from disk), a browser with WebGL2 and a keyboard or gamepad: there are no touch controls.
+A flying fight against the computer in 3D, in the style of Budokai Tenkaichi. Press **3D FIGHT** on the title screen (or `3`), or add `?3d` to the address. Choose your fighter and then your opponent, or leave the opponent to chance with **Random**: click, or move with the arrows or `W` `A` `S` `D` and press `Enter` or `Space`; on a gamepad use the D-pad or stick, A to pick, B to step back and Back to leave. The pause and end screens offer **Choose fighters** again. `?3d=neven` skips the choosing and puts you in as Neven against Rajs, and `?3d&training` opens training. It needs a web address (`npm run dev` or the online game, not `dist\index.html` from disk), a browser with WebGL2 and a keyboard or gamepad: there are no touch controls.
 
 | Action | Keyboard and mouse | Gamepad |
 |---|---|---|
