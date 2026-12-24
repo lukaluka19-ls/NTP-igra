@@ -7,6 +7,7 @@ const TICKS_PER_SECOND = 60;
 export const HEALTH_SEGMENTS = 3;
 const SEGMENT_HEALTH = MAX_HEALTH / HEALTH_SEGMENTS;
 const COMBO_LINGER = 60;    // ticks a combo stays up after it is over, to be read
+const SHOUT_LINGER = 90;    // and the call of a signature or super
 
 // the share of each health segment that is left, the first to empty last
 export const fillSegments = health => Array.from({ length: HEALTH_SEGMENTS },
@@ -28,6 +29,26 @@ export function createComboBoard() {
 
   // the hits to show for each fighter, or null; ticks: since the last call
   const show = (fighters, ticks) => fighters.map((fighter, i) => note(fighter, i, ticks));
+  const clear = () => { sides = []; };
+  return { show, clear };
+}
+
+// The call of each fighter's signature or super, for a moment from when it begins.
+// calls: of each, { signature: { shout }, super: { shout } }
+export function createShoutBoard() {
+  let sides = [];
+  const hear = ({ type, fighter, state }, calls) => {
+    if (type !== 'began' || (state !== 'signature' && state !== 'super')) return;
+    const { shout } = calls[fighter][state];
+    sides[fighter] = { text: state === 'super' ? `SUPER! ${shout}` : shout, left: SHOUT_LINGER };
+  };
+
+  // the words to show for each fighter, or null; ticks: since the last call
+  function show(cues, calls, ticks) {
+    sides.filter(Boolean).forEach(side => { side.left -= ticks; });
+    cues.forEach(cue => hear(cue, calls));
+    return [0, 1].map(i => (sides[i]?.left > 0 ? sides[i].text : null));
+  }
   const clear = () => { sides = []; };
   return { show, clear };
 }

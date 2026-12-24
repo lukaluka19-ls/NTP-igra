@@ -221,6 +221,134 @@ BEATEN = Pose(
     feet={'L': (0.05, 0, 0), 'R': (0.05, 0, 0)},
 )
 
+# the signatures and supers, ready for every look in src/tenkaichi/abilities to ask for. Those of a
+# move timed by the sim are spread over its ticks, so where in the clip the thing leaves matters.
+
+# something big from over the head; it leaves a little past half way
+HEFTED = Pose(
+    drop=0.1, lean=-6, nod=-6, open_hands=True,
+    limbs=mirror({'UpperArm': (0.4, 0.15, 1), 'Forearm': (-0.15, 0.05, 1)}),
+    feet={'L': (0.1, 0.05, 0), 'R': (0.1, -0.05, 0)},
+)
+HEFTED_BACK = Pose(
+    drop=0.08, shift=-0.06, lean=-20, nod=-10, open_hands=True,
+    limbs=mirror({'UpperArm': (0.4, -0.4, 0.9), 'Forearm': (-0.1, -0.65, 0.75)}),
+    feet={'L': (0.1, 0.05, 0), 'R': (0.1, -0.05, 0)},
+)
+HURLED = Pose(
+    drop=0.12, shift=0.16, lean=24, nod=-8, open_hands=True,
+    limbs=mirror({'UpperArm': (0.2, 0.9, 0.45), 'Forearm': (0, 1, 0.2)}),
+    feet={'L': (0.1, 0.12, 0), 'R': (0.1, -0.05, 0)},
+)
+HURLED_THROUGH = Pose(
+    drop=0.16, shift=0.2, lean=36, nod=-14, open_hands=True,
+    limbs=mirror({'UpperArm': (0.2, 0.85, -0.4), 'Forearm': (0, 0.75, -0.65)}),
+    feet={'L': (0.1, 0.12, 0), 'R': (0.1, -0.05, 0)},
+)
+
+# one hand from behind the ear; it leaves half way
+PITCH_WIND = Pose(
+    drop=0.08, turn=-18, twist=-30, lean=-6, open_hands=True,
+    limbs={'R UpperArm': (0.65, -0.65, 0.35), 'R Forearm': (0.2, -0.15, 1),
+           'L UpperArm': (0.3, 0.9, -0.1), 'L Forearm': (0, 1, 0.15)},
+    feet={'L': (0.05, 0.15, 0), 'R': (0.06, -0.08, 0)},
+)
+PITCH_OUT = Pose(
+    drop=0.1, shift=0.14, turn=12, twist=22, lean=16, open_hands=True,
+    limbs={'R UpperArm': (0.3, 0.95, 0.25), 'R Forearm': (0, 1, 0.1),
+           'L UpperArm': (0.6, -0.45, -0.6), 'L Forearm': (0.25, 0.4, -0.65)},
+    feet={'L': (0.05, 0.15, 0), 'R': (0.06, -0.08, 0)},
+)
+PITCH_THROUGH = Pose(
+    drop=0.13, shift=0.16, turn=18, twist=32, lean=28, open_hands=True,
+    limbs={'R UpperArm': (-0.1, 0.8, -0.55), 'R Forearm': (-0.45, 0.65, -0.55),
+           'L UpperArm': (0.6, -0.45, -0.6), 'L Forearm': (0.25, 0.4, -0.65)},
+    feet={'L': (0.05, 0.15, 0), 'R': (0.06, -0.08, 0)},
+)
+
+# gathered wide, then thrust out with both hands half way
+GATHERED_WIDE = Pose(
+    drop=0.14, lean=-12, nod=-16, open_hands=True,
+    limbs=mirror({'UpperArm': (1, -0.1, 0.35), 'Forearm': (0.35, 0.1, 0.95)}),
+    feet={'L': (0.12, 0.04, 0), 'R': (0.12, -0.04, 0)},
+)
+THRUST = Pose(
+    drop=0.14, shift=0.14, lean=18, nod=-8, open_hands=True,
+    limbs=mirror({'UpperArm': (0.1, 1, 0), 'Forearm': (-0.12, 1, 0.08), 'Hand': (0, 0.6, 0.8)}),
+    feet={'L': (0.12, 0.1, 0), 'R': (0.12, -0.08, 0)},
+)
+
+FLEXED = dict(lean=-8, nod=-8, feet={'L': (0.12, 0, 0), 'R': (0.12, 0, 0)})
+FLEX_UP = Pose(
+    drop=0.06, limbs=mirror({'UpperArm': (1, -0.05, 0.05), 'Forearm': (-0.15, 0.1, 1)}), **FLEXED,
+)
+FLEX_SQUEEZED = Pose(
+    drop=0.11, limbs=mirror({'UpperArm': (1, 0.1, -0.05), 'Forearm': (-0.5, 0.2, 0.9)}), **FLEXED,
+)
+
+# a guitar: the left hand on the neck, out to the side, the right across the strings
+STRUMMING = dict(
+    lean=-8, twist=8,
+    feet={'L': (0.14, 0.05, 0), 'R': (0.1, -0.05, 0)},
+)
+STRUM_UP = Pose(
+    drop=0.08, nod=8,
+    limbs={'L UpperArm': (0.8, 0.3, -0.55), 'L Forearm': (0.55, 0.75, 0.35),
+           'R UpperArm': (0.55, 0.25, -0.8), 'R Forearm': (-0.55, 0.85, 0.35)}, **STRUMMING,
+)
+STRUM_DOWN = Pose(
+    drop=0.11, nod=16,
+    limbs={'L UpperArm': (0.8, 0.3, -0.55), 'L Forearm': (0.55, 0.75, 0.35),
+           'R UpperArm': (0.55, 0.25, -0.8), 'R Forearm': (-0.45, 0.8, -0.45)}, **STRUMMING,
+)
+
+# taking hold of someone
+REACHING = Pose(
+    drop=0.1, shift=-0.04, lean=8, open_hands=True,
+    limbs=mirror({'UpperArm': (0.8, 0.5, -0.1), 'Forearm': (0.25, 0.95, 0.15)}),
+    feet={'L': (0.08, 0.1, 0), 'R': (0.08, -0.08, 0)},
+)
+CLUTCHING = Pose(
+    drop=0.14, shift=0.2, lean=22, nod=-10,
+    limbs=mirror({'UpperArm': (0.25, 0.95, 0.05), 'Forearm': (-0.55, 0.8, 0.1)}),
+    feet={'L': (0.08, 0.25, 0), 'R': (0.08, -0.08, 0)},
+)
+
+# carried off and kicking
+CARRIED_ONE = Pose(
+    drop=-0.1, lean=-10, nod=-18, open_hands=True,
+    limbs={'L UpperArm': (0.9, 0.15, 0.3), 'L Forearm': (0.5, 0.35, 0.8),
+           'R UpperArm': (0.75, -0.2, -0.35), 'R Forearm': (0.5, 0.45, 0.2),
+           'L Thigh': (0.12, 0.6, -0.8), 'L Calf': (0.08, -0.35, -0.95), 'L Foot': (0.05, 0, -1),
+           'R Thigh': (0.1, -0.15, -1), 'R Calf': (0.08, -0.65, -0.75), 'R Foot': (0.05, -0.3, -1)},
+)
+CARRIED_TWO = Pose(
+    drop=-0.1, lean=-4, bend=6, nod=-6, open_hands=True,
+    limbs={'L UpperArm': (0.75, -0.2, -0.35), 'L Forearm': (0.5, 0.45, 0.2),
+           'R UpperArm': (0.9, 0.15, 0.3), 'R Forearm': (0.5, 0.35, 0.8),
+           'L Thigh': (0.1, -0.15, -1), 'L Calf': (0.08, -0.65, -0.75), 'L Foot': (0.05, -0.3, -1),
+           'R Thigh': (0.12, 0.6, -0.8), 'R Calf': (0.08, -0.35, -0.95), 'R Foot': (0.05, 0, -1)},
+)
+
+# a sliding tackle: tipped back, hips low, one leg out in front
+SLIDING = dict(
+    tip=34, nod=26, open_hands=True,
+    limbs={'L UpperArm': (0.85, 0.3, -0.2), 'L Forearm': (0.5, 0.8, 0.1),
+           'R UpperArm': (0.55, -0.45, -0.75), 'R Forearm': (0.35, -0.2, -0.9),
+           'L Thigh': (0.08, 0.74, -0.71), 'L Calf': (0.05, 0.76, -0.68), 'L Foot': (0.05, 0.3, 0.9),
+           'R Thigh': (0.3, 0.95, 0.1), 'R Calf': (0.1, -0.45, -0.9), 'R Foot': (0.1, 0.85, -0.5)},
+)
+SLIDE_ONE = Pose(drop=0.57, lean=14, **SLIDING)
+SLIDE_TWO = Pose(drop=0.6, lean=18, **SLIDING)
+
+# astride something, hands on the reins
+ASTRIDE = dict(
+    limbs={**mirror({'UpperArm': (0.2, 0.45, -0.85), 'Forearm': (-0.3, 1, 0)}),
+           **mirror({'Thigh': (0.55, 0.75, -0.4), 'Calf': (0.2, -0.2, -1), 'Foot': (0.15, 0.4, -0.9)})},
+)
+RIDE_ONE = Pose(drop=0.02, lean=8, **ASTRIDE)
+RIDE_TWO = Pose(drop=-0.03, lean=14, nod=-6, **ASTRIDE)
+
 CLIPS = {
     'hook': [Key(0, GUARD), Key(0.1, HOOK_WIND), Key(0.2, HOOK_OUT), Key(0.3, HOOK_THROUGH), Key(0.6, GUARD)],
     'kick': [Key(0, GUARD), Key(0.12, KICK_CHAMBER), Key(0.24, KICK_OUT), Key(0.36, KICK_OUT),
@@ -241,4 +369,14 @@ CLIPS = {
     'intro': [Key(0, RELAXED), Key(0.22, FISTS_APART), Key(0.36, FISTS_MET), Key(0.6, FISTS_MET), Key(1, GUARD)],
     'victory': [Key(0, GUARD), Key(0.3, GATHERING), Key(0.55, FIST_HIGH), Key(0.8, FIST_PUMPED), Key(1.05, FIST_HIGH)],
     'defeat': [Key(0, GUARD), Key(0.5, SAGGING), Key(1.2, BEATEN)],
+    'throwOver': [Key(0, GUARD), Key(0.14, HEFTED), Key(0.26, HEFTED_BACK), Key(0.36, HURLED), Key(0.48, HURLED_THROUGH),
+                  Key(0.66, GUARD)],
+    'throwForward': [Key(0, GUARD), Key(0.18, PITCH_WIND), Key(0.3, PITCH_OUT), Key(0.42, PITCH_THROUGH), Key(0.6, GUARD)],
+    'cast': [Key(0, GUARD), Key(0.24, GATHERED_WIDE), Key(0.36, THRUST), Key(0.56, THRUST), Key(0.72, GUARD)],
+    'flex': [Key(0, GUARD), Key(0.12, FLEX_UP), Key(0.3, FLEX_SQUEEZED), Key(0.5, FLEX_UP)],
+    'strum': [Key(0, STRUM_UP), Key(0.2, STRUM_DOWN), Key(0.4, STRUM_UP)],
+    'grab': [Key(0, GUARD), Key(0.14, REACHING), Key(0.28, CLUTCHING), Key(0.5, CLUTCHING)],
+    'held': [Key(0, CARRIED_ONE), Key(0.35, CARRIED_TWO), Key(0.7, CARRIED_ONE)],
+    'slide': [Key(0, SLIDE_ONE), Key(0.25, SLIDE_TWO), Key(0.5, SLIDE_ONE)],
+    'ride': [Key(0, RIDE_ONE), Key(0.3, RIDE_TWO), Key(0.6, RIDE_ONE)],
 }

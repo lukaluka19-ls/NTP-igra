@@ -20,17 +20,20 @@ export function pickFighters([player, opponent], roster) {
   return [find(player) ?? find(DEFAULT_PLAYER), find(opponent) ?? find(OPPONENT)];
 }
 
+// for the sim, which does not read the roster: the keys of each one's moves
+export const listAbilities = characters => characters.map(({ signature, superAbility }) => ({ signature, super: superAbility }));
+
 // a match and the computer that plays in it, both from the same new seed
-function startMatch(keys, seed, isTraining) {
-  const match = createMatch({ keys, seed, isTraining, arena: { rocks: scatterRocks(seed) } });
+function startMatch(keys, seed, isTraining, abilities) {
+  const match = createMatch({ keys, seed, isTraining, abilities, arena: { rocks: scatterRocks(seed) } });
   return { match, rival: createDummy(createCpu(seed)) };
 }
 
 // pickSeed: called once for every match. opponent: what they do outside training, 'fight' or 'stand'
-export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, opponent = 'fight' } = {}) {
-  const started = startMatch(keys, pickSeed(), isTraining);
+export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, opponent = 'fight', abilities } = {}) {
+  const started = startMatch(keys, pickSeed(), isTraining, abilities);
   return {
-    keys, pickSeed, ...started, cues: createCueQueue(started.match), paused: false,
+    keys, abilities, pickSeed, ...started, cues: createCueQueue(started.match), paused: false,
     opponent,
     dummy: 'stand',   // what they do in training
     tick: 0,          // counts on from match to match
@@ -40,8 +43,8 @@ export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, 
 }
 
 // a flight as the scene starts one: with an entrance, except for the benchmark
-export function openFlight(keys, pickSeed, { isTraining, isBench }) {
-  const flight = createFlight(keys, pickSeed, { isTraining });
+export function openFlight(keys, pickSeed, { isTraining, isBench, abilities }) {
+  const flight = createFlight(keys, pickSeed, { isTraining, abilities });
   flight.introTicks = isBench ? 0 : INTRO_TICKS;
   return flight;
 }
@@ -58,7 +61,7 @@ export const hasEnded = flight => flight.overTicks >= END_TICKS;
 
 // another match between the same two, from the pause or the end screen
 export function restartFlight(flight, isTraining = flight.match.isTraining) {
-  const fresh = startMatch(flight.keys, flight.pickSeed(), isTraining);
+  const fresh = startMatch(flight.keys, flight.pickSeed(), isTraining, flight.abilities);
   Object.assign(flight, fresh, { introTicks: 0, overTicks: 0, paused: false });
   flight.cues.startOver(flight.match);
 }

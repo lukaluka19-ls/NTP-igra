@@ -1,0 +1,21 @@
+// What every signature and super does, by the key config/characters.js gives it: the sim's side of
+// them. looks.js is the view's. A key without rules of its own gets the stand-in for its slot.
+// How to add one: "3D abilities" in ARCHITECTURE.md.
+
+import { beer } from './beer.rules.js';
+import { chair } from './chair.rules.js';
+import { STAND_INS } from './standIn.rules.js';
+
+export const ABILITY_RULES = Object.freeze({ beer, chair });
+
+export const findRules = (key, slot) => ABILITY_RULES[key] ?? STAND_INS[slot];
+
+// what a shot of a move has where its rules do not say otherwise
+const SHOT = { radius: 0.5, life: 150, stun: 24, push: 0.1, blockstun: 20, guardDamage: 25, rockDamage: 100 };
+
+const listShots = rules => Object.entries(rules.shots ?? {})
+  .map(([name, shot]) => [name, Object.freeze({ ...SHOT, ...shot, isAbility: true })]);
+
+// every shot of every move, by its name, which no two may share
+export const ABILITY_SHOTS = Object.freeze(Object.fromEntries(
+  [...Object.values(ABILITY_RULES), ...Object.values(STAND_INS)].flatMap(listShots)));

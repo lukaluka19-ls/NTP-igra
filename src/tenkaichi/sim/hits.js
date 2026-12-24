@@ -1,14 +1,17 @@
 // Which blows reach their target this tick, and what a blow or a shot does to whoever it meets.
 // strike takes { attacker, defender, move, power, source }; source is where it comes from, which
-// decides the side that is hit and the way they are thrown.
+// decides the side that is hit and the way they are thrown. A move with isAbility is a signature's or
+// a super's: it gives its user no energy and no power-up changes it. A blow without a launch stuns;
+// with burn ({ ticks, damage }) it drains health after, with daze (ticks) and dazeHits it dazes.
 
 import { aheadOf, isInFront, measureReach } from './body.js';
 import { enter } from './fighter.js';
 import { MOVES, isActive } from './moves.js';
 import { STATES } from './states.js';
 import {
-  BODY_HEIGHT, CHIP_SHARE, DAZE_TICKS, ENERGY_PER_DAMAGE_DEALT, ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED,
-  MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS, STEEPEST_LAUNCH,
+  BODY_HEIGHT, CHIP_SHARE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, ENERGY_PER_DAMAGE_DEALT,
+  ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS, SPIN_DAMAGE_TAKEN,
+  STEEPEST_LAUNCH,
 } from './tuning.js';
 
 export function canBeHit(fighter, move) {
@@ -64,9 +67,9 @@ function isPerfect(tick, source, defender) {
   return isTimed && Boolean(STATES[defender.state].canParry) && isInFront(defender, source);
 }
 
-function report(match, type, fighter) {
+export function report(match, type, fighter, details) {
   const { x, y, z } = fighter.pos;
-  match.events.push({ type, fighter: match.fighters.indexOf(fighter), pos: { x, y: y + BODY_HEIGHT / 2, z } });
+  match.events.push({ type, fighter: match.fighters.indexOf(fighter), pos: { x, y: y + BODY_HEIGHT / 2, z }, ...details });
 }
 
 function stunParried(attacker) {
@@ -100,15 +103,19 @@ function gainEnergy(fighter, amount) {
   fighter.energy = Math.min(MAX_ENERGY, fighter.energy + amount);
 }
 
-function takeHealth(attacker, defender, damage) {
+function takeHealth({ attacker, defender, move }, damage) {
   defender.health -= damage;
-  gainEnergy(attacker, damage * ENERGY_PER_DAMAGE_DEALT);
+  if (!move.isAbility) gainEnergy(attacker, damage * ENERGY_PER_DAMAGE_DEALT);
   gainEnergy(defender, damage * ENERGY_PER_DAMAGE_TAKEN);
 }
 
-function block(match, { attacker, defender, move, source }) {
-  const chip = move.damage * CHIP_SHARE;
-  takeHealth(attacker, defender, Math.min(chip, Math.max(0, defender.health - 1)));    // chip never takes the last point
+// what the blow costs in health, before any guard
+const measureDamage = ({ attacker, move }) => move.damage * (move.isAbility ? 1 : attacker.boost?.damage ?? 1);
+
+function block(match, blow) {
+  const { defender, move, source } = blow;
+  const chip = measureDamage(blow) * CHIP_SHARE;
+  takeHealth(blow, Math.min(chip, Math.max(0, defender.health - 1)));    // chip never takes the last point
   defender.guard -= move.guardDamage;
   push(source, defender, move.push);
   enter(defender, 'block');
@@ -120,7 +127,7 @@ function block(match, { attacker, defender, move, source }) {
 function breakGuard(match, defender) {
   defender.guard = MAX_GUARD;
   enter(defender, 'dazed');
-  defender.stun = DAZE_TICKS;
+  Object.assign(defender, { stun: DAZE_TICKS, dazeWait: DAZE_AGAIN_TICKS });
   report(match, 'guardBroken', defender);
 }
 
@@ -145,15 +152,59 @@ function knockOut(match, { defender, source }) {
   report(match, 'ko', defender);
 }
 
+// a daze that a move brought on lasts through hits, until as many as it allows have landed
+function daze({ defender, move, source }) {
+  push(source, defender, move.push);
+  enter(defender, 'dazed');
+  Object.assign(defender, { stun: move.daze, dazeHits: move.dazeHits ?? Infinity, dazeWait: DAZE_AGAIN_TICKS });
+}
+
+function hitWhileDazed(match, { defender, move, source }) {
+  defender.dazeHits--;
+  if (defender.dazeHits > 0) {
+    push(source, defender, move.push);
+    return;
+  }
+  fling(source, defender, DAZE_END_SPEED);
+  enter(defender, 'launched');
+  defender.isChaseable = false;
+  report(match, 'launched', defender);
+}
+
+// what a blow that got through does to one who is still standing
+function affect(match, blow) {
+  const { defender, move } = blow;
+  if (move.launch) launch(match, blow);
+  else if (move.daze && defender.dazeWait === 0) daze(blow);
+  else if (defender.dazeHits > 0) hitWhileDazed(match, blow);
+  else if (defender.state !== 'held') stagger(blow);    // the one held stays held
+}
+
+// one who spins goes on through everything; one braced, through what neither throws nor dazes
+const goesThrough = ({ ability }, move) => Boolean(ability?.spins || (ability?.braces && !move.launch && !move.daze));
+
+const startBurn = ({ ticks, damage }) => ({ left: ticks, rate: damage / ticks });
+
 function wound(match, blow) {
   const { attacker, defender, move } = blow;
+  const isSpinning = Boolean(defender.ability?.spins);
   const least = match.isTraining ? 1 : 0;    // nobody drops in training
-  const damage = Math.min(move.damage, defender.health - least);
-  takeHealth(attacker, defender, damage);
+  const taken = isSpinning ? SPIN_DAMAGE_TAKEN : 1;
+  const damage = Math.min(measureDamage(blow) * taken, defender.health - least);
+  takeHealth(blow, damage);
   attacker.combo.hits++;
   attacker.combo.damage += damage;
   report(match, 'hit', defender);
-  if (defender.health <= 0) knockOut(match, blow);
-  else if (move.launch) launch(match, blow);
-  else stagger(blow);
+  if (defender.health <= 0) {
+    knockOut(match, blow);
+    return;
+  }
+  if (move.burn && !isSpinning) defender.burn = startBurn(move.burn);
+  if (!goesThrough(defender, move)) affect(match, blow);
+}
+
+// a move's blow from the body of its user; true, as it met them, blocked or not
+export function strikeBody(match, attacker, defender, move) {
+  if (strike(match, { attacker, defender, move: { ...move, isAbility: true }, power: 0, source: attacker })) stunParried(attacker);
+  return true;
 }

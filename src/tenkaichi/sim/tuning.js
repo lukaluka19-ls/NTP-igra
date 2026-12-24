@@ -38,6 +38,12 @@ export const KO_DRAG = 0.04, KO_GRAVITY = 0.006, KO_SPEED = perTick(36);
 export const REST_SPEED = perTick(0.1);    // slower than this on the ground is lying still
 export const STEEPEST_LAUNCH = 0.7, GROUND_LIFT = 0.2;    // radians
 
+// what a signature or a super costs its target in all, as in the 2D game
+export const ABILITY_DAMAGE = Object.freeze({ signature: 10, super: 20 });
+export const DAZE_AGAIN_TICKS = 180;     // control a fighter has had before a move can daze them again
+export const DAZE_END_SPEED = perTick(12);    // thrown by the hit that ends such a daze
+export const SPIN_DAMAGE_TAKEN = 0.5;    // share taken by one who spins
+
 export const MAX_ENERGY = 100, CHARGE_GAIN = perTick(25);
 export const ENERGY_PER_DAMAGE_DEALT = 0.7, ENERGY_PER_DAMAGE_TAKEN = 1.2;
 export const ENERGY_COSTS = Object.freeze({ smallShot: 8, bigShot: 30, signature: 50, super: 100 });

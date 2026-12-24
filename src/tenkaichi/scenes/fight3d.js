@@ -13,26 +13,33 @@ import { keys, pressed } from '../../engine/InputHandler.js';
 import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
 import { CHARS, playable } from '../../entities/fighters/roster.js';
+import { signatureOf, superOf } from '../../entities/fighters/signatures/registry.js';
 import {
   createFreshPress, createInputReader, findGamepad, hasSkipPress, isSkipHeld, wantsToLeave,
 } from '../input/readInput.js';
-import { openRenderer, isContextLost, dropGpuCopies, drawView, setDrawHeight, readDrawStats, waitForDrawing } from '../view/renderer.js';
+import {
+  openRenderer, isContextLost, dropGpuCopies, drawView, compileView, setDrawHeight, readDrawStats, waitForDrawing,
+} from '../view/renderer.js';
 import { loadAssets } from '../view/assets.js';
 import { RIVER_FILES, buildRiver } from '../view/arenas/river.js';
 import { createFighterView, listFighterFiles } from '../view/fighterView.js';
 import { createChaseCamera } from '../view/chaseCamera.js';
 import { createStagedCamera } from '../view/stagedCamera.js';
+import { findLook } from '../abilities/looks.js';
 import { pickPart } from '../view/restAfterResult.js';
+import { createAbilityViews } from '../view/abilityViews.js';
 import { createEffects } from '../view/effects.js';
 import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
 import { createFrameClock } from '../view/frameClock.js';
 import { createHud } from '../view/hud.js';
-import { createComboBoard, createTrainingBoard, formatClock, locateArrow } from '../view/hudReadouts.js';
+import {
+  createComboBoard, createShoutBoard, createTrainingBoard, formatClock, locateArrow,
+} from '../view/hudReadouts.js';
 import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
 import { startLoad } from './loadAttempt.js';
 import {
-  hasEnded, measureLowestShare, openFlight, pickFighters, pilotFlight, readEntrance, restartFlight,
+  hasEnded, listAbilities, measureLowestShare, openFlight, pickFighters, pilotFlight, readEntrance, restartFlight,
 } from './flight.js';
 import { createMatchScreens } from './matchScreens.js';
 import { announceWinner, playCues } from './soundCues.js';
@@ -49,6 +56,7 @@ const ARROW_BOX = Object.freeze({ left: 50, right: W - 50, top: 250, bottom: H -
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);
 const focus = new THREE.Vector3();
 const comboBoard = createComboBoard();
+const shoutBoard = createShoutBoard();
 const trainingBoard = createTrainingBoard();
 const hud = createHud(hudCanvas);
 const clock = createFrameClock();
@@ -56,7 +64,7 @@ const clock = createFrameClock();
 // phase: loading, ready or error
 const stage = {
   phase: 'loading', attempt: null, arrived: 0, total: 0, problem: '',
-  characters: [], files: {}, flight: null, readInput: null,
+  characters: [], calls: [], files: {}, flight: null, readInput: null,
   padLeave: null,       // true on the tick the gamepad's Back goes down
   padSkip: null,        // true on the tick a button of the gamepad that skips goes down
   arena: null, views: [], effects: null, chase: null, staged: null, drawnTick: 0,
@@ -149,7 +157,8 @@ function applyQuality() {
 function buildStage(files) {
   stage.arena = buildRiver(files);
   stage.views = stage.characters.map(character => createFighterView(files, character));
-  stage.effects = createEffects(files);
+  const abilityKeys = listAbilities(stage.characters).flatMap(({ signature, super: full }) => [signature, full]);
+  stage.effects = createEffects(files, createAbilityViews(abilityKeys));
   stage.arena.scene.add(...stage.views.map(fighterView => fighterView.object), stage.effects.object);
   stage.chase = createChaseCamera(camera, stage.arena.floorAt);
   stage.staged = createStagedCamera(camera, stage.arena.floorAt);
@@ -158,6 +167,7 @@ function buildStage(files) {
     stage.arena.scene.add(stage.benchEffect.object);
   }
   applyQuality();
+  compileView(stage.arena.scene, camera);
   stage.drawnTick = stage.flight.tick;
   stage.phase = 'ready';
   showPanel();
@@ -231,9 +241,10 @@ function prepareFlight() {
   Object.assign(stage, {
     bench: isBench ? { log: createBenchLog(), report: null } : null,
     characters,
+    calls: characters.map(character => ({ signature: signatureOf(character), super: superOf(character) })),
     files: { ...RIVER_FILES, ...listFighterFiles(characters) },
     flight: openFlight(characters.map(character => character.key), createSeedPicker(isBench),
-      { isTraining: SEL.training && !isBench, isBench }),
+      { isTraining: SEL.training && !isBench, isBench, abilities: listAbilities(characters) }),
     readInput: createInputReader(),
     padLeave: createFreshPress(wantsToLeave),
     padSkip: createFreshPress(isSkipHeld),
@@ -244,6 +255,7 @@ function prepareFlight() {
 
 function clearBoards() {
   comboBoard.clear();
+  shoutBoard.clear();
   trainingBoard.clear();
 }
 
@@ -314,7 +326,7 @@ function drawFight() {
   const ticks = time - stage.drawnTick, still = wantsStillness();
   const news = cues.take();
   stage.drawnTick = time;
-  playCues(news, stage.characters);
+  playCues(news, stage.characters, stage.calls);
   showFighters(entrance, ticks);
   stage.benchEffect?.show(player.pos, opponent.pos, match.tick, isEffectOn(match.tick));
   news.forEach(stage.chase.react);
@@ -324,7 +336,7 @@ function drawFight() {
   stage.arena.follow(focus.copy(player.pos));      // shadows are sharp around the player
   drawView(stage.arena.scene, camera);
   if (news.some(cue => cue.type === 'newMatch')) clearBoards();
-  return { ticks, entrance, isCloseUp };
+  return { news, ticks, entrance, isCloseUp };
 }
 
 function listNotes() {
@@ -334,9 +346,13 @@ function listNotes() {
   return notes;
 }
 
+// a power-up in words, with the seconds it has left
+const describeBoost = boost => (boost ? `${findLook(boost.key).label} ${Math.ceil(boost.ticks / 60)} s` : null);
+
 // rounded so that no one still standing shows no health
-const readVitals = ({ health, energy, guard, healUsed }) =>
-  ({ health: Math.ceil(health), energy: Math.floor(energy), guard: Math.ceil(guard), healUsed });
+const readVitals = ({ health, energy, guard, healUsed, boost }) => ({
+  health: Math.ceil(health), energy: Math.floor(energy), guard: Math.ceil(guard), healUsed, boost: describeBoost(boost),
+});
 
 function findArrow(player, opponent) {
   const chest = focus.copy(opponent.pos).setY(opponent.pos.y + CHEST);
@@ -351,11 +367,12 @@ function pickBanner({ result }) {
   return result.by === 'ko' ? 'K.O.' : 'TIME!';
 }
 
-// the banner and the combos make way for the end screen, which says it in full
-function listShouts(match, ticks, isCloseUp) {
-  if (hasEnded(stage.flight)) return { banner: null, combos: [] };
+// the banner, the calls and the combos make way for the end screen, which says it in full
+function listShouts(match, { news, ticks, isCloseUp }) {
+  if (hasEnded(stage.flight)) return { banner: null, combos: [], calls: [] };
   const combos = comboBoard.show(match.fighters, ticks);
-  return { banner: pickBanner(match), combos: isCloseUp ? [] : combos };
+  const calls = shoutBoard.show(news, stage.calls, ticks);
+  return { banner: pickBanner(match), combos: isCloseUp ? [] : combos, calls: isCloseUp ? [] : calls };
 }
 
 // what training shows in place of the time, or null
@@ -363,7 +380,8 @@ const listTraining = ({ isTraining, fighters }) =>
   (isTraining ? trainingBoard.show(stage.flight.dummy, fighters[0]) : null);
 
 // during the entrance there is only the name of who has stepped up
-function drawHud({ ticks, entrance, isCloseUp }) {
+function drawHud(drawn) {
+  const { entrance, isCloseUp } = drawn;
   const { match } = stage.flight;
   const names = stage.characters.map(character => character.name);
   if (entrance) {
@@ -375,7 +393,7 @@ function drawHud({ ticks, entrance, isCloseUp }) {
     vitals: match.fighters.map(readVitals),
     clock: formatClock(match.timeLeft),
     training: listTraining(match),
-    ...listShouts(match, ticks, isCloseUp),
+    ...listShouts(match, drawn),
     isCloseUp,
     arrow: isCloseUp ? null : findArrow(...match.fighters),
     notes: listNotes(),

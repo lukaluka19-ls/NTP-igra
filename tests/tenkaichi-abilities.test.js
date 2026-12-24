@@ -1,0 +1,523 @@
+import test from 'node:test';
+import assert from 'node:assert';
+import { ABILITY_LOOKS, findLook } from '../src/tenkaichi/abilities/looks.js';
+import { ABILITY_RULES, ABILITY_SHOTS } from '../src/tenkaichi/abilities/rules.js';
+import { createCast } from '../src/tenkaichi/sim/casting.js';
+import { enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
+import { strike } from '../src/tenkaichi/sim/hits.js';
+import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
+import { createMatch, step } from '../src/tenkaichi/sim/match.js';
+import { MOVES, SHOTS } from '../src/tenkaichi/sim/moves.js';
+import { createRandom } from '../src/tenkaichi/sim/random.js';
+import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
+import {
+  ABILITY_DAMAGE, DAZE_AGAIN_TICKS, ENERGY_COSTS, ENERGY_PER_DAMAGE_TAKEN, MAX_ENERGY, MAX_HEALTH,
+} from '../src/tenkaichi/sim/tuning.js';
+import { createCpu } from '../src/tenkaichi/sim/cpu.js';
+import { BOOSTS } from '../src/constants/fighter.js';
+import { createInputReader } from '../src/tenkaichi/input/readInput.js';
+
+const SECOND = 60;
+const COMBO_CEILING = 25;
+const SLACK = 1e-9;
+
+const press = changes => ({ ...IDLE_INPUT, ...changes });
+const SIGNATURE = press({ signature: true });
+const SUPER = press({ super: true });
+const BOTH = press({ signature: true, super: true });
+const PRESS = press({ melee: true, meleeHeld: true });
+const BLOCK = press({ block: true });
+const TAP_BLOCK = press({ block: true, blockTap: true });
+const DODGE = press({ x: 1, dash: true });
+
+const CHAIR = { signature: 'chair', super: 'none' };
+const BEER = { signature: 'beer', super: 'none' };
+
+// the two facing each other, `gap` metres apart along z, both full of energy
+function duel({ abilities = CHAIR, gap = 14, height = 0, rocks = [], energy = MAX_ENERGY } = {}) {
+  const match = createMatch({ keys: ['djox', 'rajs'], seed: 7, arena: { rocks }, abilities: [abilities, abilities] });
+  const [a, b] = match.fighters;
+  a.pos = { x: 0, y: height, z: 0 };
+  b.pos = { x: 0, y: height, z: gap };
+  a.energy = b.energy = energy;
+  return match;
+}
+
+function tick(match, first = IDLE_INPUT, second = IDLE_INPUT) {
+  step(match, [first, second]);
+  return match.events;
+}
+
+function hold(match, ticks, first, second) {
+  const events = [];
+  for (let i = 0; i < ticks; i++) events.push(...tick(match, first, second));
+  return events;
+}
+
+function until(match, isDone, first, second, limit = 8 * SECOND) {
+  const events = [];
+  for (let i = 0; !isDone(); i++) {
+    assert.ok(i < limit, `still waiting after ${limit} ticks`);
+    events.push(...tick(match, first, second));
+  }
+  return events;
+}
+
+const listTypes = events => events.map(event => event.type);
+const has = (match, type) => listTypes(match.events).includes(type);
+const lost = fighter => MAX_HEALTH - fighter.health;
+
+function throwChair(match, second) {
+  tick(match, SIGNATURE, second);
+  until(match, () => match.shots.length > 0, IDLE_INPUT, second);
+  return match.shots[0];
+}
+
+// a blow of a move with these numbers, from the first fighter to the second
+function land(match, move) {
+  const [attacker, defender] = match.fighters;
+  const blow = { damage: 2, stun: 20, push: 0, blockstun: 10, guardDamage: 5, isAbility: true, ...move };
+  strike(match, { attacker, defender, move: blow, power: 0, source: attacker });
+}
+
+// ---------- the chair ----------
+
+test('a signature costs half the energy, and without it nothing happens', () => {
+  const poor = duel({ energy: ENERGY_COSTS.signature - 1 });
+  tick(poor, SIGNATURE);
+  assert.strictEqual(poor.fighters[0].state, 'idle');
+  const match = duel();
+  tick(match, SIGNATURE);
+  assert.strictEqual(match.fighters[0].state, 'signature');
+  assert.strictEqual(match.fighters[0].energy, MAX_ENERGY - ENERGY_COSTS.signature);
+});
+
+test('the chair does 10, sends them flying and gives its thrower no energy', () => {
+  const match = duel({ energy: 60 });
+  const [a, b] = match.fighters;
+  b.energy = 0;
+  const shot = throwChair(match);
+  assert.strictEqual(shot.name, 'chair');
+  until(match, () => b.health < MAX_HEALTH);
+  assert.strictEqual(lost(b), ABILITY_DAMAGE.signature);
+  assert.strictEqual(b.state, 'launched');
+  assert.strictEqual(a.energy, 60 - ENERGY_COSTS.signature);
+  assert.strictEqual(b.energy, ABILITY_DAMAGE.signature * ENERGY_PER_DAMAGE_TAKEN);
+  until(match, () => a.state === 'idle');
+});
+
+test('a chair that is dashed away from misses', () => {
+  const match = duel();
+  const [, b] = match.fighters;
+  throwChair(match);
+  until(match, () => match.shots[0].pos.z > 7);
+  until(match, () => match.shots.length === 0, IDLE_INPUT, DODGE);
+  assert.strictEqual(b.health, MAX_HEALTH);
+});
+
+test('a perfect block sends the chair back, and it hurts the one who threw it', () => {
+  const match = duel();
+  const [a, b] = match.fighters;
+  const shot = throwChair(match);
+  until(match, () => shot.pos.z > 14 - 2.5);
+  tick(match, IDLE_INPUT, TAP_BLOCK);
+  until(match, () => has(match, 'perfect') || b.health < MAX_HEALTH, IDLE_INPUT, BLOCK);
+  assert.strictEqual(shot.owner, 1);
+  until(match, () => a.health < MAX_HEALTH);
+  assert.deepStrictEqual([lost(a), lost(b)], [ABILITY_DAMAGE.signature, 0]);
+});
+
+test('a blocked chair takes only a little', () => {
+  const match = duel();
+  const [, b] = match.fighters;
+  throwChair(match, BLOCK);
+  until(match, () => match.shots.length === 0, IDLE_INPUT, BLOCK);
+  assert.ok(lost(b) > 0 && lost(b) < ABILITY_DAMAGE.signature / 2, `${lost(b)}`);
+});
+
+test('a blow before the throw stops it, and the energy is gone', () => {
+  const match = duel({ gap: 1.2, energy: 60 });
+  const [a, b] = match.fighters;
+  b.energy = 0;
+  tick(match, SIGNATURE, PRESS);
+  until(match, () => a.state === 'stunned');
+  assert.strictEqual(a.ability, null);
+  hold(match, 2 * SECOND);
+  assert.deepStrictEqual([match.shots.length, b.health], [0, MAX_HEALTH]);
+  assert.ok(a.energy < 60 - ENERGY_COSTS.signature + 5);
+});
+
+test('a chair breaks the rock it hits', () => {
+  const match = duel({ rocks: [{ pos: { x: 0, y: 0, z: 7 }, radius: 3.5, health: 100 }] });
+  const [, b] = match.fighters;
+  tick(match, SIGNATURE);
+  const events = hold(match, 90);
+  assert.ok(listTypes(events).includes('rockBroken'));
+  assert.strictEqual(b.health, MAX_HEALTH);
+});
+
+// ---------- the beer ----------
+
+function drinkBeer(match) {
+  tick(match, SIGNATURE);
+  return until(match, () => match.fighters[0].boost !== null);
+}
+
+const finishDrink = match => until(match, () => match.fighters[0].state === 'idle');
+
+test('the beer gives the power-up of the 2D game, which wears off', () => {
+  const match = duel({ abilities: BEER });
+  const [a] = match.fighters;
+  const events = drinkBeer(match);
+  assert.ok(listTypes(events).includes('powerUp'));
+  const { frames, damage, speed, size } = BOOSTS.beer;
+  assert.deepStrictEqual(a.boost, { ticks: frames, damage, speed, size, key: 'beer' });
+  hold(match, frames - 1);
+  assert.strictEqual(a.boost.ticks, 1);
+  tick(match);
+  assert.strictEqual(a.boost, null);
+});
+
+test('with beer a punch does half again as much, but a signature or a super does not', () => {
+  const match = duel({ abilities: BEER, gap: 14 });
+  const [a, b] = match.fighters;
+  drinkBeer(match);
+  finishDrink(match);
+  a.energy = MAX_ENERGY;
+  tick(match, SUPER);
+  until(match, () => b.health < MAX_HEALTH);
+  assert.strictEqual(lost(b), ABILITY_DAMAGE.super);
+  const close = duel({ abilities: BEER, gap: 14 });
+  const [c, d] = close.fighters;
+  drinkBeer(close);
+  finishDrink(close);
+  d.pos.z = c.pos.z + 1.2;
+  tick(close, PRESS);
+  until(close, () => d.health < MAX_HEALTH);
+  assert.strictEqual(lost(d), MOVES.jab.damage * BOOSTS.beer.damage);
+});
+
+test('with beer a fighter walks quicker, and reaches no further', () => {
+  const walk = boost => {
+    const match = duel({ abilities: BEER, gap: 30 });
+    const [a] = match.fighters;
+    if (boost) a.boost = { ...ABILITY_RULES.beer.boost, key: 'beer' };
+    hold(match, 30, press({ z: 1 }));
+    return a.pos.z;
+  };
+  assert.ok(Math.abs(walk(true) / walk(false) - BOOSTS.beer.speed) < 0.01);
+  const match = duel({ abilities: BEER, gap: 1 + MOVES.jab.lunge + 0.2 });
+  const [a, b] = match.fighters;
+  a.boost = { ...ABILITY_RULES.beer.boost, key: 'beer' };
+  tick(match, PRESS);
+  hold(match, 20);
+  assert.strictEqual(b.health, MAX_HEALTH);
+});
+
+test('a blow while drinking spills it', () => {
+  const match = duel({ abilities: BEER, gap: 1.2 });
+  const [a] = match.fighters;
+  tick(match, SIGNATURE, PRESS);
+  until(match, () => a.state === 'stunned');
+  hold(match, 2 * SECOND);
+  assert.strictEqual(a.boost, null);
+});
+
+// ---------- the stand-in and the buttons ----------
+
+test('a move without rules of its own throws one shot, with the damage of its slot', () => {
+  for (const [input, slot] of [[SIGNATURE, 'signature'], [SUPER, 'super']]) {
+    const match = duel({ abilities: { signature: 'book', super: 'centaur' } });
+    const [a, b] = match.fighters;
+    tick(match, input);
+    assert.strictEqual(a.energy, MAX_ENERGY - ENERGY_COSTS[slot]);
+    until(match, () => b.health < MAX_HEALTH);
+    assert.strictEqual(lost(b), ABILITY_DAMAGE[slot]);
+  }
+});
+
+test('asked for both, it is the super when there is energy for it, else the signature', () => {
+  const full = duel();
+  tick(full, BOTH);
+  assert.strictEqual(full.fighters[0].state, 'super');
+  const half = duel({ energy: MAX_ENERGY - 1 });
+  tick(half, BOTH);
+  assert.strictEqual(half.fighters[0].state, 'signature');
+  const alone = duel({ energy: MAX_ENERGY - 1 });
+  tick(alone, SUPER);
+  assert.strictEqual(alone.fighters[0].state, 'idle');
+});
+
+test('a signature can be started out of charging', () => {
+  const match = duel();
+  tick(match, press({ charge: true }));
+  tick(match, press({ charge: true, signature: true }));
+  assert.strictEqual(match.fighters[0].state, 'signature');
+});
+
+test('Q and R ask for them, and on a gamepad RT does, with LT for the super', () => {
+  const read = createInputReader();
+  const pad = (...down) => ({ index: 0, axes: [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: down.includes(i) })) });
+  const asked = ({ signature, super: full }) => [signature, full];
+  assert.deepStrictEqual(asked(read({ KeyQ: true }, { KeyQ: true }, null)), [true, false]);
+  assert.deepStrictEqual(asked(read({ KeyR: true }, { KeyR: true }, null)), [false, true]);
+  read({}, {}, pad());
+  assert.deepStrictEqual(asked(read({}, {}, pad(7))), [true, false]);
+  read({}, {}, pad(6));
+  assert.deepStrictEqual(asked(read({}, {}, pad(6, 7))), [true, true]);
+});
+
+// ---------- what a move may ask for while it lasts ----------
+
+function casting(flags) {
+  const match = duel({ gap: 1.2 });
+  const [, b] = match.fighters;
+  tick(match, IDLE_INPUT, SIGNATURE);
+  Object.assign(b.ability, flags);
+  return match;
+}
+
+test('braced, a move goes on through a punch but not through a launch', () => {
+  const match = casting({ braces: true });
+  const [, b] = match.fighters;
+  land(match, {});
+  assert.deepStrictEqual([b.state, lost(b)], ['signature', 2]);
+  land(match, { launch: 0.2 });
+  assert.strictEqual(b.state, 'launched');
+});
+
+test('spinning, nothing stops it and half the damage gets through', () => {
+  const match = casting({ spins: true });
+  const [, b] = match.fighters;
+  land(match, { damage: 8, launch: 0.2, burn: { ticks: 10, damage: 5 } });
+  assert.deepStrictEqual([b.state, lost(b), b.burn], ['signature', 4, null]);
+});
+
+test('a move that passes is not held apart from the other body', () => {
+  const match = casting({ passes: true });
+  const [a, b] = match.fighters;
+  b.pos.z = a.pos.z + 0.2;
+  tick(match);
+  assert.ok(Math.abs(b.pos.z - a.pos.z) < 0.5);
+});
+
+test('a move that rushes is carried at the other one', () => {
+  const match = duel();
+  const [a, b] = match.fighters;
+  tick(match, SIGNATURE);
+  a.ability.rush = 0.3;
+  hold(match, 10);
+  assert.ok(Math.abs(a.pos.z - 3) < 0.01, `${a.pos.z}`);
+  assert.strictEqual(b.pos.z, 14);
+});
+
+// ---------- daze and draining ----------
+
+const DAZE = { daze: 180, dazeHits: 3 };
+
+test('a daze lasts through hits, and the third ends it by throwing them', () => {
+  const match = duel({ gap: 1.2 });
+  const [, b] = match.fighters;
+  land(match, DAZE);
+  assert.strictEqual(b.state, 'dazed');
+  land(match, {});
+  land(match, {});
+  assert.strictEqual(b.state, 'dazed');
+  land(match, {});
+  assert.deepStrictEqual([b.state, b.isChaseable], ['launched', false]);
+});
+
+test('a move dazes them again only after they have had control for 3 s', () => {
+  const match = duel({ gap: 30 });
+  const [, b] = match.fighters;
+  land(match, DAZE);
+  until(match, () => b.state === 'idle');
+  hold(match, DAZE_AGAIN_TICKS - 2);
+  land(match, DAZE);
+  assert.strictEqual(b.state, 'stunned');
+  until(match, () => b.state === 'idle');
+  hold(match, 2);
+  land(match, DAZE);
+  assert.strictEqual(b.state, 'dazed');
+});
+
+test('draining takes its damage over time, but never the last point', () => {
+  const match = duel({ gap: 30 });
+  const [, b] = match.fighters;
+  const burn = { ticks: 90, damage: 6 };
+  land(match, { damage: 4, burn });
+  hold(match, 2 * SECOND);
+  assert.ok(Math.abs(lost(b) - 10) < SLACK, `${lost(b)}`);
+  assert.strictEqual(b.burn, null);
+  b.health = 5;
+  land(match, { damage: 1, burn });
+  hold(match, 2 * SECOND);
+  assert.deepStrictEqual([b.health, match.result], [1, null]);
+});
+
+test('a blocked hit leaves no draining and no daze', () => {
+  const match = duel({ gap: 1.2 });
+  const [, b] = match.fighters;
+  hold(match, 2, IDLE_INPUT, BLOCK);
+  land(match, { ...DAZE, burn: { ticks: 90, damage: 6 } });
+  assert.deepStrictEqual([b.state, b.burn], ['block', null]);
+});
+
+// ---------- holding and leaving things behind ----------
+
+function holdOther(match) {
+  const [a] = match.fighters;
+  tick(match, SIGNATURE);
+  const cast = createCast(match, a, a.ability);
+  assert.strictEqual(cast.hold(), true);
+  return cast;
+}
+
+test('one held goes where they are carried, through rocks and the other body, but not out of the arena', () => {
+  const rock = { pos: { x: 0, y: 0, z: 7 }, radius: 3, health: 100 };
+  const match = duel({ rocks: [rock] });
+  const [a, b] = match.fighters;
+  const cast = holdOther(match);
+  cast.carry({ x: 0, y: 1, z: 7 });
+  tick(match, IDLE_INPUT, press({ z: 1, melee: true }));
+  assert.deepStrictEqual([b.state, b.pos], ['held', { x: 0, y: 1, z: 7 }]);
+  cast.carry(a.pos);
+  tick(match);
+  assert.deepStrictEqual(b.pos, a.pos);
+  cast.carry({ x: 500, y: -3, z: 0 });
+  assert.deepStrictEqual(b.pos, { x: match.arena.radius, y: 0, z: 0 });
+});
+
+test('a blow of the move hurts one held and keeps hold, until one that throws them', () => {
+  const match = duel();
+  const [, b] = match.fighters;
+  const cast = holdOther(match);
+  cast.strike({ damage: 3, stun: 10, push: 0 });
+  assert.deepStrictEqual([b.state, lost(b)], ['held', 3]);
+  cast.strike({ damage: 3, launch: 0.3 });
+  assert.strictEqual(b.state, 'launched');
+});
+
+test('the hold ends when the holder is hit, when the move is over, on a knockout and when time is up', () => {
+  const interrupted = duel();
+  holdOther(interrupted);
+  enter(interrupted.fighters[0], 'stunned');
+  interrupted.fighters[0].stun = 20;
+  tick(interrupted);
+  assert.strictEqual(interrupted.fighters[1].state, 'idle');
+
+  const finished = duel();
+  holdOther(finished);
+  until(finished, () => finished.fighters[0].state === 'idle');
+  assert.notStrictEqual(finished.fighters[1].state, 'held');
+
+  const lethal = duel();
+  holdOther(lethal);
+  lethal.fighters[0].health = 0;
+  tick(lethal);
+  assert.strictEqual(lethal.fighters[1].state, 'idle');
+
+  const late = duel({ height: 5 });
+  holdOther(late);
+  late.timeLeft = 1;
+  tick(late);
+  assert.strictEqual(late.fighters[1].state, 'tumble');
+});
+
+test('what a move leaves behind outlives it, and goes with the result and with a new match', () => {
+  const match = duel();
+  const [a] = match.fighters;
+  tick(match, SIGNATURE);
+  createCast(match, a, a.ability).leave({ pos: { x: 1, y: 2, z: 3 } });
+  until(match, () => a.state === 'idle');
+  hold(match, SECOND);
+  assert.strictEqual(match.things.length, 1);
+  const { key, owner, age } = match.things[0];
+  assert.deepStrictEqual([key, owner], ['chair', 0]);
+  assert.ok(age > SECOND);
+  match.timeLeft = 1;
+  tick(match);
+  assert.deepStrictEqual(match.things, []);
+  assert.deepStrictEqual(duel().things, []);
+});
+
+// ---------- whole fights ----------
+
+const SHOTS_AND_MOVES = [...Object.keys(SHOTS), ...Object.keys(ABILITY_SHOTS)];
+
+test('no two shots share a name, so that each is found by it', () => {
+  assert.strictEqual(new Set(SHOTS_AND_MOVES).size, SHOTS_AND_MOVES.length);
+});
+
+test('every move with rules has a look', () => {
+  assert.deepStrictEqual(Object.keys(ABILITY_LOOKS).sort(), Object.keys(ABILITY_RULES).sort());
+  assert.notStrictEqual(findLook('book'), undefined);
+});
+
+function fight(seed, abilities) {
+  const match = createMatch({ keys: ['djox', 'rajs'], seed, arena: { rocks: scatterRocks(seed) }, abilities });
+  const cpus = [createCpu(seed * 2), createCpu(seed * 2 + 1)];
+  const used = new Set();
+  while (!match.result) {
+    step(match, match.fighters.map((fighter, i) => {
+      // energy to spare, so that they are used often
+      if (match.tick % (4 * SECOND) === 0) fighter.energy = MAX_ENERGY;
+      return cpus[i](match, i);
+    }));
+    match.fighters.filter(fighter => fighter.ability).forEach(fighter => used.add(fighter.ability.key));
+  }
+  return { match, used };
+}
+
+test('the computer uses them, and the same seeds give the same fight', () => {
+  const used = new Set();
+  for (let seed = 1; seed <= 20; seed++) {
+    const first = fight(seed, [CHAIR, BEER]);
+    first.used.forEach(key => used.add(key));
+    assert.deepStrictEqual(fight(seed, [CHAIR, BEER]).match, first.match, `seed ${seed}`);
+  }
+  assert.ok(used.has('chair') && used.has('beer'), [...used].join());
+});
+
+// random presses of everything that starts a blow, with the energy for it always there
+function findWorstCombo(abilities, seeds = 300) {
+  let worst = 0, afterAbility = 0;
+  for (let seed = 1; seed <= seeds; seed++) {
+    const random = createRandom(seed);
+    const match = duel({ abilities, gap: 4, height: 20 });
+    const [a, b] = match.fighters;
+    let isHeld = false, isOpened = false;
+    for (let i = 0; i < 8 * SECOND; i++) {
+      const wasHeld = isHeld;
+      if (random() < 0.15) isHeld = !isHeld;
+      a.energy = MAX_ENERGY;
+      tick(match, press({
+        z: 1, melee: isHeld && !wasHeld, meleeHeld: isHeld, dashTap: random() < 0.15, signature: random() < 0.02,
+      }));
+      if (a.combo.hits === 0) isOpened = false;
+      // a first hit that no blow of the body dealt is the move's
+      else if (a.combo.hits === 1 && match.events.some(event => event.type === 'hit') && a.attack === null) isOpened = true;
+      if (isOpened) afterAbility = Math.max(afterAbility, a.combo.hits);
+      worst = Math.max(worst, a.combo.damage);
+      b.health = MAX_HEALTH;
+    }
+  }
+  return { worst, afterAbility };
+}
+
+test('a combo stays within 25 damage, also one that a chair or a beer begins', () => {
+  const chair = findWorstCombo(CHAIR);
+  assert.ok(chair.worst >= ABILITY_DAMAGE.signature && chair.worst <= COMBO_CEILING, `chair ${chair.worst}`);
+  assert.ok(chair.afterAbility >= 2, 'nothing followed a chair');
+  const beer = findWorstCombo(BEER);
+  assert.ok(beer.worst <= COMBO_CEILING * BOOSTS.beer.damage, `beer ${beer.worst}`);
+});
+
+test('a braced, spinning or passing move can still be told from a plain one once it ends', () => {
+  const match = casting({ braces: true, spins: true, passes: true });
+  const [, b] = match.fighters;
+  until(match, () => b.state !== 'signature');
+  assert.strictEqual(b.ability, null);
+  startAttack(b, 'attack', 'jab');
+  assert.strictEqual(b.ability, null);
+});

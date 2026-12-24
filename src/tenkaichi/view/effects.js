@@ -1,11 +1,14 @@
 // What the fight shows besides the bodies and the arena: shots, sparks, auras, shields and rocks.
-// It reads the sim's match and the cues of what happened since the last drawing.
+// What the signatures and supers draw comes from their looks. It reads the sim's match and the cues of
+// what happened since the last drawing.
 
 import * as THREE from 'three';
+import { findLook } from '../abilities/looks.js';
 import { aheadOf } from '../sim/body.js';
-import { SHOTS } from '../sim/moves.js';
+import { findShot } from '../sim/shots.js';
 import { STATES } from '../sim/states.js';
 import { BIG_CHARGE_TICKS, BODY_RADIUS, SMASH_CHARGE_TICKS } from '../sim/tuning.js';
+import { createAbilityViews } from './abilityViews.js';
 import { createGlows } from './glows.js';
 import { createSparks, pickBurst } from './sparks.js';
 import { createRockViews } from './rockViews.js';
@@ -26,9 +29,10 @@ function drawTrail(glows, pos, vel, colour, metres, count) {
   }
 }
 
-function drawShot(glows, { owner, name, pos, vel, age }) {
-  const metres = SHOTS[name].radius * 3.4;
-  glows.add(pos.x, pos.y, pos.z, SIDE_COLOURS[owner], metres, 1);
+// one with a shape of its own gets only a faint glow, which still says whose it is
+function drawShot(glows, { owner, name, pos, vel, age }, hasShape) {
+  const metres = findShot(name).radius * 3.4;
+  glows.add(pos.x, pos.y, pos.z, SIDE_COLOURS[owner], metres, hasShape ? 0.3 : 1);
   // no longer than it has flown
   drawTrail(glows, pos, vel, SIDE_COLOURS[owner], metres * 0.8, Math.min(TRAIL_DOTS, Math.floor(age / TRAIL_SPACING)));
 }
@@ -88,12 +92,12 @@ function createShield() {
   return { mesh, follow, dispose };
 }
 
-// textures: the ground's pictures, for the rocks
-export function createEffects(textures) {
+// textures: the ground's pictures, for the rocks; abilities: the views of the two fighters' moves
+export function createEffects(textures, abilities = createAbilityViews()) {
   const glows = createGlows(), sparks = createSparks(), rocks = createRockViews(textures);
   const shields = [createShield(), createShield()];
   const object = new THREE.Group();
-  object.add(rocks.object, ...shields.map(shield => shield.mesh), glows.object);
+  object.add(rocks.object, ...shields.map(shield => shield.mesh), abilities.object, glows.object);
   const spot = new THREE.Vector3(), towardsEye = new THREE.Vector3();
 
   // a burst on a body is moved to the near side of it, where the camera sees it
@@ -118,6 +122,7 @@ export function createEffects(textures) {
 
   function showFighter(fighter, i, time) {
     STATE_GLOWS[fighter.state]?.(glows, fighter, SIDE_COLOURS[i], time);
+    if (fighter.boost) drawAura(glows, fighter, findLook(fighter.boost.key).glow, time);
     shields[i].follow(fighter);
   }
 
@@ -125,8 +130,10 @@ export function createEffects(textures) {
   function show({ match, cues, ticks, time, camera }) {
     cues.forEach(cue => react(cue, match, camera.position));
     glows.begin();
-    match.shots.forEach(shot => drawShot(glows, shot));
-    match.fighters.forEach((fighter, i) => showFighter(restAfterResult(fighter, match.result), i, time));
+    match.shots.forEach(shot => drawShot(glows, shot, abilities.shapes.has(shot.name)));
+    const fighters = match.fighters.map(fighter => restAfterResult(fighter, match.result));
+    fighters.forEach((fighter, i) => showFighter(fighter, i, time));
+    abilities.show({ match, fighters, glows, time });
     sparks.draw(glows, ticks);
     glows.end();
     rocks.show(match.arena.rocks, camera.position, match.fighters, ticks);
@@ -134,7 +141,7 @@ export function createEffects(textures) {
 
   function dispose() {
     object.removeFromParent();
-    [glows, rocks, ...shields].forEach(owned => owned.dispose());
+    [glows, rocks, abilities, ...shields].forEach(owned => owned.dispose());
   }
   return { object, show, dispose };
 }

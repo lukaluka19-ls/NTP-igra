@@ -55,10 +55,15 @@ function leadTo(fighter, opponent, speed) {
   return { ahead: short * share, up: rise * share, rise };
 }
 
+// a power-up makes flying and walking quicker, not the dash
+const paceOf = (fighter, input) => (input.dash ? 1 : fighter.boost?.speed ?? 1);
+
 // the velocity asked for; rise: the climb left when leading at the opponent, else null
-function wantVelocity(fighter, opponent, { x, y, z, dash }) {
-  const reach = (dash ? DASH_SPEED : FLY_SPEED) / Math.max(1, Math.hypot(x, z));
-  const level = { ahead: z * reach, right: x * reach, up: y * (dash ? DASH_RISE_SPEED : RISE_SPEED), rise: null };
+function wantVelocity(fighter, opponent, input) {
+  const { x, y, z, dash } = input;
+  const pace = paceOf(fighter, input);
+  const reach = (dash ? DASH_SPEED : FLY_SPEED) * pace / Math.max(1, Math.hypot(x, z));
+  const level = { ahead: z * reach, right: x * reach, up: y * (dash ? DASH_RISE_SPEED : RISE_SPEED) * pace, rise: null };
   if (fighter.passing || y !== 0 || z <= 0) return level;
   return { ...level, ...leadTo(fighter, opponent, z * reach) };
 }
@@ -70,8 +75,9 @@ export function accelerate(fighter, opponent, input) {
   const asked = aim(input);
   const velocity = localizeVelocity(fighter);
   const wanted = wantVelocity(fighter, opponent, asked);
-  const topSpeed = asked.dash ? DASH_SPEED : FLY_SPEED;
-  const topRise = asked.dash ? DASH_RISE_SPEED : RISE_SPEED;
+  const pace = paceOf(fighter, asked);
+  const topSpeed = (asked.dash ? DASH_SPEED : FLY_SPEED) * pace;
+  const topRise = (asked.dash ? DASH_RISE_SPEED : RISE_SPEED) * pace;
   const gapAhead = wanted.ahead - velocity.ahead;
   const gapRight = wanted.right - velocity.right;
   const gap = Math.hypot(gapAhead, gapRight);
@@ -106,10 +112,13 @@ export function fly(fighter, opponent, velocity, arena) {
   stopAt(fighter, opponent, before, velocity, arena);
 }
 
+// bodies that are not held apart: one carried, or one whose move runs over the other
+const overlaps = (...fighters) => fighters.some(fighter => fighter.state === 'held' || Boolean(fighter.ability?.passes));
+
 // running into the opponent stops the one who moves, and leaves the other where they are
 function stopAt(fighter, opponent, before, velocity, arena) {
   const { gap, direction } = measureGap(opponent, fighter);
-  if (gap >= MIN_GAP - TOUCHING) return;
+  if (gap >= MIN_GAP - TOUCHING || overlaps(fighter, opponent)) return;
   shift(fighter.pos, direction, MIN_GAP - gap, arena);
   // a rock can push them back in: then they stay where they were, and the other one is not pushed
   if (measureGap(opponent, fighter).gap < MIN_GAP - TOUCHING) Object.assign(fighter.pos, before);
@@ -174,9 +183,15 @@ function confine(pos, arena) {
   pushOffRocks(pos, arena.rocks);
 }
 
+// puts one who is held where the holder has them: the wall, floor and ceiling stop them, rocks do not
+export function carry(fighter, pos, { radius, ceiling }) {
+  Object.assign(fighter.pos, { x: pos.x, y: pos.y, z: pos.z });
+  confine(fighter.pos, { radius, ceiling, rocks: [] });
+}
+
 export function separate(first, second, arena) {
   const { gap, direction } = measureGap(first, second);
-  if (gap >= MIN_GAP) return;
+  if (gap >= MIN_GAP || overlaps(first, second)) return;
   const half = (MIN_GAP - gap) / 2;
   shift(second.pos, direction, half, arena);
   shift(first.pos, direction, -half, arena);

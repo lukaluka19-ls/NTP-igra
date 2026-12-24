@@ -2,8 +2,9 @@
 // outside the fight (see restAfterResult.js). fade: seconds the clip
 // takes to come in. once: it plays one time, holds its last pose and starts again with every new
 // action; any other loops. at: its time follows the sim instead of running by itself. rate: how fast
-// it runs.
+// it runs. While a signature or super lasts, its look says which of ABILITY_CUES it is.
 
+import { findLook } from '../abilities/looks.js';
 import { MOVES, SHOTS } from '../sim/moves.js';
 import { localizeVelocity } from '../sim/movement.js';
 import { GET_UP_TICKS, HEAL_TICKS, perTick } from '../sim/tuning.js';
@@ -74,6 +75,21 @@ function cueGroundMove(fighter) {
   return { ...cue, rate: speed / pace };
 }
 
+// what the looks of the signatures and supers may ask a body to do
+export const ABILITY_CUES = Object.freeze({
+  throwOver: once('throwOver'), throwForward: once('throwForward'), cast: once('cast'), flex: once('flex'),
+  drink: once('drink', { fade: SMOOTH }), strum: loop('strum'), grab: once('grab'), held: loop('held'),
+  slide: loop('slide'), ride: loop('ride'),
+});
+
+const spanning = (from, to) => ({ stateTicks }, duration) =>
+  duration * Math.min(1, Math.max(0, (stateTicks - from) / (to - from)));
+
+function cueAbility(fighter) {
+  const { clip, from, to } = findLook(fighter.ability.key).pose(fighter);
+  return to ? { ...ABILITY_CUES[clip], at: spanning(from, to) } : ABILITY_CUES[clip];
+}
+
 // a cue, or how to find it, for every state of the sim
 const CUES = Object.freeze({
   idle: loop('idle'), run: cueGroundMove, hover: GLIDING, fly: loop('fly'), dash: loop('fly'),
@@ -85,6 +101,8 @@ const CUES = Object.freeze({
   charge: loop('charge'),
   shotAim: AIMING, shotCharge: AIMING, shoot: cueBlow,
   drink: once('drink', { fade: SMOOTH, at: spread(HEAL_TICKS) }),
+  signature: cueAbility, super: cueAbility,
+  held: ABILITY_CUES.held,
   stunned: cueHit,
   dazed: loop('dazed', { fade: SNAPPY }),
   launched: loop('launched', { fade: SNAPPY }), tumble: loop('launched'),

@@ -76,6 +76,9 @@ export function setDrawHeight(height) {
 
 export function drawView(scene, camera) { renderer.render(scene, camera); }
 
+// builds the shaders of everything in the scene, also what is hidden, so that none is built mid-fight
+export function compileView(scene, camera) { renderer.compile(scene, camera); }
+
 // of the last frame drawn, shadows included
 export const readDrawStats = () => ({
   height: renderer.domElement.height,

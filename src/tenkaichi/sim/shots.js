@@ -1,6 +1,7 @@
 // The shots in the air, as plain data in match.shots. One homes on the other fighter, turning no
 // faster than its turn rate, until it has gone by them. A perfect block sends it back.
 
+import { ABILITY_SHOTS } from '../abilities/rules.js';
 import { aheadOf, chestOf, measureFromSpine } from './body.js';
 import { canBeHit, strike } from './hits.js';
 import { SHOTS } from './moves.js';
@@ -9,6 +10,9 @@ import { BODY_RADIUS } from './tuning.js';
 
 const SAME_SPOT = 1e-6;
 const SOURCE_BACK = 2;    // metres: a shot hits and throws as a blow from this far back along its path
+
+export const findShot = name => SHOTS[name] ?? ABILITY_SHOTS[name];
+export const isBigShot = name => findShot(name).radius >= 0.5;    // heard and seen as a heavy one
 
 const scale = ({ x, y, z }, factor) => ({ x: x * factor, y: y * factor, z: z * factor });
 const extend = (from, way, length) => ({ x: from.x + way.x * length, y: from.y + way.y * length, z: from.z + way.z * length });
@@ -21,12 +25,13 @@ function aimAt(from, target, yaw) {
   return length < SAME_SPOT ? { ...aheadOf(yaw), y: 0 } : scale(to, 1 / length);
 }
 
-function spawnShot(match, owner, name) {
+// from the chest, or from the shot's own height above the feet
+export function spawnShot(match, owner, name) {
   const fighter = match.fighters[owner], target = match.fighters[1 - owner];
-  const { radius, speed } = SHOTS[name];
-  const chest = chestOf(fighter);
-  const way = aimAt(chest, target, fighter.yaw);
-  const pos = extend(chest, way, BODY_RADIUS + radius);
+  const { radius, speed, height } = findShot(name);
+  const from = height ? { ...fighter.pos, y: Math.min(fighter.pos.y + height, match.arena.ceiling) } : chestOf(fighter);
+  const way = aimAt(from, target, fighter.yaw);
+  const pos = extend(from, way, BODY_RADIUS + radius);
   match.shots.push({ owner, name, pos, vel: scale(way, speed), age: 0, isHoming: true });
   match.events.push({ type: 'shot', name, fighter: owner, pos: { ...pos } });
 }
@@ -38,7 +43,7 @@ export function spawnShots(match) {
 }
 
 function steerShot(shot, target) {
-  const { speed, turn } = SHOTS[shot.name];
+  const { speed, turn } = findShot(shot.name);
   const way = scale(shot.vel, 1 / speed);
   const wanted = aimAt(shot.pos, target, target.yaw);
   const cos = Math.min(1, dot(way, wanted));
@@ -59,12 +64,12 @@ function deflect(match, shot) {
   shot.owner = 1 - shot.owner;
   const sender = match.fighters[1 - shot.owner];
   const way = aimAt(shot.pos, sender, sender.yaw);
-  Object.assign(shot, { vel: scale(way, SHOTS[shot.name].speed), age: 0, isHoming: true });
+  Object.assign(shot, { vel: scale(way, findShot(shot.name).speed), age: 0, isHoming: true });
 }
 
 // true when it was sent back and flies on
 function landShot(match, shot, defender) {
-  const blow = SHOTS[shot.name];
+  const blow = findShot(shot.name);
   const way = scale(shot.vel, 1 / blow.speed);
   const source = { pos: extend(defender.pos, way, -SOURCE_BACK), yaw: Math.atan2(way.x, way.z) };
   const attacker = match.fighters[shot.owner];
@@ -79,7 +84,7 @@ function isSpent({ radius, ceiling }, { pos, age }, { life }) {
 
 // one tick of one shot; false when it is over
 function advanceShot(match, shot) {
-  const blow = SHOTS[shot.name];
+  const blow = findShot(shot.name);
   const target = match.fighters[1 - shot.owner];
   if (shot.isHoming) steerShot(shot, target);
   shot.pos = extend(shot.pos, shot.vel, 1);

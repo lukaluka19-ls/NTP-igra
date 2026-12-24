@@ -1,6 +1,8 @@
 // What a fighter does next: one handler for each state, fed with this tick's input.
 
+import { findRules } from '../abilities/rules.js';
 import { measureReach } from './body.js';
+import { createCast, pickCast, startCast } from './casting.js';
 import { enter, rest, startAttack } from './fighter.js';
 import { MOVES, SHOTS, lengthOf } from './moves.js';
 import { STATES } from './states.js';
@@ -22,6 +24,8 @@ const ACTIONS = Object.freeze({
   shotCharge: chargeShot,
   shoot: recoverShot,
   drink,
+  signature: perform, super: perform,
+  held: () => {},
   stunned: shakeOff,
   dazed: shakeOff,
   launched: endLaunch,
@@ -31,8 +35,8 @@ const ACTIONS = Object.freeze({
   ko: () => {},
 });
 
-export function act(fighter, opponent, input) {
-  ACTIONS[fighter.state](fighter, opponent, input);
+export function act(match, fighter, opponent, input) {
+  ACTIONS[fighter.state](fighter, opponent, input, match);
 }
 
 // what has to be remembered of the buttons in every state
@@ -53,9 +57,16 @@ function release(fighter, opponent, input) {
 const canShoot = (fighter, input) => input.shot && fighter.energy >= ENERGY_COSTS.smallShot;
 const canDrink = (fighter, input) => input.heal && !fighter.healUsed && fighter.health < MAX_HEALTH;
 
+function tryCast(fighter, input) {
+  const slot = pickCast(fighter, input);
+  if (slot) startCast(fighter, slot);
+  return Boolean(slot);
+}
+
 function actFreely(fighter, opponent, input) {
   if (tryChase(fighter, opponent, input)) return;
   if (input.block) enter(fighter, 'block');
+  else if (tryCast(fighter, input)) return;
   else if (input.melee) startAttack(fighter, 'attack', 'jab', { isHeld: input.meleeHeld });
   else if (canShoot(fighter, input)) enter(fighter, 'shotAim');
   else if (canDrink(fighter, input)) startDrink(fighter);
@@ -111,7 +122,8 @@ function pursue(fighter, opponent, input) {
 }
 
 function gatherEnergy(fighter, opponent, input) {
-  const isCalledAway = input.block || input.melee || input.dashTap || canShoot(fighter, input) || canDrink(fighter, input);
+  const isCalledAway = input.block || input.melee || input.dashTap || canShoot(fighter, input) || canDrink(fighter, input)
+    || Boolean(pickCast(fighter, input));
   if (!input.charge || isCalledAway) release(fighter, opponent, input);
   else fighter.energy = Math.min(MAX_ENERGY, fighter.energy + CHARGE_GAIN);
 }
@@ -146,6 +158,13 @@ function drink(fighter, opponent, input) {
   if (fighter.stateTicks < HEAL_TICKS) return;
   fighter.health = Math.min(MAX_HEALTH, fighter.health + HEAL_HEALTH);
   release(fighter, opponent, input);
+}
+
+function perform(fighter, opponent, input, match) {
+  const { key, slot } = fighter.ability;
+  const isDone = findRules(key, slot).update(createCast(match, fighter, fighter.ability, input));
+  // a parried blow of the move has already ended it
+  if (isDone && STATES[fighter.state].casts) release(fighter, opponent, input);
 }
 
 function shakeOff(fighter, opponent, input) {

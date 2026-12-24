@@ -2,7 +2,9 @@
 // plan of a few ticks at a time, answers what the other one does only after a moment, and draws every
 // choice from its own seeded random, so that a match replays the same.
 
+import { findRules } from '../abilities/rules.js';
 import { chestOf, isInFront, measureReach } from './body.js';
+import { canCast } from './casting.js';
 import { IDLE_INPUT } from './input.js';
 import { createRandom } from './random.js';
 import { STATES } from './states.js';
@@ -69,17 +71,30 @@ const chase = () => plan(CHASE_TICKS, into => ({ z: 1, dashTap: into === 0, mele
   sight => !STATES[sight.foe.state].flying);
 const unstick = ({ random }) => hold(30, { x: pickSide(random), y: 1, z: -1 });
 
+const perform = slot => () => plan(2, into => ({ [slot]: into === 0 }));
+
 const affords = name => ({ me }) => me.energy >= ENERGY_COSTS[name];
+// the energy is there and the move's own rules find the moment right
+const suits = slot => sight => canCast(sight.me, slot) && findRules(sight.me.abilities[slot], slot).suits(sight);
+const SIGNATURE = perform('signature'), SUPER = perform('super');
 const isLow = ({ me }) => me.energy < MAX_ENERGY / 2;
 
 // what it may do, by how far apart the two are: [weight, plan, only when]
 const CHOICES = Object.freeze({
   close: [[34, punch(4)], [14, punch(2)], [24, smash], [8, guard], [7, backOff], [5, circle]],
   guarded: [[60, smash], [20, punch(3)], [20, circle]],       // the opponent holds a block
-  middle: [[60, approach], [22, smallShot, affords('smallShot')], [10, circle], [8, gather, isLow]],
-  far: [[40, approach], [24, gather, isLow], [18, smallShot, affords('smallShot')], [14, bigShot, affords('bigShot')], [4, circle]],
+  middle: [
+    [60, approach], [22, smallShot, affords('smallShot')], [10, circle], [8, gather, isLow],
+    [3, SIGNATURE, suits('signature')], [9, SUPER, suits('super')],    // seldom: they are mostly for range
+  ],
+  far: [
+    [40, approach], [24, gather, isLow], [18, smallShot, affords('smallShot')], [14, bigShot, affords('bigShot')], [4, circle],
+    [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
+  ],
   open: [[60, smash], [40, punch(4)]],                        // the opponent is stunned or dazed
-  untouchable: [[40, approach], [30, gather, isLow], [30, wait]],    // the opponent is down
+  untouchable: [    // the opponent is down
+    [40, approach], [30, gather, isLow], [30, wait], [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
+  ],
 });
 
 function nameSituation(sight) {

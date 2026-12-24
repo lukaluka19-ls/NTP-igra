@@ -2,9 +2,11 @@
 
 import { MAX_GUARD, MAX_HEALTH, PERFECT_REPEAT } from './tuning.js';
 
-export function createFighter(key, z, yaw) {
+// abilities: { signature, super }, the keys of their moves; a missing one gets the stand-in
+export function createFighter(key, z, yaw, abilities = {}) {
   return {
     key,
+    abilities: { signature: abilities.signature ?? null, super: abilities.super ?? null },
     pos: { x: 0, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, yaw, heading: yaw, passing: false,
     state: 'idle', stateTicks: 0,
     action: 0,           // rises with every new state and blow, so that a view can start its clip again
@@ -14,6 +16,11 @@ export function createFighter(key, z, yaw) {
     healUsed: false,
     hurtTick: 0,         // the last tick a blow or shot cost health, kept in training
     stun: 0,             // ticks before a stunned, dazed or blocking fighter may move again
+    ability: null,       // the move under way: { key, slot, braces, spins, passes, control, rush }
+    boost: null,         // a power-up: { key, ticks, damage, speed, size }
+    burn: null,          // health draining away: { left, rate }
+    dazeHits: 0,         // hits that a daze from a move still lasts through
+    dazeWait: 0,         // ticks of control still needed before a move can daze them again
     tapTick: -PERFECT_REPEAT, isCleanTap: false,
     chases: 0, isChaseable: false,
     combo: { hits: 0, damage: 0 },    // landed since the opponent last had control
@@ -21,7 +28,7 @@ export function createFighter(key, z, yaw) {
 }
 
 export function enter(fighter, state) {
-  Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null, stun: 0 });
+  Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null, stun: 0, ability: null, dazeHits: 0 });
 }
 
 export function startAttack(fighter, state, name, { isHeld = false, power = 0 } = {}) {

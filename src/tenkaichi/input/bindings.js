@@ -5,15 +5,17 @@ export const KEYS = Object.freeze({
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   up: ['Space'], down: ['KeyC'], dash: ['ShiftLeft', 'ShiftRight'],
   melee: ['Mouse0', 'KeyJ'], shot: ['Mouse2', 'KeyK'], charge: ['KeyE'], block: ['KeyF'], heal: ['KeyH'],
+  signature: ['KeyQ'], super: ['KeyR'],
   pause: ['KeyP', 'Escape'],
 });
 
 export const TAP_DIRECTIONS = Object.freeze(['forward', 'back', 'left', 'right']);
 export const DOUBLE_TAP_TICKS = 14;
 
-// button numbers of the standard gamepad layout: A, B, RB, X, Y, LT, LB, D-pad up, Back and Start
+// button numbers of the standard gamepad layout: A, B, RB, X, Y, LT, LB, D-pad up, RT, Back and Start.
+// super: both of LT and RT, which asks for the signature too, for when there is too little energy
 export const PAD_BUTTONS = Object.freeze({
-  up: 0, down: 1, dash: 5, melee: 2, shot: 3, charge: 6, block: 4, heal: 12,
+  up: 0, down: 1, dash: 5, melee: 2, shot: 3, charge: 6, block: 4, heal: 12, signature: 7, super: Object.freeze([6, 7]),
   leave: 8, pause: [8, 9],     // leave: while there is no fight to pause
 });
 // in the pause and end dialogs: A, and the D-pad

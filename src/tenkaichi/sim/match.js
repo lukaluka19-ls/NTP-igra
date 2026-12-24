@@ -1,9 +1,10 @@
 // The whole 3D fight as plain data, moved on one 1/60 s tick at a time. events lists what happened
 // in the last tick, for whoever draws and plays it; result stays null until the fight is over.
-// shots are the orbs in the air; arena.rocks keeps the broken ones too, at no health.
+// shots are the orbs in the air, things what a move has left behind (see casting.js); arena.rocks keeps the broken ones too, at no health.
 
 import { act, noteButtons } from './actions.js';
 import { isInFront, measureReach } from './body.js';
+import { freeHeld, lingerThings } from './casting.js';
 import { createFighter, enter } from './fighter.js';
 import { canBeHit, findBlows, landBlows } from './hits.js';
 import { IDLE_INPUT } from './input.js';
@@ -15,14 +16,15 @@ import { STATES } from './states.js';
 import { practise } from './training.js';
 import { ARENA_RADIUS, CEILING, CHASE_SPEED, GUARD_REFILL, MATCH_TICKS, MAX_GUARD, START_GAP } from './tuning.js';
 
-export function createMatch({ keys, seed, arena = {}, isTraining = false }) {
+// abilities: for each fighter { signature, super }, the keys of their moves, as the caller's roster has them
+export function createMatch({ keys, seed, arena = {}, isTraining = false, abilities = [] }) {
   const [firstKey, secondKey] = keys;
   const { radius = ARENA_RADIUS, ceiling = CEILING, rocks = [] } = arena;
-  const first = createFighter(firstKey, -START_GAP / 2, 0);
-  const second = createFighter(secondKey, START_GAP / 2, Math.PI);
+  const first = createFighter(firstKey, -START_GAP / 2, 0, abilities[0]);
+  const second = createFighter(secondKey, START_GAP / 2, Math.PI, abilities[1]);
   return {
     tick: 0, seed, isTraining, arena: { radius, ceiling, rocks: copyRocks(rocks) }, fighters: [first, second],
-    shots: [], timeLeft: MATCH_TICKS, result: null, events: [],
+    shots: [], things: [], timeLeft: MATCH_TICKS, result: null, events: [],
   };
 }
 
@@ -41,6 +43,22 @@ function advanceTimers(fighter) {
   if (fighter.stun > 0) fighter.stun--;
 }
 
+// draining never takes the last point
+function drain(fighter) {
+  const { burn } = fighter;
+  if (!burn) return;
+  if (fighter.health > 1) fighter.health = Math.max(1, fighter.health - burn.rate);
+  burn.left--;
+  if (burn.left === 0) fighter.burn = null;
+}
+
+// what outlasts the state they were in when it began
+function wearOff(fighter) {
+  drain(fighter);
+  if (fighter.dazeWait > 0 && !STATES[fighter.state].helpless) fighter.dazeWait--;
+  if (fighter.boost && --fighter.boost.ticks === 0) fighter.boost = null;
+}
+
 // a combo, and the chases in it, are over once the other one has control again
 function forgetCombo([fighter, opponent]) {
   if (STATES[opponent.state].helpless) return;
@@ -50,7 +68,7 @@ function forgetCombo([fighter, opponent]) {
 
 // the stick as far as the state lets it through; a dash only when it lets all of it through
 function limitInput(fighter, input) {
-  const { control } = STATES[fighter.state];
+  const control = fighter.ability?.control ?? STATES[fighter.state].control;
   if (control === 1) return input;
   return { ...IDLE_INPUT, x: input.x * control, y: input.y * control, z: input.z * control };
 }
@@ -68,11 +86,13 @@ function canLunge(fighter, opponent) {
 const DRIVES = Object.freeze({
   chase: (fighter, opponent, arena) => home(fighter, opponent, CHASE_SPEED, arena),
   lunge: (fighter, opponent, arena) => home(fighter, opponent, MOVES[fighter.attack.name].lungeSpeed, arena),
+  rush: (fighter, opponent, arena) => home(fighter, opponent, fighter.ability.rush, arena),
 });
 
-// pilot, thrown, chase or lunge; a blow that cannot close in is steered to a stop
+// pilot, thrown, held, chase, lunge or rush; a blow that cannot close in is steered to a stop
 function pickDrive(fighter, opponent) {
   const { motion } = STATES[fighter.state];
+  if (motion === 'cast') return fighter.ability.rush > 0 ? 'rush' : 'pilot';
   if (motion !== 'strike') return motion;
   return canLunge(fighter, opponent) ? 'lunge' : 'pilot';
 }
@@ -127,6 +147,8 @@ function judge(match) {
   if (!isKnockedOut && match.timeLeft > 0) return;
   match.result = { winner: pickWinner(first, second), by: isKnockedOut ? 'ko' : 'time' };
   match.shots = [];
+  match.things = [];
+  freeHeld(match);
 }
 
 function fight(match, inputs) {
@@ -134,13 +156,16 @@ function fight(match, inputs) {
   fighters.forEach((fighter, i) => {
     noteButtons(match.tick, fighter, inputs[i]);
     advanceTimers(fighter);
+    wearOff(fighter);
   });
-  pairUp(fighters).forEach(([fighter, opponent], i) => act(fighter, opponent, inputs[i]));
+  pairUp(fighters).forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i]));
   pairUp(fighters).forEach(forgetCombo);
   move(match, inputs);
   landBlows(match, findBlows(fighters));
   spawnShots(match);
   moveShots(match);
+  lingerThings(match);
+  freeHeld(match);
   fighters.forEach((fighter, i) => {
     nameMovement(fighter, inputs[i]);
     refillGuard(fighter, inputs[i]);

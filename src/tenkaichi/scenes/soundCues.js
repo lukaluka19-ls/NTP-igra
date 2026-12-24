@@ -2,6 +2,8 @@
 
 import { sfx } from '../../engine/soundHandler.js';
 import { voice, voiceWins } from '../../engine/voiceHandler.js';
+import { findLook } from '../abilities/looks.js';
+import { isBigShot } from '../sim/shots.js';
 
 // states that are heard as they begin
 const BEGUN = Object.freeze({
@@ -9,9 +11,24 @@ const BEGUN = Object.freeze({
   block: 'jump', charge: 'lock', shotAim: 'tick', shotCharge: 'lock', drink: 'slurp', down: 'thud',
 });
 
-function playBegun({ state }, character) {
+const playLook = ({ type, ability }) => {
+  const sound = findLook(ability).sounds?.[type];
+  if (sound) sfx(sound);
+};
+
+// call: the signature or super as the 2D game has it, for its shout
+function shout({ key }, call) {
+  voice(`${key}_special`, call.voice, call.voiceRate || 0.95, call.voicePitch || 0.6);
+  sfx('bigwhoosh');
+}
+
+function playBegun(cue, character, calls) {
+  const { state, ability } = cue;
   if (BEGUN[state]) sfx(BEGUN[state]);
   if (state === 'drink') voice(`${character.key}_heal`, 'Chorba!', 0.9, 0.5);
+  if (!ability || (state !== 'signature' && state !== 'super')) return;
+  shout(character, calls[state]);
+  playLook(cue);
 }
 
 // the announcer's word on how it ended, as in the 2D game
@@ -21,9 +38,7 @@ function playResult({ by, perfect }) {
   else voice('ko', 'K O');
 }
 
-const isBig = ({ name }) => name === 'bigShot';
-
-// the character is the one the cue is about, where it is about one
+// the character, and the calls of their moves, are of the one the cue is about, where it is about one
 const PLAYERS = Object.freeze({
   began: playBegun,
   charging: () => sfx('bigwhoosh'),
@@ -35,8 +50,9 @@ const PLAYERS = Object.freeze({
   guardBroken: () => sfx('shatter'),
   ko: () => sfx('ko'),
   over: playResult,
-  shot: cue => sfx(isBig(cue) ? 'blast' : 'whoosh'),
-  fizzle: cue => sfx(isBig(cue) ? 'crash' : 'thud'),
+  powerUp: playLook,
+  shot: ({ name }) => sfx(isBigShot(name) ? 'blast' : 'whoosh'),
+  fizzle: ({ name }) => sfx(isBigShot(name) ? 'crash' : 'thud'),
   rockBroken: () => sfx('crash'),
 });
 
@@ -45,7 +61,7 @@ export function announceWinner(winner) {
   if (winner) voiceWins(winner);
 }
 
-// characters: in the order of the match's fighters
-export function playCues(cues, characters) {
-  cues.forEach(cue => PLAYERS[cue.type]?.(cue, characters[cue.fighter]));
+// characters, calls ({ signature, super }): in the order of the match's fighters
+export function playCues(cues, characters, calls) {
+  cues.forEach(cue => PLAYERS[cue.type]?.(cue, characters[cue.fighter], calls[cue.fighter]));
 }

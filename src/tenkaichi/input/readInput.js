@@ -7,7 +7,8 @@ import {
 } from './bindings.js';
 
 const isAnyOn = (codes, state) => codes.some(code => state[code]);
-const isDown = (pad, button) => Boolean(pad?.buttons[button]?.pressed);
+// a binding of several buttons is down while all of them are
+const isDown = (pad, binding) => [binding].flat().every(button => Boolean(pad?.buttons[button]?.pressed));
 const limit = value => Math.min(Math.max(value, -1), 1);
 
 // one in the standard layout, which PAD_BUTTONS is written for, before any other
@@ -121,6 +122,8 @@ const BUTTONS = Object.freeze([
   { name: 'block', held: 'block', fresh: 'blockTap' },
   { name: 'dash', held: 'dash', fresh: 'dashTap' },
   { name: 'heal', fresh: 'heal' },
+  { name: 'signature', fresh: 'signature' },
+  { name: 'super', fresh: 'super' },
 ]);
 
 // a key pressed and let go between two ticks is still fresh, though no longer held

@@ -9,7 +9,7 @@ import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.
 import { MOVES, SHOTS } from '../src/tenkaichi/sim/moves.js';
 import { STATES } from '../src/tenkaichi/sim/states.js';
 import { GET_UP_TICKS } from '../src/tenkaichi/sim/tuning.js';
-import { pickCue } from '../src/tenkaichi/view/clips.js';
+import { ABILITY_CUES, pickCue } from '../src/tenkaichi/view/clips.js';
 import { createFighterView } from '../src/tenkaichi/view/fighterView.js';
 
 const ATTACKS = { ...MOVES, ...SHOTS };
@@ -52,6 +52,7 @@ function listCueFighters() {
   const plain = Object.keys(STATES).filter(state => !ATTACK_STATES.includes(state)).map(state => {
     const fighter = createFighter('neven', 0, 0);
     enter(fighter, state);
+    if (STATES[state].casts) fighter.ability = { key: 'chair', slot: state };
     return fighter;
   });
   return [...plain, ...Object.keys(ATTACKS).map(name => attacking(name, 0))];
@@ -65,8 +66,8 @@ const listPartFighters = () => PARTS.map(part => ({ ...createFighter('neven', 0,
 // the two reactions to a hit take turns
 const listStunned = () => [1, 2].map(action => ({ state: 'stunned', action }));
 
-test('every state, attack, part and way of moving has a clip, and every clip of the file is played', () => {
-  const played = new Set();
+test('every state, attack, part and way of moving has a clip, and every clip is played or ready for an ability', () => {
+  const played = new Set(Object.values(ABILITY_CUES).map(cue => cue.clip));
   for (const fighter of [...listCueFighters(), ...listStunned(), ...listPartFighters(), ...WAYS]) {
     const what = fighter.part ?? fighter.attack?.name ?? fighter.state;
     const cue = pickCue(fighter);

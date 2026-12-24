@@ -2,6 +2,7 @@
 // oldest spark makes room for the newest.
 
 import { createRandom } from '../sim/random.js';
+import { isBigShot } from '../sim/shots.js';
 
 export const SPARK_CAPACITY = 384;
 
@@ -20,10 +21,11 @@ export const BURSTS = Object.freeze({
   fizzle: burst({ colour: [0.5, 0.8, 1], count: 14, flash: 0.9 }),
   bigFizzle: burst({ colour: [0.5, 0.8, 1], count: 40, speed: 0.22, life: 30, size: 0.3, flash: 2.2 }),
   rockBroken: burst({ colour: [0.75, 0.65, 0.5], count: 40, speed: 0.2, life: 36, size: 0.45, flash: 1.5, rise: -0.004 }),
+  powerUp: burst({ colour: [1, 0.55, 0.15], count: 40, speed: 0.1, life: 40, flash: 1.6, rise: 0.002 }),
   healed: burst({ colour: [0.3, 1, 0.45], count: 30, speed: 0.05, life: 45, rise: 0.002 }),
 });
 
-export const pickBurst = ({ type, name }) => BURSTS[type === 'fizzle' && name === 'bigShot' ? 'bigFizzle' : type];
+export const pickBurst = ({ type, name }) => BURSTS[type === 'fizzle' && isBigShot(name) ? 'bigFizzle' : type];
 
 const FLASH_LIFE = 8;
 

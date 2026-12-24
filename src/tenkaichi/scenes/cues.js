@@ -12,7 +12,7 @@ const watch = ({ action, health, stateTicks }) => ({ action, health, stateTicks 
 
 function listCues(fighter, index, before) {
   const { state, stateTicks, action, health } = fighter;
-  const cue = type => ({ type, fighter: index, state, pos: chestOf(fighter) });
+  const cue = type => ({ type, fighter: index, state, ability: fighter.ability?.key, pos: chestOf(fighter) });
   const cues = [];
   if (action !== before.action) cues.push(cue('began'));
   // health also comes back by itself in training, which gives the corba back with it

@@ -1,5 +1,6 @@
 // One fighter on screen: a body from the roster wearing the photo mask, animated by the sim's
-// state (see clips.js) and leaning into its flight, with a blob shadow under it in the air.
+// state (see clips.js) and leaning into its flight, with a blob shadow under it in the air. A power-up
+// makes it bigger, which the sim does not.
 
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -14,6 +15,7 @@ import { restAfterResult } from './restAfterResult.js';
 const TICKS_PER_SECOND = 60;
 const HEAD_BONE = 'Bip01_Head';     // three.js renames "Bip01 Head" on load
 const HIP_HEIGHT = 1;               // metres above the feet, where a leaning body pivots
+const GROWING = 8;                  // per second: how quickly a body takes its new size
 
 const modelOf = character => MODEL_BY_FIGHTER[character.key];
 const headOf = character => `head:${character.key}`;
@@ -97,8 +99,11 @@ function createPivot(body) {
   body.position.y = -HIP_HEIGHT;
   pivot.add(body);
 
-  function place({ pos, yaw }, { pitch, roll }) {
-    pivot.position.set(pos.x, pos.y + HIP_HEIGHT, pos.z);
+  let size = 1;
+  function place({ pos, yaw, boost }, { pitch, roll }, seconds) {
+    size = THREE.MathUtils.damp(size, boost?.size ?? 1, GROWING, seconds);
+    pivot.scale.setScalar(size);
+    pivot.position.set(pos.x, pos.y + HIP_HEIGHT * size, pos.z);    // the feet stay where they are
     pivot.rotation.set(pitch, yaw, roll);
   }
   return { pivot, place };
@@ -123,7 +128,7 @@ export function createFighterView(files, character) {
   function show(fighter, ticks, result = null, part = null) {
     const seen = restAfterResult(fighter, result, part);
     const seconds = ticks / TICKS_PER_SECOND;
-    place(seen, easeLean(seen, seconds, isLeaning(seen)));
+    place(seen, easeLean(seen, seconds, isLeaning(seen)), seconds);
     animator.animate(seen, seconds);
     shadow.follow(seen.pos);
   }

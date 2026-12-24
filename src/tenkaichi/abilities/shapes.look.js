@@ -1,0 +1,58 @@
+// What the looks build their props from: plain solids in one colour each, joined into one mesh so
+// that a prop costs one draw call.
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+function paint(geometry, colour) {
+  const count = geometry.attributes.position.count;
+  const { r, g, b } = new THREE.Color(colour);
+  const colours = Float32Array.from({ length: count * 3 }, (_, i) => [r, g, b][i % 3]);
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  return geometry;
+}
+
+// a solid, turned by [x, y, z] radians and then moved to [x, y, z] metres
+export function createPart(solid, colour, at = [0, 0, 0], turn = [0, 0, 0]) {
+  solid.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)));
+  solid.translate(...at);
+  return paint(solid, colour);
+}
+
+// copies of one prop, as many as `count`: begin(), place(position, rotation) each one shown, end()
+export function createPropPool(parts, count, finish = {}) {
+  const geometry = mergeGeometries(parts);
+  parts.forEach(part => part.dispose());
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, ...finish });
+  const object = new THREE.Group();
+  const meshes = Array.from({ length: count }, () => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = true;
+    mesh.visible = false;
+    mesh.rotation.order = 'YXZ';
+    return mesh;
+  });
+  object.add(...meshes);
+  let used = 0;
+
+  function begin() { used = 0; }
+
+  // left out when all are in use
+  function place(x, y, z, pitch = 0, yaw = 0, roll = 0) {
+    if (used === meshes.length) return;
+    meshes[used].position.set(x, y, z);
+    meshes[used].rotation.set(pitch, yaw, roll);
+    used++;
+  }
+
+  function end() {
+    meshes.forEach((mesh, i) => { mesh.visible = i < used; });
+  }
+
+  function dispose() {
+    object.removeFromParent();
+    geometry.dispose();
+    material.dispose();
+  }
+  return { object, begin, place, end, dispose };
+}
