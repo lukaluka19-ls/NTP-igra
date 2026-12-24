@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import MODEL_BY_FIGHTER from '../tools/models/roster.json' with { type: 'json' };
 import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { MOVES, SHOTS } from '../src/tenkaichi/sim/moves.js';
 import { STATES } from '../src/tenkaichi/sim/states.js';
@@ -111,7 +112,7 @@ function createStandIn() {
     new THREE.VectorKeyframeTrack('Bip01_Head.position', [0, 1], [0, 100 * i, 0, 0, 100 * i + 10, 0]),
   ]));
   const heightOf = name => 100 * animations.findIndex(clip => clip.name === name);
-  return { files: { anims: { animations }, Male_Adult_08: { scene } }, heightOf };
+  return { files: { anims: { animations }, [MODEL_BY_FIGHTER.neven]: { scene } }, heightOf };
 }
 
 function watch(fighter) {

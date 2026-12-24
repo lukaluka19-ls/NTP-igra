@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
+import MODEL_BY_FIGHTER from '../tools/models/roster.json' with { type: 'json' };
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
@@ -43,7 +44,7 @@ test('both bodies and only the heads that exist are loaded', () => {
     anims: 'anims.glb',
     Sports_Male_04: 'fighters/Sports_Male_04.glb',
     'head:djox': 'images/heads/djox.png',
-    Male_Adult_08: 'fighters/Male_Adult_08.glb',
+    Male_Adult_06: 'fighters/Male_Adult_06.glb',
   });
 });
 
@@ -122,7 +123,7 @@ function createStandIn() {
     new THREE.AnimationClip(name, 1, [new THREE.VectorKeyframeTrack('Bip01_Head.position', [0, 1], [0, from, 0, 0, to, 0])]);
   const heights = { idle: [1], run: [2], hover: [3], fly: [4, 8] };
   const animations = CLIP_NAMES.map((name, i) => clip(name, ...(heights[name] ?? [10 + i])));
-  return { anims: { animations }, Male_Adult_08: { scene } };
+  return { anims: { animations }, [MODEL_BY_FIGHTER.neven]: { scene } };
 }
 
 function watchFighter(state) {

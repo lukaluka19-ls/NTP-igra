@@ -44,7 +44,8 @@ def shade_material(material, textures):
     tree.links.new(shader.outputs['BSDF'], output.inputs['Surface'])
     color = add_texture(tree, find_texture(textures, f'{part}_color.tga'))
     tree.links.new(color.outputs['Color'], shader.inputs['Base Color'])
-    material.use_backface_culling = part != 'opacity'
+    # hair too: three.js turns the normal of a back face round, which lights the inside of a hair card as a grey strip
+    material.use_backface_culling = True
     if part == 'opacity':
         cut_alpha(tree, color, shader)
     else:

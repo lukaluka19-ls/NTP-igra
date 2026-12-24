@@ -105,13 +105,13 @@ The pictures do not affect hit boxes; those come from the skeleton.
 
 The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and clips of its own. `tools/models/build.py` runs in Blender and writes `public/tenkaichi/`; the sources stay outside the repository.
 
-- `fighters/<model>.glb` is a skinned body with WebP textures of at most 1024 px and no animations. Hair is alpha-tested (`MASK`), everything else opaque.
+- `fighters/<model>.glb` is a skinned body with WebP textures of at most 1024 px and no animations. Hair is alpha-tested (`MASK`), everything else opaque, and nothing is double sided: three.js turns the normal of a back face round, which lights the inside of a hair card as a grey strip. Each fighter has a body of his own; a fight loads the two that are in it.
 - `anims.glb` holds the clips once for all bodies: `idle`, `hover`, `fly`, `run`, the blows (`jab`, `cross`, `hook`, `kick`, `smashCharge`, `smash`), the reactions (`hitHead`, `hitGut`, `launched`, `down`, `getUp`, `ko`, `block`, `dazed`) and `charge`, `shoot`, `drink`, `chase`. A clip turns bones and moves `Bip01 Pelvis`, nothing else, so it binds by bone name and each body keeps its proportions. Every model therefore needs the same bone names and rest pose.
 - `idle`, `run`, `jab`, `cross`, `down`, `getUp` and `ko` are copied from the two Quaternius libraries (`retarget.py`, which knows how each names its bones; a `Cut` takes a stretch of a clip). `hover` and `fly` are posed by `float_clips.py`: the idle stance with the legs hanging and the arms off the body, as angles per limb (`FLOATS`), in seamless loops. `hover` is 2.6 s; `fly`, 2 s, trails the legs and draws the arms back.
 - The other fighting clips are key poses in `fight_poses.py`, each saying what differs from the guard of the jab: where limbs point, what the trunk does, where a foot steps. `fight_clips.py` eases between them and bends the knees so that standing feet stay on their spot.
 - `tools/models/roster.json` says which model each fighter wears, by key.
 
-`tests/tenkaichi-assets.test.js` checks the built files, and keeps `public/tenkaichi/` under 12 MB.
+`tests/tenkaichi-assets.test.js` checks the built files, that every model rests as the armature of the clips does, and keeps `public/tenkaichi/` under 40 MB.
 
 ## 3D mode
 

@@ -1,4 +1,5 @@
-"""Builds public/tenkaichi/fighters/*.glb and public/tenkaichi/anims.glb. Run it in Blender, see README.md."""
+"""Builds public/tenkaichi/fighters/*.glb and public/tenkaichi/anims.glb, or with --anims-only just
+the latter. Run it in Blender, see README.md."""
 
 import json
 import os
@@ -23,6 +24,7 @@ OUTPUT = HERE.parents[1] / 'public' / 'tenkaichi'
 # one armature serves every clip: the models share bone names and rest pose
 RIG_MODEL = 'Sports_Male_04'
 PELVIS = 'Bip01 Pelvis'
+ANIMATIONS_ONLY = '--anims-only'
 FRAMES_PER_SECOND = 30
 # What the libraries have. They have no floating, kick or fitting reactions, so float_clips.py and
 # fight_clips.py pose those.
@@ -89,9 +91,23 @@ def build_animations():
     report(path)
 
 
-def main():
+def read_options():
+    """Blender ignores what follows a lone --, which leaves it to the script."""
+    options = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    unknown = set(options) - {ANIMATIONS_ONLY}
+    if unknown:
+        raise SystemExit(f'unknown options: {" ".join(sorted(unknown))}')
+    return options
+
+
+def build_fighters():
     for name in list_models():
         build_fighter(name)
+
+
+def main():
+    if ANIMATIONS_ONLY not in read_options():
+        build_fighters()
     build_animations()
 
 

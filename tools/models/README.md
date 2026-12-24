@@ -22,11 +22,11 @@ Into one folder, `E:\ntp-3d-tools` unless `NTP_3D_TOOLS` says otherwise:
 | What | From | To |
 |---|---|---|
 | Blender 4.5.9, portable zip | https://download.blender.org/release/Blender4.5/ | `blender\` |
-| `Export/` and `Textures/` of `Professions/Sports_Male_04`, `Adults/Male_Adult_13`, `Adults/Male_Adult_08` | https://github.com/microsoft/Microsoft-Rocketbox, under `Assets/Avatars/` | `rocketbox\<model>\Export\` and `rocketbox\<model>\Textures\` |
+| `Export/` and `Textures/` of every model in `roster.json`: under `Adults/` `Male_Adult_01`, `Male_Adult_02`, `Male_Adult_05`, `Male_Adult_06`, `Male_Adult_07`, `Male_Adult_08`, `Male_Adult_10`, `Male_Adult_11`, `Male_Adult_13`, `Male_Adult_14`, `Male_Adult_16`, `Male_Adult_20`; under `Professions/` `Business_Male_01`, `Business_Male_03`, `Business_Male_04`, `Business_Male_06`, `Sports_Male_02`, `Sports_Male_04` | https://github.com/microsoft/Microsoft-Rocketbox, under `Assets/Avatars/` | `rocketbox\<model>\Export\` and `rocketbox\<model>\Textures\` |
 | Universal Animation Library, Standard (the Godot `.glb` is used) | https://quaternius.com | `anims\ual1\` |
 | Universal Animation Library 2, Standard (`Unreal-Godot\UAL2_Standard.glb` is used) | https://quaternius.com | `anims\ual2\` |
 
-From `Export/` only `<model>.fbx` is needed, not the `_facial` one.
+From `Export/` only `<model>.fbx` is needed, not the `_facial` one, and from `Textures/` only the `_color.tga` and `_normal.tga` files, not the `_specular.tga` ones.
 
 ## Rebuild
 
@@ -36,7 +36,7 @@ From the repository root, in PowerShell:
 E:\ntp-3d-tools\blender\blender-4.5.9-windows-x64\blender.exe --background --factory-startup --python-exit-code 3 --python tools\models\build.py
 ```
 
-It takes under a minute. Then run `npm test`: `tests/tenkaichi-assets.test.js` checks the result.
+It takes about a minute. After a change to the clips only, add `-- --anims-only` to the command: it rebuilds `anims.glb` and leaves the fighter files alone. Then run `npm test`: `tests/tenkaichi-assets.test.js` checks the result.
 
 ## Not built here
 
@@ -44,4 +44,4 @@ The arena textures in `public/tenkaichi/arena/` are Poly Haven downloads at 1k, 
 
 ## Which fighter wears which model
 
-`roster.json` maps a fighter's key (the lower-case name) to a model. A new model needs its folder under `rocketbox\`, an entry there and a line in `LICENSES.md`. `anims.glb` is made on the armature of `Sports_Male_04`; a model must have the same bone names and rest pose.
+`roster.json` maps a fighter's key (the lower-case name) to a model. A new model needs its folder under `rocketbox\`, an entry there and a line in `LICENSES.md`. `anims.glb` is made on the armature of `Sports_Male_04`; a model must have the same bone names and rest pose, so only the male adult bodies fit (`Male_Adult_*`, `Business_Male_*`, `Sports_Male_*` and the other male professions), not the female or child ones. `rocketbox.py` knows the body, head and hair materials, so a model with a helmet, a weapon or other equipment will not build. The mask covers the face but not the head, so pick hair of the fighter's colour: the player mostly sees it from behind.

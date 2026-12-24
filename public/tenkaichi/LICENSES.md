@@ -4,9 +4,24 @@
 
 | File | Source | Licence |
 |---|---|---|
-| `fighters/Sports_Male_04.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Sports_Male_04` | MIT |
-| `fighters/Male_Adult_13.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_13` | MIT |
+| `fighters/Business_Male_01.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Business_Male_01` | MIT |
+| `fighters/Business_Male_03.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Business_Male_03` | MIT |
+| `fighters/Business_Male_04.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Business_Male_04` | MIT |
+| `fighters/Business_Male_06.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Business_Male_06` | MIT |
+| `fighters/Male_Adult_01.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_01` | MIT |
+| `fighters/Male_Adult_02.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_02` | MIT |
+| `fighters/Male_Adult_05.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_05` | MIT |
+| `fighters/Male_Adult_06.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_06` | MIT |
+| `fighters/Male_Adult_07.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_07` | MIT |
 | `fighters/Male_Adult_08.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_08` | MIT |
+| `fighters/Male_Adult_10.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_10` | MIT |
+| `fighters/Male_Adult_11.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_11` | MIT |
+| `fighters/Male_Adult_13.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_13` | MIT |
+| `fighters/Male_Adult_14.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_14` | MIT |
+| `fighters/Male_Adult_16.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_16` | MIT |
+| `fighters/Male_Adult_20.glb` | Microsoft Rocketbox, `Assets/Avatars/Adults/Male_Adult_20` | MIT |
+| `fighters/Sports_Male_02.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Sports_Male_02` | MIT |
+| `fighters/Sports_Male_04.glb` | Microsoft Rocketbox, `Assets/Avatars/Professions/Sports_Male_04` | MIT |
 | `anims.glb` | `idle`, `run`, `jab`, `cross`: Quaternius, Universal Animation Library; `down`, `getUp`, `ko`: Quaternius, Universal Animation Library 2; `hover`, `fly`: posed by `tools/models/float_clips.py` from the idle stance; `hook`, `kick`, `smashCharge`, `smash`, `hitHead`, `hitGut`, `launched`, `block`, `dazed`, `charge`, `shoot`, `drink`, `chase`: posed by `tools/models/fight_clips.py` from the guard of the library's jab; armature: Microsoft Rocketbox, `Sports_Male_04` | CC0 and MIT |
 | `arena/sky.hdr` | Poly Haven, sky `kloofendal_48d_partly_cloudy_puresky` | CC0 |
 | `arena/ground_Diffuse.jpg`, `arena/ground_nor_gl.jpg`, `arena/ground_arm.jpg` | Poly Haven, texture `rocky_terrain_02` | CC0 |

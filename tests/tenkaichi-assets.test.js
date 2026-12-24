@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
 import MODEL_BY_FIGHTER from '../tools/models/roster.json' with { type: 'json' };
 import { CHARACTERS } from '../src/config/characters.js';
 
@@ -9,7 +10,9 @@ const ASSETS = path.join(import.meta.dirname, '..', 'public', 'tenkaichi');
 const FIGHTERS = path.join(ASSETS, 'fighters');
 const PELVIS = 'Bip01 Pelvis';
 const MAX_TEXTURE = 1024;
-const MAX_BYTES = 12 * 1024 * 1024;
+const MAX_BYTES = 40 * 1024 * 1024;
+const MAX_REST_ANGLE = Math.PI / 180;
+const MAX_HEIGHT_GAP = 0.005;     // metres
 const CLIPS = [
   'block', 'charge', 'chase', 'cross', 'dazed', 'down', 'drink', 'fly', 'getUp', 'hitGut', 'hitHead', 'hook',
   'hover', 'idle', 'jab', 'kick', 'ko', 'launched', 'run', 'shoot', 'smash', 'smashCharge',
@@ -65,6 +68,31 @@ function listStrayTracks(animations) {
     .map(track => `${clip.name} moves ${track.name} ${track.path}`));
 }
 
+const readRotation = ({ rotation = [0, 0, 0, 1] }) => new THREE.Quaternion(...rotation);
+
+// every bone of the armature the clips were made on, turned as it rests in the model
+function listTurnedBones(animations, model) {
+  const bones = new Map(model.document.nodes.map(node => [node.name, node]));
+  return animations.nodes
+    .filter(node => readRotation(node).angleTo(readRotation(bones.get(node.name) ?? {})) > MAX_REST_ANGLE)
+    .map(node => `${model.file}: ${node.name} rests turned`);
+}
+
+function composeLocal(node) {
+  const { translation = [0, 0, 0], scale = [1, 1, 1] } = node;
+  return new THREE.Matrix4().compose(new THREE.Vector3(...translation), readRotation(node), new THREE.Vector3(...scale));
+}
+
+function measurePelvisHeight({ nodes }) {
+  const world = new THREE.Matrix4();
+  let index = nodes.findIndex(node => node.name === PELVIS);
+  while (index !== -1) {
+    world.premultiply(composeLocal(nodes[index]));
+    index = nodes.findIndex(node => node.children?.includes(index));
+  }
+  return new THREE.Vector3().setFromMatrixPosition(world).y;
+}
+
 const sumBytes = folder => fs.readdirSync(folder, { recursive: true, withFileTypes: true })
   .filter(entry => entry.isFile())
   .reduce((total, entry) => total + fs.statSync(path.join(entry.parentPath, entry.name)).size, 0);
@@ -78,11 +106,12 @@ test('each fighter model has one skin and no animations', () => {
   }
 });
 
-test('hair is cut out, never blended, so bodies do not look see-through', () => {
+test('hair is cut out, never blended, and no surface shows its back, which would light up as grey strips', () => {
   for (const { file, document } of readModels()) {
     for (const material of document.materials) {
       const wanted = material.name.includes('opacity') ? 'MASK' : 'OPAQUE';
       assert.strictEqual(material.alphaMode ?? 'OPAQUE', wanted, `${file}: ${material.name}`);
+      assert.ok(!material.doubleSided, `${file}: ${material.name} is double sided`);
     }
   }
 });
@@ -106,6 +135,21 @@ test('every animated bone exists by name in all fighter models', () => {
   assert.deepStrictEqual(readModels().flatMap(model => listUnboundTracks(animations, model)), []);
 });
 
+test('every model rests as the armature of the clips does, with the pelvis at the same height', () => {
+  const animations = readAnimations(), height = measurePelvisHeight(animations);
+  const models = readModels();
+  assert.deepStrictEqual(models.flatMap(model => listTurnedBones(animations, model)), []);
+  for (const { file, document } of models) {
+    const gap = Math.abs(measurePelvisHeight(document) - height);
+    assert.ok(gap < MAX_HEIGHT_GAP, `${file}: pelvis ${gap} m off`);
+  }
+});
+
+test('no model is built that no fighter wears', () => {
+  const worn = new Set(Object.values(MODEL_BY_FIGHTER).map(model => `${model}.glb`));
+  assert.deepStrictEqual(fs.readdirSync(FIGHTERS).filter(file => !worn.has(file)), []);
+});
+
 test('the roster gives every fighter a model that exists', () => {
   assert.strictEqual(CHARS.length, CHARACTERS.length);
   for (const { key } of CHARS) {
@@ -114,7 +158,7 @@ test('the roster gives every fighter a model that exists', () => {
   }
 });
 
-test('the 3D files stay under 12 MB', () => {
+test('the 3D files stay under 40 MB', () => {
   const bytes = sumBytes(ASSETS);
   assert.ok(bytes < MAX_BYTES, `${bytes} bytes`);
 });
