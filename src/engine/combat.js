@@ -93,9 +93,15 @@ function finishingBlow(attacker, defender, point, dirX) {
 
 const armorOf = fighter => (fighter.buff > 0 ? BOOSTS[fighter.boost].armor ?? 1 : 1);
 
-function dealDamage(attacker, defender, move, counter) {
+// signatures and supers always do the same damage; only the defender's own protection lowers it
+function attackScale(attacker, defender, move, counter) {
+  if (move.special) return 1;
   const comboScale = Math.max(0.4, 1 - defender.combo * 0.12);
-  const damage = move.dmg * comboScale * (attacker.buff > 0 ? BOOSTS[attacker.boost].damage : 1) * (counter ? 1.25 : 1) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1) * armorOf(defender);
+  return comboScale * (attacker.buff > 0 ? BOOSTS[attacker.boost].damage : 1) * (counter ? 1.25 : 1);
+}
+
+function dealDamage(attacker, defender, move, counter) {
+  const damage = move.dmg * attackScale(attacker, defender, move, counter) * (defender.isSpinning() ? SPIN_DAMAGE_TAKEN : 1) * armorOf(defender);
   defender.hp = Math.max(G.training ? 1 : 0, defender.hp - damage);   // nobody drops in training
   chargeMeters(attacker, defender, move, damage);
   defender.combo++;

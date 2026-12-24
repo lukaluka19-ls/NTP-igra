@@ -53,7 +53,7 @@ test('after a hit it is harmless until struck, and the second hit is the last', 
   const { player, opponent, ball, step } = kicked();
   step(45);
   const { hp } = opponent;
-  assert.ok(Math.abs(100 - hp - 11) < 0.2);
+  assert.ok(Math.abs(100 - hp - 10) < 0.2);
   Object.assign(ball(), { x: opponent.x, y: 500 });
   step(10);
   assert.strictEqual(opponent.hp, hp);
@@ -62,7 +62,12 @@ test('after a hit it is harmless until struck, and the second hit is the last', 
   player.startAttack('jab');
   step(8);
   Object.assign(ball(), { x: opponent.x - 40, y: 500, vx: 18 });
-  step(20);
-  assert.ok(opponent.hp < hp);
+  let staggered = false;
+  for (let i = 0; i < 20; i++) {
+    step();
+    staggered ||= opponent.state === 'hit';
+  }
+  assert.ok(staggered, 'the second hit staggers');
+  assert.strictEqual(opponent.hp, hp, 'and does no more damage');
   assert.strictEqual(ball(), undefined);
 });

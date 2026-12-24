@@ -135,6 +135,8 @@ A move can leave something behind: `burn: frames` drains health (`burnKind` pick
 
 `fighter.meter` is filled by `chargeMeters` in `engine/combat.js` and reset only in `newMatch()`. Moves marked `special` in `constants/moves.js` do not charge their user. The signature (`char.signature`) costs half a bar and the super (`char.superAbility`) a full one; both are entries in the signature registry, and `abilityOf(fighter)` is the one being performed. Numbers are in `constants/fighter.js`.
 
+Every signature that hits does `SIGNATURE_DAMAGE` in all and every super `SUPER_DAMAGE` (`constants/moves.js`), burns and drains included; a move with several hits shares it out. `attackScale` in `combat.js` leaves `special` moves alone, so combos, counters and boosts never change it; only the defender's armour and Djox's spin do. `tests/abilityDamage.test.js` checks every fighter.
+
 ### Attack animation
 
 `attackTarget` in `fighterAnimation.js` picks a pose by phase: `<pose>Wind` during startup, `<pose>` while active, then `<pose>Follow` for the first part of the recovery. Wind and Follow are optional. The attack circle follows the drawn limb, so the strike pose decides what a move can reach.

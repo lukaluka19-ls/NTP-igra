@@ -80,10 +80,10 @@ test("Kumara's tiger pounces once and runs off the stage", () => {
   player.x = opponent.x - 450;
   player.startSig();
   stepUntil(() => opponent.hp < 100, 120);
-  assert.ok(Math.abs(100 - opponent.hp - 14) < 0.2, `did ${100 - opponent.hp} damage`);
+  assert.ok(Math.abs(100 - opponent.hp - 10) < 0.2, `did ${100 - opponent.hp} damage`);
   stepUntil(() => player.tiger === null, 300);
   assert.strictEqual(player.tiger, null, 'the tiger is gone');
-  assert.ok(Math.abs(100 - opponent.hp - 14) < 0.2, 'it bit only once');
+  assert.ok(Math.abs(100 - opponent.hp - 10) < 0.2, 'it bit only once');
 });
 
 test("Kumara's elephant tramples and stuns for 3 seconds", () => {
@@ -121,31 +121,6 @@ test('Ludaja and Kare hit from range', () => {
     player.startSig();
     stepUntil(() => opponent.hp < 100, 150);
   }
-});
-
-// damage the opponent takes from one signature
-function signatureDamage(name, distance = 400) {
-  const p1 = ROSTER.indexOf(name);
-  const { player, opponent, step } = startFight({ p1, cpu: p1 === 0 ? 1 : 0 });
-  player.x = opponent.x - distance;
-  player.startSig();
-  step(400);
-  return 100 - opponent.hp;
-}
-
-test('signatures that hit do the same damage, except the kick with the long run-up', () => {
-  for (const name of ['Zebi', 'Slavko', 'Djox', 'Luka', 'Saki', 'Vladimir']) {
-    const damage = signatureDamage(name, name === 'Djox' ? 100 : 400);   // the spin only hits up close
-    assert.ok(Math.abs(damage - 14) < 0.2, `${name} did ${damage.toFixed(1)} damage`);
-  }
-});
-
-test("Kare's first shot is a little weaker, as the ball can hit twice", () => {
-  assert.ok(Math.abs(signatureDamage('Kare') - 11) < 0.2);
-});
-
-test("Gari's kick hits harder", () => {
-  assert.ok(Math.abs(signatureDamage('Gari') - 20) < 0.2);
 });
 
 test("Zoki's charge does not reach across the screen", () => {
@@ -234,10 +209,6 @@ test("Kosmajac's stun ends on the third hit", () => {
   assert.notStrictEqual(opponent.state, 'dazed');
 });
 
-test('Zoki and Kosmajac only stun', () => {
-  for (const name of ['Zoki', 'Kosmajac']) assert.strictEqual(signatureDamage(name), 0, name);
-});
-
 test("Luka's tokens can be jumped", () => {
   const { player, opponent, step } = startFight({ p1: ROSTER.indexOf('Luka'), cpu: 0 });
   player.x = opponent.x - 400;
@@ -291,10 +262,6 @@ test('a blocked pumpkin leaves the head alone', () => {
   assert.strictEqual(opponent.heavyHead, 0);
 });
 
-test("Ludaja's pumpkin does a little more damage", () => {
-  assert.ok(Math.abs(signatureDamage('Ludaja') - 16) < 0.2);
-});
-
 test("Vladimir's spit poisons, unless it is blocked", () => {
   for (const blocks of [false, true]) {
     const { player, opponent, step, stepUntil } = startFight({ p1: ROSTER.indexOf('Vladimir'), cpu: 0 });
@@ -321,7 +288,7 @@ test("Neven's three tickets add up to one signature's damage", () => {
   player.x = opponent.x - 350;
   player.startSig();
   step(150);
-  assert.ok(Math.abs(100 - opponent.hp - 14) < 0.3, `did ${100 - opponent.hp} damage`);
+  assert.ok(Math.abs(100 - opponent.hp - 10) < 0.3, `did ${100 - opponent.hp} damage`);
 });
 
 test("Neven's rage makes him look bigger for 6 seconds, with his hit box and reach unchanged", () => {
@@ -384,7 +351,7 @@ test("Rajs's lift slides the opponent into the edge and holds him for the 4 seco
   step(120);
   assert.ok(player.slide.slammed, 'slammed into the edge');
   assert.ok(opponent.x - startX > 200, `slid ${opponent.x - startX} px`);
-  assert.ok(100 - opponent.hp > 20, `did ${100 - opponent.hp} damage`);
+  assert.ok(Math.abs(100 - opponent.hp - 20) < 0.2, `did ${100 - opponent.hp} damage`);
   assert.strictEqual(opponent.state, 'dazed');
   stepUntil(() => player.state !== 'sig', 300);
   assert.notStrictEqual(opponent.state, 'dazed', 'free once the floor drops');

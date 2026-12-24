@@ -56,7 +56,7 @@ test("Vladimir's bill knocks down, and can be blocked", () => {
   const open = castSuper('Vladimir');
   open.stepUntil(() => open.opponent.hp < 100, 150);
   assert.strictEqual(open.opponent.state, 'fall');
-  assert.ok(Math.abs(100 - open.opponent.hp - 30) < 0.2, `did ${100 - open.opponent.hp} damage`);
+  assert.ok(Math.abs(100 - open.opponent.hp - 20) < 0.2, `did ${100 - open.opponent.hp} damage`);
   const guarded = castSuper('Vladimir');
   hold(guarded.opponent, blockHigh);
   guarded.step(150);

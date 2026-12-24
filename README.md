@@ -78,7 +78,7 @@ Each fight picks one at random: the temple, the office, a rooftop, the server ro
 | Music / voice on or off | `M` / `V` (voice: title screen) |
 | Rematch | `Enter` or click |
 
-The ability meter fills when you hit or get hit, faster when you get hit, and carries over between rounds. The super is a separate move per fighter; for now everyone has the same stand-in, a ground slam. Break away knocks the opponent off you while you are being hit or blocking.
+The ability meter fills when you hit or get hit, faster when you get hit, and carries over between rounds. The super is a separate move per fighter. Every signature that hits does 10 damage and every super that hits does 20, whoever uses it and whatever combo or power-up it comes with. Power-ups do no damage themselves. Break away knocks the opponent off you while you are being hit or blocking.
 
 The fourth hit in a row knocks the opponent down, so nobody can be stun locked.
 
