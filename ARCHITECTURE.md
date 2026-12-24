@@ -102,10 +102,11 @@ The pictures do not affect hit boxes; those come from the skeleton.
 
 ## 3D models
 
-The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips. `tools/models/build.py` runs in Blender and writes `public/tenkaichi/`; the sources stay outside the repository.
+The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and two floating clips of its own. `tools/models/build.py` runs in Blender and writes `public/tenkaichi/`; the sources stay outside the repository.
 
 - `fighters/<model>.glb` is a skinned body with WebP textures of at most 1024 px and no animations. Hair is alpha-tested (`MASK`), everything else opaque.
 - `anims.glb` holds the clips once for all bodies: `idle`, `hover`, `fly`, `run`, `punch`. A clip turns bones and moves `Bip01 Pelvis`, nothing else, so it binds by bone name and each body keeps its proportions. Every model therefore needs the same bone names and rest pose.
+- `idle`, `run` and `punch` are copied from the Quaternius library (`retarget.py`). `hover` and `fly` are posed by `float_clips.py`: the idle stance with the legs hanging and the arms off the body, as angles per limb (`FLOATS`), in seamless loops. `hover` is 2.6 s; `fly`, 2 s, trails the legs and draws the arms back.
 - `tools/models/roster.json` says which model each fighter wears, by key.
 
 `tests/tenkaichi-assets.test.js` checks the built files, and keeps `public/tenkaichi/` under 12 MB.
@@ -132,7 +133,8 @@ Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you 
 - **Leaving** frees what was loaded and what the arena made; the renderer stays for the next time.
 - **A lost graphics context** stops the drawing and says so until it is restored.
 - **Controls.** WASD or arrows move round the opponent, Space up, C down, Shift or a double tap of a direction dashes (`DOUBLE_TAP_TICKS`); left stick, A, B, RB and Back on a gamepad. The keys come from `engine/InputHandler.js`; the 3D mode adds no key listeners. The sim dashes on `input.dash` alone, at the opponent when no direction is held, so a double tap keeps `dash` true while the direction is down.
-- **A fighter on screen** (`view/fighterView.js`) is its own `SkeletonUtils.clone` of the model `tools/models/roster.json` gives, with one clip per sim state (`ANIMATION_BY_STATE`; dash is `fly` played faster) and 0.15 s cross-fades. Shared geometry and materials are freed with the loaded files; the view frees only its skeleton, mask and shadow. three.js renames bones on load: `Bip01 Head` is `Bip01_Head`.
+- **A fighter on screen** (`view/fighterView.js`) is its own `SkeletonUtils.clone` of the model `tools/models/roster.json` gives, with one clip per sim state (`CLIP_BY_STATE`; a dash plays `fly` too) and 0.15 s cross-fades. Shared geometry and materials are freed with the loaded files; the view frees only its skeleton, mask and shadow. three.js renames bones on load: `Bip01 Head` is `Bip01_Head`.
+- **Leaning** (`view/lean.js`). A body in the air tips about its hips the way it moves against the way it faces, forwards, back or sideways: 20 degrees at flying speed, 50 in a dash, eased. It stays upright on the ground, hovering, rising and diving. Only the drawing leans: the sim and the blob shadow do not.
 - **The mask** (`view/mask.js`) is the fighter's head cut-out on a card in front of the head bone, with a cream edge, a brown back and an elastic band. The photo is never mapped onto the 3D face. A fighter without a head picture gets none.
 - **The camera** (`view/chaseCamera.js`) sits behind and above your fighter, looks at the opponent and backs off until both are in frame at any height difference. It stays above the ground, and with reduced motion it does not lag or swing.
 - **Shadows.** The sun's shadow box follows the player; `view/blobShadow.js` puts a soft patch under anyone in the air, so height can be read.
@@ -300,7 +302,7 @@ Both browsers run the whole fight. Only inputs cross the network.
 | Task | Touch |
 |---|---|
 | Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, lines in `config/rivalries.js`, cut the head with `tools/heads/` (an entry in its `heads.js`), a model in `tools/models/roster.json`, check the select screen layout |
-| Add or change a 3D model or clip | `tools/models/` (`roster.json` for models, `CLIPS` in `build.py` for clips), rebuild, `public/tenkaichi/LICENSES.md` |
+| Add or change a 3D model or clip | `tools/models/` (`roster.json` for models; `CLIPS` in `build.py` for library clips, `FLOATS` in `float_clips.py` for the floating ones), rebuild, `public/tenkaichi/LICENSES.md` |
 | Change the body look | `PARTS` (widths, muscles, grooves) in `entities/fighters/bodyShape.js`; light and skin in `bodyPainter.js`; check it on `/fighter-look.html` |
 | Add a piece of clothing | an entry in `config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `entities/fighters/clothes.js` |
 | Add a stance | an entry in `constants/stances.js` and its name in `config/wardrobe.js` |

@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 
+from float_clips import author_floats  # noqa: E402
 from glb import strip_tracks  # noqa: E402
 from retarget import retarget  # noqa: E402
 from rocketbox import delete_body, import_model, shade_materials  # noqa: E402
@@ -23,10 +24,9 @@ RIG_MODEL = 'Sports_Male_04'
 PELVIS = 'Bip01 Pelvis'
 FRAMES_PER_SECOND = 30
 LIBRARY_FILE = 'AnimationLibrary_Godot_Standard.glb'
+# the library has no floating, so `hover` and `fly` are posed by float_clips.py
 CLIPS = {
     'idle': 'Idle_Loop',
-    'hover': 'Swim_Idle_Loop',
-    'fly': 'Swim_Fwd_Loop',
     'run': 'Jog_Fwd_Loop',
     'punch': 'Punch_Cross',
 }
@@ -66,6 +66,7 @@ def build_animations():
     delete_body()
     bpy.context.scene.render.fps = FRAMES_PER_SECOND
     animated = retarget(rig, library, CLIPS)
+    author_floats(rig, animated)
     export_glb(path, export_animation_mode='NLA_TRACKS')
     strip_tracks(path, rotated=set(animated), translated={PELVIS})
     report(path)

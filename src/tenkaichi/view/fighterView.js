@@ -1,22 +1,17 @@
 // One fighter on screen: a body from the roster wearing the photo mask, animated by the sim's
-// state, with a blob shadow under it in the air.
+// state and leaning into its flight, with a blob shadow under it in the air.
 
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import MODEL_BY_FIGHTER from '../../../tools/models/roster.json' with { type: 'json' };
 import { createBlobShadow } from './blobShadow.js';
+import { createLean } from './lean.js';
 import { wearMask } from './mask.js';
 
 const FADE_SECONDS = 0.15, TICKS_PER_SECOND = 60;
 const HEAD_BONE = 'Bip01_Head';     // three.js renames "Bip01 Head" on load
-// pace: how much faster than recorded the clip plays
-const ANIMATION_BY_STATE = Object.freeze({
-  idle: { clip: 'idle', pace: 1 },
-  run: { clip: 'run', pace: 1 },
-  hover: { clip: 'hover', pace: 1 },
-  fly: { clip: 'fly', pace: 1 },
-  dash: { clip: 'fly', pace: 1.8 },
-});
+const HIP_HEIGHT = 1;               // metres above the feet, where a leaning body pivots
+const CLIP_BY_STATE = Object.freeze({ idle: 'idle', run: 'run', hover: 'hover', fly: 'fly', dash: 'fly' });
 
 const modelOf = character => MODEL_BY_FIGHTER[character.key];
 const headOf = character => `head:${character.key}`;
@@ -46,18 +41,16 @@ function cloneBody(model) {
 function createAnimator(body, clips) {
   const mixer = new THREE.AnimationMixer(body);
   const actionOf = name => mixer.clipAction(THREE.AnimationClip.findByName(clips, name));
-  let current = actionOf(ANIMATION_BY_STATE.idle.clip).play();
+  let current = actionOf(CLIP_BY_STATE.idle).play();
   mixer.update(0);
 
   function animate(state, seconds) {
-    const { clip, pace } = ANIMATION_BY_STATE[state];
-    const next = actionOf(clip);
+    const next = actionOf(CLIP_BY_STATE[state]);
     if (next !== current) {
       next.reset().play();
       current.crossFadeTo(next, FADE_SECONDS, false);
       current = next;
     }
-    current.setEffectiveTimeScale(pace);
     mixer.update(seconds);
   }
   return { animate };
@@ -68,6 +61,20 @@ function freeSkeletons(body) {
   body.traverse(node => node.skeleton?.dispose());
 }
 
+// turns the body to its yaw and tips it about the hips
+function createPivot(body) {
+  const pivot = new THREE.Group();
+  pivot.rotation.order = 'YXZ';
+  body.position.y = -HIP_HEIGHT;
+  pivot.add(body);
+
+  function place({ pos, yaw }, { pitch, roll }) {
+    pivot.position.set(pos.x, pos.y + HIP_HEIGHT, pos.z);
+    pivot.rotation.set(pitch, yaw, roll);
+  }
+  return { pivot, place };
+}
+
 // files: the loaded assets named by listFighterFiles
 export function createFighterView(files, character) {
   const body = cloneBody(files[modelOf(character)].scene);
@@ -76,15 +83,17 @@ export function createFighterView(files, character) {
   // worn now, while the body still stands as the idle clip starts, at the origin and facing +z
   body.updateMatrixWorld(true);
   const mask = picture ? wearMask(body.getObjectByName(HEAD_BONE), picture) : null;
+  const { pivot, place } = createPivot(body);
+  const easeLean = createLean();
   const shadow = createBlobShadow();
   const object = new THREE.Group();
-  object.add(body, shadow.mesh);
+  object.add(pivot, shadow.mesh);
 
   // fighter: its sim data; ticks: how many sim ticks passed since the last call
   function show(fighter, ticks) {
-    body.position.copy(fighter.pos);
-    body.rotation.y = fighter.yaw;
-    animator.animate(fighter.state, ticks / TICKS_PER_SECOND);
+    const seconds = ticks / TICKS_PER_SECOND;
+    place(fighter, easeLean(fighter, seconds));
+    animator.animate(fighter.state, seconds);
     shadow.follow(fighter.pos);
   }
 

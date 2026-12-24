@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
+import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { advanceFlight, createFlight, pickFighters } from '../src/tenkaichi/scenes/flight.js';
 import { createFighterView, listFighterFiles } from '../src/tenkaichi/view/fighterView.js';
+import { createLean } from '../src/tenkaichi/view/lean.js';
 
 const roster = [{ key: 'djox', head: 'djox.png' }, { key: 'rajs', head: 'rajs.png' }, { key: 'neven' }];
 const keysOf = fighters => fighters.map(fighter => fighter.key);
@@ -48,6 +50,65 @@ test('both bodies and only the heads that exist are loaded', () => {
   });
 });
 
+const DEGREE = Math.PI / 180;
+
+// a fighter of the sim in the air, moving as asked for long enough for the lean to settle
+function settleLean({ input = {}, height = 5, seconds = 2 } = {}) {
+  const match = createMatch({ keys: ['djox', 'rajs'], seed: 1 });
+  const [player] = match.fighters;
+  player.pos.y = height;
+  const easeLean = createLean();
+  let lean;
+  for (let i = 0; i < seconds * 60; i++) {
+    step(match, [{ ...IDLE_INPUT, ...input }, IDLE_INPUT]);
+    lean = easeLean(player, 1 / 60);
+  }
+  return { pitch: lean.pitch / DEGREE, roll: lean.roll / DEGREE };
+}
+
+test('a body hovering or on the ground stays upright, also while rising or diving', () => {
+  const upright = { pitch: 0, roll: 0 };
+  assert.deepStrictEqual(settleLean(), upright);
+  assert.deepStrictEqual(settleLean({ input: { z: 1 }, height: 0 }), upright);
+  assert.deepStrictEqual(settleLean({ input: { y: 1 }, seconds: 0.5 }), upright);
+  assert.deepStrictEqual(settleLean({ input: { y: -1 }, seconds: 0.5 }), upright);
+});
+
+test('a flying body leans the way it goes, and further in a dash', () => {
+  const near = (value, wanted) => Math.abs(value - wanted) < 0.5;
+  assert.ok(near(settleLean({ input: { z: 1 }, seconds: 1 }).pitch, 20));
+  assert.ok(near(settleLean({ input: { z: -1 } }).pitch, -20));
+  assert.ok(near(settleLean({ input: { x: 1 } }).roll, 20));
+  assert.ok(near(settleLean({ input: { x: -1 } }).roll, -20));
+  const dash = settleLean({ input: { z: 1, dash: true }, seconds: 0.4 }).pitch;
+  assert.ok(dash > 40 && dash <= 50, `dash leans ${dash}`);
+});
+
+test('a lean never passes 50 degrees, not even dashing both ways at once', () => {
+  const { pitch, roll } = settleLean({ input: { x: 1, z: 1, dash: true }, seconds: 0.4 });
+  assert.ok(pitch > 20 && roll > 20);
+  assert.ok(Math.hypot(pitch, roll) <= 50);
+});
+
+test('the lean eases in and out instead of jumping', () => {
+  const easeLean = createLean();
+  const flying = { pos: { y: 5 }, yaw: 0, vel: { x: 0, y: 0, z: 9 / 60 } };
+  const first = easeLean(flying, 1 / 60).pitch;
+  assert.ok(first > 0 && first < 5 * DEGREE);
+  assert.strictEqual(easeLean(flying, 0).pitch, first);
+});
+
+test('a leaning body pivots at the hips and its blob shadow stays under the fighter', () => {
+  const view = createFighterView(createStandIn(), { key: 'neven' });
+  const fighter = { pos: { x: 0, y: 5, z: 0 }, yaw: 0, vel: { x: 0, y: 0, z: 9 / 60 }, state: 'fly' };
+  view.show(fighter, 120);
+  view.object.updateMatrixWorld(true);
+  const [pivot, shadow] = view.object.children;
+  const feet = pivot.children[0].getWorldPosition(new THREE.Vector3());
+  assert.ok(feet.z < -0.3 && feet.y > 5, `feet at ${feet.toArray()}`);
+  assert.deepStrictEqual([shadow.position.x, shadow.position.z], [0, 0]);
+});
+
 // a body of one bone, and clips that each hold it at their own height; fly rises from 4 to 8 in a second
 function createStandIn() {
   const bone = new THREE.Bone();
@@ -79,12 +140,12 @@ test('a new state fades its clip in over 0.15 seconds', () => {
   assert.strictEqual(fighter.show(12), 2);
 });
 
-test('a dash plays the flying clip faster than flight does', () => {
+test('a dash plays the flying clip at the pace of flight', () => {
   const measureRise = state => {
     const fighter = watchFighter(state);
     const afterFade = fighter.show(18);
     return fighter.show(6) - afterFade;
   };
   assert.ok(Math.abs(measureRise('fly') - 0.4) < 0.01);
-  assert.ok(measureRise('dash') > 0.6);
+  assert.ok(Math.abs(measureRise('dash') - 0.4) < 0.01);
 });

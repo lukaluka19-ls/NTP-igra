@@ -5,6 +5,8 @@
 - `public/tenkaichi/fighters/<model>.glb`, one per model named in `roster.json`, without animations
 - `public/tenkaichi/anims.glb`, the clips every model shares (`idle`, `hover`, `fly`, `run`, `punch`)
 
+The library has no floating, so `float_clips.py` poses `hover` and `fly` itself, from the idle stance; change the angles in `FLOATS`.
+
 The sources are large and stay outside the repository.
 
 ## Download once

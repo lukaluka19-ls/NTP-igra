@@ -165,14 +165,17 @@ def key_rotations(rig, source, bindings, previous, frame):
         posed = rotate_to_world(source, source.pose.bones[binding.source].matrix)
         world[bone.name] = posed @ binding.source_reference.inverted() @ binding.target_reference
         rotation = local_rest.inverted() @ parent_world.inverted() @ world[bone.name]
-        # the same rotation has two quaternions; keep the one nearest the previous key
-        if bone.name in previous and previous[bone.name].dot(rotation) < 0:
-            rotation.negate()
-        previous[bone.name] = rotation.copy()
-        pose_bone = rig.pose.bones[bone.name]
-        pose_bone.rotation_mode = 'QUATERNION'
-        pose_bone.rotation_quaternion = rotation
-        pose_bone.keyframe_insert('rotation_quaternion', frame=frame)
+        key_rotation(rig.pose.bones[bone.name], rotation, previous, frame)
+
+
+def key_rotation(pose_bone, rotation, previous, frame):
+    # the same rotation has two quaternions; keep the one nearest the previous key
+    if pose_bone.name in previous and previous[pose_bone.name].dot(rotation) < 0:
+        rotation.negate()
+    previous[pose_bone.name] = rotation.copy()
+    pose_bone.rotation_mode = 'QUATERNION'
+    pose_bone.rotation_quaternion = rotation
+    pose_bone.keyframe_insert('rotation_quaternion', frame=frame)
 
 
 def key_pelvis(rig, source, source_pelvis, frame):
@@ -180,10 +183,15 @@ def key_pelvis(rig, source, source_pelvis, frame):
     source_posed = source.matrix_world @ source.pose.bones[source_pelvis].head
     target_rest = rig.matrix_world @ rig.data.bones[TARGET_PELVIS].head_local
     offset = (source_posed - source_rest) * (target_rest.z / source_rest.z)
-    in_rig = rig.matrix_world.to_3x3().inverted() @ offset
     pose_bone = rig.pose.bones[TARGET_PELVIS]
-    pose_bone.location = rig.data.bones[TARGET_PELVIS].matrix_local.to_3x3().inverted() @ in_rig
+    pose_bone.location = measure_pelvis_location(rig, offset)
     pose_bone.keyframe_insert('location', frame=frame)
+
+
+def measure_pelvis_location(rig, offset):
+    """The pose location that moves the pelvis by a world space offset from its rest."""
+    in_rig = rig.matrix_world.to_3x3().inverted() @ offset
+    return rig.data.bones[TARGET_PELVIS].matrix_local.to_3x3().inverted() @ in_rig
 
 
 def remove_library(library):
