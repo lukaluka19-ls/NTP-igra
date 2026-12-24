@@ -47,10 +47,11 @@ function openScreens({ blocked = false } = {}) {
     dialog: make(), resume: make(), restart: make(), quit: make(),
     training, dummy: make(), modes: ['stand', 'block', 'attack', 'fight'].map(makeMode),
   };
-  const end = { dialog: make(), heading: make(), detail: make(), rematch: make(), quit: make() };
-  const heard = { quits: 0, music: 0, usedUp: 0, winners: [] };
+  const end = { dialog: make(), heading: make(), detail: make(), rematch: make(), select: make(), quit: make() };
+  const heard = { quits: 0, choices: 0, music: 0, usedUp: 0, winners: [] };
   const screens = createMatchScreens({ pause, end }, {
     quit: () => heard.quits++,
+    chooseFighters: () => heard.choices++,
     toggleMusic: () => heard.music++,
     useUpKeys: () => heard.usedUp++,
     announce: winner => heard.winners.push(winner),
@@ -233,6 +234,16 @@ test('while something else is up neither screen shows, and a pause asked for the
   assert.strictEqual(pause.dialog.open, true);
   screens.setBlocked(true);            // the graphics context is lost
   assert.strictEqual(pause.dialog.open, false);
+});
+
+test('a gamepad goes from Rematch to Choose fighters on the end screen and presses it', () => {
+  const game = openScreens();
+  const { page, end, heard, tapPad } = game;
+  knockOut(game);
+  tapPad(BUTTON.down);
+  assert.strictEqual(page.focused, end.select);
+  tapPad(BUTTON.a);
+  assert.deepStrictEqual([heard.choices, heard.quits], [1, 0]);
 });
 
 test('the end screen says who won and how', () => {

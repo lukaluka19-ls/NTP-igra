@@ -57,7 +57,7 @@ src/
     view/                  drawing only: renderer, loading of files, fighters, effects, rocks, camera, HUD, quality, benchmark
       arenas/              river.js and the parts it is built from, sunlight.js
     input/                 key and gamepad bindings, and the reader that turns them into the sim's input
-    scenes/                fight3d, registered like the 2D scenes, its match, pause and end screens, cues, sounds and loading
+    scenes/                select3d and fight3d, registered like the 2D scenes, with their screens, cues, sounds and loading
 tools/preview/             fighterLook.js for /fighter-look.html (dev only): the body standing, fighting and dressed
                            (?big=<fighter>&pose=<pose> shows one fighter close up, ?all&head=<item> every fighter in it)
 tools/heads/               cuts the heads out of photos (dev only, see server.mjs)
@@ -115,7 +115,7 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and clips
 
 ## 3D mode
 
-Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you are (djox otherwise), or use 3D FIGHT (key 3) on the title screen, which is offered on a web address with WebGL2 and no touch screen. A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. You fight a rajs played by the computer, in the river arena among its rocks; `&training` in the address, or the box on the pause screen, turns it into training. Quit on the pause screen and Title on the end screen return to the title; so does Escape or the gamepad's Back while there is no fight to pause (loading, an error, the benchmark's report).
+Open the game with `?3d` in the address, or use 3D FIGHT (key 3) on the title screen, which is offered on a web address with WebGL2 and no touch screen: both open the fighter select. `?3d=<fighter key>` picks who you are and goes straight into the fight against rajs, and so does `&bench` (djox unless named). A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. You fight the computer in the river arena among its rocks; `&training` in the address, or the box on the pause screen, turns it into training. Quit on the pause screen, Title on the end screen and Escape on the select return to the title; so does Escape or the gamepad's Back while there is no fight to pause (loading, an error, the benchmark's report).
 
 Movement is locked on to the opponent. With no up or down, forward (and a dash) follows the line to them, height included, and ends level with them, a body short. Holding up or down as well takes you over or under: once near and clear of their body, you carry on past (`heading` holds while forward is held, also with up or down let go). Running into them stops you without pushing them, and a fighter never turns faster than `MAX_TURN`.
 
@@ -129,11 +129,12 @@ Movement is locked on to the opponent. With no up or down, forward (and a dash) 
 | `scenes/` | the screens, registered through `scenes/registry.js` and loaded by `index.js` |
 | `abilities/` | one file per signature and super, rules and looks apart (not there yet) |
 
+- **The select** (`select3d`) is a modal `<dialog>` over the 2D canvas, with the fighters in a listbox: first yours, then the opponent's or Random. `scenes/picking.js` is the choosing as plain data (cursor, steps, Random), `scenes/selectScreen.js` shows it and takes mouse, keyboard and gamepad, and `scenes/select3d.js` registers the scene and builds a button per fighter. The pair goes to `SEL.keys3d` and `SEL.training` says whether it is training; `fight3d` reads both. A fighter who is not `playable()` is shown but refused, and Random never draws them. The preview is the head picture, not the model, so that moving the cursor loads nothing and cannot stutter. `showModal()` focuses the first button unless one is marked `autofocus`, so the one under the cursor is.
 - **It loads files** from `tenkaichi/` and the head pictures from `images/heads/`, beside the page (`view/assets.js`), so it needs a web address: from disk it shows the error screen. It is part of the same single script as the 2D game, with no dynamic import.
 - **Nothing 3D runs at load.** `view/renderer.js` makes the `WebGLRenderer` on first use, because the 2D game does not need one and the test harness has no WebGL. `fit()` in `Game.js` calls its `resize()`; it draws at the height of the quality level, and at less in a smaller window.
 - **The scene** `fight3d` hides `#game` and shows `#view3d` (WebGL), `#hud3d` (2D, over it) and, while loading or in trouble, the DOM panel `#load3d`. Its phases are loading, ready and error. `update` moves the sim one tick; `render` draws where it got to, without interpolating, and advances animations and the camera by the ticks since the last picture.
 - **Input.** The reader is asked on every tick, also while paused, loading or without a graphics context (`pilotFlight`), so that a button pressed meanwhile is not new afterwards and a double tap does not span the gap.
-- **Pause and end screens** (`scenes/matchScreens.js`) are two modal `<dialog>`s, `#pause3d` (Resume, Restart, Quit, the training box with its dummy modes, and the controls) and `#end3d` (who won, Rematch, Title). Which one is up follows from the flight: ended (`END_TICKS` after the result), paused, or neither; none while `#load3d` is up, so only one screen ever shows. P, Escape, the gamepad's Start or Back and the window losing focus pause; a finished match cannot be paused. In a dialog Escape resumes (on the end screen it leaves), P and M work, and on a gamepad A presses the focused button, box or radio button, the D-pad or stick moves the focus and Start or Back resume. Keys pressed inside a dialog never reach the game, so the dialogs listen themselves. `scenes/flight.js` holds the match, who plays the opponent, the paused flag and the cues; `restartFlight` is both Restart and Rematch, and `switchTraining` starts a match of the other kind that waits for Resume. Restart and Rematch keep the kind and the dummy mode.
+- **Pause and end screens** (`scenes/matchScreens.js`) are two modal `<dialog>`s, `#pause3d` (Resume, Restart, Quit, the training box with its dummy modes, and the controls) and `#end3d` (who won, Rematch, Choose fighters, Title). Which one is up follows from the flight: ended (`END_TICKS` after the result), paused, or neither; none while `#load3d` is up, so only one screen ever shows. P, Escape, the gamepad's Start or Back and the window losing focus pause; a finished match cannot be paused. In a dialog Escape resumes (on the end screen it leaves), P and M work, and on a gamepad A presses the focused button, box or radio button, the D-pad or stick moves the focus and Start or Back resume. Keys pressed inside a dialog never reach the game, so the dialogs listen themselves. `scenes/flight.js` holds the match, who plays the opponent, the paused flag and the cues; `restartFlight` is both Restart and Rematch, and `switchTraining` starts a match of the other kind that waits for Resume. Restart and Rematch keep the kind and the dummy mode.
 - **The end** is called like in the 2D game: "K O", "Perfect" or "Time" when the result falls (the `over` cue), the winner's name with the end screen (`announceWinner`). The fight music goes on. It speeds up as in the 2D game while someone has a quarter of their health or less and there is no result yet: the scene notes `G.lowestShare3d` on every tick (`measureLowestShare`), and `engine/musicHandler.js` reads it.
 - **Seeds and rocks.** Every match gets a new seed from the scene, which also scatters its rocks (`scatterRocks`). With `&bench` the seed stays the same.
 - **Cues.** The sim clears `match.events` every tick and may run several ticks for one drawing, so after each step `scenes/cues.js` queues the events, plus `began` (a new state or blow), `healed`, `charging` and `over`, which the sim keeps no event of. Each drawing takes the queue once and hands it to the sounds, the effects and the camera. A new match queues `newMatch`.
@@ -306,7 +307,7 @@ registerScene('title', { enter, update, render });
 changeScene('title');
 ```
 
-Switch scenes only with `changeScene`; never assign `G.scene`.
+Switch scenes only with `changeScene`; never assign `G.scene`. A scene that must put something away when it is left, however that happens, registers a `leave` too.
 
 ### Controller: `engine/controllers/`
 
@@ -383,7 +384,7 @@ npm test
 
 `tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. `tests/roomServer.js` runs the Worker in the local Cloudflare runtime. The tests cover controls, music tempo, fatalities, import loops and online play. The `tenkaichi-*.test.js` files import the 3D modules straight into Node where they can. How things look and sound still needs a browser check.
 
-Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight' | 'fight3d')`, `__game`, `__chars`, `__sel`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
+Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight' | 'select3d' | 'fight3d')`, `__game`, `__chars`, `__sel`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
 
 ## Known rough edges
 

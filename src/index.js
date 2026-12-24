@@ -17,6 +17,7 @@ import.meta.glob([
   './tenkaichi/scenes/*.js',
 ], { eager: true });
 import { supportsWebGL2 } from './tenkaichi/view/renderer.js';
+import { openAddress3d } from './tenkaichi/scenes/select3d.js';
 import { SEL } from './state/selectionState.js';
 import { online, hostRoom, joinRoom, joinParty, quitOnline, ROOM_NAME } from './engine/online/session.js';
 import { setUpOnlinePanel } from './entities/overlays/OnlinePanel.js';
@@ -59,6 +60,6 @@ setUpOnlinePanel({ host: hostRoom, joinParty, leave: quitOnline });
 const query = new URLSearchParams(location.search);
 const invitedTo = query.get('room');
 // online play stays 2D, so a 3D address joins no room
-if (query.has('3d') && supportsWebGL2()) changeScene('fight3d');
+if (query.has('3d') && supportsWebGL2()) openAddress3d(query);
 else if (invitedTo && ROOM_NAME.test(invitedTo)) joinRoom(invitedTo);
 requestAnimationFrame(loop);

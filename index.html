@@ -67,6 +67,21 @@
   </div>
   <button id="onlineClose" type="button">Cancel</button>
 </dialog>
+<dialog id="select3d" class="menu3d" aria-labelledby="select3dHeading">
+  <h2 id="select3dHeading">Choose your fighter</h2>
+  <p id="select3dStatus" role="status"></p>
+  <div class="roster">
+    <div class="preview" aria-hidden="true">
+      <img id="select3dPicture" alt="">
+      <p id="select3dName"></p>
+    </div>
+    <div id="select3dFighters" role="listbox" aria-labelledby="select3dHeading"></div>
+  </div>
+  <div class="choices">
+    <button id="select3dBack" type="button">Back</button>
+  </div>
+  <p class="hint">Arrows or W A S D move · Enter or Space picks · Esc goes to the title · M music on or off</p>
+</dialog>
 <dialog id="pause3d" class="menu3d" aria-labelledby="pause3dHeading">
   <h2 id="pause3dHeading">Paused</h2>
   <div class="choices">
@@ -106,6 +121,7 @@
   <p id="end3dDetail"></p>
   <div class="choices">
     <button id="end3dRematch" type="button">Rematch</button>
+    <button id="end3dSelect" type="button">Choose fighters</button>
     <button id="end3dQuit" type="button">Title</button>
   </div>
 </dialog>

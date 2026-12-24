@@ -6,7 +6,8 @@ const webAddress = search => ({ protocol: 'https:', host: 'ntp.example', search,
 
 // the harness has no real WebGL, so the renderer is refused and the scene ends in its error state
 const quiet = { console: { ...console, error: () => {} } };
-const open3d = ({ search = '?3d', globals = {}, webgl2 } = {}) => loadGame({ address: webAddress(search), globals: { ...quiet, ...globals }, webgl2 });
+// a named fighter goes straight into the fight; a plain ?3d opens the select screen first
+const open3d = ({ search = '?3d=djox', globals = {}, webgl2 } = {}) => loadGame({ address: webAddress(search), globals: { ...quiet, ...globals }, webgl2 });
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const onPanel = { closest: selector => (selector.includes('#load3d') ? {} : null) };
@@ -16,7 +17,7 @@ function pressEscape({ sandbox, emit }, target) {
   sandbox.__step(1);
 }
 
-test('a ?3d address opens the 3D fight in place of the 2D canvas', () => {
+test('a ?3d address naming a fighter opens the 3D fight in place of the 2D canvas', () => {
   const { sandbox, byId } = open3d();
   assert.strictEqual(sandbox.__game.scene, 'fight3d');
   assert.strictEqual(byId('game').hidden, true);
@@ -75,10 +76,10 @@ function press3(game) {
   game.sandbox.__step(1);
 }
 
-test('the title screen opens the 3D fight where it can run', () => {
+test('the title screen opens the 3D fighter select where 3D can run', () => {
   const game = open3d({ search: '' });
   press3(game);
-  assert.strictEqual(game.sandbox.__game.scene, 'fight3d');
+  assert.strictEqual(game.sandbox.__game.scene, 'select3d');
 });
 
 test('the title screen offers no 3D fight without WebGL2, on a touch screen or from disk', () => {

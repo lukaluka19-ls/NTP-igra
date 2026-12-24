@@ -1,0 +1,107 @@
+// The fighter select of the 3D fight: who you are and who you face, chosen in a dialog over the 2D
+// canvas. It loads no models, so moving through the fighters never stutters.
+
+import { W, H } from '../../constants/game.js';
+import { ctx } from '../../utils/context.js';
+import { G } from '../../state/gameState.js';
+import { sfx } from '../../engine/soundHandler.js';
+import { voice } from '../../engine/voiceHandler.js';
+import { Music, toggleMusic, unlockMusic } from '../../engine/musicHandler.js';
+import { registerScene, changeScene } from '../../scenes/registry.js';
+import { SEL } from '../../state/selectionState.js';
+import { LAYERS } from '../../entities/stage/layers.js';
+import { CHARS, playable } from '../../entities/fighters/roster.js';
+import { findGamepad } from '../input/readInput.js';
+import { COLUMNS } from './picking.js';
+import { createSelectScreen } from './selectScreen.js';
+
+const byId = id => document.getElementById(id);
+const pictureOf = character => (character.head ? `images/heads/${character.head}` : `images/fighters/${character.file}`);
+const noteOn = character => (playable(character) ? '' : character.enabled ? 'Locked' : 'Soon');
+
+const describeFighter = character => ({
+  key: character.key,
+  name: character.name,
+  picture: pictureOf(character),
+  isPlayable: Boolean(playable(character)),
+  note: noteOn(character),
+});
+
+function createOption(label, picture) {
+  const option = document.createElement('button');
+  option.type = 'button';
+  option.className = 'fighter';
+  option.setAttribute('role', 'option');
+  const face = document.createElement(picture ? 'img' : 'b');
+  if (picture) Object.assign(face, { src: picture, alt: '' });
+  else {
+    face.textContent = '?';
+    face.setAttribute('aria-hidden', 'true');
+  }
+  const caption = document.createElement('span');
+  caption.textContent = label;
+  option.append(face, caption);
+  return option;
+}
+
+function createOptions() {
+  const options = [...CHARS.map(character => createOption(character.name, pictureOf(character))), createOption('Random')];
+  byId('select3dFighters').append(...options);
+  return options;
+}
+
+function sayName(fighter) {
+  sfx('lock');
+  if (fighter) voice(fighter.key, fighter.name, 0.85, 0.3);
+}
+
+function startFight(keys) {
+  SEL.keys3d = keys;
+  changeScene('fight3d');
+}
+
+function createScreen() {
+  const screen = createSelectScreen({
+    dialog: byId('select3d'), heading: byId('select3dHeading'), status: byId('select3dStatus'),
+    options: createOptions(), back: byId('select3dBack'), picture: byId('select3dPicture'), name: byId('select3dName'),
+  }, {
+    start: startFight,
+    leave: () => changeScene('title'),
+    toggleMusic,
+    wake: unlockMusic,
+    moved: () => sfx('tick'),
+    picked: sayName,
+    refused: () => sfx('nope'),
+  });
+  byId('select3dFighters').style.gridTemplateColumns = `repeat(${COLUMNS}, minmax(0, 1fr))`;
+  return screen;
+}
+
+let screen = null;    // built on first use, with a button per fighter
+
+function enterSelect3d() {
+  screen ??= createScreen();
+  screen.open(CHARS.map(describeFighter), SEL.keys3d);
+  if (G.audioOn) Music.start('title');
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  voice('choose', 'Choose your fighter');
+}
+
+function renderSelect3d() {
+  ctx.drawImage(LAYERS.stone, 0, 0, W, H);
+}
+
+// what a ?3d address asks for: a named fighter or the benchmark go straight into the fight
+export function openAddress3d(query) {
+  const asked = query.get('3d');
+  SEL.training = query.has('training');
+  SEL.keys3d = [asked || null, null];
+  changeScene(asked || query.has('bench') ? 'fight3d' : 'select3d');
+}
+
+registerScene('select3d', {
+  enter: enterSelect3d,
+  update: () => screen.handle(findGamepad()),
+  render: renderSelect3d,
+  leave: () => screen.close(),
+});

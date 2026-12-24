@@ -66,12 +66,18 @@ function openSelect(training) {
   changeScene('select');
 }
 
+function open3dSelect() {
+  SEL.training = false;
+  sfx('gong');
+  changeScene('select3d');
+}
+
 function titleStep() {
   G.frame++;
   if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   if (pressed.Enter || pressed.Space || clicked(TB.play)) { openSelect(false); return; }
   if (pressed.KeyT || clicked(TB.training)) { openSelect(true); return; }
-  if (can3d() && (pressed.Digit3 || clicked(TB.fight3d))) { sfx('gong'); changeScene('fight3d'); return; }
+  if (can3d() && (pressed.Digit3 || clicked(TB.fight3d))) { open3dSelect(); return; }
   // no buttons for these, so paintOptionKeys() lists them
   if (pressed.KeyP) openHelp();
   if (pressed.KeyM) toggleMusic();

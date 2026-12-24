@@ -129,6 +129,14 @@ export const Music = {
 const FIGHT_SCENES = ['fight', 'fight3d'];
 export const musicMode = () => FIGHT_SCENES.includes(G.scene) ? 'fight' : 'title';
 
+// sound may start only after a key press or a click
+export function unlockMusic() {
+  if (G.audioOn) return;
+  G.audioOn = true;
+  audio();
+  Music.start(musicMode());
+}
+
 export function toggleMusic() {
   settings.music = !settings.music;
   saveSettings();

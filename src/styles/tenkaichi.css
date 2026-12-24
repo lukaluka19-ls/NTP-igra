@@ -1,5 +1,5 @@
 /* The 3D mode: its two canvases and the panel shown while it loads, sized in game pixels, and its
-   pause and end dialogs, which lie above the page and are sized for the window. */
+   select, pause and end dialogs, which lie above the page and are sized for the window. */
 
 #view3d,
 #hud3d {
@@ -71,7 +71,7 @@
 
 /* low down and narrow, so that the winner stays in view */
 #end3d {
-  width: min(440px, 94vw);
+  width: min(680px, 94vw);
   margin-bottom: 6vh;
 }
 
@@ -166,6 +166,96 @@
 
 .menu3d tbody th { font-weight: normal; color: #ffe9a8; }
 
+#select3d { width: min(940px, 96vw); max-height: 96vh; }
+
+#select3dStatus { min-height: 1.4em; margin: 0 0 8px; color: #ffe9a8; }
+
+.menu3d .roster {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.menu3d .preview { flex: 0 0 180px; }
+
+.menu3d .preview img {
+  display: block;
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+}
+
+/* holds its place when Random has no picture, so nothing jumps */
+.menu3d .preview img[hidden] { display: block; visibility: hidden; }
+
+.menu3d .preview p {
+  margin: 8px 0 0;
+  font: 28px var(--title-font);
+  color: #ffd21f;
+}
+
+#select3dFighters {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  padding: 4px;    /* room for the focus outline */
+}
+
+.menu3d .fighter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 2px;
+  scroll-margin: 10px;
+  font: 14px var(--body-font);
+  letter-spacing: 0;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.menu3d .fighter img,
+.menu3d .fighter b {
+  width: 100%;
+  height: 72px;
+  object-fit: contain;
+}
+
+.menu3d .fighter b { font: 56px/72px var(--title-font); }
+
+/* a mark and words as well as the colour of the frame */
+.menu3d .fighter[aria-selected="true"] { border-color: #fff; }
+
+.menu3d .fighter[aria-selected="true"]::before,
+.menu3d .fighter[data-own]::after,
+.menu3d .fighter[aria-disabled="true"]::after {
+  position: absolute;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #1b1010;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.menu3d .fighter[aria-selected="true"]::before { content: "✓" / ""; top: 2px; left: 2px; }
+.menu3d .fighter[data-own]::after { content: "YOU"; top: 2px; right: 2px; }
+.menu3d .fighter[aria-disabled="true"]::after { content: attr(data-note); top: 2px; right: 2px; }
+.menu3d .fighter[aria-disabled="true"] { cursor: not-allowed; }
+.menu3d .fighter[aria-disabled="true"] img { filter: grayscale(1) brightness(.4); }
+.menu3d .hint { margin: 10px 0 0; font-size: 13px; color: #d8c8b8; }
+
+@media (max-width: 720px), (max-height: 480px) {
+  .menu3d .preview { display: none; }
+  .menu3d .fighter { font-size: 12px; }
+  .menu3d .fighter img,
+  .menu3d .fighter b { height: 52px; }
+  .menu3d .fighter b { font-size: 40px; line-height: 52px; }
+}
+
 @media (max-height: 480px) {
   .menu3d { padding: 8px 14px; }
   .menu3d h2 { margin-bottom: 6px; font-size: 26px; }
@@ -177,6 +267,7 @@
 /* the display rules here and in base.css would otherwise beat the hidden attribute */
 canvas#game[hidden],
 #view3d[hidden],
+.menu3d .fighter[hidden],
 .menu3d fieldset[hidden],
 #hud3d[hidden],
 #load3d[hidden],

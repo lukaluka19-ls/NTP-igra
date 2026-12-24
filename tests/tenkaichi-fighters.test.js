@@ -12,10 +12,11 @@ import { createLean } from '../src/tenkaichi/view/lean.js';
 const roster = [{ key: 'djox', head: 'djox.png' }, { key: 'rajs', head: 'rajs.png' }, { key: 'neven' }];
 const keysOf = fighters => fighters.map(fighter => fighter.key);
 
-test('the address picks your fighter, djox when it names none; the opponent is rajs', () => {
-  assert.deepStrictEqual(keysOf(pickFighters('neven', roster)), ['neven', 'rajs']);
-  assert.deepStrictEqual(keysOf(pickFighters('', roster)), ['djox', 'rajs']);
-  assert.deepStrictEqual(keysOf(pickFighters('nobody', roster)), ['djox', 'rajs']);
+test('both fighters are the ones asked for, or djox against rajs for those who are not there', () => {
+  assert.deepStrictEqual(keysOf(pickFighters(['neven', 'djox'], roster)), ['neven', 'djox']);
+  assert.deepStrictEqual(keysOf(pickFighters(['neven', null], roster)), ['neven', 'rajs']);
+  assert.deepStrictEqual(keysOf(pickFighters([null, null], roster)), ['djox', 'rajs']);
+  assert.deepStrictEqual(keysOf(pickFighters(['nobody', 'nobody'], roster)), ['djox', 'rajs']);
 });
 
 test('the stand-in opponent stays where it is and faces you while you move round it', () => {

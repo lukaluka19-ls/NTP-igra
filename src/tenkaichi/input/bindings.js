@@ -18,5 +18,7 @@ export const PAD_BUTTONS = Object.freeze({
 });
 // in the pause and end dialogs: A, and the D-pad
 export const MENU_BUTTONS = Object.freeze({ confirm: [0], previous: [12, 14], next: [13, 15] });
-export const MENU_STICK_PUSH = 0.6;    // how far the left stick has to go to move in a menu
+// on the select screen: A picks, B steps back, Back leaves, and the D-pad moves through the grid
+export const GRID_BUTTONS = Object.freeze({ confirm: [0], back: [1], leave: [8], up: [12], down: [13], left: [14], right: [15] });
+export const MENU_STICK_PUSH = 0.6;    // how far the left stick has to go to move in a menu or the grid
 export const STICK_DEAD_ZONE = 0.25;

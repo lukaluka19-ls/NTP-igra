@@ -12,9 +12,9 @@ export function describeResult({ winner, by }, names) {
 }
 
 // elements: pause { dialog, resume, restart, quit, training, dummy, modes } and
-// end { dialog, heading, detail, rematch, quit }. training is a checkbox, dummy the group that
+// end { dialog, heading, detail, rematch, select, quit }. training is a checkbox, dummy the group that
 // holds the radio buttons in modes.
-// actions: quit(), toggleMusic(), useUpKeys() for the keys that closed a screen, and
+// actions: quit(), chooseFighters(), toggleMusic(), useUpKeys() for the keys that closed a screen, and
 // announce(winner), the index of who won or null
 export function createMatchScreens(elements, actions) {
   const readPad = createMenuReader();
@@ -22,7 +22,7 @@ export function createMatchScreens(elements, actions) {
 
   const { resume: resumeButton, restart: restartButton, quit: quitButton, training, dummy, modes } = elements.pause;
   const pauseControls = [resumeButton, restartButton, quitButton, training, ...modes];
-  const endControls = [elements.end.rematch, elements.end.quit];
+  const endControls = [elements.end.rematch, elements.end.select, elements.end.quit];
 
   // controls: all there are; listControls: those on screen now, which a gamepad goes through
   const createScreen = (dialog, controls, listControls, cancel, fill) =>
@@ -161,6 +161,7 @@ export function createMatchScreens(elements, actions) {
   elements.pause.restart.addEventListener('click', restart);
   elements.pause.quit.addEventListener('click', actions.quit);
   elements.end.rematch.addEventListener('click', restart);
+  elements.end.select.addEventListener('click', actions.chooseFighters);
   elements.end.quit.addEventListener('click', actions.quit);
   training.addEventListener('change', changeTraining);
   modes.forEach(mode => mode.addEventListener('change', () => { flight.dummy = mode.value; }));

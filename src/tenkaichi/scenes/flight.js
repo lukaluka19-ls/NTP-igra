@@ -12,10 +12,10 @@ const DEFAULT_PLAYER = 'djox', OPPONENT = 'rajs';
 const SEED = 1;
 export const END_TICKS = 150;    // after the result, so the last blow is seen, the end screen comes up
 
-// asked: the fighter key from the address, which may be empty or unknown
-export function pickFighters(asked, roster) {
+// asked: the keys [you, opponent], each of which may be missing or unknown. roster: who can be played
+export function pickFighters([player, opponent], roster) {
   const find = key => roster.find(character => character.key === key);
-  return [find(asked) ?? find(DEFAULT_PLAYER), find(OPPONENT)];
+  return [find(player) ?? find(DEFAULT_PLAYER), find(opponent) ?? find(OPPONENT)];
 }
 
 // a match and the computer that plays in it, both from the same new seed

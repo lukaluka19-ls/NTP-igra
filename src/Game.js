@@ -5,8 +5,7 @@ import { clamp } from './utils/math.js';
 import { cv, mainCtx, ctx, RES, setContext, setResolution } from './utils/context.js';
 import { G } from './state/gameState.js';
 import { pressed, clearPressed } from './engine/InputHandler.js';
-import { audio } from './engine/soundHandler.js';
-import { Music, musicMode } from './engine/musicHandler.js';
+import { unlockMusic } from './engine/musicHandler.js';
 import { buildLayers } from './entities/stage/layers.js';
 import { forgetForms } from './entities/fighters/bodyPainter.js';
 import { SCENES } from './scenes/registry.js';
@@ -30,15 +29,8 @@ export function render() {
   showTouchControls(G.scene === 'fight');
 }
 
-function unlockAudio() {
-  if (G.audioOn || !Object.keys(pressed).length) return;
-  G.audioOn = true;
-  audio();
-  Music.start(musicMode());
-}
-
 export function step() {
-  unlockAudio();
+  if (Object.keys(pressed).length) unlockMusic();
   SCENES[G.scene].update();
   clearPressed();
 }

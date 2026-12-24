@@ -2,7 +2,7 @@
 
 import { IDLE_INPUT } from '../sim/input.js';
 import {
-  DOUBLE_TAP_TICKS, KEYS, MENU_BUTTONS, MENU_STICK_PUSH, PAD_BUTTONS, STICK_DEAD_ZONE, TAP_DIRECTIONS,
+  DOUBLE_TAP_TICKS, GRID_BUTTONS, KEYS, MENU_BUTTONS, MENU_STICK_PUSH, PAD_BUTTONS, STICK_DEAD_ZONE, TAP_DIRECTIONS,
 } from './bindings.js';
 
 const isAnyOn = (codes, state) => codes.some(code => state[code]);
@@ -20,14 +20,25 @@ export const wantsToLeave = pad => isDown(pad, PAD_BUTTONS.leave);
 export const wantsToPause = pressed => isAnyOn(KEYS.pause, pressed);
 
 const isAnyDown = (pad, buttons) => buttons.some(button => isDown(pad, button));
-// towards -1: the stick pushed left or up; towards 1: right or down
-const isPushed = (pad, towards) => (pad?.axes ?? []).slice(0, 2).some(axis => axis * towards > MENU_STICK_PUSH);
+// axis 0 is across and 1 is down; towards -1: the stick pushed left or up; towards 1: right or down
+const isTipped = (pad, axis, towards) => (pad?.axes?.[axis] ?? 0) * towards > MENU_STICK_PUSH;
+const isPushed = (pad, towards) => isTipped(pad, 0, towards) || isTipped(pad, 1, towards);
 
 const MENU_ASKS = Object.freeze({
   pause: pad => isAnyDown(pad, PAD_BUTTONS.pause),
   confirm: pad => isAnyDown(pad, MENU_BUTTONS.confirm),
   previous: pad => isAnyDown(pad, MENU_BUTTONS.previous) || isPushed(pad, -1),
   next: pad => isAnyDown(pad, MENU_BUTTONS.next) || isPushed(pad, 1),
+});
+
+const GRID_ASKS = Object.freeze({
+  confirm: pad => isAnyDown(pad, GRID_BUTTONS.confirm),
+  back: pad => isAnyDown(pad, GRID_BUTTONS.back),
+  leave: pad => isAnyDown(pad, GRID_BUTTONS.leave),
+  left: pad => isAnyDown(pad, GRID_BUTTONS.left) || isTipped(pad, 0, -1),
+  right: pad => isAnyDown(pad, GRID_BUTTONS.right) || isTipped(pad, 0, 1),
+  up: pad => isAnyDown(pad, GRID_BUTTONS.up) || isTipped(pad, 1, -1),
+  down: pad => isAnyDown(pad, GRID_BUTTONS.down) || isTipped(pad, 1, 1),
 });
 
 // Turns "is it down" into "did it just go down": true once, and only on a pad that was seen with it
@@ -46,11 +57,14 @@ export function createFreshPress(isHeld) {
   };
 }
 
-// What a gamepad asks of the menus, each true on the tick it goes down. Ask once per tick.
-export function createMenuReader() {
-  const readers = Object.entries(MENU_ASKS).map(([name, isHeld]) => [name, createFreshPress(isHeld)]);
+function createAskReader(asks) {
+  const readers = Object.entries(asks).map(([name, isHeld]) => [name, createFreshPress(isHeld)]);
   return pad => Object.fromEntries(readers.map(([name, isFresh]) => [name, isFresh(pad)]));
 }
+
+// What a gamepad asks of the menus or the grid, each true on the tick it goes down. Ask once per tick.
+export const createMenuReader = () => createAskReader(MENU_ASKS);
+export const createGridReader = () => createAskReader(GRID_ASKS);
 
 // x to the right, z forwards: the stick reports forwards as negative
 function readStick(pad) {

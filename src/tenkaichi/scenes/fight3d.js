@@ -1,15 +1,16 @@
 // The 3D fight. You fight the computer in the river arena, or practise with &training in the address
 // or from the pause dialog, with a panel while it loads or something is wrong, a dialog while it is
-// paused and another when it is over. M turns the music on or off. The frames are timed to pick the
+// paused and another when it is over. Who fights is in SEL.keys3d (see select3d.js). M turns the music on or off. The frames are timed to pick the
 // quality, and with &bench in the address the minute is flown and fought by script and measured.
 
 import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
 import { G } from '../../state/gameState.js';
+import { SEL } from '../../state/selectionState.js';
 import { keys, pressed } from '../../engine/InputHandler.js';
 import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
-import { CHARS } from '../../entities/fighters/roster.js';
+import { CHARS, playable } from '../../entities/fighters/roster.js';
 import { createFreshPress, createInputReader, findGamepad, wantsToLeave } from '../input/readInput.js';
 import { openRenderer, isContextLost, dropGpuCopies, drawView, setDrawHeight, readDrawStats, waitForDrawing } from '../view/renderer.js';
 import { loadAssets } from '../view/assets.js';
@@ -61,9 +62,13 @@ const screens = createMatchScreens({
     training: byId('pause3dTraining'), dummy: byId('pause3dDummy'),
     modes: ['pause3dStand', 'pause3dBlock', 'pause3dAttack', 'pause3dFight'].map(byId),
   },
-  end: { dialog: byId('end3d'), heading: byId('end3dHeading'), detail: byId('end3dDetail'), rematch: byId('end3dRematch'), quit: byId('end3dQuit') },
+  end: {
+    dialog: byId('end3d'), heading: byId('end3dHeading'), detail: byId('end3dDetail'),
+    rematch: byId('end3dRematch'), select: byId('end3dSelect'), quit: byId('end3dQuit'),
+  },
 }, {
-  quit: leaveStage,
+  quit: backToTitle,
+  chooseFighters,
   toggleMusic,
   useUpKeys: () => {
     delete pressed.Escape;
@@ -180,14 +185,21 @@ function retry() {
   statusLine.focus();
 }
 
-function leaveStage() {
+function backToTitle() { changeScene('title'); }
+
+// training may have been switched on or off since the select screen
+function chooseFighters() {
+  SEL.training = stage.flight.match.isTraining;
+  changeScene('select3d');
+}
+
+function leaveFight3d() {
   screens.close();
   dropStage();
   stage.attempt.leave();
   showLayers(false);
   panel.hidden = true;
   document.activeElement?.blur?.();
-  changeScene('title');
 }
 
 // a new one for every match, except where two runs are to be compared
@@ -195,7 +207,7 @@ const createSeedPicker = isBench => (isBench ? () => BENCH_SEED : () => Math.flo
 
 function prepareFlight() {
   const query = new URLSearchParams(location.search);
-  const characters = pickFighters(query.get('3d'), CHARS);
+  const characters = pickFighters(SEL.keys3d, CHARS.filter(playable));
   stage.quality ??= createQuality(readFixedLevel(query.get('quality')));
   if (query.has('bench')) window.__bench = { done: false };
   Object.assign(stage, {
@@ -203,7 +215,7 @@ function prepareFlight() {
     characters,
     files: { ...RIVER_FILES, ...listFighterFiles(characters) },
     flight: createFlight(characters.map(character => character.key), createSeedPicker(query.has('bench')),
-      { isTraining: query.has('training') && !query.has('bench'), opponent: 'fight' }),
+      { isTraining: SEL.training && !query.has('bench'), opponent: 'fight' }),
     readInput: createInputReader(),
     padLeave: createFreshPress(wantsToLeave),
   });
@@ -240,7 +252,7 @@ function updateFight3d() {
   const isLeaving = stage.padLeave(pad);    // asked on every tick, so that a button already down is not taken for new
   // with no fight to pause, Escape and Back leave
   if (describeTrouble() && (pressed.Escape || isLeaving)) {
-    leaveStage();
+    backToTitle();
     return;
   }
   screens.handle(pressed, pad);
@@ -360,6 +372,6 @@ function renderFight3d() {
 }
 
 retryButton.addEventListener('click', retry);
-backButton.addEventListener('click', leaveStage);
+backButton.addEventListener('click', backToTitle);
 addEventListener('blur', () => { if (G.scene === 'fight3d') screens.pause(); });
-registerScene('fight3d', { enter: enterFight3d, update: updateFight3d, render: renderFight3d });
+registerScene('fight3d', { enter: enterFight3d, update: updateFight3d, render: renderFight3d, leave: leaveFight3d });
