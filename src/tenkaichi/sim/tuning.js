@@ -1,13 +1,39 @@
-// Distances in metres, speeds in metres per tick. The ground is at y = 0.
+// Distances in metres, speeds in metres per tick, times in ticks. The ground is at y = 0.
+// The numbers of each blow are in moves.js.
 
 const TICKS_PER_SECOND = 60;
-const perTick = perSecond => perSecond / TICKS_PER_SECOND;
+export const perTick = perSecond => perSecond / TICKS_PER_SECOND;
 
 export const ARENA_RADIUS = 60, CEILING = 40;
-export const BODY_RADIUS = 0.5, START_GAP = 16;
-export const PASS_RADIUS = 2;    // forward, this near above or below the opponent, carries on past them
+export const BODY_RADIUS = 0.5, BODY_HEIGHT = 1.8, START_GAP = 16;
+export const PASS_RADIUS = 2;    // up or down and forward, this near above or below the opponent, carries on past them
 
 export const FLY_SPEED = perTick(9), RISE_SPEED = perTick(8);
 export const DASH_SPEED = perTick(26), DASH_RISE_SPEED = perTick(23);
 export const MAX_TURN = perTick(2.6);    // radians: the fastest a fighter swings round, however close the other one is
 export const ACCELERATION = 1 / 8;    // share of the top speed gained in one tick
+
+export const MATCH_TICKS = 180 * TICKS_PER_SECOND;
+export const MAX_HEALTH = 150;
+
+export const FOLLOW_WINDOW = 6;          // how long after a blow's active ticks a follow-up can still be asked for
+export const SMASH_HOLD_TICKS = 10;      // melee held this long into a blow turns it into a smash charge
+export const SMASH_CHARGE_TICKS = 45;    // held to full, the smash goes off by itself
+export const CHARGE_CONTROL = 0.35;      // share of the steering left while charging
+
+export const CHASE_SPEED = perTick(54), CHASE_TICKS = 45, MAX_CHASES = 2;
+
+export const MAX_GUARD = 100, GUARD_REFILL = 0.5;
+export const CHIP_SHARE = 0.1;
+export const PERFECT_TICKS = 8;       // a block tap this shortly before a blow is a perfect block
+export const PERFECT_REPEAT = 24;     // a tap this soon after the last one is mashing, and never perfect
+export const PERFECT_STUN = 30;
+export const DAZE_TICKS = 90;
+
+// a launched body flies, then tumbles, then recovers in the air or lies where it landed
+export const LAUNCH_TICKS = 36, LAUNCH_DRAG = 0.04, LAUNCH_GRAVITY = 0.003;
+export const TUMBLE_TICKS = 30, TUMBLE_DRAG = 0.08, TUMBLE_GRAVITY = 0.006;
+export const DOWN_TICKS = 40, GET_UP_TICKS = 24;
+export const KO_DRAG = 0.04, KO_GRAVITY = 0.006, KO_SPEED = perTick(36);
+export const REST_SPEED = perTick(0.1);    // slower than this on the ground is lying still
+export const STEEPEST_LAUNCH = 0.7, GROUND_LIFT = 0.2;    // radians

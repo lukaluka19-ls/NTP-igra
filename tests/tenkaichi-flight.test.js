@@ -4,7 +4,8 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { createRandom } from '../src/tenkaichi/sim/random.js';
 import {
-  ACCELERATION, ARENA_RADIUS, BODY_RADIUS, CEILING, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, RISE_SPEED, START_GAP,
+  ACCELERATION, ARENA_RADIUS, BODY_HEIGHT, BODY_RADIUS, CEILING, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, RISE_SPEED,
+  START_GAP,
 } from '../src/tenkaichi/sim/tuning.js';
 
 const SECOND = 60;
@@ -23,7 +24,11 @@ function place(fighter, x, y, z) {
   fighter.pos = { x, y, z };
 }
 
-const measureGap = ({ fighters: [a, b] }) => Math.hypot(b.pos.x - a.pos.x, b.pos.y - a.pos.y, b.pos.z - a.pos.z);
+// between the spines of the two upright capsules, MIN_GAP when they touch
+function measureGap({ fighters: [a, b] }) {
+  const rise = Math.max(0, Math.abs(b.pos.y - a.pos.y) - (BODY_HEIGHT - MIN_GAP));
+  return Math.hypot(b.pos.x - a.pos.x, rise, b.pos.z - a.pos.z);
+}
 const measureSpeed = ({ vel }) => Math.hypot(vel.x, vel.y, vel.z);
 const measureReach = ({ pos }) => Math.hypot(pos.x, pos.z);
 const listNumbers = ({ pos, vel, yaw }) => [pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, yaw];
@@ -225,6 +230,7 @@ test('flying down onto an opponent does not sink into them', () => {
   place(b, 0, 0, 0);
   hold(match, 2 * SECOND, { y: -1 });
   assert.strictEqual(b.pos.y, 0);
+  assertNear(a.pos.y, BODY_HEIGHT, SLACK);
   assertNear(measureGap(match), MIN_GAP, SLACK);
 });
 
@@ -354,12 +360,12 @@ test('walking into the opponent stops at touching range without pushing them', (
 });
 
 test('flying over or under the opponent carries you past and turns you to face them', () => {
-  for (const [height, dash] of [[3, false], [3, true], [0, false]]) {
+  for (const [height, y, dash] of [[3, 1, false], [3, 1, true], [0, -1, false]]) {
     const match = startMatch();
     const [a, b] = match.fighters;
     a.pos.y = height;
     if (!height) b.pos.y = 3;
-    const sharpest = measureSharpestTurn(match, { z: 1, dash }, SECOND * (dash ? 1 : 3));
+    const sharpest = measureSharpestTurn(match, { z: 1, y, dash }, SECOND * (dash ? 1 : 3));
     assert.ok(a.pos.z > b.pos.z + 2, `still at z ${a.pos.z}`);
     assert.ok(sharpest <= MAX_TURN + 1e-9);
     hold(match, SECOND * 2);
@@ -372,9 +378,35 @@ test('after passing over, letting go and pressing forward goes back towards the 
   const match = startMatch();
   const [a, b] = match.fighters;
   a.pos.y = 3;
-  hold(match, SECOND * 3, { z: 1 });
+  hold(match, SECOND * 3, { z: 1, y: 1 });
   hold(match, SECOND * 2);
-  const before = a.pos.z - b.pos.z;
+  assert.ok(a.pos.z > b.pos.z);
+  const before = measureGap(match);
   hold(match, SECOND / 2, { z: 1 });
-  assert.ok(a.pos.z - b.pos.z < before - 2);
+  assert.ok(measureGap(match) < before - 2);
 });
+
+test('letting go of up while still flying past keeps carrying you on', () => {
+  const match = startMatch();
+  const [a, b] = match.fighters;
+  place(a, 0, 3, b.pos.z - 1.5);
+  hold(match, 1, { z: 1, y: 1 });
+  assert.strictEqual(a.passing, true);
+  const height = a.pos.y;
+  hold(match, SECOND, { z: 1 });
+  assert.ok(a.pos.z > b.pos.z + 2, `still at z ${a.pos.z}`);
+  assert.ok(a.pos.y >= height);
+});
+
+for (const [from, height, other] of [['below', 0, 8], ['above', 8, 0]]) {
+  test(`forward alone from straight ${from} ends beside the opponent, face to face`, () => {
+    const match = startMatch();
+    const [a, b] = match.fighters;
+    place(a, 0, height, 0);
+    place(b, 0, other, 0);
+    hold(match, SECOND * 4, { z: 1 });
+    assertNear(a.pos.y, b.pos.y, 0.05);
+    assertNear(measureGap(match), MIN_GAP, 0.05);
+    assertFacing(a, b);
+  });
+}

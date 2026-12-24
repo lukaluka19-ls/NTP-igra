@@ -1,16 +1,17 @@
 // Locked-on flight. A velocity is steered as { ahead, right, up }, measured along the fighter's heading:
 // the way they face, except while flying past the opponent, when it holds until forward is let go.
-// y is up and yaw 0 faces +z, so at yaw 0 a fighter's right is -x.
+// Forward with no up or down leads at the opponent, height included. Also here: homing straight in on
+// them during a blow or a chase, and the flight of a body that has been thrown.
 
-import { ACCELERATION, BODY_RADIUS, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, PASS_RADIUS, RISE_SPEED } from './tuning.js';
+import { MIN_GAP, aheadOf, measureGap, rightOf } from './body.js';
+import { STATES } from './states.js';
+import {
+  ACCELERATION, BODY_HEIGHT, BODY_RADIUS, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, PASS_RADIUS, REST_SPEED, RISE_SPEED,
+} from './tuning.js';
 
-const MIN_GAP = 2 * BODY_RADIUS;
 const SAME_SPOT = 1e-6;
 const TOUCHING = 1e-9;
 const SEPARATION_PASSES = 4;
-
-const aheadOf = yaw => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
-const rightOf = yaw => ({ x: -Math.cos(yaw), z: Math.sin(yaw) });
 
 export function localizeVelocity({ vel, heading }) {
   const ahead = aheadOf(heading), right = rightOf(heading);
@@ -28,34 +29,58 @@ const hasDirection = ({ x, y, z }) => x !== 0 || y !== 0 || z !== 0;
 // a dash with no direction goes at the opponent
 const aim = input => (input.dash && !hasDirection(input) ? { ...input, z: 1 } : input);
 
-// decides, before a tick, whether forward still means towards the opponent
+// decides, before a tick, whether forward has stopped meaning towards the opponent: it does when
+// flying up or down takes you over or under them, and until forward is let go
 export function steer(fighter, opponent, input) {
-  const isForward = aim(input).z > 0;
-  const isLevel = Math.abs(opponent.pos.y - fighter.pos.y) < MIN_GAP;
+  const { y, z } = aim(input);
+  const isLevel = Math.abs(opponent.pos.y - fighter.pos.y) < BODY_HEIGHT;
   const isNear = Math.hypot(opponent.pos.x - fighter.pos.x, opponent.pos.z - fighter.pos.z) < PASS_RADIUS;
-  fighter.passing = isForward && (fighter.passing || (isNear && !isLevel));
-  if (!fighter.passing) fighter.heading = fighter.yaw;
+  fighter.passing = z > 0 && (fighter.passing || (y !== 0 && isNear && !isLevel));
+  keepHeading(fighter);
 }
 
 export function keepHeading(fighter) {
   if (!fighter.passing) fighter.heading = fighter.yaw;
 }
 
-export function accelerate(velocity, input) {
-  const { x, y, z } = aim(input);
-  const topSpeed = input.dash ? DASH_SPEED : FLY_SPEED;
-  const topRise = input.dash ? DASH_RISE_SPEED : RISE_SPEED;
-  const reach = topSpeed / Math.max(1, Math.hypot(x, z));
-  const gapAhead = z * reach - velocity.ahead;
-  const gapRight = x * reach - velocity.right;
+// along the line to a spot level with the opponent and a body short of them, so that coming from
+// above or below ends face to face and not on their head
+function leadTo(fighter, opponent, speed) {
+  const short = Math.hypot(opponent.pos.x - fighter.pos.x, opponent.pos.z - fighter.pos.z) - MIN_GAP;
+  const rise = opponent.pos.y - fighter.pos.y;
+  const length = Math.hypot(short, rise);
+  const share = length < SAME_SPOT ? 0 : Math.min(speed, length) / length;
+  return { ahead: short * share, up: rise * share, rise };
+}
+
+// the velocity asked for; rise: the climb left when leading at the opponent, else null
+function wantVelocity(fighter, opponent, { x, y, z, dash }) {
+  const reach = (dash ? DASH_SPEED : FLY_SPEED) / Math.max(1, Math.hypot(x, z));
+  const level = { ahead: z * reach, right: x * reach, up: y * (dash ? DASH_RISE_SPEED : RISE_SPEED), rise: null };
+  if (fighter.passing || y !== 0 || z <= 0) return level;
+  return { ...level, ...leadTo(fighter, opponent, z * reach) };
+}
+
+// never climbs or dives past the height being led to
+const stopShort = (speed, rise) => (speed * rise > 0 && Math.abs(speed) > Math.abs(rise) ? rise : speed);
+
+export function accelerate(fighter, opponent, input) {
+  const asked = aim(input);
+  const velocity = localizeVelocity(fighter);
+  const wanted = wantVelocity(fighter, opponent, asked);
+  const topSpeed = asked.dash ? DASH_SPEED : FLY_SPEED;
+  const topRise = asked.dash ? DASH_RISE_SPEED : RISE_SPEED;
+  const gapAhead = wanted.ahead - velocity.ahead;
+  const gapRight = wanted.right - velocity.right;
   const gap = Math.hypot(gapAhead, gapRight);
   // a fighter still faster than the top speed, as after a dash, brakes as hard as it sped up
   const stride = ACCELERATION * Math.max(topSpeed, Math.hypot(velocity.ahead, velocity.right));
   const share = gap > stride ? stride / gap : 1;
+  const up = approach(velocity.up, wanted.up, ACCELERATION * Math.max(topRise, Math.abs(velocity.up)));
   return {
-    ahead: share === 1 ? z * reach : velocity.ahead + gapAhead * share,
-    right: share === 1 ? x * reach : velocity.right + gapRight * share,
-    up: approach(velocity.up, y * topRise, ACCELERATION * Math.max(topRise, Math.abs(velocity.up))),
+    ahead: share === 1 ? wanted.ahead : velocity.ahead + gapAhead * share,
+    right: share === 1 ? wanted.right : velocity.right + gapRight * share,
+    up: wanted.rise === null ? up : stopShort(up, wanted.rise),
   };
 }
 
@@ -107,6 +132,30 @@ function slide(fighter, advance, strafe) {
   fighter.pos.z += ahead.z * advance + right.z * strafe;
 }
 
+// straight at the other body, height included, and never into it
+export function home(fighter, opponent, speed, arena) {
+  const { gap, direction } = measureGap(fighter, opponent);
+  const stride = Math.max(0, Math.min(speed, gap - MIN_GAP));
+  Object.assign(fighter.vel, { x: direction.x * stride, y: direction.y * stride, z: direction.z * stride });
+  shift(fighter.pos, direction, stride, arena);
+}
+
+// a thrown body keeps its own velocity, slowed by drag and pulled down, until the arena stops it
+export function coast(fighter, arena) {
+  const { drag, gravity } = STATES[fighter.state];
+  const { pos, vel } = fighter;
+  vel.x *= 1 - drag;
+  vel.y *= 1 - drag;
+  vel.z *= 1 - drag;
+  if (pos.y > 0) vel.y -= gravity;
+  const wanted = { x: pos.x + vel.x, y: pos.y + vel.y, z: pos.z + vel.z };
+  Object.assign(pos, wanted);
+  confine(pos, arena);
+  if (pos.x !== wanted.x || pos.z !== wanted.z) vel.x = vel.z = 0;
+  if (pos.y !== wanted.y) vel.y = 0;
+  if (pos.y === 0 && Math.hypot(vel.x, vel.y, vel.z) < REST_SPEED) vel.x = vel.y = vel.z = 0;
+}
+
 function confine(pos, arena) {
   const distance = Math.hypot(pos.x, pos.z);
   const pull = distance > arena.radius ? arena.radius / distance : 1;
@@ -135,14 +184,6 @@ function makeUp(first, second, arena) {
 function holdOff(mover, anchor, arena) {
   const { gap, direction } = measureGap(anchor, mover);
   if (gap < MIN_GAP) shift(mover.pos, direction, MIN_GAP - gap, arena);
-}
-
-// fighters on the very same point part along the way the first one faces
-function measureGap(from, to) {
-  const x = to.pos.x - from.pos.x, y = to.pos.y - from.pos.y, z = to.pos.z - from.pos.z;
-  const gap = Math.hypot(x, y, z);
-  if (gap < SAME_SPOT) return { gap, direction: { ...aheadOf(from.yaw), y: 0 } };
-  return { gap, direction: { x: x / gap, y: y / gap, z: z / gap } };
 }
 
 function shift(pos, direction, length, arena) {

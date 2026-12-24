@@ -55,8 +55,9 @@ const DEGREE = Math.PI / 180;
 // a fighter of the sim in the air, moving as asked for long enough for the lean to settle
 function settleLean({ input = {}, height = 5, seconds = 2 } = {}) {
   const match = createMatch({ keys: ['djox', 'rajs'], seed: 1 });
-  const [player] = match.fighters;
+  const [player, opponent] = match.fighters;
   player.pos.y = height;
+  opponent.pos.y = height;    // level, so that forward does not dive or climb towards them
   const easeLean = createLean();
   let lean;
   for (let i = 0; i < seconds * 60; i++) {

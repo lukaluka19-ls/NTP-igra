@@ -116,7 +116,7 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and two f
 
 Open the game with `?3d` in the address, or `?3d=<fighter key>` to pick who you are (djox otherwise), or use 3D FIGHT (key 3) on the title screen, which is offered on a web address with WebGL2 and no touch screen. A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. So far you fly round a rajs who drifts on a script, in the river arena; Escape, Back or the gamepad's Back returns to the title.
 
-Movement is locked on to the opponent. Running into them stops you without pushing them. Flying forward above or below them carries on past (`heading` holds while forward is held) as the fighter turns to face them, never faster than `MAX_TURN`.
+Movement is locked on to the opponent. With no up or down, forward (and a dash) follows the line to them, height included, and ends level with them, a body short. Holding up or down as well takes you over or under: once near and clear of their body, you carry on past (`heading` holds while forward is held, also with up or down let go). Running into them stops you without pushing them, and a fighter never turns faster than `MAX_TURN`.
 
 `src/tenkaichi/` is split by what a file may know:
 
@@ -137,7 +137,7 @@ Movement is locked on to the opponent. Running into them stops you without pushi
 - **Leaving** frees what was loaded and what the arena made; the renderer stays for the next time.
 - **A lost graphics context** stops the drawing and says so until it is restored. `dropGpuCopies` (`view/renderer.js`) disposes what the scene had on the graphics card, which three.js uploads again afterwards; without that, disposing it later logs a warning for every old object. It disposes what hangs on the scene's nodes, its background and its environment, so keep GPU resources there.
 - **Controls.** WASD or arrows move round the opponent, Space up, C down, Shift or a double tap of a direction dashes (`DOUBLE_TAP_TICKS`); left stick, A, B, RB and Back on a gamepad. M turns the music on or off, also while paused. A pad with the standard layout is used before any other, and Back and Start count only when they go down (`createFreshPress`). The keys come from `engine/InputHandler.js`; the 3D mode adds no key listeners. The sim dashes on `input.dash` alone, at the opponent when no direction is held, so a double tap keeps `dash` true while the direction is down.
-- **A fighter on screen** (`view/fighterView.js`) is its own `SkeletonUtils.clone` of the model `tools/models/roster.json` gives, with one clip per sim state (`CLIP_BY_STATE`; a dash plays `fly` too) and 0.15 s cross-fades. Shared geometry and materials are freed with the loaded files; the view frees only its skeleton, mask and shadow. three.js renames bones on load: `Bip01 Head` is `Bip01_Head`.
+- **A fighter on screen** (`view/fighterView.js`) is its own `SkeletonUtils.clone` of the model `tools/models/roster.json` gives, with one clip per movement state (`CLIP_BY_STATE`; a dash plays `fly` too; the fighting states have none yet, and nothing in the scene asks for them) and 0.15 s cross-fades. Shared geometry and materials are freed with the loaded files; the view frees only its skeleton, mask and shadow. three.js renames bones on load: `Bip01 Head` is `Bip01_Head`.
 - **Leaning** (`view/lean.js`). A body in the air tips about its hips the way it moves against the way it faces, forwards, back or sideways: 20 degrees at flying speed, 50 in a dash, eased. It stays upright on the ground, hovering, rising and diving. Only the drawing leans: the sim and the blob shadow do not.
 - **The mask** (`view/mask.js`) is the fighter's head cut-out on a card in front of the head bone, with a cream edge, a brown back and an elastic band. The photo is never mapped onto the 3D face. A fighter without a head picture gets none.
 - **The camera** (`view/chaseCamera.js`) sits behind and above your fighter, looks at the opponent and backs off until both are in frame at any height difference. It stays above the ground, and with reduced motion it does not lag or swing.
@@ -151,6 +151,24 @@ Movement is locked on to the opponent. Running into them stops you without pushi
 `view/hud.js` draws the names, the level and the frame rate on `#hud3d` with the 2D game's text helpers.
 
 `?3d&bench` flies a scripted minute (`view/bench.js`), adds a wide beam and 2,000 particles for two seconds of every five (`view/benchEffect.js`) and waits for the graphics card after each frame by reading a pixel back. A frame's **work** is the sim steps since the last drawing, the JavaScript that draws the view and the HUD, and that blocking `readPixels` wait. The result is shown on screen and left in `window.__bench`, with the work p95 of each quality level too: it passes with p95 frame work under 14 ms and under 1% of frames over 25 ms late. Lateness is the time between drawn frames, so on a 75 Hz screen, where that is 27 ms one time in four with nothing wrong, the benchmark cannot pass. A run in a window that was not in front is not judged, and a background window is throttled.
+
+### Fighting rules
+
+All in `sim/`. A match is plain data, and `step(match, inputs)` moves it one tick: buttons are noted and timers run, each fighter's state acts on the input (`actions.js`), bodies move (`movement.js`), blows land (`hits.js`), then the end of the match is judged.
+
+| File | Holds |
+|---|---|
+| `states.js` | what each state allows, as flags: steering, how it moves, who can hit it. Add a state here and its handler in `actions.js` |
+| `moves.js` | every blow: timing, damage, reach, lunge, stun or launch speed |
+| `tuning.js` | the other numbers: health, guard, windows, launch and chase |
+| `body.js` | a body is an upright capsule; `measureReach` is the 3D distance between two surfaces |
+
+- **Melee.** `input.melee` is the press and `meleeHeld` the hold. A press jabs; presses during a blow, up to `FOLLOW_WINDOW` after its active ticks, chain jab, cross, hook and kick. Still held `SMASH_HOLD_TICKS` into a punch, it becomes the smash charge. A blow in range lunges in 3D, never into the target, and both sides are checked before either lands, so blows trade.
+- **Flying bodies.** A smash (or the kick, gently) launches: the body keeps its own velocity with drag and gravity, stops at wall, ceiling and ground, then tumbles and recovers, or lies down and gets up. Only a chase reaches it: a fresh `dashTap` after a smash or chase blow, `MAX_CHASES` in a row.
+- **Combo.** `fighter.combo` counts what has landed since the opponent last had control. The stun, the follow-up window and the chase limit keep it at 25 or less (the longest route does 23); no code caps it, and `tests/tenkaichi-melee.test.js` checks it.
+- **Block.** From the front: chip damage (never the last point) and guard drain; an empty guard leaves the fighter dazed. A `blockTap` less than `PERFECT_TICKS` before a blow is a perfect block, unless it came within `PERFECT_REPEAT` of the last tap.
+- **End.** Health 0, or `timeLeft` 0 (more health wins). `match.result` is then set, and only thrown bodies still move.
+- **For the view and sound:** `match.events` (this tick's `hit`, `blocked`, `perfect`, `launched`, `guardBroken`, `ko`, each with the fighter's index and a position), `fighter.attack.name` and `.tick`, and `fighter.action`, which rises with every new state and blow.
 
 ## One frame
 

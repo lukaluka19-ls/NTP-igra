@@ -1,51 +1,158 @@
-// The whole 3D fight as plain data, moved on one 1/60 s tick at a time.
+// The whole 3D fight as plain data, moved on one 1/60 s tick at a time. events lists what happened
+// in the last tick, for whoever draws and plays it; result stays null until the fight is over.
 
-import { accelerate, face, fly, keepHeading, localizeVelocity, separate, steer, storeVelocity } from './movement.js';
-import { ARENA_RADIUS, CEILING, START_GAP } from './tuning.js';
+import { act, noteButtons } from './actions.js';
+import { isInFront, measureReach } from './body.js';
+import { createFighter, enter } from './fighter.js';
+import { canBeHit, findBlows, landBlow } from './hits.js';
+import { IDLE_INPUT } from './input.js';
+import { accelerate, coast, face, fly, home, keepHeading, separate, steer, storeVelocity } from './movement.js';
+import { MOVES } from './moves.js';
+import { STATES } from './states.js';
+import { ARENA_RADIUS, CEILING, CHASE_SPEED, GUARD_REFILL, MATCH_TICKS, MAX_GUARD, START_GAP } from './tuning.js';
 
 export function createMatch({ keys, seed, arena = { radius: ARENA_RADIUS, ceiling: CEILING } }) {
   const [firstKey, secondKey] = keys;
   const first = createFighter(firstKey, -START_GAP / 2, 0);
   const second = createFighter(secondKey, START_GAP / 2, Math.PI);
-  return { tick: 0, seed, arena: { radius: arena.radius, ceiling: arena.ceiling }, fighters: [first, second] };
+  return {
+    tick: 0, seed, arena: { radius: arena.radius, ceiling: arena.ceiling }, fighters: [first, second],
+    timeLeft: MATCH_TICKS, result: null, events: [],
+  };
 }
 
-function createFighter(key, z, yaw) {
-  return { key, pos: { x: 0, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, yaw, heading: yaw, passing: false, state: 'idle', stateTicks: 0 };
-}
-
-export function step(match, [firstInput, secondInput]) {
-  const [first, second] = match.fighters;
-  steer(first, second, firstInput);
-  steer(second, first, secondInput);
-  const firstVelocity = accelerate(localizeVelocity(first), firstInput);
-  const secondVelocity = accelerate(localizeVelocity(second), secondInput);
-
-  // one after the other: each circles where the other is now, so the gap holds when both circle
-  fly(first, second, firstVelocity, match.arena);
-  fly(second, first, secondVelocity, match.arena);
-  separate(first, second, match.arena);
-
-  face(first, second);
-  face(second, first);
-  keepHeading(first);
-  keepHeading(second);
-  storeVelocity(first, firstVelocity);
-  storeVelocity(second, secondVelocity);
-  updateState(first, firstInput);
-  updateState(second, secondInput);
+export function step(match, inputs) {
+  match.events = [];
+  if (match.result) settle(match);
+  else fight(match, inputs);
   match.tick++;
 }
 
-function updateState(fighter, input) {
-  const state = pickState(fighter, input);
-  fighter.stateTicks = state === fighter.state ? fighter.stateTicks + 1 : 0;
-  fighter.state = state;
+const pairUp = ([first, second]) => [[first, second], [second, first]];
+
+function advanceTimers(fighter) {
+  fighter.stateTicks++;
+  if (fighter.attack) fighter.attack.tick++;
+  if (fighter.stun > 0) fighter.stun--;
 }
 
-function pickState({ pos, vel }, input) {
+// a combo, and the chases in it, are over once the other one has control again
+function forgetCombo([fighter, opponent]) {
+  if (STATES[opponent.state].helpless) return;
+  fighter.combo = { hits: 0, damage: 0 };
+  fighter.chases = 0;
+}
+
+// the stick as far as the state lets it through; a dash only when it lets all of it through
+function limitInput(fighter, input) {
+  const { control } = STATES[fighter.state];
+  if (control === 1) return input;
+  return { ...IDLE_INPUT, x: input.x * control, y: input.y * control, z: input.z * control };
+}
+
+// a blow that is still to land closes in on a body in front and near enough
+function canLunge(fighter, opponent) {
+  const { attack } = fighter;
+  const blow = MOVES[attack.name];
+  const isComing = !attack.hasHit && attack.tick < blow.startup + blow.active;
+  const isNear = measureReach(fighter, opponent) <= blow.lunge;
+  return isComing && isNear && canBeHit(opponent, blow) && isInFront(fighter, opponent);
+}
+
+// how a body moves, apart from steering and being thrown
+const DRIVES = Object.freeze({
+  chase: (fighter, opponent, arena) => home(fighter, opponent, CHASE_SPEED, arena),
+  lunge: (fighter, opponent, arena) => home(fighter, opponent, MOVES[fighter.attack.name].lungeSpeed, arena),
+});
+
+// pilot, thrown, chase or lunge; a blow that cannot close in is steered to a stop
+function pickDrive(fighter, opponent) {
+  const { motion } = STATES[fighter.state];
+  if (motion !== 'strike') return motion;
+  return canLunge(fighter, opponent) ? 'lunge' : 'pilot';
+}
+
+function move(match, inputs) {
+  const { fighters, arena } = match;
+  const pairs = pairUp(fighters);
+  const stick = fighters.map((fighter, i) => limitInput(fighter, inputs[i]));
+  const drives = pairs.map(([fighter, opponent]) => pickDrive(fighter, opponent));
+  pairs.forEach(([fighter, opponent], i) => steer(fighter, opponent, stick[i]));
+  const velocities = pairs.map(([fighter, opponent], i) =>
+    (drives[i] === 'pilot' ? accelerate(fighter, opponent, stick[i]) : null));
+
+  fighters.forEach((fighter, i) => { if (drives[i] === 'thrown') coast(fighter, arena); });
+  // one after the other: each circles where the other is now, so the gap holds when both circle
+  pairs.forEach(([fighter, opponent], i) => { if (velocities[i]) fly(fighter, opponent, velocities[i], arena); });
+  pairs.forEach(([fighter, opponent], i) => DRIVES[drives[i]]?.(fighter, opponent, arena));
+  separate(...fighters, arena);
+
+  pairs.forEach(([fighter, opponent]) => { if (STATES[fighter.state].turns) face(fighter, opponent); });
+  fighters.forEach(keepHeading);
+  fighters.forEach((fighter, i) => { if (velocities[i]) storeVelocity(fighter, velocities[i]); });
+}
+
+function pickMovement({ pos, vel }, input) {
   const isMoving = Math.hypot(vel.x, vel.y, vel.z) > 0;
   if (input.dash && isMoving) return 'dash';
   if (pos.y > 0) return isMoving ? 'fly' : 'hover';
   return isMoving ? 'run' : 'idle';
+}
+
+function nameMovement(fighter, input) {
+  if (!STATES[fighter.state].free) return;
+  const state = pickMovement(fighter, input);
+  if (state !== fighter.state) enter(fighter, state);
+}
+
+function refillGuard(fighter, input) {
+  if (input.block || STATES[fighter.state].blocks) return;
+  fighter.guard = Math.min(MAX_GUARD, fighter.guard + GUARD_REFILL);
+}
+
+const pickWinner = (first, second) => {
+  if (first.health === second.health) return null;    // a draw
+  return first.health > second.health ? 0 : 1;
+};
+
+function judge(match) {
+  match.timeLeft--;
+  const [first, second] = match.fighters;
+  const isKnockedOut = match.fighters.some(fighter => fighter.health <= 0);
+  if (!isKnockedOut && match.timeLeft > 0) return;
+  match.result = { winner: pickWinner(first, second), by: isKnockedOut ? 'ko' : 'time' };
+}
+
+function fight(match, inputs) {
+  const { fighters } = match;
+  fighters.forEach((fighter, i) => {
+    noteButtons(match.tick, fighter, inputs[i]);
+    advanceTimers(fighter);
+  });
+  pairUp(fighters).forEach(([fighter, opponent], i) => act(fighter, opponent, inputs[i]));
+  pairUp(fighters).forEach(forgetCombo);
+  move(match, inputs);
+  findBlows(fighters).forEach(blow => landBlow(match, blow));
+  fighters.forEach((fighter, i) => {
+    nameMovement(fighter, inputs[i]);
+    refillGuard(fighter, inputs[i]);
+  });
+  judge(match);
+}
+
+// after the end only thrown bodies still move, until they lie on the ground
+const isStill = ({ pos, vel }) => pos.y === 0 && vel.x === 0 && vel.y === 0 && vel.z === 0;
+
+function settleBody(fighter, arena) {
+  const isLyingOut = fighter.state === 'ko' && isStill(fighter);
+  if (STATES[fighter.state].motion !== 'thrown' || isLyingOut) return;
+  fighter.stateTicks++;
+  coast(fighter, arena);
+  if (fighter.pos.y > 0 || fighter.state === 'ko') return;
+  enter(fighter, 'down');
+  Object.assign(fighter.vel, { x: 0, y: 0, z: 0 });
+}
+
+function settle({ fighters, arena }) {
+  fighters.forEach(fighter => settleBody(fighter, arena));
 }
