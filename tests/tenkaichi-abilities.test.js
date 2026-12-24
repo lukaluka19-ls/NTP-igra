@@ -938,7 +938,7 @@ function holdOther(match) {
   const [a] = match.fighters;
   tick(match, SIGNATURE);
   const cast = createCast(match, a, a.ability);
-  assert.strictEqual(cast.hold(), true);
+  assert.strictEqual(cast.seize(), true);
   return cast;
 }
 

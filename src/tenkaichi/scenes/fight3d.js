@@ -322,7 +322,7 @@ function aimCamera(entrance, ticks, still) {
 function showFighters(entrance, ticks) {
   const { fighters, result } = stage.flight.match;
   const roles = { entrant: entrance?.index ?? null, result };
-  stage.views.forEach((fighterView, i) => fighterView.show(fighters[i], ticks, result, pickPart(i, roles)));
+  stage.views.forEach((fighterView, i) => fighterView.show(fighters[i], ticks, result, pickPart(i, roles), fighters[1 - i]));
 }
 
 // what was drawn, for the HUD: the sim ticks since the last time, the entrance and whether close up

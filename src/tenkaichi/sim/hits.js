@@ -11,7 +11,7 @@ import { enter } from './fighter.js';
 import { MOVES, isActive } from './moves.js';
 import { STATES } from './states.js';
 import {
-  BODY_HEIGHT, CHIP_SHARE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, DEAD_STAGGER, ENERGY_PER_DAMAGE_DEALT,
+  BODY_HEIGHT, CHIP_SHARE, COMBO_DAMAGE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, DEAD_STAGGER, ENERGY_PER_DAMAGE_DEALT,
   ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_CHASES, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS,
   SPIN_DAMAGE_TAKEN, STEEPEST_LAUNCH,
 } from './tuning.js';
@@ -67,7 +67,7 @@ export function strike(match, blow) {
     report(match, 'perfect', defender);
     return true;
   }
-  if (STATES[defender.state].blocks && isInFront(defender, source)) block(match, blow);
+  if (isBlocking(source, defender)) block(match, blow);
   else wound(match, blow);
   return false;
 }
@@ -76,6 +76,11 @@ function isPerfect(tick, source, defender) {
   const isTimed = defender.isCleanTap && tick - defender.tapTick < PERFECT_TICKS;
   return isTimed && Boolean(STATES[defender.state].canParry) && isInFront(defender, source);
 }
+
+const isBlocking = (source, defender) => Boolean(STATES[defender.state].blocks) && isInFront(defender, source);
+
+// whether a blow from there would meet a guard, held or tapped just in time
+export const isGuarded = (tick, source, defender) => isPerfect(tick, source, defender) || isBlocking(source, defender);
 
 export function report(match, type, fighter, details) {
   const { x, y, z } = fighter.pos;
@@ -185,19 +190,29 @@ function hitWhileDazed(match, { defender, move, source }) {
 function affect(match, blow) {
   const { defender, move } = blow;
   if (move.launch) launch(match, blow);
+  else if (defender.state === 'held') return;    // the one held stays held
   else if (move.daze && defender.dazeWait === 0) daze(blow);
   else if (defender.dazeHits > 0) hitWhileDazed(match, blow);
-  else if (defender.state !== 'held') stagger(blow);    // the one held stays held
+  else stagger(blow);
 }
 
 // one who spins goes on through everything; one braced, through what neither throws nor dazes
 const goesThrough = ({ ability }, move) => Boolean(ability?.spins || (ability?.braces && !move.launch && !move.daze));
 
+// no blow does more than the combo under way has room left for, what still drains included. The blows
+// of the body alone stay under it by their stuns; with moves in the mix they would not
+function limitToCombo({ attacker, defender }, damage) {
+  const isComboed = STATES[defender.state].helpless && attacker.combo.hits > 0;
+  if (!isComboed) return damage;
+  const room = COMBO_DAMAGE * (attacker.boost?.damage ?? 1) - attacker.combo.damage - attacker.comboDrain;
+  return Math.min(damage, Math.max(0, room));
+}
+
 function wound(match, blow) {
   const { attacker, defender, move } = blow;
   const least = match.isTraining ? 1 : 0;    // nobody drops in training
   const taken = defender.ability?.spins ? SPIN_DAMAGE_TAKEN : 1;
-  const damage = Math.min(measureDamage(blow) * taken, defender.health - least);
+  const damage = Math.min(limitToCombo(blow, measureDamage(blow)) * taken, defender.health - least);
   takeHealth(blow, damage);
   attacker.combo.hits++;
   attacker.combo.damage += damage;
@@ -209,6 +224,7 @@ function wound(match, blow) {
     return;
   }
   afflict(defender, move);
+  if (move.burn && defender.burn) attacker.comboDrain += move.burn.damage;
   if (!move.graze && !goesThrough(defender, move)) affect(match, blow);
 }
 

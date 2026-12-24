@@ -40,6 +40,7 @@ export const STEEPEST_LAUNCH = 0.7, GROUND_LIFT = 0.2;    // radians
 
 // what a signature or a super costs its target in all, as in the 2D game
 export const ABILITY_DAMAGE = Object.freeze({ signature: 10, super: 20 });
+export const COMBO_DAMAGE = 25;          // the most one combo does: a blow past it is trimmed to fit
 export const DAZE_AGAIN_TICKS = 180;     // control a fighter has had before a move can daze them again
 export const DAZE_END_SPEED = perTick(12);    // thrown by the hit that ends such a daze
 export const SPIN_DAMAGE_TAKEN = 0.5;    // share taken by one who spins

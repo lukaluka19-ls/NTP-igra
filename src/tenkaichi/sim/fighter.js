@@ -27,6 +27,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
     tapTick: -PERFECT_REPEAT, isCleanTap: false,
     chases: 0, isChaseable: false,
     combo: { hits: 0, damage: 0 },    // landed since the opponent last had control
+    comboDrain: 0,                    // what the burns of the combo take on top of that
   };
 }
 

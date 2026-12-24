@@ -22,6 +22,7 @@ const PARRY_EVERY = 26;       // and is tapped anew this often, in case a blow m
 const BLOCK_SHARE = 0.7, WAKE_BLOCK_SHARE = 0.9, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.3, CHASE_SHARE = 0.7;
 // against a move that comes at it, and one left lying in wait near it
 const RUSH_BLOCK_SHARE = 0.45, RUSH_DODGE_SHARE = 0.3, TRAP_DODGE_SHARE = 0.6;
+const GRIP_BLOCK_SHARE = 0.5;    // and against one about to take hold from afar
 // against one who spins within reach
 const SPIN_BLOCK_SHARE = 0.4, SPIN_DODGE_SHARE = 0.35;
 // and against a thing that comes at it by itself
@@ -107,10 +108,11 @@ const isLow = ({ me }) => me.energy < MAX_ENERGY / 2;
 const CHOICES = Object.freeze({
   close: [
     [34, punch(4)], [14, punch(2)], [24, smash], [8, guard], [7, backOff], [5, circle],
-    [8, SIGNATURE, suits('signature')], [8, makeRoom, wantsRoom],
+    [8, SIGNATURE, suits('signature')], [8, makeRoom, wantsRoom], [14, SUPER, suits('super')],
   ],
   guarded: [    // the opponent holds a block
     [60, smash], [20, punch(3)], [20, circle], [12, SIGNATURE, suits('signature')], [12, makeRoom, wantsRoom],
+    [25, SUPER, suits('super')],
   ],
   middle: [
     [60, approach], [22, smallShot, affords('smallShot')], [10, circle], [8, gather, isLow],
@@ -121,7 +123,7 @@ const CHOICES = Object.freeze({
     [40, approach], [24, gather, isLow], [18, smallShot, affords('smallShot')], [14, bigShot, affords('bigShot')], [4, circle],
     [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
   ],
-  open: [[60, smash], [40, punch(4)]],                        // the opponent is stunned or dazed
+  open: [[60, smash], [40, punch(4)], [30, SUPER, suits('super')]],    // the opponent is stunned or dazed
   untouchable: [    // the opponent is down
     [40, approach], [30, gather, isLow], [30, wait], [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
   ],
@@ -175,6 +177,8 @@ function isAtHand(sight) {
 
 const isRushComing = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.isComing) && reach <= DANGER_RUSH;
 
+const isGripComing = ({ foe }) => Boolean(STATES[foe.state].casts && foe.ability.isGripping);
+
 const isSpinNear = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.spins) && reach <= DANGER_REACH;
 
 // whether a thing the opponent has left is too near by its own rules; charges: one that comes at it
@@ -186,12 +190,13 @@ function isMenaced({ match, me, foe }, charges) {
   });
 }
 
-// 'blow', 'spin', 'rush', 'beast', 'shot', 'ball' or null
+// 'blow', 'spin', 'rush', 'grip', 'beast', 'shot', 'ball' or null
 export function findThreat(sight) {
   const { me, foe, reach } = sight;
   if (BLOWS.includes(foe.state) && reach <= DANGER_REACH && isInFront(foe, me)) return 'blow';
   if (isSpinNear(sight)) return 'spin';
   if (isRushComing(sight)) return 'rush';
+  if (isGripComing(sight)) return 'grip';
   if (isMenaced(sight, true)) return 'beast';
   const shot = findComingShot(sight);
   if (!shot) return null;
@@ -208,6 +213,7 @@ const ANSWERS = Object.freeze({
   spin: { block: SPIN_BLOCK_SHARE, cover: guard, evades: SPIN_DODGE_SHARE, evade: slipAway },
   beast: { block: BEAST_BLOCK_SHARE, cover: brace, evades: BEAST_DODGE_SHARE, evade: dodge },
   rush: { block: RUSH_BLOCK_SHARE, cover: brace, evades: RUSH_DODGE_SHARE, evade: climbAway },
+  grip: { block: GRIP_BLOCK_SHARE, cover: brace, evades: 0, evade: dodge },
   shot: { block: SHOT_BLOCK_SHARE, cover: guard, evades: DODGE_SHARE, evade: dodge },
   ball: { block: BALL_BLOCK_SHARE, cover: guard, evades: BALL_MEET_SHARE, evade: meetBall },
 });

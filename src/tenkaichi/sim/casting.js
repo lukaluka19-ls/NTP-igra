@@ -5,10 +5,11 @@
 import { findRules } from '../abilities/rules.js';
 import { isInFront, measureFromSpine, measureReach } from './body.js';
 import { enter, rest } from './fighter.js';
-import { canBeHit, report, strikeBody } from './hits.js';
+import { canBeHit, isGuarded, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { carry } from './movement.js';
 import { spawnShot } from './shots.js';
+import { pushOffRocks } from './rocks.js';
 import { STATES } from './states.js';
 import { BODY_RADIUS, ENERGY_COSTS } from './tuning.js';
 
@@ -21,12 +22,12 @@ export const pickCast = (fighter, input) => SLOTS.find(slot => input[slot] && ca
 
 export function startCast(fighter, slot) {
   const key = fighter.abilities[slot];
-  const { braces = false, spins = false, passes = false, control = 0, rushes = false } = findRules(key, slot);
+  const { braces = false, spins = false, passes = false, control = 0, rushes = false, grips = false } = findRules(key, slot);
   fighter.energy -= ENERGY_COSTS[slot];
   enter(fighter, slot);
   if (spins) fighter.burn = null;    // one who starts to spin shakes it off
   // the flags are data, so that a move can change them as it goes
-  fighter.ability = { key, slot, braces, spins, passes, control, rush: 0, isComing: rushes };
+  fighter.ability = { key, slot, braces, spins, passes, control, rush: 0, isComing: rushes, isGripping: grips };
 }
 
 function boost(match, fighter, key) {
@@ -37,19 +38,31 @@ function boost(match, fighter, key) {
   report(match, 'powerUp', fighter, { ability: key });
 }
 
-// taken hold of: the other one can do nothing until the move lets go
-function hold(victim) {
+// taken hold of and turned to the holder: the other one can do nothing until the move lets go. One who
+// is out of reach, thrown or spinning cannot be taken
+function hold(fighter, victim) {
   const { untouchable, flying } = STATES[victim.state];
-  if (untouchable || flying) return false;
+  if (untouchable || flying || victim.ability?.spins) return false;
   enter(victim, 'held');
   Object.assign(victim.vel, { x: 0, y: 0, z: 0 });
+  victim.yaw = Math.atan2(fighter.pos.x - victim.pos.x, fighter.pos.z - victim.pos.z);
+  fighter.ability.isHolding = true;
   return true;
+}
+
+// takes hold, unless their guard is up against it: then the blow `guarded` lands on the guard instead.
+// Without one nothing guards against it. True when they are held
+function seize(match, fighter, victim, guarded) {
+  if (!guarded || !isGuarded(match.tick, fighter, victim)) return hold(fighter, victim);
+  if (canBeHit(victim, guarded)) strikeBody(match, fighter, victim, guarded);
+  return false;
 }
 
 // ability: { key, slot } of the move; input: the caster's this tick
 export function createCast(match, fighter, { key, slot }, input = IDLE_INPUT) {
   const owner = match.fighters.indexOf(fighter);
   const foe = match.fighters[1 - owner];
+  const isHolding = () => Boolean(fighter.ability?.isHolding) && foe.state === 'held';
   return {
     match, me: fighter, foe, input,
     tick: fighter.stateTicks,    // into the move; a thing left behind has its own age
@@ -64,8 +77,9 @@ export function createCast(match, fighter, { key, slot }, input = IDLE_INPUT) {
     // a blow of the move, whatever the reach, which is for the move to measure; false when they cannot be hit
     strike: blow => canBeHit(foe, blow) && strikeBody(match, fighter, foe, blow),
     boost: () => boost(match, fighter, key),
-    hold: () => hold(foe),
-    carry: pos => carry(foe, pos, match.arena),    // only for the one held
+    seize: guarded => seize(match, fighter, foe, guarded),
+    isHolding,
+    carry: pos => { if (isHolding()) carry(foe, pos, match.arena); },
     leave: thing => match.things.push({ ...thing, key, slot, owner, age: 0 }),
   };
 }
@@ -84,7 +98,9 @@ export function lingerThings(match) {
   match.things = [...kept, ...match.things];
 }
 
-function drop(fighter) {
+// let go of without a blow: out of any rock they were carried into, then down from the air
+function drop(fighter, { rocks }) {
+  pushOffRocks(fighter.pos, rocks);
   if (fighter.pos.y > 0) enter(fighter, 'tumble');
   else rest(fighter);
 }
@@ -92,7 +108,7 @@ function drop(fighter) {
 // a hold lasts no longer than the move that has it, nor than the fight
 export function freeHeld(match) {
   match.fighters.forEach((fighter, i) => {
-    const isKept = !match.result && STATES[match.fighters[1 - i].state].casts;
-    if (fighter.state === 'held' && !isKept) drop(fighter);
+    const isKept = !match.result && Boolean(match.fighters[1 - i].ability?.isHolding);
+    if (fighter.state === 'held' && !isKept) drop(fighter, match.arena);
   });
 }

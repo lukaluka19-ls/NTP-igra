@@ -57,6 +57,7 @@ function wearOff(fighter, tick) {
 function forgetCombo([fighter, opponent]) {
   if (STATES[opponent.state].helpless) return;
   fighter.combo = { hits: 0, damage: 0 };
+  fighter.comboDrain = 0;
   fighter.chases = 0;
 }
 

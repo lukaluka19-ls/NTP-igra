@@ -88,8 +88,11 @@ export const ABILITY_CUES = Object.freeze({
 const spanning = (from, to) => ({ stateTicks }, duration) =>
   duration * Math.min(1, Math.max(0, (stateTicks - from) / (to - from)));
 
+const holding = share => (fighter, duration) => duration * share;
+
 function cueAbility(fighter) {
-  const { clip, from, to } = findLook(fighter.ability.key).pose(fighter);
+  const { clip, from, to, share } = findLook(fighter.ability.key).pose(fighter);
+  if (share !== undefined) return { ...ABILITY_CUES[clip], at: holding(share) };
   return to ? { ...ABILITY_CUES[clip], at: spanning(from, to) } : ABILITY_CUES[clip];
 }
 
@@ -99,6 +102,12 @@ const LEVEL = Object.freeze({ yaw: 0, pitch: 0 });
 export function findTurn(fighter) {
   if (fighter.state !== 'signature' && fighter.state !== 'super') return LEVEL;
   return findLook(fighter.ability.key).turn?.(fighter) ?? LEVEL;
+}
+
+// how the one a move has hold of is drawn, on top of their own way. holder: the other fighter
+export function findCarry(fighter, holder) {
+  if (fighter.state !== 'held' || !holder?.ability) return LEVEL;
+  return findLook(holder.ability.key).carried?.(holder, fighter) ?? LEVEL;
 }
 
 // a cue, or how to find it, for every state of the sim
