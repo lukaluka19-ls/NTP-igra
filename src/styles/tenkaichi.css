@@ -111,6 +111,38 @@
   outline-offset: 2px;
 }
 
+.menu3d .practice { margin: 12px 0 0; }
+
+.menu3d fieldset.practice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  border: 1px solid #5a4a3a;
+  border-radius: 8px;
+}
+
+.menu3d label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.menu3d input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #ffd21f;
+  cursor: pointer;
+}
+
+.menu3d input:focus {
+  outline: 4px solid #fff;
+  outline-offset: 2px;
+}
+
 .menu3d table {
   width: 100%;
   margin-top: 16px;
@@ -145,6 +177,7 @@
 /* the display rules here and in base.css would otherwise beat the hidden attribute */
 canvas#game[hidden],
 #view3d[hidden],
+.menu3d fieldset[hidden],
 #hud3d[hidden],
 #load3d[hidden],
 #load3d [hidden] { display: none; }

@@ -47,6 +47,8 @@ export const CHEST_HEIGHT = 1.2;         // where shots leave from and home on, 
 
 export const HEAL_TICKS = 60, HEAL_HEALTH = 38;    // a quarter of full health
 
+export const REFILL_AFTER = 90;          // in training, ticks without being hit before health comes back
+
 // rocks are balls half sunk in the ground
 export const ROCK_COUNT = 10, ROCK_SMALLEST = 2, ROCK_LARGEST = 3.5, ROCK_HEALTH = 100;
 export const ROCK_REACH = 35;            // metres from the middle that rocks are scattered over

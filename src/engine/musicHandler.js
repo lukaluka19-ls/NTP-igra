@@ -63,6 +63,8 @@ function playFightStep(step, time, out) {
 const TENSE_TEMPO = 1.15, LOW_HEALTH = MAX_HP * 0.25;
 
 function isTense() {
+  // the 3D fight has one round, and notes itself how low the worse off is
+  if (G.scene === 'fight3d') return G.lowestShare3d <= LOW_HEALTH / MAX_HP;
   if (G.scene !== 'fight' || (G.phase !== 'fight' && G.phase !== 'finish')) return false;
   const decidingRound = G.wins[0] === 1 && G.wins[1] === 1;
   return decidingRound || G.fighters.some(fighter => fighter.hp <= LOW_HEALTH);

@@ -1,5 +1,6 @@
 // The 2D layer over the 3D view: each fighter's health, energy, guard and heal, the time, combos,
-// the way to an opponent out of sight and a small note on quality and frame rate. Every reading is
+// the way to an opponent out of sight and a small note on quality and frame rate; in training a
+// read-out in place of the time. Every reading is
 // also written out, so none depends on colour, and sits on a dark plate, so it can be read against
 // any sky. It is drawn with the helpers of the 2D game, which paint on whatever context is set.
 
@@ -25,6 +26,8 @@ const VALUE_SIZE = 22, STATUS_SIZE = 19, MARK_SIZE = 14;
 const LOW_HEALTH = 50, LOW_GUARD = 35;
 
 const CLOCK_Y = 45, CLOCK_SIZE = 40, CLOCK_WIDTH = 132;
+const TRAINING_SIZE = 30, TRAINING_WIDTH = 190;
+const LINES_Y = 80, LINE_GAP = 22, LINE_SIZE = 16, LINES_WIDTH = 290;
 const COMBO_Y = 200, COMBO_SIZE = 38;
 const BANNER_Y = 220, BANNER_SIZE = 90;
 const NOTE_SIZE = 15, NOTE_GAP = 20, NOTE_WIDTH = 270;
@@ -98,9 +101,16 @@ function paintFighter(side, name, vitals, healKey) {
   paintHeal(side, vitals.healUsed, healKey);
 }
 
-function paintClock(clock) {
-  roundedBox((W - CLOCK_WIDTH) / 2, PLATE_Y, CLOCK_WIDTH, 62, 10, PLATE);
-  mkText(clock, W / 2, CLOCK_Y, CLOCK_SIZE, 'gold');
+function paintClock(clock, size = CLOCK_SIZE, width = CLOCK_WIDTH) {
+  roundedBox((W - width) / 2, PLATE_Y, width, 62, 10, PLATE);
+  mkText(clock, W / 2, CLOCK_Y, size, 'gold');
+}
+
+// training has no time to show, but lines on the dummy and the combos under its name
+function paintTraining(lines) {
+  paintClock('TRAINING', TRAINING_SIZE, TRAINING_WIDTH);
+  roundedBox((W - LINES_WIDTH) / 2, LINES_Y, LINES_WIDTH, lines.length * LINE_GAP + 8, 8, PLATE);
+  lines.forEach((line, i) => plainText(line, W / 2, LINES_Y + 4 + LINE_GAP * (i + 0.5), LINE_SIZE, TEXT));
 }
 
 function paintCombo(side, hits) {
@@ -144,10 +154,11 @@ export function createHud(canvas) {
     canvas.height = Math.round(H * RES);
   }
 
-  function paint({ names, vitals, clock, combos, banner, arrow, notes }) {
+  function paint({ names, vitals, clock, training, combos, banner, arrow, notes }) {
     paintFighter(SIDES[0], names[0], vitals[0], ' · H');
     paintFighter(SIDES[1], names[1], vitals[1], '');
-    paintClock(clock);
+    if (training) paintTraining(training);
+    else paintClock(clock);
     combos.forEach((hits, i) => paintCombo(SIDES[i], hits));
     if (arrow) paintArrow(arrow);
     if (banner) mkText(banner, W / 2, BANNER_Y, BANNER_SIZE, 'gold');
@@ -155,7 +166,7 @@ export function createHud(canvas) {
   }
 
   // names, vitals ({ health, energy, guard, healUsed }) and combos (hits or null): the player's and
-  // the opponent's; clock: the time left as text; banner: a word on how it ended, or null;
+  // the opponent's; clock: the time left as text; training: the lines shown instead of it, or null; banner: a word on how it ended, or null;
   // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner
   function draw(shown) {
     fitCanvas();

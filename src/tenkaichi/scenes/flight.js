@@ -1,9 +1,11 @@
-// The flight the 3D scene shows: who is in it, the match, whether it is paused or over and what has
-// happened since it was last drawn. The opponent is a stand-in that stands, faces you and can be hit.
+// The flight the 3D scene shows: who is in it, the match, who plays the opponent, whether it is paused
+// or over and what has happened since it was last drawn.
 
-import { IDLE_INPUT } from '../sim/input.js';
+import { createCpu } from '../sim/cpu.js';
+import { createDummy } from '../sim/dummy.js';
 import { createMatch, step } from '../sim/match.js';
 import { scatterRocks } from '../sim/rocks.js';
+import { MAX_HEALTH } from '../sim/tuning.js';
 import { createCueQueue } from './cues.js';
 
 const DEFAULT_PLAYER = 'djox', OPPONENT = 'rajs';
@@ -16,13 +18,19 @@ export function pickFighters(asked, roster) {
   return [find(asked) ?? find(DEFAULT_PLAYER), find(OPPONENT)];
 }
 
-const startMatch = (keys, seed) => createMatch({ keys, seed, arena: { rocks: scatterRocks(seed) } });
+// a match and the computer that plays in it, both from the same new seed
+function startMatch(keys, seed, isTraining) {
+  const match = createMatch({ keys, seed, isTraining, arena: { rocks: scatterRocks(seed) } });
+  return { match, rival: createDummy(createCpu(seed)) };
+}
 
-// pickSeed: called once for every match
-export function createFlight(keys, pickSeed = () => SEED) {
-  const match = startMatch(keys, pickSeed());
+// pickSeed: called once for every match. opponent: what they do outside training, 'stand' or 'fight'
+export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, opponent = 'stand' } = {}) {
+  const started = startMatch(keys, pickSeed(), isTraining);
   return {
-    keys, pickSeed, match, cues: createCueQueue(match), paused: false,
+    keys, pickSeed, ...started, cues: createCueQueue(started.match), paused: false,
+    opponent,
+    dummy: 'stand',   // what they do in training
     tick: 0,          // counts on from match to match
     overTicks: 0,     // since the match had its result
   };
@@ -31,10 +39,22 @@ export function createFlight(keys, pickSeed = () => SEED) {
 export const hasEnded = flight => flight.overTicks >= END_TICKS;
 
 // another match between the same two, from the pause or the end screen
-export function restartFlight(flight) {
-  Object.assign(flight, { match: startMatch(flight.keys, flight.pickSeed()), overTicks: 0, paused: false });
+export function restartFlight(flight, isTraining = flight.match.isTraining) {
+  Object.assign(flight, startMatch(flight.keys, flight.pickSeed(), isTraining), { overTicks: 0, paused: false });
   flight.cues.startOver(flight.match);
 }
+
+// from the pause screen: a match of the other kind, which waits for Resume
+export function switchTraining(flight, isTraining) {
+  restartFlight(flight, isTraining);
+  flight.paused = true;
+}
+
+// how much of their health the worse off has left, for the music; nobody is in danger once it is over
+export const measureLowestShare = ({ result, fighters }) =>
+  (result ? 1 : Math.min(...fighters.map(fighter => fighter.health)) / MAX_HEALTH);
+
+const askRival = ({ match, rival, opponent, dummy }) => rival(match, 1, match.isTraining ? dummy : opponent);
 
 // the reader is asked on every tick, also on one where the flight stands still, so that what went
 // down meanwhile is not taken for new when it moves on
@@ -43,10 +63,10 @@ export function pilotFlight(flight, readInput, isStalled, rivalInput) {
   if (!isStalled) advanceFlight(flight, input, rivalInput);
 }
 
-// rivalInput: only the benchmark has the opponent do anything
-export function advanceFlight(flight, playerInput, rivalInput = IDLE_INPUT) {
+// rivalInput: what the benchmark's script asks of the opponent, in place of the computer
+export function advanceFlight(flight, playerInput, rivalInput) {
   if (flight.paused) return;
-  step(flight.match, [playerInput, rivalInput]);
+  step(flight.match, [playerInput, rivalInput ?? askRival(flight)]);
   flight.tick++;
   flight.cues.collect(flight.match);
   if (flight.match.result) flight.overTicks++;

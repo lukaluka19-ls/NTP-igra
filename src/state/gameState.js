@@ -19,4 +19,5 @@ export const G = {
   punch: 0, punchX: 0, punchY: 0,      // camera punch-in on hard hits
   arena: null, zoom: 1,
   training: false, dummyMode: 0, trainingStats: null,
+  lowestShare3d: 1,     // share of their health the worse off has left in the 3D fight
 };

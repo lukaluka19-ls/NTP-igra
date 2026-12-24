@@ -1,6 +1,6 @@
 # NTP Fighting Championship
 
-A 2D fighting game starring the NTP crew, played in the browser. Plain JavaScript and Canvas, bundled with Vite.
+A 2D fighting game starring the NTP crew, played in the browser, with a 3D mode. Plain JavaScript, Canvas and three.js, bundled with Vite.
 
 ## Run it
 
@@ -50,6 +50,25 @@ The button is missing when `dist\index.html` is opened from disk, and `npm run d
 ## Training
 
 Press **Training** on the title screen (or `T`), pick your fighter, then the dummy. There is no timer, nobody gets knocked out, the meter stays full and health comes back after a moment. `T` changes what the dummy does (stands, blocks, blocks low, jumps, punches, fights back), `Backspace` resets positions and `F2` shows hit boxes. The top of the screen shows your clicks and the damage of the last combo.
+
+## 3D fight
+
+A flying fight against the computer in 3D, in the style of Budokai Tenkaichi. Press **3D FIGHT** on the title screen (or `3`), or add `?3d` to the address; `?3d=neven` picks who you are (Djox otherwise), and `?3d&training` opens training. It needs a web address (`npm run dev` or the online game, not `dist\index.html` from disk), a browser with WebGL2 and a keyboard or gamepad: there are no touch controls.
+
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move round the opponent | `W` `A` `S` `D` or arrows | left stick |
+| Fly up / down | `Space` / `C` | A / B |
+| Dash, chase a launched opponent | `Shift`, or tap a direction twice | RB |
+| Punch and kick; hold to smash | left click or `J` | X |
+| Energy shot; hold for a big one | right click or `K` | Y |
+| Charge energy | `E` | LT |
+| Block; tap just in time to parry | `F` | LB |
+| Corba: heal once a match | `H` | D-pad up |
+| Pause, with the controls | `P` or `Esc` | Start or Back |
+| Music on or off | `M` | |
+
+A match lasts three minutes, or until someone runs out of health. In training there is no clock and nobody drops; health and energy refill. Turn it on with the box on the pause screen and pick what the dummy does there: stands, blocks, attacks or fights back.
 
 ## Arenas
 

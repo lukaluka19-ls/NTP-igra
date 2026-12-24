@@ -32,6 +32,29 @@ export function createComboBoard() {
   return { show, clear };
 }
 
+const DUMMY_WORDS = Object.freeze({ stand: 'stands', block: 'blocks', attack: 'attacks', fight: 'fights back' });
+
+// The training read-out, line by line: what the dummy does, the last combo on it and the most damage
+// one has done. A combo stays here until the next one begins.
+export function createTrainingBoard() {
+  let last = { hits: 0, damage: 0 }, best = 0;
+
+  function show(dummy, { combo: { hits, damage } }) {
+    if (hits > 0) last = { hits, damage };
+    best = Math.max(best, damage);
+    return [
+      `Dummy ${DUMMY_WORDS[dummy]} · P to change`,
+      `Last combo: ${last.hits} ${last.hits === 1 ? 'hit' : 'hits'}, ${last.damage} damage`,
+      `Best combo: ${best} damage`,
+    ];
+  }
+  const clear = () => {
+    last = { hits: 0, damage: 0 };
+    best = 0;
+  };
+  return { show, clear };
+}
+
 // how far along (x, y) from the middle of the picture the edge of the box is
 function reachEdge(x, y, { left, right, top, bottom }, { width, height }) {
   const across = x > 0 ? (right - width / 2) / x : (left - width / 2) / x;

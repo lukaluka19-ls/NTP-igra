@@ -147,7 +147,8 @@ function knockOut(match, { defender, source }) {
 
 function wound(match, blow) {
   const { attacker, defender, move } = blow;
-  const damage = Math.min(move.damage, defender.health);
+  const least = match.isTraining ? 1 : 0;    // nobody drops in training
+  const damage = Math.min(move.damage, defender.health - least);
   takeHealth(attacker, defender, damage);
   attacker.combo.hits++;
   attacker.combo.damage += damage;

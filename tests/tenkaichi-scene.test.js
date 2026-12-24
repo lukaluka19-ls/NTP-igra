@@ -152,6 +152,25 @@ test('the 3D fight plays the fight music', () => {
   assert.ok(Math.abs(shortest - 60 / 144 / 4) < 1e-6, `one music step lasts ${shortest}`);
 });
 
+test('the 3D fight music speeds up while someone is low, and every tick notes how low', () => {
+  const game = open3d();
+  const { sandbox, emit, music } = game;
+  emit('keydown', { code: 'KeyA', key: 'a' });
+  sandbox.__step(1);
+  const measureStep = () => {
+    music.noteTimes.length = 0;
+    music.context.currentTime += 2;
+    music.tick();
+    const times = [...new Set(music.noteTimes)].sort((a, b) => a - b);
+    return Math.min(...times.slice(1).map((time, i) => time - times[i]));
+  };
+  sandbox.__game.lowestShare3d = 0.25;
+  assert.ok(Math.abs(measureStep() - 60 / (144 * 1.15) / 4) < 1e-6);
+  sandbox.__step(1);    // the match is fresh, so both are at full health
+  assert.strictEqual(sandbox.__game.lowestShare3d, 1);
+  assert.ok(Math.abs(measureStep() - 60 / 144 / 4) < 1e-6);
+});
+
 test('a loading fight has no pause dialog, neither by P nor by the window losing focus', () => {
   const game = open3d();
   let shows = 0;

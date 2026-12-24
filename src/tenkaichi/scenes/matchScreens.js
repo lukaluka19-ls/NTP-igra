@@ -2,7 +2,7 @@
 // gamepad. Which one is up follows from the flight: over, paused or neither.
 
 import { createMenuReader, wantsToPause } from '../input/readInput.js';
-import { hasEnded, restartFlight } from './flight.js';
+import { hasEnded, restartFlight, switchTraining } from './flight.js';
 
 export function describeResult({ winner, by }, names) {
   const isDraw = winner === null;
@@ -11,17 +11,33 @@ export function describeResult({ winner, by }, names) {
   return { title, detail: isDraw ? 'Time is up, with equal health.' : 'Time is up, with more health left.' };
 }
 
-// elements: pause { dialog, resume, restart, quit } and end { dialog, heading, detail, rematch, quit }
+// elements: pause { dialog, resume, restart, quit, training, dummy, modes } and
+// end { dialog, heading, detail, rematch, quit }. training is a checkbox, dummy the group that
+// holds the radio buttons in modes.
 // actions: quit(), toggleMusic(), useUpKeys() for the keys that closed a screen, and
 // announce(winner), the index of who won or null
 export function createMatchScreens(elements, actions) {
   const readPad = createMenuReader();
   let flight = null, names = [], isBlocked = true, shown = null, announced = null;
 
-  const createScreen = (dialog, buttons, cancel, fill = () => {}) => ({ dialog, buttons, cancel, fill, focused: 0 });
-  const pauseScreen = createScreen(elements.pause.dialog,
-    [elements.pause.resume, elements.pause.restart, elements.pause.quit], resume);
-  const endScreen = createScreen(elements.end.dialog, [elements.end.rematch, elements.end.quit], actions.quit, fillEnd);
+  const { resume: resumeButton, restart: restartButton, quit: quitButton, training, dummy, modes } = elements.pause;
+  const pauseControls = [resumeButton, restartButton, quitButton, training, ...modes];
+  const endControls = [elements.end.rematch, elements.end.quit];
+
+  // controls: all there are; listControls: those on screen now, which a gamepad goes through
+  const createScreen = (dialog, controls, listControls, cancel, fill) =>
+    ({ dialog, controls, listControls, cancel, fill, focused: 0 });
+  const pauseScreen = createScreen(elements.pause.dialog, pauseControls,
+    () => (flight.match.isTraining ? pauseControls : pauseControls.filter(control => !modes.includes(control))),
+    resume, fillPause);
+  const endScreen = createScreen(elements.end.dialog, endControls, () => endControls, actions.quit, fillEnd);
+
+  function fillPause() {
+    const { isTraining } = flight.match;
+    training.checked = isTraining;
+    dummy.hidden = !isTraining;
+    modes.forEach(mode => { mode.checked = mode.value === flight.dummy; });
+  }
 
   function fillEnd() {
     const { match } = flight;
@@ -38,9 +54,9 @@ export function createMatchScreens(elements, actions) {
     return flight.paused ? pauseScreen : null;
   }
 
-  function focusButton(screen, index) {
+  function focusControl(screen, index) {
     screen.focused = index;
-    screen.buttons[index].focus();
+    screen.listControls()[index].focus();
   }
 
   // puts up the screen the flight asks for; one that is already up is left alone
@@ -52,7 +68,7 @@ export function createMatchScreens(elements, actions) {
     if (!shown) return;
     shown.fill();             // before it opens, so that a screen reader hears it
     shown.dialog.showModal();
-    focusButton(shown, 0);
+    focusControl(shown, 0);
   }
 
   // a finished match has nothing to pause
@@ -75,14 +91,20 @@ export function createMatchScreens(elements, actions) {
   }
 
   function moveFocus(screen, step) {
-    const count = screen.buttons.length;
-    focusButton(screen, (screen.focused + step + count) % count);
+    const count = screen.listControls().length;
+    focusControl(screen, (screen.focused + step + count) % count);
+  }
+
+  function changeTraining() {
+    switchTraining(flight, training.checked);
+    actions.useUpKeys();
+    fillPause();
   }
 
   function steer(screen, asked, pressed) {
     if (asked.previous) moveFocus(screen, -1);
     if (asked.next) moveFocus(screen, 1);
-    if (asked.confirm) screen.buttons[screen.focused].click();
+    if (asked.confirm) screen.listControls()[screen.focused].click();
     // the dialog hears its own keys; this is for a P pressed with the focus outside it
     else if (screen === pauseScreen && (asked.pause || pressed.KeyP)) resume();
   }
@@ -102,7 +124,7 @@ export function createMatchScreens(elements, actions) {
   }
 
   function listen(screen) {
-    screen.buttons.forEach((button, i) => button.addEventListener('focus', () => { screen.focused = i; }));
+    screen.controls.forEach((control, i) => control.addEventListener('focus', () => { screen.focused = i; }));
     screen.dialog.addEventListener('keydown', event => hearKey(screen, event));
     screen.dialog.addEventListener('cancel', event => {
       event.preventDefault();
@@ -140,5 +162,7 @@ export function createMatchScreens(elements, actions) {
   elements.pause.quit.addEventListener('click', actions.quit);
   elements.end.rematch.addEventListener('click', restart);
   elements.end.quit.addEventListener('click', actions.quit);
+  training.addEventListener('change', changeTraining);
+  modes.forEach(mode => mode.addEventListener('change', () => { flight.dummy = mode.value; }));
   return { open, close, setBlocked, show, pause, handle };
 }

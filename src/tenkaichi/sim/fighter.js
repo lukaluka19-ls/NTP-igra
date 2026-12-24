@@ -12,6 +12,7 @@ export function createFighter(key, z, yaw) {
     queued: null,        // a melee press waiting for its moment: { isHeld }
     health: MAX_HEALTH, guard: MAX_GUARD, energy: 0,
     healUsed: false,
+    hurtTick: 0,         // the last tick a blow or shot cost health, kept in training
     stun: 0,             // ticks before a stunned, dazed or blocking fighter may move again
     tapTick: -PERFECT_REPEAT, isCleanTap: false,
     chases: 0, isChaseable: false,

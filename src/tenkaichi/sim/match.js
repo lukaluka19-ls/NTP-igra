@@ -12,15 +12,16 @@ import { MOVES } from './moves.js';
 import { copyRocks } from './rocks.js';
 import { moveShots, spawnShots } from './shots.js';
 import { STATES } from './states.js';
+import { practise } from './training.js';
 import { ARENA_RADIUS, CEILING, CHASE_SPEED, GUARD_REFILL, MATCH_TICKS, MAX_GUARD, START_GAP } from './tuning.js';
 
-export function createMatch({ keys, seed, arena = {} }) {
+export function createMatch({ keys, seed, arena = {}, isTraining = false }) {
   const [firstKey, secondKey] = keys;
   const { radius = ARENA_RADIUS, ceiling = CEILING, rocks = [] } = arena;
   const first = createFighter(firstKey, -START_GAP / 2, 0);
   const second = createFighter(secondKey, START_GAP / 2, Math.PI);
   return {
-    tick: 0, seed, arena: { radius, ceiling, rocks: copyRocks(rocks) }, fighters: [first, second],
+    tick: 0, seed, isTraining, arena: { radius, ceiling, rocks: copyRocks(rocks) }, fighters: [first, second],
     shots: [], timeLeft: MATCH_TICKS, result: null, events: [],
   };
 }
@@ -144,7 +145,8 @@ function fight(match, inputs) {
     nameMovement(fighter, inputs[i]);
     refillGuard(fighter, inputs[i]);
   });
-  judge(match);
+  if (match.isTraining) practise(match);
+  else judge(match);
 }
 
 // after the end only thrown bodies still move, until they lie on the ground or a rock

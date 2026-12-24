@@ -1,7 +1,7 @@
-// The 3D fight. So far you fight an opponent who only stands there, in the river arena, with a panel
-// while it loads or something is wrong, a dialog while it is paused and another when it is over.
-// M turns the music on or off. The frames are timed to pick the quality, and with &bench in the
-// address the minute is flown and fought by script and measured.
+// The 3D fight. You fight the computer in the river arena, or practise with &training in the address
+// or from the pause dialog, with a panel while it loads or something is wrong, a dialog while it is
+// paused and another when it is over. M turns the music on or off. The frames are timed to pick the
+// quality, and with &bench in the address the minute is flown and fought by script and measured.
 
 import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
@@ -20,11 +20,11 @@ import { createEffects } from '../view/effects.js';
 import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
 import { createFrameClock } from '../view/frameClock.js';
 import { createHud } from '../view/hud.js';
-import { createComboBoard, formatClock, locateArrow } from '../view/hudReadouts.js';
+import { createComboBoard, createTrainingBoard, formatClock, locateArrow } from '../view/hudReadouts.js';
 import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
 import { startLoad } from './loadAttempt.js';
-import { createFlight, hasEnded, pickFighters, pilotFlight, restartFlight } from './flight.js';
+import { createFlight, hasEnded, measureLowestShare, pickFighters, pilotFlight, restartFlight } from './flight.js';
 import { createMatchScreens } from './matchScreens.js';
 import { announceWinner, playCues } from './soundCues.js';
 
@@ -40,6 +40,7 @@ const ARROW_BOX = Object.freeze({ left: 50, right: W - 50, top: 250, bottom: H -
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);
 const focus = new THREE.Vector3();
 const comboBoard = createComboBoard();
+const trainingBoard = createTrainingBoard();
 const hud = createHud(hudCanvas);
 const clock = createFrameClock();
 
@@ -55,7 +56,11 @@ const stage = {
 };
 
 const screens = createMatchScreens({
-  pause: { dialog: byId('pause3d'), resume: byId('pause3dResume'), restart: byId('pause3dRestart'), quit: byId('pause3dQuit') },
+  pause: {
+    dialog: byId('pause3d'), resume: byId('pause3dResume'), restart: byId('pause3dRestart'), quit: byId('pause3dQuit'),
+    training: byId('pause3dTraining'), dummy: byId('pause3dDummy'),
+    modes: ['pause3dStand', 'pause3dBlock', 'pause3dAttack', 'pause3dFight'].map(byId),
+  },
   end: { dialog: byId('end3d'), heading: byId('end3dHeading'), detail: byId('end3dDetail'), rematch: byId('end3dRematch'), quit: byId('end3dQuit') },
 }, {
   quit: leaveStage,
@@ -197,12 +202,18 @@ function prepareFlight() {
     bench: query.has('bench') ? { log: createBenchLog(), report: null } : null,
     characters,
     files: { ...RIVER_FILES, ...listFighterFiles(characters) },
-    flight: createFlight(characters.map(character => character.key), createSeedPicker(query.has('bench'))),
+    flight: createFlight(characters.map(character => character.key), createSeedPicker(query.has('bench')),
+      { isTraining: query.has('training') && !query.has('bench'), opponent: 'fight' }),
     readInput: createInputReader(),
     padLeave: createFreshPress(wantsToLeave),
   });
-  comboBoard.clear();
+  clearBoards();
   screens.open(stage.flight, characters.map(character => character.name));
+}
+
+function clearBoards() {
+  comboBoard.clear();
+  trainingBoard.clear();
 }
 
 function enterFight3d() {
@@ -220,6 +231,7 @@ function advance(pad) {
     pilotFlight(stage.flight, () => own, isStalled, rival);
     if (hasEnded(stage.flight)) restartFlight(stage.flight);    // the script fights to the end of the minute
   } else pilotFlight(stage.flight, () => stage.readInput(keys, pressed, pad), isStalled);
+  G.lowestShare3d = measureLowestShare(stage.flight.match);    // for the music
   stage.updateMs += performance.now() - start;
 }
 
@@ -256,7 +268,7 @@ function drawFight() {
   if (!still) stage.arena.ripple(time / 60);
   stage.arena.follow(focus.copy(player.pos));      // shadows are sharp around the player
   drawView(stage.arena.scene, camera);
-  if (news.some(cue => cue.type === 'newMatch')) comboBoard.clear();
+  if (news.some(cue => cue.type === 'newMatch')) clearBoards();
   return ticks;
 }
 
@@ -290,6 +302,10 @@ function listShouts(match, ticks) {
   return { banner: pickBanner(match), combos: comboBoard.show(match.fighters, ticks) };
 }
 
+// what training shows in place of the time, or null
+const listTraining = ({ isTraining, fighters }) =>
+  (isTraining ? trainingBoard.show(stage.flight.dummy, fighters[0]) : null);
+
 // ticks: of the sim since the last drawing
 function drawHud(ticks) {
   const { match } = stage.flight;
@@ -297,6 +313,7 @@ function drawHud(ticks) {
     names: stage.characters.map(character => character.name),
     vitals: match.fighters.map(readVitals),
     clock: formatClock(match.timeLeft),
+    training: listTraining(match),
     ...listShouts(match, ticks),
     arrow: findArrow(...match.fighters),
     notes: listNotes(),

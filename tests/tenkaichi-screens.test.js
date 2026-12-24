@@ -9,7 +9,7 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 function createElement(page) {
   const handlers = {};
   const element = {
-    open: false, textContent: '',
+    open: false, textContent: '', checked: false, hidden: false, value: '',
     addEventListener: (type, handler) => { handlers[type] = handler; },
     fire: (type, event) => handlers[type]?.({ preventDefault() {}, ...event }),
     focus: () => {
@@ -29,7 +29,24 @@ const BUTTON = { a: 0, back: PAD_BUTTONS.leave, start: 9, down: 13 };
 function openScreens({ blocked = false } = {}) {
   const page = { focused: null };
   const make = () => createElement(page);
-  const pause = { dialog: make(), resume: make(), restart: make(), quit: make() };
+  const makeMode = value => {
+    const mode = Object.assign(make(), { value });
+    mode.click = () => {
+      mode.checked = true;
+      mode.fire('change');
+    };
+    return mode;
+  };
+  const training = make();
+  // a checkbox turns over when clicked, and says so
+  training.click = () => {
+    training.checked = !training.checked;
+    training.fire('change');
+  };
+  const pause = {
+    dialog: make(), resume: make(), restart: make(), quit: make(),
+    training, dummy: make(), modes: ['stand', 'block', 'attack', 'fight'].map(makeMode),
+  };
   const end = { dialog: make(), heading: make(), detail: make(), rematch: make(), quit: make() };
   const heard = { quits: 0, music: 0, usedUp: 0, winners: [] };
   const screens = createMatchScreens({ pause, end }, {
@@ -126,9 +143,28 @@ test('a gamepad pauses, moves between the buttons, restarts and resumes', () => 
 test('the focus goes round the buttons from wherever Tab left it', () => {
   const { page, pause, screens, tapPad } = openScreens();
   screens.pause();
-  pause.quit.focus();
+  pause.training.focus();
   tapPad(BUTTON.down);
   assert.strictEqual(page.focused, pause.resume);
+});
+
+test('the training box starts a training match, waits for Resume and offers the dummy modes', () => {
+  const { flight, page, pause, screens, tapPad } = openScreens();
+  screens.pause();
+  assert.deepStrictEqual([pause.training.checked, pause.dummy.hidden], [false, true]);
+  const first = flight.match;
+  pause.training.focus();
+  tapPad(BUTTON.a);
+  assert.notStrictEqual(flight.match, first);
+  assert.deepStrictEqual([flight.match.isTraining, flight.paused, pause.dialog.open, pause.dummy.hidden], [true, true, true, false]);
+  assert.strictEqual(pause.modes[0].checked, true);
+  tapPad(BUTTON.down);
+  tapPad(BUTTON.down);
+  assert.strictEqual(page.focused, pause.modes[1]);
+  tapPad(BUTTON.a);
+  assert.strictEqual(flight.dummy, 'block');
+  pause.restart.click();
+  assert.deepStrictEqual([flight.match.isTraining, flight.dummy], [true, 'block']);
 });
 
 test('Restart starts another match from the pause dialog, and Quit leaves', () => {

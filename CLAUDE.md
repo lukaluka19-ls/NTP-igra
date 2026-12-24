@@ -2,6 +2,8 @@
 
 Vanilla JavaScript + Canvas 2D game, with a 3D mode (three.js, opened with `?3d`) being built in `src/tenkaichi/`. The Angular rules in the parent folder's `CLAUDE.md` do **not** apply here.
 
+The 3D mode: `npm run dev`, then `?3d` in the address, `?3d=<fighter key>`, `?3d&training` or `?3d&bench`; or 3D FIGHT on the title screen. Its controls are in README.md ("3D fight"), bound in `src/tenkaichi/input/bindings.js` and listed again in the pause dialog in `index.html`: keep the three in step.
+
 Read @ARCHITECTURE.md before changing code: layout, load order, patterns, recipes and naming.
 
 ## Rules

@@ -15,7 +15,8 @@ function listCues(fighter, index, before) {
   const cue = type => ({ type, fighter: index, state, pos: chestOf(fighter) });
   const cues = [];
   if (action !== before.action) cues.push(cue('began'));
-  if (health > before.health) cues.push(cue('healed'));
+  // health also comes back by itself in training, which gives the corba back with it
+  if (health > before.health && fighter.healUsed) cues.push(cue('healed'));
   // the count stands still once the match has its result
   const isCounting = state === 'charge' && stateTicks !== before.stateTicks;
   if (isCounting && stateTicks > 0 && stateTicks % CHARGING_EVERY === 0) cues.push(cue('charging'));
