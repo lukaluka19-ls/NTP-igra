@@ -14,7 +14,7 @@ const POOL = 12;                                  // of both fighters' in the ai
 const box = (width, height, depth) => new THREE.BoxGeometry(width, height, depth);
 
 // lying flat, the spine at -x
-function buildBook() {
+export function buildBook() {
   return [
     createPart(box(WIDTH - 0.04, THICK - 0.05, DEPTH - 0.05), PAGES),
     ...[-1, 1].flatMap(side => [

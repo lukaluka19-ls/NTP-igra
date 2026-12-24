@@ -8,6 +8,7 @@ import { bench } from './bench.rules.js';
 import { book } from './book.rules.js';
 import { centaur } from './centaur.rules.js';
 import { chair } from './chair.rules.js';
+import { context } from './context.rules.js';
 import { corner } from './corner.rules.js';
 import { egg } from './egg.rules.js';
 import { elephant } from './elephant.rules.js';
@@ -16,6 +17,7 @@ import { football } from './football.rules.js';
 import { guitar } from './guitar.rules.js';
 import { headbutt } from './headbutt.rules.js';
 import { levitation } from './levitation.rules.js';
+import { overflow } from './overflow.rules.js';
 import { penalty } from './penalty.rules.js';
 import { pills } from './pills.rules.js';
 import { prava } from './prava.rules.js';
@@ -36,8 +38,8 @@ import { tokens } from './tokens.rules.js';
 import { trovanje } from './trovanje.rules.js';
 
 export const ABILITY_RULES = Object.freeze({
-  barbell, beer, bench, book, centaur, chair, corner, egg, elephant, foosball, football, guitar, headbutt, levitation,
-  penalty, pills, prava, probaj, psychic, pumpkin, pumpkinhead, rage, skewer, sniff, superglue, tackle, tickets, tiger,
+  barbell, beer, bench, book, centaur, chair, context, corner, egg, elephant, foosball, football, guitar, headbutt, levitation,
+  overflow, penalty, pills, prava, probaj, psychic, pumpkin, pumpkinhead, rage, skewer, sniff, superglue, tackle, tickets, tiger,
   timesheet, tokens, trovanje,
 });
 

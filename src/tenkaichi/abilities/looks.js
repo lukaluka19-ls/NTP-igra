@@ -26,6 +26,7 @@ import { benchLook } from './bench.look.js';
 import { bookLook } from './book.look.js';
 import { centaurLook } from './centaur.look.js';
 import { chairLook } from './chair.look.js';
+import { contextLook } from './context.look.js';
 import { cornerLook } from './corner.look.js';
 import { eggLook } from './egg.look.js';
 import { elephantLook } from './elephant.look.js';
@@ -34,6 +35,7 @@ import { footballLook } from './football.look.js';
 import { guitarLook } from './guitar.look.js';
 import { headbuttLook } from './headbutt.look.js';
 import { levitationLook } from './levitation.look.js';
+import { overflowLook } from './overflow.look.js';
 import { penaltyLook } from './penalty.look.js';
 import { pillsLook } from './pills.look.js';
 import { pravaLook } from './prava.look.js';
@@ -55,8 +57,8 @@ import { trovanjeLook } from './trovanje.look.js';
 
 export const ABILITY_LOOKS = Object.freeze({
   barbell: barbellLook, beer: beerLook, bench: benchLook, book: bookLook, centaur: centaurLook, chair: chairLook,
-  corner: cornerLook, egg: eggLook, elephant: elephantLook, foosball: foosballLook, football: footballLook, guitar: guitarLook, headbutt: headbuttLook,
-  levitation: levitationLook, penalty: penaltyLook, pills: pillsLook, prava: pravaLook, probaj: probajLook, psychic: psychicLook, pumpkin: pumpkinLook, pumpkinhead: pumpkinheadLook, rage: rageLook, superglue: superglueLook, timesheet: timesheetLook,
+  context: contextLook, corner: cornerLook, egg: eggLook, elephant: elephantLook, foosball: foosballLook, football: footballLook, guitar: guitarLook, headbutt: headbuttLook,
+  levitation: levitationLook, overflow: overflowLook, penalty: penaltyLook, pills: pillsLook, prava: pravaLook, probaj: probajLook, psychic: psychicLook, pumpkin: pumpkinLook, pumpkinhead: pumpkinheadLook, rage: rageLook, superglue: superglueLook, timesheet: timesheetLook,
   skewer: skewerLook, sniff: sniffLook, tackle: tackleLook, tickets: ticketsLook, tiger: tigerLook,
   tokens: tokensLook, trovanje: trovanjeLook,
 });

@@ -211,6 +211,21 @@ export function carry(fighter, pos, { radius, ceiling }) {
   confine(fighter.pos, { radius, ceiling, rocks: [] });
 }
 
+const AXES = Object.freeze(['x', 'y', 'z']);
+
+function keepBetween({ pos, vel }, axis, { low, high }) {
+  const kept = Math.min(Math.max(pos[axis], low[axis]), high[axis]);
+  if (kept === pos[axis]) return;
+  pos[axis] = kept;
+  vel[axis] = 0;
+}
+
+// keeps a body's feet between two corners, { low, high }, as closed walls would; a rock still pushes it out
+export function lockIn(fighter, box, rocks) {
+  AXES.forEach(axis => keepBetween(fighter, axis, box));
+  pushOffRocks(fighter.pos, rocks);
+}
+
 export function separate(first, second, arena) {
   const { gap, direction } = measureGap(first, second);
   if (gap >= MIN_GAP || overlaps(first, second)) return;

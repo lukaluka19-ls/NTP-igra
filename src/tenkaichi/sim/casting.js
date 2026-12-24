@@ -7,7 +7,7 @@ import { isInFront, measureFromSpine, measureReach } from './body.js';
 import { enter, rest } from './fighter.js';
 import { canBeHit, isGuarded, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
-import { carry } from './movement.js';
+import { carry, lockIn } from './movement.js';
 import { spawnShot } from './shots.js';
 import { pushOffRocks } from './rocks.js';
 import { STATES } from './states.js';
@@ -86,6 +86,7 @@ export function createCast(match, fighter, { key, slot }, blows = null, input = 
     seize: guarded => seize(match, fighter, foe, guarded, strike),
     isHolding,
     carry: pos => { if (isHolding()) carry(foe, pos, match.arena); },
+    lockIn: box => lockIn(foe, box, match.arena.rocks),
     leave: thing => match.things.push({ ...thing, key, slot, owner, age: 0 }),
   };
 }
