@@ -40,11 +40,12 @@ function buildNotes() {
   });
 }
 
+const WAVES = 12;    // of both fighters' in the air, from wall to wall
 const createLit = (parts, count) => createPropPool(parts, count, { emissive: '#ffffff', emissiveIntensity: 0.15 });
 
 function create() {
   const guitars = createPropPool(buildGuitar(), 2);
-  const waves = createLit(buildWave(), 4), notes = createLit(buildNotes(), 2);
+  const waves = createLit(buildWave(), WAVES), notes = createLit(buildNotes(), 2);
   const props = groupPools([guitars, waves, notes]);
 
   function play({ pos, yaw }) {

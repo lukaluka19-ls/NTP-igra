@@ -9,7 +9,7 @@ const COVER = '#7b1f1f', PAGES = '#f4ecd8', GOLD = '#d4a017';
 const WIDTH = 0.5, THICK = 0.16, DEPTH = 0.66;    // metres
 const SPIN = 0.4, TILT = 0.35;                    // radians a tick, and held steady
 const HELD = Object.freeze({ ahead: 0.25, height: 1.85 });    // metres from the feet
-const POOL = 4;                                   // two of each fighter's can be in the air or in hand
+const POOL = 12;                                  // of both fighters' in the air and in hand, from wall to wall
 
 const box = (width, height, depth) => new THREE.BoxGeometry(width, height, depth);
 

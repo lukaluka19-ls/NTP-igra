@@ -76,6 +76,20 @@ test('an attacking dummy comes up and punches over and over', () => {
   assert.ok(events.filter(event => event.type === 'hit').length >= 3);
 });
 
+test('a blocking dummy guards against a trap and against the rod', () => {
+  for (const [slot, key] of [['signature', 'foosball'], ['super', 'skewer']]) {
+    const match = createMatch({ keys: KEYS, seed: 1, isTraining: true, abilities: [{ [slot]: key }, {}] });
+    const [player] = match.fighters;
+    player.pos.z = -8;
+    match.fighters[1].pos.z = 0;
+    player.energy = MAX_ENERGY;
+    const events = run(match, 1, { ...IDLE_INPUT, [slot]: true }, askDummy('block'));
+    events.push(...run(match, 150, IDLE_INPUT, askDummy('block')));
+    const met = events.map(event => event.type).filter(type => ['hit', 'blocked', 'seized'].includes(type));
+    assert.deepStrictEqual(met, ['blocked'], key);
+  }
+});
+
 test('a dummy that fights back is the computer', () => {
   const match = startPractice();
   match.fighters[1].pos.z = 8;
@@ -115,4 +129,24 @@ test('the training read-out keeps the last combo and the best', () => {
   assert.deepStrictEqual(show(1, 2), ['Last combo: 1 hit, 2 damage', 'Best combo: 6 damage']);
   board.clear();
   assert.deepStrictEqual(show(0, 0), ['Last combo: 0 hits, 0 damage', 'Best combo: 0 damage']);
+});
+
+test('the training read-out rounds damage to one decimal', () => {
+  const [, last, best] = createTrainingBoard().show('stand', { combo: { hits: 2, damage: 20 / 3 } });
+  assert.deepStrictEqual([last, best], ['Last combo: 2 hits, 6.7 damage', 'Best combo: 6.7 damage']);
+});
+
+test('the training read-out catches a sweep of the barbell, which no combo outlives', () => {
+  const match = createMatch({ keys: KEYS, seed: 1, isTraining: true, abilities: [{ signature: 'barbell' }, {}] });
+  const [player, dummy] = match.fighters;
+  player.pos.z = 0;
+  dummy.pos.z = 1.5;
+  player.energy = MAX_ENERGY;
+  const board = createTrainingBoard();
+  let lines = [];
+  for (let i = 0; i < 200; i++) {
+    step(match, [{ ...IDLE_INPUT, signature: i === 0 }, IDLE_INPUT]);
+    lines = board.show('stand', player);
+  }
+  assert.deepStrictEqual(lines.slice(1), ['Last combo: 1 hit, 1.4 damage', 'Best combo: 1.4 damage']);
 });

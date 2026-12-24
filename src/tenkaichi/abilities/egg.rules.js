@@ -8,5 +8,5 @@ export const THROW_AT = 18, LAST_TICK = 36;
 
 export const egg = createThrow('egg', {
   damage: ABILITY_DAMAGE.signature, speed: perTick(21), turn: perTick(1.2), radius: 0.55,
-  stun: 26, push: perTick(7), blockstun: 24, guardDamage: 35, rockDamage: 0,
+  stun: 26, push: perTick(7), blockstun: 24, guardDamage: 35,
 }, { throwAt: THROW_AT, lastTick: LAST_TICK });

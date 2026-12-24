@@ -7,7 +7,7 @@ import { createPart, createPropPool } from './shapes.look.js';
 const SEAT = '#26262c', MESH = '#15151a', FRAME = '#4a4a55', CHROME = '#b8bcc4', WHEEL = '#101010';
 const HELD_HEIGHT = 2.6;     // metres above the feet
 const TUMBLE = 0.24;         // radians a tick
-const POOL = 4;              // two of each fighter's can be in the air or in hand at once
+const POOL = 12;             // of both fighters' in the air and in hand, from wall to wall
 const SPOKES = 5;
 
 const box = (width, height, depth) => new THREE.BoxGeometry(width, height, depth);

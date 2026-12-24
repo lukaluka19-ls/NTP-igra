@@ -18,15 +18,19 @@ const KICK = Object.freeze({
   push: perTick(8), blockstun: 24, guardDamage: 40,
 });
 
-// got through: not blocked, so that there is something to celebrate
 function swing(cast) {
   if (!cast.inReach(KICK_REACH) || !cast.strike(KICK)) return;
-  Object.assign(cast.data, { isKicked: true, isScored: cast.foe.state === 'launched' || cast.foe.state === 'ko' });
+  cast.data.isKicked = true;
   cast.report('kicked');
 }
 
+// got through: not blocked, so that there is something to celebrate
+const isSentFlying = ({ state }) => state === 'launched' || state === 'ko';
+
 function kick(cast, ticks) {
   cast.data.rush *= RUN_DRAG;
+  // the blow has landed by the tick after it
+  if (cast.data.isKicked) cast.data.isScored ??= isSentFlying(cast.foe);
   const isOut = ticks >= ACTIVE_FROM && ticks <= ACTIVE_TO;
   if (isOut && !cast.data.isKicked) swing(cast);
   if (ticks < KICK_TICKS) return false;

@@ -182,7 +182,7 @@ const isGripComing = ({ foe }) => Boolean(STATES[foe.state].casts && foe.ability
 const isSpinNear = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.spins) && reach <= DANGER_REACH;
 
 // whether a thing the opponent has left is too near by its own rules; charges: one that comes at it
-function isMenaced({ match, me, foe }, charges) {
+export function isMenaced({ match, me, foe }, charges) {
   const owner = match.fighters.indexOf(foe);
   return match.things.some(thing => {
     const rules = findRules(thing.key, thing.slot);

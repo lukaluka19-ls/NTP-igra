@@ -6,7 +6,7 @@ import { LAST_TICK } from './trovanje.rules.js';
 
 const SLIME = '#6fe01f', DARK = '#2f8f0e';
 const BUBBLE = Object.freeze([0.4, 1, 0.15]);
-const POOL = 4;    // two of each fighter's can be in the air at once
+const POOL = 12;    // of both fighters' in the air, from wall to wall
 
 // flies towards +z, so the drops are behind
 function buildGlob() {

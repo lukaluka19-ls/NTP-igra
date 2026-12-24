@@ -77,14 +77,18 @@ export function createShoutBoard(findCheer = () => undefined) {
 
 const DUMMY_WORDS = Object.freeze({ stand: 'stands', block: 'blocks', attack: 'attacks', fight: 'fights back' });
 
+const roundTenth = value => Math.round(value * 10) / 10;
+
 // The training read-out, line by line: what the dummy does, the last combo on it and the most damage
 // one has done. A combo stays here until the next one begins.
 export function createTrainingBoard() {
   let last = { hits: 0, damage: 0 }, best = 0;
 
-  function show(dummy, { combo: { hits, damage } }) {
-    if (hits > 0) last = { hits, damage };
-    best = Math.max(best, damage);
+  function show(dummy, { combo, lastCombo }) {
+    // one that began and ended within a tick is only to be had as the one before
+    const latest = combo.hits > 0 ? combo : lastCombo;
+    if (latest) last = { hits: latest.hits, damage: roundTenth(latest.damage) };
+    best = Math.max(best, last.damage);
     return [
       `Dummy ${DUMMY_WORDS[dummy]} · P to change`,
       `Last combo: ${last.hits} ${last.hits === 1 ? 'hit' : 'hits'}, ${last.damage} damage`,

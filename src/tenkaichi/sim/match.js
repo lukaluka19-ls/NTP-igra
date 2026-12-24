@@ -7,7 +7,7 @@ import { cure, feelInput, wearAilments } from './ailments.js';
 import { isInFront, measureReach } from './body.js';
 import { freeHeld, lingerThings } from './casting.js';
 import { createFighter, enter } from './fighter.js';
-import { canBeHit, dropDead, findBlows, landBlows, report } from './hits.js';
+import { canBeHit, dropDead, findBlows, landBlows, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { accelerate, coast, face, fly, home, keepHeading, rush, separate, steer, storeVelocity } from './movement.js';
 import { MOVES } from './moves.js';
@@ -56,9 +56,19 @@ function wearOff(fighter, tick) {
 // a combo, and the chases in it, are over once the other one has control again
 function forgetCombo([fighter, opponent]) {
   if (STATES[opponent.state].helpless) return;
+  if (fighter.combo.hits > 0) fighter.lastCombo = fighter.combo;
   fighter.combo = { hits: 0, damage: 0 };
   fighter.comboDrain = 0;
   fighter.chases = 0;
+}
+
+// The blows of the moves land once both have acted, so that two on the same tick trade, and after the
+// combos that are over have been forgotten, so that such a blow begins the next one.
+function actBoth(match, inputs) {
+  const pairs = pairUp(match.fighters), blows = [];
+  pairs.forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i], blows));
+  pairs.forEach(forgetCombo);
+  blows.forEach(blow => strikeBody(match, ...blow));
 }
 
 // the stick as far as the state lets it through; a dash only when it lets all of it through
@@ -142,7 +152,7 @@ function countDown(match, fighter) {
 function countDooms(match) {
   const due = match.fighters.filter(fighter => countDown(match, fighter));
   const isWon = match.fighters.some(fighter => fighter.health <= 0);
-  if (!match.isTraining && !isWon) due.forEach(fighter => dropDead(match, fighter));
+  if (!isWon) due.forEach(fighter => dropDead(match, fighter));
 }
 
 const pickWinner = (first, second) => {
@@ -170,8 +180,7 @@ function fight(match, inputs) {
     wearOff(fighter, match.tick);
   });
   const felt = fighters.map((fighter, i) => feelInput(fighter, inputs[i]));
-  pairUp(fighters).forEach(([fighter, opponent], i) => act(match, fighter, opponent, felt[i]));
-  pairUp(fighters).forEach(forgetCombo);
+  actBoth(match, felt);
   move(match, felt);
   landBlows(match, findBlows(fighters));
   spawnShots(match);

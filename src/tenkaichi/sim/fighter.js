@@ -23,10 +23,12 @@ export function createFighter(key, z, yaw, abilities = {}) {
     reversed: 0,         // ticks left of the stick working the wrong way round
     doom: 0,             // ticks left to win the fight in before they drop dead
     dazeHits: 0,         // hits that a daze from a move still lasts through
+    dazeKey: null,       // while dazeHits: the ability whose look marks the daze
     dazeWait: 0,         // ticks of control still needed before a move can daze them again
     tapTick: -PERFECT_REPEAT, isCleanTap: false,
     chases: 0, isChaseable: false,
     combo: { hits: 0, damage: 0 },    // landed since the opponent last had control
+    lastCombo: null,                  // the one before that, for the training read-out
     comboDrain: 0,                    // what the burns of the combo take on top of that
   };
 }

@@ -35,8 +35,9 @@ const ACTIONS = Object.freeze({
   ko: () => {},
 });
 
-export function act(match, fighter, opponent, input) {
-  ACTIONS[fighter.state](fighter, opponent, input, match);
+// blows: where the blows of a move are left, to land when both have acted
+export function act(match, fighter, opponent, input, blows) {
+  ACTIONS[fighter.state](fighter, opponent, input, match, blows);
 }
 
 // what has to be remembered of the buttons in every state
@@ -160,9 +161,9 @@ function drink(fighter, opponent, input) {
   release(fighter, opponent, input);
 }
 
-function perform(fighter, opponent, input, match) {
+function perform(fighter, opponent, input, match, blows) {
   const { key, slot } = fighter.ability;
-  const isDone = findRules(key, slot).update(createCast(match, fighter, fighter.ability, input));
+  const isDone = findRules(key, slot).update(createCast(match, fighter, fighter.ability, blows));
   // a parried blow of the move has already ended it
   if (isDone && STATES[fighter.state].casts) release(fighter, opponent, input);
 }

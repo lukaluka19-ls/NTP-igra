@@ -12,7 +12,7 @@ const TOKENS = 18, SPREAD = 0.65, SIDE = 0.17;    // blocks, metres round the mi
 const SPIN = 0.19;                                // radians a tick
 const EMBER = Object.freeze([1, 0.45, 0.15]);
 const GATHER = Object.freeze({ ahead: 0.7, height: 1.35, metres: 1.3 });
-const POOL = 4;                                   // two of each fighter's can be in the air at once
+const POOL = 12;                                  // of both fighters' in the air, from wall to wall
 
 function buildCloud() {
   const random = createRandom(5);

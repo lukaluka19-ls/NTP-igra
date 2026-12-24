@@ -31,6 +31,12 @@ const isTiger = owner => thing => thing.key === 'tiger' && thing.owner === owner
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 const ahead = yaw => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
 
+// the nearest spot to there that is inside the wall
+function confine(x, z, radius) {
+  const share = Math.min(1, radius / Math.hypot(x, z));
+  return { x: x * share, z: z * share };
+}
+
 // the height of the ground there, or of the rock it runs over
 function findFooting(rocks, x, z) {
   const heights = rocks.filter(rock => rock.health > 0).map(({ pos, radius }) => {
@@ -46,7 +52,8 @@ function call(cast) {
   const owner = match.fighters.indexOf(me);
   match.things = match.things.filter(thing => !isTiger(owner)(thing));
   const way = ahead(me.yaw);
-  const x = me.pos.x - way.x * BEHIND - way.z * BESIDE, z = me.pos.z - way.z * BEHIND + way.x * BESIDE;
+  const { x, z } = confine(me.pos.x - way.x * BEHIND - way.z * BESIDE, me.pos.z - way.z * BEHIND + way.x * BESIDE,
+    match.arena.radius);
   cast.leave({ pos: { x, y: findFooting(match.arena.rocks, x, z), z }, vel: { x: 0, y: 0, z: 0 }, yaw: me.yaw, phase: 'run', since: 0 });
 }
 
@@ -59,9 +66,9 @@ function move(tiger, x, y, z) {
   tiger.pos = { x, y, z };
 }
 
-function step(tiger, rocks, speed) {
+function step(tiger, { rocks, radius }, speed) {
   const way = ahead(tiger.yaw);
-  const x = tiger.pos.x + way.x * speed, z = tiger.pos.z + way.z * speed;
+  const { x, z } = confine(tiger.pos.x + way.x * speed, tiger.pos.z + way.z * speed, radius);
   move(tiger, x, findFooting(rocks, x, z), z);
 }
 
@@ -82,7 +89,7 @@ function run(cast, tiger) {
   const x = foe.pos.x - tiger.pos.x, z = foe.pos.z - tiger.pos.z;
   const off = wrap(Math.atan2(x, z) - tiger.yaw);
   tiger.yaw += Math.min(RUN_TURN, Math.max(-RUN_TURN, off));
-  step(tiger, match.arena.rocks, RUN_SPEED);
+  step(tiger, match.arena, RUN_SPEED);
   const isInPlace = Math.hypot(x, z) < LEAP_FROM && Math.abs(off) < LEAP_AIM;
   if (isInPlace && !STATES[foe.state].untouchable) leap(cast, tiger);
   else if (tiger.age - tiger.since >= RUN_LIMIT) turnTo(tiger, 'flee');
@@ -103,7 +110,7 @@ function fly(cast, tiger) {
   const { match } = cast;
   const { pos, vel } = tiger;
   const fall = vel.y - GRAVITY;
-  const x = pos.x + vel.x, z = pos.z + vel.z;
+  const { x, z } = confine(pos.x + vel.x, pos.z + vel.z, match.arena.radius);
   const footing = findFooting(match.arena.rocks, x, z);
   const y = Math.min(match.arena.ceiling, Math.max(footing, pos.y + fall));
   tiger.pos = { x, y, z };
@@ -121,13 +128,14 @@ function pounce(cast, tiger) {
   return true;
 }
 
-// false once it is gone
+// false once it is gone, as it is at the wall
 function flee(cast, tiger) {
   const { rocks, radius } = cast.match.arena;
   const way = ahead(tiger.yaw);
   const x = tiger.pos.x + way.x * FLEE_SPEED, z = tiger.pos.z + way.z * FLEE_SPEED;
-  const footing = findFooting(rocks, x, z);
-  move(tiger, x, Math.max(footing, tiger.pos.y - FLEE_SPEED), z);
+  const spot = confine(x, z, radius);
+  const footing = findFooting(rocks, spot.x, spot.z);
+  move(tiger, spot.x, Math.max(footing, tiger.pos.y - FLEE_SPEED), spot.z);
   return tiger.age - tiger.since < FLEE_TICKS && Math.hypot(x, z) <= radius;
 }
 

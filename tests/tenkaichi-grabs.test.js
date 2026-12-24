@@ -386,6 +386,16 @@ test('a dash out of its way escapes the slide, and the miss takes a while to get
   assert.ok(opened > STANCE_TICKS);
 });
 
+test('two who reach for each other with the same super on the same tick both come away empty', () => {
+  for (const key of GRABS) {
+    const match = duel(key);
+    const [a, b] = match.fighters;
+    const events = [...tick(match, SUPER, SUPER)];
+    events.push(...until(match, () => a.state !== 'super' && b.state !== 'super'));
+    assert.deepStrictEqual([count(events, 'seized'), lost(a) - lost(b)], [0, 0], key);
+  }
+});
+
 // ---------- combos ----------
 
 test('a super after a signature\'s daze and a punch is trimmed to the combo limit', () => {

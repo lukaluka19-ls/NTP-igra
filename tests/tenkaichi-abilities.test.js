@@ -31,6 +31,7 @@ import { listBadges } from '../src/tenkaichi/view/hudReadouts.js';
 import { createInputReader } from '../src/tenkaichi/input/readInput.js';
 import { CHARACTERS } from '../src/config/characters.js';
 import { findTurn } from '../src/tenkaichi/view/clips.js';
+import * as THREE from 'three';
 
 const SECOND = 60;
 const COMBO_CEILING = 25;
@@ -181,6 +182,14 @@ test('a chair breaks the rock it hits', () => {
   const events = hold(match, 90);
   assert.ok(listTypes(events).includes('rockBroken'));
   assert.strictEqual(b.health, MAX_HEALTH);
+});
+
+test('the egg breaks a rock as the pumpkin does', () => {
+  for (const abilities of [{ signature: 'egg', super: 'none' }, { signature: 'pumpkin', super: 'none' }]) {
+    const match = duel({ abilities, rocks: [{ pos: { x: 0, y: 0, z: 7 }, radius: 3.5, health: 100 }] });
+    tick(match, SIGNATURE);
+    assert.ok(listTypes(hold(match, 90)).includes('rockBroken'), abilities.signature);
+  }
 });
 
 // ---------- the beer ----------
@@ -1487,8 +1496,10 @@ test('in training the pills never kill', () => {
   const [a] = match.fighters;
   a.energy = MAX_ENERGY;
   powerUp(match);
-  hold(match, DOOM_TICKS + SECOND);
-  assert.deepStrictEqual([a.health, a.doom, a.state, match.result], [MAX_HEALTH, 0, 'idle', null]);
+  assert.deepStrictEqual([a.doom, listBadges(a).length], [0, 1], 'no countdown begins');
+  const events = hold(match, DOOM_TICKS + SECOND);
+  assert.ok(!listTypes(events).includes('doomTick'));
+  assert.deepStrictEqual([a.health, a.state, match.result], [MAX_HEALTH, 'idle', null]);
 });
 
 test('the computer takes the pills only against one who is nearly beaten', () => {
@@ -1558,4 +1569,184 @@ test('a combo that the headbutt, the tiger or the barbell is part of stays withi
     assert.ok(worst >= ABILITY_DAMAGE.signature - SLACK && worst <= COMBO_CEILING + SLACK, `${abilities.signature} ${worst}`);
     if (abilities !== BARBELL) assert.ok(afterAbility >= 2, `nothing followed ${abilities.signature}`);
   }
+});
+
+// ---------- ties and leftovers ----------
+
+test('a blow that leaves only a rounding error of health knocks out', () => {
+  const match = duel();
+  const [, b] = match.fighters;
+  b.health = 2 + 1e-14;
+  land(match, { damage: 2 });
+  assert.deepStrictEqual([b.health, b.state], [0, 'ko']);
+});
+
+test('two who strike with the same move on the same tick trade', () => {
+  // one who spins takes half
+  const whole = ABILITY_DAMAGE.signature;
+  for (const [abilities, gap, health] of [[HEADBUTT, 9, whole], [PROBAJ, 9, whole], [BARBELL, 1.5, whole / 2]]) {
+    const match = duel({ abilities, gap });
+    const [a, b] = match.fighters;
+    a.health = b.health = health;
+    tick(match, SIGNATURE, SIGNATURE);
+    until(match, () => match.result !== null);
+    assert.deepStrictEqual([a.health, b.health, match.result], [0, 0, { winner: null, by: 'ko' }], abilities.signature);
+  }
+});
+
+test('a move that catches one just as they get control back begins a new combo, whoever it is', () => {
+  for (const index of [0, 1]) {
+    const match = duel({ abilities: HEADBUTT, gap: 1.5 });
+    const caster = match.fighters[index], foe = match.fighters[1 - index];
+    const inputs = [IDLE_INPUT, IDLE_INPUT];
+    inputs[index] = SIGNATURE;
+    step(match, inputs);
+    for (let i = 0; foe.health === MAX_HEALTH; i++) {
+      assert.ok(i < 2 * SECOND, 'the head never met them');
+      enter(foe, 'stunned');
+      foe.stun = 1;
+      caster.combo = { hits: 3, damage: 24 };
+      tick(match);
+    }
+    assert.deepStrictEqual([lost(foe), caster.combo], [10, { hits: 1, damage: 10 }]);
+  }
+});
+
+test('the result takes a power-up and its badge with it', () => {
+  const match = duel({ abilities: BEER });
+  const [a] = match.fighters;
+  drinkBeer(match);
+  match.timeLeft = 1;
+  tick(match);
+  assert.deepStrictEqual([a.boost, listBadges(a)], [null, []]);
+});
+
+test('the tiger never leaves the arena, whichever way it runs, leaps or flees', () => {
+  const EDGE = 59.5;
+  const spots = [
+    [{ x: 0, z: -EDGE }, { x: 0, z: -40 }], [{ x: 0, z: 40 }, { x: 0, z: EDGE }],
+    [{ x: EDGE, z: 0 }, { x: EDGE - 1, z: 20 }], [{ x: -40, z: 0 }, { x: -EDGE, z: 0 }],
+  ];
+  for (const [from, to] of spots) {
+    const match = duel({ abilities: TIGER });
+    const [a, b] = match.fighters;
+    Object.assign(a.pos, from);
+    Object.assign(b.pos, to);
+    a.yaw = Math.atan2(to.x - from.x, to.z - from.z);
+    let isSeen = false;
+    tick(match, SIGNATURE);
+    for (let i = 0; i < 8 * SECOND; i++) {
+      tick(match);
+      for (const { pos, phase } of match.things) {
+        isSeen = true;
+        const out = Math.hypot(pos.x, pos.z);
+        assert.ok(out <= match.arena.radius + SLACK, `${phase} at ${out} from ${JSON.stringify([from, to])}`);
+      }
+    }
+    assert.ok(isSeen && match.things.length === 0, 'it came and went');
+  }
+});
+
+// ---------- the props ----------
+
+// the looks of the shots, each with the shot's name
+const SHOT_LOOKS = Object.freeze({
+  chair: 'chair', book: 'book', egg: 'egg', pumpkin: 'pumpkin', tokens: 'swarm', trovanje: 'poison', guitar: 'riff',
+  psychic: 'psychic', tickets: 'ticket',
+});
+
+function listShown(object) {
+  const shown = [];
+  object.traverse(node => { if (node.isMesh && node.visible) shown.push(node.position); });
+  return shown;
+}
+
+test('two of the same move in training, from wall to wall, never run out of props', () => {
+  const heads = [new THREE.Vector3(100, 0, 0), new THREE.Vector3(200, 0, 0)];
+  const camera = new THREE.PerspectiveCamera(), glows = { add() {} };
+  for (const [key, name] of Object.entries(SHOT_LOOKS)) {
+    const abilities = { signature: key, super: 'none' };
+    const match = createMatch({ keys: ['djox', 'rajs'], seed: 1, isTraining: true, abilities: [abilities, abilities] });
+    const [a, b] = match.fighters;
+    const view = findLook(key).create({});
+    for (let i = 0; i < 10 * SECOND; i++) {
+      a.pos = { x: 0, y: 0, z: -59 };
+      b.pos = { x: 0, y: 0, z: 59 };
+      step(match, [SIGNATURE, SIGNATURE]);
+      // the worst case: both wearing one too
+      a.heavyHead = b.heavyHead = key === 'pumpkin' ? 2 : 0;
+      view.show({ match, casters: match.fighters.filter(fighter => fighter.ability), heads, glows, camera, time: match.tick });
+      const shown = listShown(view.object);
+      const wanted = match.shots.filter(shot => shot.name === name).map(shot => shot.pos);
+      const undrawn = wanted.filter(pos => !shown.some(at => at.distanceTo(pos) < 1e-3));
+      assert.strictEqual(undrawn.length, 0, `${key}: ${undrawn.length} of ${wanted.length} flying at tick ${i}`);
+      if (key === 'pumpkin') {
+        const worn = heads.filter(head => shown.some(at => Math.hypot(at.x - head.x, at.z - head.z) < 1e-3));
+        assert.strictEqual(worn.length, 2, `a head has no pumpkin at tick ${i}`);
+      }
+    }
+    view.dispose();
+  }
+});
+
+test('the psychic crown is shown for a daze of the wave, and for no other', () => {
+  const heads = [new THREE.Vector3(100, 0, 0), new THREE.Vector3(200, 0, 0)];
+  const view = findLook('psychic').create({});
+  const isCrowned = match => {
+    view.show({ match, casters: [], heads, glows: { add() {} }, camera: null, time: 0 });
+    return listShown(view.object).some(at => Math.abs(at.x - heads[1].x) < 1);
+  };
+  const butted = duel({ abilities: HEADBUTT, gap: 1.5 });
+  land(butted, { daze: HEADBUTT_DAZE, dazeHits: HEADBUTT_HITS });
+  assert.deepStrictEqual([butted.fighters[1].state, isCrowned(butted)], ['dazed', false]);
+  const waved = duel({ abilities: PSYCHIC });
+  land(waved, ABILITY_SHOTS.psychic);
+  assert.deepStrictEqual([waved.fighters[1].state, isCrowned(waved)], ['dazed', true]);
+  view.dispose();
+});
+
+// ---------- routes that once did more than a combo may ----------
+
+// presses the buttons as [what, for how many ticks] says, and returns the most one combo did
+function playRoute(signature, height, route) {
+  const match = createMatch({
+    keys: ['djox', 'rajs'], seed: 1, abilities: [{ signature, super: 'none' }, { signature: 'none', super: 'none' }],
+  });
+  const [a, b] = match.fighters;
+  a.pos = { x: 0, y: height, z: 0 };
+  b.pos = { x: 0, y: height, z: 6 };
+  a.energy = MAX_ENERGY;
+  let worst = 0;
+  for (const [what, ticks] of route) {
+    for (let left = Math.max(ticks, 1) - 1; left >= 0; left--) {
+      const isStartingSmash = !a.attack && a.state !== 'smashCharge';
+      tick(match, press({
+        z: 1,
+        signature: what === 'signature',
+        charge: what === 'charge',
+        dash: what === 'tap', dashTap: what === 'tap',
+        melee: a.state === 'chase' || (what === 'string' && left % 6 === 0) || (what === 'tap' && left === 0)
+          || (what === 'smash' && left > 1 && isStartingSmash),
+        meleeHeld: what === 'smash' && left > 1,
+      }));
+      worst = Math.max(worst, a.combo.damage);
+      b.health = MAX_HEALTH;
+    }
+  }
+  return worst;
+}
+
+const TWO_WAVES = [
+  ['signature', 2], ['wait', 1], ['tap', 3], ['string', 35], ['go', 54], ['signature', 2], ['wait', 6], ['charge', 69],
+  ['go', 11], ['smash', 33], ['string', 50],
+];
+const TWO_TIGERS = [
+  ['smash', 53], ['smash', 43], ['wait', 11], ['string', 26], ['wait', 8], ['signature', 6], ['tap', 3], ['signature', 4],
+  ['charge', 90], ['go', 15], ['signature', 2], ['tap', 6], ['signature', 2], ['tap', 3], ['go', 23], ['signature', 2],
+  ['smash', 54], ['go', 10],
+];
+
+test('two psychic waves, or two tigers, in one combo stay within 25 damage', () => {
+  assert.strictEqual(playRoute('psychic', 0, TWO_WAVES), COMBO_CEILING);
+  assert.strictEqual(playRoute('tiger', 20, TWO_TIGERS), COMBO_CEILING);
 });

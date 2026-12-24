@@ -17,6 +17,7 @@ import {
 } from './tuning.js';
 
 const SOURCE_BACK = 2;    // metres: a shot hits and throws as a blow from this far back along its path
+const NO_HEALTH = 1e-6;   // less than this is what adding up shares of a damage leaves, not health
 
 // where a thing flying this way comes from, for whoever it meets: the side it hits, and the way they go
 export function sourceBehind({ pos }, vel) {
@@ -119,7 +120,8 @@ function gainEnergy(fighter, amount) {
 }
 
 function takeHealth({ attacker, defender, move }, damage) {
-  defender.health -= damage;
+  const left = defender.health - damage;
+  defender.health = left < NO_HEALTH ? 0 : left;
   if (!move.isAbility) gainEnergy(attacker, damage * ENERGY_PER_DAMAGE_DEALT);
   gainEnergy(defender, damage * ENERGY_PER_DAMAGE_TAKEN);
 }
@@ -171,7 +173,8 @@ function knockOut(match, { defender, source }) {
 function daze({ defender, move, source }) {
   push(source, defender, move.push);
   enter(defender, 'dazed');
-  Object.assign(defender, { stun: move.daze, dazeHits: move.dazeHits ?? Infinity, dazeWait: DAZE_AGAIN_TICKS });
+  const dazeHits = move.dazeHits ?? Infinity, dazeKey = move.dazeKey ?? null;
+  Object.assign(defender, { stun: move.daze, dazeHits, dazeKey, dazeWait: DAZE_AGAIN_TICKS });
 }
 
 function hitWhileDazed(match, { defender, move, source }) {

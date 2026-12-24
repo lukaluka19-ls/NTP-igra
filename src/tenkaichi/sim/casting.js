@@ -6,7 +6,6 @@ import { findRules } from '../abilities/rules.js';
 import { isInFront, measureFromSpine, measureReach } from './body.js';
 import { enter, rest } from './fighter.js';
 import { canBeHit, isGuarded, report, strikeBody } from './hits.js';
-import { IDLE_INPUT } from './input.js';
 import { carry } from './movement.js';
 import { spawnShot } from './shots.js';
 import { pushOffRocks } from './rocks.js';
@@ -34,15 +33,18 @@ function boost(match, fighter, key) {
   const { slot } = fighter.ability;
   const { doom, ...power } = findRules(key, slot).boost;
   fighter.boost = { ...power, key };
-  if (doom) fighter.doom ||= doom;    // a second dose does not buy more time
+  if (doom && !match.isTraining) fighter.doom ||= doom;    // a second dose does not buy more time
   report(match, 'powerUp', fighter, { ability: key });
 }
 
+// two who began the same move on the same tick reach for each other at once
+const isSameReach = (fighter, victim) => victim.ability?.key === fighter.ability.key && victim.stateTicks === fighter.stateTicks;
+
 // taken hold of and turned to the holder: the other one can do nothing until the move lets go. One who
-// is out of reach, thrown or spinning cannot be taken
+// is out of reach, thrown or spinning cannot be taken, nor one who reaches for the holder just so
 function hold(fighter, victim) {
   const { untouchable, flying } = STATES[victim.state];
-  if (untouchable || flying || victim.ability?.spins) return false;
+  if (untouchable || flying || victim.ability?.spins || isSameReach(fighter, victim)) return false;
   enter(victim, 'held');
   Object.assign(victim.vel, { x: 0, y: 0, z: 0 });
   victim.yaw = Math.atan2(fighter.pos.x - victim.pos.x, fighter.pos.z - victim.pos.z);
@@ -52,19 +54,23 @@ function hold(fighter, victim) {
 
 // takes hold, unless their guard is up against it: then the blow `guarded` lands on the guard instead.
 // Without one nothing guards against it. True when they are held
-function seize(match, fighter, victim, guarded) {
+function seize(match, fighter, victim, guarded, strike) {
   if (!guarded || !isGuarded(match.tick, fighter, victim)) return hold(fighter, victim);
-  if (canBeHit(victim, guarded)) strikeBody(match, fighter, victim, guarded);
+  strike(guarded);
   return false;
 }
 
-// ability: { key, slot } of the move; input: the caster's this tick
-export function createCast(match, fighter, { key, slot }, input = IDLE_INPUT) {
+// ability: { key, slot } of the move; blows: a list that its blows are left in to land later, without one
+// they land at once
+export function createCast(match, fighter, { key, slot }, blows = null) {
   const owner = match.fighters.indexOf(fighter);
   const foe = match.fighters[1 - owner];
+  const land = blow => (blows ? blows.push([fighter, foe, blow]) : strikeBody(match, fighter, foe, blow));
+  // a blow of the move, whatever the reach, which is for the move to measure; false when they cannot be hit
+  const strike = blow => canBeHit(foe, blow) && Boolean(land(blow));
   const isHolding = () => Boolean(fighter.ability?.isHolding) && foe.state === 'held';
   return {
-    match, me: fighter, foe, input,
+    match, me: fighter, foe,
     tick: fighter.stateTicks,    // into the move; a thing left behind has its own age
     data: fighter.ability,
     shoot: (name, rise) => spawnShot(match, owner, name, rise),
@@ -74,10 +80,9 @@ export function createCast(match, fighter, { key, slot }, input = IDLE_INPUT) {
     touches: (point, radius) => measureFromSpine(foe, point).gap < radius + BODY_RADIUS,
     // for the sounds, the HUD and the view; pos only where it did not happen at the caster
     report: (type, pos) => report(match, type, fighter, { ability: key, ...(pos && { pos: { ...pos } }) }),
-    // a blow of the move, whatever the reach, which is for the move to measure; false when they cannot be hit
-    strike: blow => canBeHit(foe, blow) && strikeBody(match, fighter, foe, blow),
+    strike,
     boost: () => boost(match, fighter, key),
-    seize: guarded => seize(match, fighter, foe, guarded),
+    seize: guarded => seize(match, fighter, foe, guarded, strike),
     isHolding,
     carry: pos => { if (isHolding()) carry(foe, pos, match.arena); },
     leave: thing => match.things.push({ ...thing, key, slot, owner, age: 0 }),

@@ -11,7 +11,7 @@ const WIDTH = 0.6, LENGTH = 0.4;                 // metres
 const FLUTTER = 0.5, FLUTTER_RATE = 0.35;        // radians each way, and a tick
 const HELD = Object.freeze({ ahead: 0.45, right: 0.3, height: 1.55, apart: 0.14 });
 const WIND = 8;                                  // ticks of the clip's span before and after a throw
-const POOL = 12;                                 // three of each fighter's, in the air and in hand
+const POOL = 26;                                 // of both fighters' in the air and in hand, from wall to wall
 
 const box = (width, height, depth) => new THREE.BoxGeometry(width, height, depth);
 

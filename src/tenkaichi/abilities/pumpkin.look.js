@@ -10,7 +10,7 @@ const HELD_HEIGHT = 2.3;       // metres above the feet
 const ON_HEAD = 0.45;          // metres above the head's bone
 const TUMBLE = 0.2;            // radians a tick
 const RIBS = 6;
-const POOL = 6;                // two of each fighter's in the air or in hand, and one on each head
+const POOL = 14;               // of both fighters' in the air and in hand, and one on each head
 
 function buildPumpkin() {
   const lobe = i => {

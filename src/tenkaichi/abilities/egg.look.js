@@ -13,7 +13,7 @@ const FACE_HEIGHT = 0.66;                        // metres
 const PROUD = RADIUS * TALL + 0.05;              // metres the face is out from the egg's middle, however it tumbles
 const TUMBLE = 0.17;                             // radians a tick
 const HELD = Object.freeze({ ahead: 0.35, height: 2.1 });    // metres from the feet
-const POOL = 4;                                  // two of each fighter's can be in the air or in hand
+const POOL = 12;                                 // of both fighters' in the air and in hand, from wall to wall
 
 function buildEgg() {
   return [createPart(new THREE.SphereGeometry(RADIUS, 20, 16).scale(1, TALL, 1), SHELL)];
