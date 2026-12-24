@@ -17,6 +17,7 @@ import { BURSTS, SPARK_CAPACITY, createSparks, pickBurst } from '../src/tenkaich
 
 const KEYS = ['djox', 'rajs'];
 const press = changes => ({ ...IDLE_INPUT, ...changes });
+const STANDING = { opponent: 'stand' };
 const typesOf = cues => cues.map(cue => cue.type);
 
 // two fighters in reach of each other, with a queue collecting what happens to them
@@ -95,7 +96,7 @@ const run = (flight, ticks) => {
 };
 
 test('the result stands until another match is asked for, and counts as ended after a moment', () => {
-  const flight = createFlight(KEYS);
+  const flight = createFlight(KEYS, undefined, STANDING);
   const first = flight.match;
   first.fighters[1].health = 0;
   run(flight, END_TICKS - 1);
@@ -109,7 +110,7 @@ test('the result stands until another match is asked for, and counts as ended af
 
 test('another match has a new seed and new rocks, and nothing of the last one', () => {
   let seed = 0;
-  const flight = createFlight(KEYS, () => ++seed);
+  const flight = createFlight(KEYS, () => ++seed, STANDING);
   const first = flight.match;
   assert.ok(first.arena.rocks.length > 0);
   Object.assign(first.fighters[0], { health: 20, energy: 80, guard: 10, healUsed: true });
@@ -133,7 +134,7 @@ test('another match has a new seed and new rocks, and nothing of the last one', 
 
 test('how the match ended is told once, with whether the winner was never hurt', () => {
   const tellsOf = prepare => {
-    const flight = createFlight(KEYS);
+    const flight = createFlight(KEYS, undefined, STANDING);
     prepare(flight.match);
     run(flight, 3);
     return flight.cues.take().filter(cue => cue.type === 'over');
@@ -149,7 +150,7 @@ test('without a way to pick seeds every match is the same, as for the benchmark'
 });
 
 function startPiloting() {
-  const flight = createFlight(KEYS);
+  const flight = createFlight(KEYS, undefined, STANDING);
   const readInput = createInputReader();
   const pad = { index: 0, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
   const pilot = ({ held = {}, pressed = {}, isStalled = false } = {}) =>

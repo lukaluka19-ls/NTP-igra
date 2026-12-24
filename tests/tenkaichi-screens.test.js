@@ -57,7 +57,7 @@ function openScreens({ blocked = false } = {}) {
     announce: winner => heard.winners.push(winner),
   });
   let seed = 0;
-  const flight = createFlight(['djox', 'rajs'], () => ++seed);
+  const flight = createFlight(['djox', 'rajs'], () => ++seed, { opponent: 'stand' });
   screens.open(flight, ['Djox', 'Rajs']);
   screens.setBlocked(blocked);
 
@@ -122,6 +122,47 @@ test('M pressed in a dialog turns the music on or off, and a held key does it on
   pause.dialog.fire('keydown', { code: 'KeyM' });
   pause.dialog.fire('keydown', { code: 'KeyM', repeat: true });
   assert.strictEqual(heard.music, 1);
+});
+
+// whether the dialog kept a key from doing what the browser does with it
+function isStopped(dialog, code, repeat = false) {
+  let stopped = false;
+  dialog.fire('keydown', { code, repeat, preventDefault: () => { stopped = true; } });
+  return stopped;
+}
+
+const PRESSING = ['Space', 'Enter', 'NumpadEnter'];
+
+test('a key held on the way into a dialog neither presses its buttons nor closes it', () => {
+  const game = openScreens();
+  const { screens, pause, end } = game;
+  const readHeld = dialog => [...PRESSING, 'Escape', 'Tab'].map(code => isStopped(dialog, code, true));
+  screens.pause();
+  assert.deepStrictEqual(readHeld(pause.dialog), [true, true, true, true, false]);
+  pause.resume.click();
+  knockOut(game);
+  for (let i = 0; i < 60; i++) game.tick();
+  assert.deepStrictEqual(readHeld(end.dialog), [true, true, true, true, false]);
+});
+
+test('Space and Enter still being pressed as the end screen comes up are ignored for 18 ticks', () => {
+  const game = openScreens();
+  const { flight, end, tick } = game;
+  flight.match.fighters[1].health = 0;
+  while (!end.dialog.open) tick();
+  const readPresses = () => PRESSING.map(code => isStopped(end.dialog, code));
+  assert.deepStrictEqual(readPresses(), [true, true, true]);
+  assert.strictEqual(isStopped(end.dialog, 'Escape'), false);
+  for (let i = 0; i < 17; i++) tick();
+  assert.deepStrictEqual(readPresses(), [true, true, true]);
+  tick();
+  assert.deepStrictEqual(readPresses(), [false, false, false]);
+});
+
+test('the pause dialog takes Space and Enter at once', () => {
+  const { screens, pause } = openScreens();
+  screens.pause();
+  assert.deepStrictEqual(PRESSING.map(code => isStopped(pause.dialog, code)), [false, false, false]);
 });
 
 test('a gamepad pauses, moves between the buttons, restarts and resumes', () => {

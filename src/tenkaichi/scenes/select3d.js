@@ -95,6 +95,7 @@ function renderSelect3d() {
 export function openAddress3d(query) {
   const asked = query.get('3d');
   SEL.training = query.has('training');
+  SEL.bench3d = query.has('bench');
   SEL.keys3d = [asked || null, null];
   changeScene(asked || query.has('bench') ? 'fight3d' : 'select3d');
 }

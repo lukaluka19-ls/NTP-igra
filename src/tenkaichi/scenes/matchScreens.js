@@ -4,6 +4,9 @@
 import { createMenuReader, wantsToPause } from '../input/readInput.js';
 import { hasEnded, restartFlight, switchTraining } from './flight.js';
 
+const PRESSING_KEYS = Object.freeze(['Space', 'Enter', 'NumpadEnter']);    // those that press a button
+const QUIET_TICKS = 18;    // for this long the end screen does not take them: they may still be meant for the fight
+
 export function describeResult({ winner, by }, names) {
   const isDraw = winner === null;
   const title = isDraw ? 'Draw' : `${names[winner]} wins`;
@@ -19,6 +22,7 @@ export function describeResult({ winner, by }, names) {
 export function createMatchScreens(elements, actions) {
   const readPad = createMenuReader();
   let flight = null, names = [], isBlocked = true, shown = null, announced = null;
+  let quietTicks = 0;
 
   const { resume: resumeButton, restart: restartButton, quit: quitButton, training, dummy, modes } = elements.pause;
   const pauseControls = [resumeButton, restartButton, quitButton, training, ...modes];
@@ -65,6 +69,7 @@ export function createMatchScreens(elements, actions) {
     if (wanted === shown) return;
     shown?.dialog.close();    // the browser puts the focus back where it was
     shown = wanted;
+    quietTicks = shown === endScreen ? QUIET_TICKS : 0;
     if (!shown) return;
     shown.fill();             // before it opens, so that a screen reader hears it
     shown.dialog.showModal();
@@ -112,12 +117,20 @@ export function createMatchScreens(elements, actions) {
   // once a tick, before the flight moves on
   function handle(pressed, pad) {
     const asked = readPad(pad);    // on every tick, so that a button already down is not taken for new
+    if (quietTicks > 0) quietTicks--;
     if (shown) steer(shown, asked, pressed);
     else if (!isBlocked && (asked.pause || wantsToPause(pressed))) pause();
   }
 
+  // a key held since before must not press or close anything by itself
+  function isStray({ code, repeat }) {
+    const isPressing = PRESSING_KEYS.includes(code);
+    return repeat ? isPressing || code === 'Escape' : isPressing && quietTicks > 0;
+  }
+
   // keys pressed inside a dialog are the page's, so the game does not hear them
   function hearKey(screen, event) {
+    if (isStray(event)) event.preventDefault();
     if (event.repeat) return;
     if (event.code === 'KeyM') actions.toggleMusic();
     if (event.code === 'KeyP' && screen === pauseScreen) resume();

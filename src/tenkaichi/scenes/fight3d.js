@@ -205,17 +205,25 @@ function leaveFight3d() {
 // a new one for every match, except where two runs are to be compared
 const createSeedPicker = isBench => (isBench ? () => BENCH_SEED : () => Math.floor(Math.random() * 2 ** 31));
 
+// the address asks for one benchmark, not for one on every fight after it
+function takeBench() {
+  const isAsked = SEL.bench3d;
+  SEL.bench3d = false;
+  return isAsked;
+}
+
 function prepareFlight() {
   const query = new URLSearchParams(location.search);
+  const isBench = takeBench();
   const characters = pickFighters(SEL.keys3d, CHARS.filter(playable));
   stage.quality ??= createQuality(readFixedLevel(query.get('quality')));
-  if (query.has('bench')) window.__bench = { done: false };
+  if (isBench) window.__bench = { done: false };
   Object.assign(stage, {
-    bench: query.has('bench') ? { log: createBenchLog(), report: null } : null,
+    bench: isBench ? { log: createBenchLog(), report: null } : null,
     characters,
     files: { ...RIVER_FILES, ...listFighterFiles(characters) },
-    flight: createFlight(characters.map(character => character.key), createSeedPicker(query.has('bench')),
-      { isTraining: SEL.training && !query.has('bench'), opponent: 'fight' }),
+    flight: createFlight(characters.map(character => character.key), createSeedPicker(isBench),
+      { isTraining: SEL.training && !isBench }),
     readInput: createInputReader(),
     padLeave: createFreshPress(wantsToLeave),
   });

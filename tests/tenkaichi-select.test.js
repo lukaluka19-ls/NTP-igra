@@ -269,12 +269,16 @@ const webAddress = search => ({ protocol: 'https:', host: 'ntp.example', search,
 const quiet = { console: { ...console, error: () => {} } };
 
 // the select screen builds its buttons when first opened, so they are caught as it appends them
+function press3d(game) {
+  game.emit('keydown', { code: 'Digit3', key: '3' });
+  game.sandbox.__step(1);
+}
+
 function openSelect(search = '') {
   const game = loadGame({ address: webAddress(search), globals: quiet });
   const options = [];
   game.byId('select3dFighters').append = (...added) => options.push(...added);
-  game.emit('keydown', { code: 'Digit3', key: '3' });
-  game.sandbox.__step(1);
+  if (game.sandbox.__game.scene === 'title') press3d(game);
   const choose = index => options[index].handlers.click({ detail: 1 });
   return { ...game, options, choose };
 }
@@ -314,6 +318,17 @@ test('a plain ?3d address opens the select, carrying &training; a name or &bench
   assert.deepStrictEqual(opened('?3d&training'), ['select3d', true]);
   assert.deepStrictEqual(opened('?3d=neven'), ['fight3d', false]);
   assert.deepStrictEqual(opened('?3d&bench'), ['fight3d', false]);
+});
+
+test('the benchmark asked for by the address is run once, not on the fights after it', () => {
+  const game = openSelect('?3d&bench');    // the address goes straight into the benchmark
+  assert.deepStrictEqual({ ...game.sandbox.__bench }, { done: false });
+  game.sandbox.__bench = null;
+  game.fire('pause3dQuit', 'click');
+  press3d(game);
+  game.choose(indexOf(game, 'gari'));
+  game.choose(indexOf(game, 'kofi'));
+  assert.deepStrictEqual([scene(game), game.sandbox.__bench], ['fight3d', null]);
 });
 
 test('the title screen offers 3D without the training that 2D was last played with', () => {

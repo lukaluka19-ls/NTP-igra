@@ -4,11 +4,13 @@ import { createCpu, headFor, look } from '../src/tenkaichi/sim/cpu.js';
 import { enter } from '../src/tenkaichi/sim/fighter.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
+import { createRandom } from '../src/tenkaichi/sim/random.js';
 import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import { MAX_HEALTH } from '../src/tenkaichi/sim/tuning.js';
 
 const SECOND = 60;
 const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
+const MANY_SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);    // enough for a share of wins to mean something
 
 const startMatch = (seed, rocks = scatterRocks(seed)) => createMatch({ keys: ['djox', 'rajs'], seed, arena: { rocks } });
 const standStill = () => IDLE_INPUT;
@@ -31,11 +33,15 @@ const playComputers = seed => play(seed, computer(seed * 2), opponentComputer(se
 const measureSeconds = match => match.tick / SECOND;
 const findMedian = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
-// runs in and presses punch in an even rhythm, fast enough to chain the string
-function createMasher() {
+// moves as asked and presses punch once in reach, at uneven gaps of 5 to 8 ticks, fast enough to chain
+function createMasher(seed, move = () => ({})) {
+  const random = createRandom(seed * 31 + 5);
+  let nextPress = 0;
   return match => {
     const sight = look(match, 0);
-    return { ...IDLE_INPUT, ...headFor(sight), melee: sight.reach < 2 && match.tick % 9 === 0 };
+    const melee = sight.reach < 2 && match.tick >= nextPress;
+    if (melee) nextPress = match.tick + 5 + Math.floor(random() * 4);
+    return { ...IDLE_INPUT, ...move(sight), melee };
   };
 }
 
@@ -55,11 +61,19 @@ test('two computers mostly end by knockout, in one to two and a half minutes', (
   assert.ok(median >= 60 && median <= 150, `median ${median} s`);
 });
 
-test('the computer can be beaten, and can win against one who fights', () => {
-  const winners = SEEDS.map(seed => play(seed, createMasher(), opponentComputer(seed)).result.winner);
-  assert.ok(winners.includes(0), 'never beaten');
-  assert.ok(winners.includes(1), 'never wins');
+const MASHERS = Object.freeze({
+  'waits for it': () => ({}),
+  'strafes': () => ({ x: 1 }),
+  'walks in': () => ({ z: 1 }),
 });
+
+for (const [how, move] of Object.entries(MASHERS)) {
+  test(`one who ${how} and mashes punch wins some fights and loses some`, () => {
+    const matches = MANY_SEEDS.map(seed => play(seed, createMasher(seed, move), opponentComputer(seed)));
+    const share = matches.filter(match => match.result.winner === 0).length / matches.length;
+    assert.ok(share >= 0.25 && share <= 0.65, `wins ${Math.round(share * 100)}%`);
+  });
+}
 
 test('the same seeds give the same fight', () => {
   assert.deepStrictEqual(playComputers(3), playComputers(3));
@@ -115,7 +129,7 @@ test('it blocks some of what is thrown at it, and parries some', () => {
   const answered = new Set();
   for (const seed of SEEDS) {
     const match = startMatch(seed);
-    const masher = createMasher(), cpu = opponentComputer(seed);
+    const masher = createMasher(seed, headFor), cpu = opponentComputer(seed);
     while (!match.result) {
       step(match, [masher(match), cpu(match)]);
       match.events.filter(event => event.fighter === 1).forEach(event => answered.add(event.type));

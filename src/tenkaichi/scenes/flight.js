@@ -24,8 +24,8 @@ function startMatch(keys, seed, isTraining) {
   return { match, rival: createDummy(createCpu(seed)) };
 }
 
-// pickSeed: called once for every match. opponent: what they do outside training, 'stand' or 'fight'
-export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, opponent = 'stand' } = {}) {
+// pickSeed: called once for every match. opponent: what they do outside training, 'fight' or 'stand'
+export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, opponent = 'fight' } = {}) {
   const started = startMatch(keys, pickSeed(), isTraining);
   return {
     keys, pickSeed, ...started, cues: createCueQueue(started.match), paused: false,

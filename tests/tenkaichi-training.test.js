@@ -84,7 +84,7 @@ test('a dummy that fights back is the computer', () => {
 });
 
 test('outside training the opponent of the flight fights, in training it does what the dummy is set to', () => {
-  const flight = createFlight(KEYS, () => 1, { opponent: 'fight' });
+  const flight = createFlight(KEYS, () => 1);
   const moveOn = () => {
     for (let i = 0; i < 90; i++) advanceFlight(flight, IDLE_INPUT);
     return flight.match.fighters[1].pos.z;

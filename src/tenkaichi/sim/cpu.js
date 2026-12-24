@@ -15,14 +15,16 @@ import {
 const REACTION = 16;          // ticks a blow or a shot has to be coming before it is answered
 const CHASE_REACTION = 8;     // and a launched opponent has to have been flying
 const HESITATION = 45;        // at most this long between two plans, a third of it at close quarters
-const GUARD_TICKS = 20;       // a raised guard stays up at least this long
+const GUARD_TICKS = 30;       // a raised guard stays up at least this long
 const PARRY_EVERY = 26;       // and is tapped anew this often, in case a blow meets the tap
-const INTERCEPT_SHARE = 0.6;  // how often it strikes first at one who comes into reach
-const BLOCK_SHARE = 0.6, WAKE_BLOCK_SHARE = 0.5, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.3, CHASE_SHARE = 0.7;
+const BLOCK_SHARE = 0.7, WAKE_BLOCK_SHARE = 0.9, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.3, CHASE_SHARE = 0.7;
+// how often it strikes first or covers up, when one who can fight comes within reach or recovers there
+const ON_ARRIVAL = Object.freeze({ strike: 0.3, cover: 0.6 });
+const ON_RECOVERY = Object.freeze({ strike: 0.05, cover: 0.3 });
 
 const CLOSE = 1.5, FAR = 9;           // metres between the two bodies
 const DASH_FROM = 6, ARRIVED = 0.8;
-const INTERCEPT_REACH = 2;
+const INTERCEPT_REACH = 2.4;        // from further out than a blow lunges, so that the guard is up in time
 const DANGER_REACH = 3, DANGER_SHOT = 9;
 const HEAL_BELOW = 80;
 const TAP_GAP = 6;                    // ticks between the presses of a string
@@ -56,6 +58,7 @@ const guard = () => plan(60, into => ({ block: true, blockTap: into % PARRY_EVER
 const circle = ({ random }) => hold(20 + Math.floor(random() * 30), { x: pickSide(random) });
 const backOff = ({ random }) => hold(18, { x: pickSide(random), z: -1 });
 const dodge = ({ random }) => hold(22, { x: pickSide(random), dash: true });
+const slipAway = ({ random }) => hold(25, { x: pickSide(random), z: -1, dash: true });
 const gather = ({ random }) => hold(40 + Math.floor(random() * 60), { charge: true }, sight => sight.me.energy >= MAX_ENERGY);
 const wait = () => hold(20, {});
 const smallShot = () => plan(14, into => ({ shot: into === 0 }));
@@ -191,20 +194,34 @@ export function look(match, index) {
   return { ...sight, threat: findThreat(sight) };
 }
 
-// back on their feet next to the opponent: the guard stays up, or it strikes at once
-function answerRecovery(mind, { reach }) {
+// a guard only stops what comes from the front: from one at its back it gets away instead
+const takeCover = (mind, { me, foe }) => (isInFront(me, foe) ? guard() : slipAway(mind));
+
+// back on their feet next to the opponent: it covers up, or strikes at once
+function answerRecovery(mind, sight) {
   const covered = mind.covers;
   mind.covers = null;    // decided anew the next time
-  if (covered === null || reach > DANGER_REACH) return null;
-  return covered ? guard() : punch(4)();
+  if (covered === null || sight.reach > DANGER_REACH) return null;
+  return covered ? takeCover(mind, sight) : punch(4)();
 }
 
-// the first blow at one who comes into reach, more often than not
-function answerArrival(mind, { me, foe, reach }) {
-  const wasAway = mind.isAway;
+// the odds to go by on the tick one comes within reach or gets control back there, else null
+function noteApproach(mind, { foe, reach }) {
+  const { isAway: wasAway, isFoeHelpless: wasHelpless } = mind;
   mind.isAway = reach > INTERCEPT_REACH;
-  const isTarget = wasAway && !mind.isAway && STATES[me.state].free && !STATES[foe.state].helpless;
-  return isTarget && mind.random() < INTERCEPT_SHARE ? punch(4)() : null;
+  mind.isFoeHelpless = Boolean(STATES[foe.state].helpless);
+  if (mind.isAway || mind.isFoeHelpless) return null;
+  if (wasAway) return ON_ARRIVAL;
+  return wasHelpless ? ON_RECOVERY : null;
+}
+
+// strikes first, covers up or carries on, as the dice say
+function answerArrival(mind, sight) {
+  const odds = noteApproach(mind, sight);
+  if (!odds || !STATES[sight.me.state].free) return null;
+  const roll = mind.random();
+  if (roll < odds.strike) return punch(4)();
+  return roll < odds.strike + odds.cover ? takeCover(mind, sight) : null;
 }
 
 function drop(mind) {
@@ -235,7 +252,7 @@ function think(mind, match, index) {
 export function createCpu(seed) {
   const mind = {
     random: createRandom(seed), plan: null, into: 0, pause: 0,
-    threatTicks: 0, launchTicks: 0, covers: null, isAway: true, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
+    threatTicks: 0, launchTicks: 0, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
   };
   return (match, index) => think(mind, match, index);
 }
