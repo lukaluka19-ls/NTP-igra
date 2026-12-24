@@ -5,7 +5,7 @@
 import { findRules } from '../abilities/rules.js';
 import { isInFront, measureFromSpine, measureReach } from './body.js';
 import { enter, rest } from './fighter.js';
-import { canBeHit, isGuarded, report, strikeBody } from './hits.js';
+import { canBeHit, isGuarded, report, soak, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { carry, lockIn } from './movement.js';
 import { spawnShot } from './shots.js';
@@ -42,10 +42,12 @@ function boost(match, fighter, key) {
 const isSameReach = (fighter, victim) => victim.ability?.key === fighter.ability.key && victim.stateTicks === fighter.stateTicks;
 
 // taken hold of and turned to the holder: the other one can do nothing until the move lets go. One who
-// is out of reach, thrown or spinning cannot be taken, nor one who reaches for the holder just so
-function hold(fighter, victim) {
+// is out of reach, spinning or thrown (unless the hold catches the flying) cannot be taken, nor one who
+// reaches for the holder just so
+function hold(fighter, victim, { catchesFlying = false } = {}) {
   const { untouchable, flying } = STATES[victim.state];
-  if (untouchable || flying || victim.ability?.spins || isSameReach(fighter, victim)) return false;
+  const isOutOfIt = untouchable || (flying && !catchesFlying);
+  if (isOutOfIt || victim.ability?.spins || isSameReach(fighter, victim)) return false;
   enter(victim, 'held');
   Object.assign(victim.vel, { x: 0, y: 0, z: 0 });
   victim.yaw = Math.atan2(fighter.pos.x - victim.pos.x, fighter.pos.z - victim.pos.z);
@@ -55,8 +57,8 @@ function hold(fighter, victim) {
 
 // takes hold, unless their guard is up against it: then the blow `guarded` lands on the guard instead.
 // Without one nothing guards against it. True when they are held
-function seize(match, fighter, victim, guarded, strike) {
-  if (!guarded || !isGuarded(match.tick, fighter, victim)) return hold(fighter, victim);
+function seize(match, fighter, victim, guarded, strike, reachesFor) {
+  if (!guarded || !isGuarded(match.tick, fighter, victim)) return hold(fighter, victim, reachesFor);
   strike(guarded);
   return false;
 }
@@ -83,12 +85,29 @@ export function createCast(match, fighter, { key, slot }, blows = null, input = 
     report: (type, pos) => report(match, type, fighter, { ability: key, ...(pos && { pos: { ...pos } }) }),
     strike,
     boost: () => boost(match, fighter, key),
-    seize: guarded => seize(match, fighter, foe, guarded, strike),
+    seize: (guarded, reachesFor) => seize(match, fighter, foe, guarded, strike, reachesFor),
+    soak: damage => soak(match, fighter, foe, damage),
     isHolding,
     carry: pos => { if (isHolding()) carry(foe, pos, match.arena); },
     lockIn: box => lockIn(foe, box, match.arena.rocks),
     leave: thing => match.things.push({ ...thing, key, slot, owner, age: 0 }),
+    // what this move of theirs has left before
+    takeBack: () => { match.things = match.things.filter(thing => thing.key !== key || thing.owner !== owner); },
   };
+}
+
+// what fills the arena about a fighter, or null: { key, pace, left }
+function measureWading(things, fighter, index) {
+  const about = things
+    .map(thing => ({ key: thing.key, ...findRules(thing.key, thing.slot).wade?.(thing, index, fighter) }))
+    .filter(water => water.pace);
+  if (about.length === 0) return null;
+  return about.reduce((all, water) => ({ key: all.key, pace: all.pace * water.pace, left: Math.max(all.left, water.left) }));
+}
+
+// before the bodies move, so that they go at the pace of where they are
+export function wadeAll(match) {
+  match.fighters.forEach((fighter, i) => { fighter.wading = measureWading(match.things, fighter, i); });
 }
 
 // false when the thing is over

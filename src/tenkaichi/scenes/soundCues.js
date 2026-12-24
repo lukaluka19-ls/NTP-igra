@@ -82,6 +82,8 @@ const PLAYERS = Object.freeze({
   windowMissed: playLook,
   tokensRained: playLook,
   thumped: playLook,
+  poured: playLook,
+  heaved: playLook,
   doomTick: () => sfx('tick'),
   overdose: () => sfx('heavy'),
   shot: ({ name }) => sfx(isBigShot(name) ? 'blast' : 'whoosh'),

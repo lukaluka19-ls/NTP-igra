@@ -23,6 +23,7 @@ const BLOCK_SHARE = 0.7, WAKE_BLOCK_SHARE = 0.9, DODGE_SHARE = 0.35, SHOT_BLOCK_
 // against a move that comes at it, and one left lying in wait near it
 const RUSH_BLOCK_SHARE = 0.45, RUSH_DODGE_SHARE = 0.3, TRAP_DODGE_SHARE = 0.6;
 const GRIP_BLOCK_SHARE = 0.5;    // and against one about to take hold from afar
+const CLIMB_SHARE = 0.6, CLIMB_TICKS = 90;    // and getting out of a flood of theirs
 // against one who spins within reach
 const SPIN_BLOCK_SHARE = 0.4, SPIN_DODGE_SHARE = 0.35;
 // and against a thing that comes at it by itself
@@ -39,6 +40,9 @@ const DASH_FROM = 6, ARRIVED = 0.8;
 const INTERCEPT_REACH = 2.4;        // from further out than a blow lunges, so that the guard is up in time
 const DANGER_REACH = 3, DANGER_SHOT = 9, DANGER_RUSH = 14;
 const HEAL_BELOW = 80;
+// how often it saves a bar that fills for its super, and once that bar has sat full this long, how often at
+// each choice it takes the super if the moment is right
+const SAVE_SHARE = 0.6, SUPER_PATIENCE = 240, SUPER_SHARE = 0.6;
 const ROOM = 8;            // metres between the bodies it takes a move to be at its best when thrown or run up
 const ROOM_TICKS = 45;     // it gives up getting that far after this long
 const ADAPT_TICKS = 60;    // with its controls swapped, this long before it has got the hang of it
@@ -85,6 +89,7 @@ const bigShot = () => plan(SHOT_TAP_TICKS + BIG_CHARGE_TICKS + 30,
 const drink = () => plan(HEAL_TICKS + 2, into => ({ heal: into === 0 }));
 const chase = () => plan(CHASE_TICKS, into => ({ z: 1, dashTap: into === 0, melee: into === 2 }),
   sight => !STATES[sight.foe.state].flying);
+const climbOut = () => plan(CLIMB_TICKS, () => ({ y: 1, dash: true }), sight => !isFlooded(sight));
 const unstick = ({ random }) => hold(30, { x: pickSide(random), y: 1, z: -1 });
 
 const perform = slot => () => plan(2, into => ({ [slot]: into === 0 }));
@@ -103,6 +108,17 @@ const makeRoom = () => plan(ROOM_TICKS,
 // a signature that runs at them belongs to middle range too
 const suitsRush = sight => Boolean(findRules(sight.me.abilities.signature, 'signature').rushes) && suits('signature')(sight);
 const isLow = ({ me }) => me.energy < MAX_ENERGY / 2;
+const SPENDING = Object.freeze([smallShot, bigShot, SIGNATURE, makeRoom]);    // what takes from the bar
+const isOverdue = (mind, sight) =>
+  mind.isSaving && mind.fullTicks >= SUPER_PATIENCE && suits('super')(sight) && mind.random() < SUPER_SHARE;
+
+// decided anew each time the bar fills; in training, where it is always full, nothing is kept back
+function noteBar(mind, { match, me }) {
+  const isFull = canCast(me, 'super');
+  if (isFull && mind.fullTicks === 0) mind.isSaving = !match.isTraining && mind.random() < SAVE_SHARE;
+  if (!isFull) mind.isSaving = false;
+  mind.fullTicks = isFull ? mind.fullTicks + 1 : 0;
+}
 
 // what it may do, by how far apart the two are: [weight, plan, only when]
 const CHOICES = Object.freeze({
@@ -147,7 +163,9 @@ const isPressed = ({ me, foe, reach }) => me.doom > 0 && reach > CLOSE && !STATE
 function choosePlan(mind, sight) {
   if (isPressed(sight)) return approach();
   if (wantsDrink(sight)) return drink();
-  const open = CHOICES[nameSituation(sight)].filter(([, , isOpen]) => !isOpen || isOpen(sight));
+  if (isOverdue(mind, sight)) return SUPER();
+  const open = CHOICES[nameSituation(sight)]
+    .filter(([, make, isOpen]) => (!isOpen || isOpen(sight)) && !(mind.isSaving && SPENDING.includes(make)));
   let roll = mind.random() * open.reduce((sum, [weight]) => sum + weight, 0);
   const [, make] = open.find(([weight]) => (roll -= weight) < 0) ?? open.at(-1);
   return make(mind);
@@ -188,6 +206,12 @@ export function isMenaced({ match, me, foe }, charges) {
     const rules = findRules(thing.key, thing.slot);
     return thing.owner === owner && Boolean(rules.charges) === charges && Boolean(rules.menaces?.(thing, me));
   });
+}
+
+// whether a flood of the opponent's has it under, by the flood's own rules
+function isFlooded({ match, me, foe }) {
+  const owner = match.fighters.indexOf(foe);
+  return match.things.some(thing => thing.owner === owner && Boolean(findRules(thing.key, thing.slot).floods?.(thing, me)));
 }
 
 // 'blow', 'spin', 'rush', 'grip', 'beast', 'shot', 'ball' or null
@@ -233,6 +257,11 @@ function answerTrap(mind, sight) {
   return mind.trapTicks === REACTION && mind.random() < TRAP_DODGE_SHARE ? dodge(mind) : null;
 }
 
+function answerFlood(mind, sight) {
+  mind.floodTicks = isFlooded(sight) ? mind.floodTicks + 1 : 0;
+  return mind.floodTicks === REACTION && mind.random() < CLIMB_SHARE ? climbOut() : null;
+}
+
 // goes after a body that can be chased, most of the time
 function answerLaunch(mind, { me, foe }) {
   const isChaseable = STATES[foe.state].flying && foe.isChaseable && me.chases < MAX_CHASES;
@@ -273,7 +302,7 @@ function carryOn(mind, sight) {
 function decide(mind, sight) {
   const answers = [
     answerRecovery(mind, sight), answerLaunch(mind, sight), answerThreat(mind, sight), answerTrap(mind, sight),
-    answerArrival(mind, sight), answerStuck(mind, sight),
+    answerFlood(mind, sight), answerArrival(mind, sight), answerStuck(mind, sight),
   ];
   const answer = answers.find(Boolean);
   if (answer) follow(mind, answer);
@@ -331,7 +360,7 @@ function answerArrival(mind, sight) {
 }
 
 function drop(mind) {
-  Object.assign(mind, { plan: null, pause: 0, threatTicks: 0, trapTicks: 0, stuckTicks: 0, isMoving: false });
+  Object.assign(mind, { plan: null, pause: 0, threatTicks: 0, trapTicks: 0, floodTicks: 0, stuckTicks: 0, isMoving: false });
   return IDLE_INPUT;
 }
 
@@ -364,6 +393,7 @@ function holdCurve(mind) {
 function think(mind, match, index) {
   const sight = look(match, index);
   mind.reversedTicks = sight.me.reversed > 0 ? mind.reversedTicks + 1 : 0;
+  noteBar(mind, sight);
   if (STATES[sight.me.state].helpless) return endure(mind, sight);
   if (isCurving(sight)) return holdCurve(mind);
   mind.curve = null;
@@ -380,7 +410,7 @@ function think(mind, match, index) {
 export function createCpu(seed) {
   const mind = {
     random: createRandom(seed), plan: null, into: 0, pause: 0,
-    threatTicks: 0, trapTicks: 0, launchTicks: 0, reversedTicks: 0, curve: null, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
+    threatTicks: 0, trapTicks: 0, floodTicks: 0, launchTicks: 0, reversedTicks: 0, fullTicks: 0, isSaving: false, curve: null, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
   };
   return (match, index) => think(mind, match, index);
 }

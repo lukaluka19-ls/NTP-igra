@@ -32,7 +32,7 @@ export function wearAilments(fighter, tick) {
 }
 
 export function cure(fighter) {
-  Object.assign(fighter, { boost: null, burn: null, heavyHead: 0, reversed: 0, reversedKey: null, doom: 0 });
+  Object.assign(fighter, { boost: null, wading: null, burn: null, heavyHead: 0, reversed: 0, reversedKey: null, doom: 0 });
 }
 
 // what the fighter's body makes of what is asked of it; subtracted from 0, so that there is no -0

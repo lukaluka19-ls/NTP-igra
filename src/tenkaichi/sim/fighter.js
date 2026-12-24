@@ -18,6 +18,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
     stun: 0,             // ticks before a stunned, dazed or blocking fighter may move again
     ability: null,       // the move under way: { key, slot, braces, spins, passes, control, rush }
     boost: null,         // a power-up: { key, ticks, damage, speed, size, armor? }
+    wading: null,        // under the surface of what a move has filled the arena with: { key, pace, left }
     burn: null,          // health draining away: { left, rate, key }
     heavyHead: 0,        // ticks left of not flying up or down
     reversed: 0,         // ticks left of the stick working the wrong way round

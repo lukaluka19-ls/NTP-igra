@@ -18,18 +18,23 @@ function buildBarrel() {
   return [createPart(staves, WOOD), hoop(-0.16), hoop(0.16)];
 }
 
-function create() {
+// one for each fighter's mouth; drink(fighter) tips one there, between begin() and end()
+export function createBarrels() {
   const barrels = createPropPool(buildBarrel(), 2);
 
-  function drink({ pos, yaw, stateTicks }) {
-    if (stateTicks >= GULPED_AT) return;
+  function drink({ pos, yaw }) {
     const ahead = aheadOf(yaw);
     barrels.place(pos.x + ahead.x * AHEAD, pos.y + HEIGHT, pos.z + ahead.z * AHEAD, TIPPED, yaw);
   }
+  return { ...barrels, drink };
+}
+
+function create() {
+  const barrels = createBarrels();
 
   function show({ casters }) {
     barrels.begin();
-    casters.forEach(drink);
+    casters.filter(caster => caster.stateTicks < GULPED_AT).forEach(barrels.drink);
     barrels.end();
   }
   return { object: barrels.object, show, dispose: barrels.dispose };

@@ -5,7 +5,7 @@
 import { act, noteButtons } from './actions.js';
 import { cure, feelInput, wearAilments } from './ailments.js';
 import { isInFront, measureReach } from './body.js';
-import { freeHeld, lingerThings } from './casting.js';
+import { freeHeld, lingerThings, wadeAll } from './casting.js';
 import { createFighter, enter } from './fighter.js';
 import { canBeHit, dropDead, findBlows, landBlows, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
@@ -108,6 +108,7 @@ function move(match, inputs) {
   const stick = fighters.map((fighter, i) => limitInput(fighter, inputs[i]));
   const drives = pairs.map(([fighter, opponent]) => pickDrive(fighter, opponent));
   pairs.forEach(([fighter, opponent], i) => steer(fighter, opponent, stick[i]));
+  wadeAll(match);
   const velocities = pairs.map(([fighter, opponent], i) =>
     (drives[i] === 'pilot' ? accelerate(fighter, opponent, stick[i]) : null));
 

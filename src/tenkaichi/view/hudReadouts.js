@@ -21,12 +21,14 @@ export function formatClock(ticks) {
 
 const countDown = (words, ticks) => `${words} ${Math.ceil(ticks / TICKS_PER_SECOND)} s`;
 
-// what is on a fighter for a while, in words with the seconds left: a power-up and what hits have left
+// what is on a fighter for a while, in words with the seconds left: a flood they are in, a power-up and
+// what hits have left
 export function listBadges(fighter) {
-  const { boost, burn, heavyHead, reversed, doom, stun } = fighter;
+  const { boost, wading, burn, heavyHead, reversed, doom, stun } = fighter;
   const dazed = findDazedLook(fighter);
   return [
     dazed && countDown(dazed.label, stun),
+    wading && countDown(findLook(wading.key).wading[wading.pace < 1 ? 'slowed' : 'sped'], wading.left),
     boost && countDown(findLook(boost.key).label, boost.ticks),
     burn && countDown(findLook(burn.key).label, burn.left),
     heavyHead > 0 && countDown('Heavy head', heavyHead),

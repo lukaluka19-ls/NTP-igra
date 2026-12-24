@@ -122,6 +122,12 @@ export function findMount(fighter) {
   return findLook(fighter.ability.key).mount?.(fighter) ?? ON_FOOT;
 }
 
+// radians the move has the whole view rolled by
+export function findTilt(fighter) {
+  if (fighter.state !== 'signature' && fighter.state !== 'super') return 0;
+  return findLook(fighter.ability.key).tilt?.(fighter) ?? 0;
+}
+
 // how the one a move has hold of is drawn, on top of their own way. holder: the other fighter
 export function findCarry(fighter, holder) {
   if (fighter.state !== 'held' || !holder?.ability) return LEVEL;

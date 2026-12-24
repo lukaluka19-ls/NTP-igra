@@ -19,6 +19,7 @@ const EDGE_MARGIN = 1;                                   // the share of the hal
 // metres the camera shakes by when something heavy happens
 const JOLTS = Object.freeze({ hit: 0.03, stomped: 0.04, launched: 0.12, guardBroken: 0.1, rockBroken: 0.1, ko: 0.2 });
 const JOLT_FADE = 0.85, LEAST_JOLT = 0.005;              // share left after each tick
+const ROLL = 0.12;                                       // share of the way to a roll covered each tick
 const GROUND_CLEARANCE = 0.5;
 const AIM_MARGIN = 0.85, FRAME_MARGIN = 0.92;            // shares of the half picture
 
@@ -154,9 +155,17 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     jolt = Math.max(jolt, JOLTS[type] ?? 0);
   }
 
+  // the view eases over to the roll asked for, and back
+  const easeRoll = (roll, ticks) => (rig?.roll ?? 0) + (roll - (rig?.roll ?? 0)) * shareAfter(ROLL, ticks);
+
+  function rollView(roll) {
+    camera.rotateZ(roll);
+    camera.updateMatrixWorld();
+  }
+
   // me, them: sim fighters; lift: metres one who rides is drawn above their feet. still: the player asked
-  // for reduced motion, so nothing lags, swings or shakes.
-  function follow(me, them, ticks, still) {
+  // for reduced motion, so nothing lags, swings, shakes or tilts. tilt: radians the view is to be rolled
+  function follow(me, them, ticks, still, tilt = 0) {
     const anchor = raise(me.pos, ANCHOR_HEIGHT + (me.lift ?? 0)), target = raise(them.pos, ANCHOR_HEIGHT + (them.lift ?? 0));
     const points = [me, them].flatMap(({ pos, lift = 0 }) => [raise(pos, 0), raise(pos, STANDING_HEIGHT + lift)]);
     const tipped = THREE.MathUtils.clamp(measurePitch(anchor, target) * PITCH_SHARE, -STEEPEST, STEEPEST);
@@ -166,7 +175,9 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     const distance = still ? measureDistance(anchor, swing, target, points, FRAME_MARGIN)
       : pickDistance({ anchor, swing, target, points, ticks, isEasing });
     frame(anchor, swing, distance, target, points);
-    rig = { ...swing, distance };
+    const roll = still ? 0 : easeRoll(tilt, ticks);
+    rig = { ...swing, distance, roll };
+    rollView(roll);
     if (!still) shake(ticks);
   }
   return { follow, react };

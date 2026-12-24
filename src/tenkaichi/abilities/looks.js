@@ -4,6 +4,7 @@
 //                   spread over those ticks of the move, or left to run without them; { clip, share }
 //                   holds it that share of the way through
 //   turn(fighter)   { yaw, pitch }: radians the drawn body is turned and tipped on top of its own way
+//   tilt(fighter)   radians the whole view is rolled; not for one who asks for reduced motion
 //   mount(fighter)  of one on an animal: { lift, isLegless }: how many metres above the feet the body is
 //                   drawn, and whether its legs are gone, as with those turned into a horse
 //   create({ portrait })  builds what is drawn: { object, show({ match, casters, heads, glows, camera, time }),
@@ -18,6 +19,7 @@
 //                   its rules report
 //   cheer           { words, voice, rate, pitch }: what is called when its rules report 'cheer'
 //   glow, label     of a power-up: the colour round the body and the words on the HUD
+//   wading          of what fills the arena: the words on the HUD for one in it, { slowed, sped }
 //   burnColour      of a burn or poison, with label: what rises from the one it drains
 
 import { barbellLook } from './barbell.look.js';
@@ -30,11 +32,13 @@ import { contextLook } from './context.look.js';
 import { cornerLook } from './corner.look.js';
 import { eggLook } from './egg.look.js';
 import { elephantLook } from './elephant.look.js';
+import { floodLook } from './flood.look.js';
 import { foosballLook } from './foosball.look.js';
 import { footballLook } from './football.look.js';
 import { guitarLook } from './guitar.look.js';
 import { headbuttLook } from './headbutt.look.js';
 import { levitationLook } from './levitation.look.js';
+import { liftLook } from './lift.look.js';
 import { overflowLook } from './overflow.look.js';
 import { penaltyLook } from './penalty.look.js';
 import { pillsLook } from './pills.look.js';
@@ -57,8 +61,8 @@ import { trovanjeLook } from './trovanje.look.js';
 
 export const ABILITY_LOOKS = Object.freeze({
   barbell: barbellLook, beer: beerLook, bench: benchLook, book: bookLook, centaur: centaurLook, chair: chairLook,
-  context: contextLook, corner: cornerLook, egg: eggLook, elephant: elephantLook, foosball: foosballLook, football: footballLook, guitar: guitarLook, headbutt: headbuttLook,
-  levitation: levitationLook, overflow: overflowLook, penalty: penaltyLook, pills: pillsLook, prava: pravaLook, probaj: probajLook, psychic: psychicLook, pumpkin: pumpkinLook, pumpkinhead: pumpkinheadLook, rage: rageLook, superglue: superglueLook, timesheet: timesheetLook,
+  context: contextLook, corner: cornerLook, egg: eggLook, elephant: elephantLook, flood: floodLook, foosball: foosballLook, football: footballLook, guitar: guitarLook, headbutt: headbuttLook,
+  levitation: levitationLook, lift: liftLook, overflow: overflowLook, penalty: penaltyLook, pills: pillsLook, prava: pravaLook, probaj: probajLook, psychic: psychicLook, pumpkin: pumpkinLook, pumpkinhead: pumpkinheadLook, rage: rageLook, superglue: superglueLook, timesheet: timesheetLook,
   skewer: skewerLook, sniff: sniffLook, tackle: tackleLook, tickets: ticketsLook, tiger: tigerLook,
   tokens: tokensLook, trovanje: trovanjeLook,
 });

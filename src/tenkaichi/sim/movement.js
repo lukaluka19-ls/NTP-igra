@@ -56,8 +56,8 @@ function leadTo(fighter, opponent, speed) {
   return { ahead: short * share, up: rise * share, rise };
 }
 
-// a power-up makes flying and walking quicker, not the dash
-const paceOf = (fighter, input) => (input.dash ? 1 : fighter.boost?.speed ?? 1);
+// a power-up makes flying and walking quicker, and what one wades in slower or quicker, but not the dash
+const paceOf = (fighter, input) => (input.dash ? 1 : (fighter.boost?.speed ?? 1) * (fighter.wading?.pace ?? 1));
 
 // the velocity asked for; rise: the climb left when leading at the opponent, else null
 function wantVelocity(fighter, opponent, input) {

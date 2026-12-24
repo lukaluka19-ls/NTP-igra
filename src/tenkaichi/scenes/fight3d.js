@@ -27,7 +27,7 @@ import { createChaseCamera } from '../view/chaseCamera.js';
 import { createStagedCamera } from '../view/stagedCamera.js';
 import { findLook } from '../abilities/looks.js';
 import { pickPart, restAfterResult } from '../view/restAfterResult.js';
-import { findMount } from '../view/clips.js';
+import { findMount, findTilt } from '../view/clips.js';
 import { createAbilityViews } from '../view/abilityViews.js';
 import { createEffects } from '../view/effects.js';
 import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
@@ -317,11 +317,14 @@ const wantsStillness = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-m
 // for the camera, which is to keep a rider's head in the picture too
 const withLift = (fighter, result) => ({ ...fighter, lift: findMount(restAfterResult(fighter, result)).lift });
 
+// radians a move has the view rolled by: one way for your own, the other way for the opponent's
+const measureTilt = ([player, opponent], result) => (result ? 0 : findTilt(player) - findTilt(opponent));
+
 // entrance: as readEntrance has it. Returns whom a staged shot shows, or null while the chase has the camera
 function aimCamera(entrance, ticks, still) {
   const { match: { fighters, result, arena }, overTicks } = stage.flight;
   const shown = stage.staged.takeShot({ fighters, entrance, result, rocks: arena.rocks, overTicks, still });
-  if (!shown) stage.chase.follow(...fighters.map(fighter => withLift(fighter, result)), ticks, still);
+  if (!shown) stage.chase.follow(...fighters.map(fighter => withLift(fighter, result)), ticks, still, measureTilt(fighters, result));
   return shown;
 }
 

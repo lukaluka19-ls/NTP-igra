@@ -3,7 +3,7 @@
 // decides the side that is hit and the way they are thrown. A move with isAbility is a signature's or
 // a super's: it gives its user no energy and no power-up changes it. A blow without a launch stuns,
 // with daze (ticks) and dazeHits it dazes, and it can leave the things ailments.js lists. One that
-// grazes only costs health.
+// grazes only costs health. One held stays held, unless the blow releases them: then it dazes or staggers.
 
 import { afflict } from './ailments.js';
 import { aheadOf, isInFront, measureReach } from './body.js';
@@ -193,7 +193,7 @@ function hitWhileDazed(match, { defender, move, source }) {
 function affect(match, blow) {
   const { defender, move } = blow;
   if (move.launch) launch(match, blow);
-  else if (defender.state === 'held') return;    // the one held stays held
+  else if (defender.state === 'held' && !move.releases) return;    // the one held stays held
   else if (move.daze && defender.dazeWait === 0) daze(blow);
   else if (defender.dazeHits > 0) hitWhileDazed(match, blow);
   else stagger(blow);
@@ -202,11 +202,12 @@ function affect(match, blow) {
 // one who spins goes on through everything; one braced, through what neither throws nor dazes
 const goesThrough = ({ ability }, move) => Boolean(ability?.spins || (ability?.braces && !move.launch && !move.daze));
 
+const isComboed = (attacker, defender) => Boolean(STATES[defender.state].helpless) && attacker.combo.hits > 0;
+
 // no blow does more than the combo under way has room left for, what still drains included. The blows
 // of the body alone stay under it by their stuns; with moves in the mix they would not
 function limitToCombo({ attacker, defender }, damage) {
-  const isComboed = STATES[defender.state].helpless && attacker.combo.hits > 0;
-  if (!isComboed) return damage;
+  if (!isComboed(attacker, defender)) return damage;
   const room = COMBO_DAMAGE * (attacker.boost?.damage ?? 1) - attacker.combo.damage - attacker.comboDrain;
   return Math.min(damage, Math.max(0, room));
 }
@@ -229,6 +230,16 @@ function wound(match, blow) {
   afflict(defender, move);
   if (move.burn && defender.burn) attacker.comboDrain += move.burn.damage;
   if (!move.graze && !goesThrough(defender, move)) affect(match, blow);
+}
+
+// Health drained out of one who stands in something, as in the flood: never the last point, no guard
+// or armour keeps it off, and a combo takes no more of it than it has room for
+export function soak(match, attacker, defender, damage) {
+  if (defender.health <= 1) return;
+  const taken = Math.min(limitToCombo({ attacker, defender }, damage), defender.health - 1);
+  defender.health -= taken;
+  defender.hurtTick = match.tick;
+  if (isComboed(attacker, defender)) attacker.comboDrain += taken;
 }
 
 // falls down dead on the spot, with no blow and no attacker, as from too many pills
