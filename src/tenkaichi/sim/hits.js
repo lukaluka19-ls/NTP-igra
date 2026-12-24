@@ -33,9 +33,16 @@ export function findBlows([first, second]) {
   return [findBlow(first, second), findBlow(second, first)].filter(Boolean);
 }
 
-export function landBlow(match, { attacker, defender, move, attack }) {
+const stopAttacker = ({ attacker }) => Object.assign(attacker.vel, { x: 0, y: 0, z: 0 });
+
+// all stop before any strikes, so that the stop of one does not wipe what the other's blow did to them
+export function landBlows(match, blows) {
+  blows.forEach(stopAttacker);
+  blows.forEach(blow => landBlow(match, blow));
+}
+
+function landBlow(match, { attacker, defender, move, attack }) {
   attack.hasHit = true;
-  Object.assign(attacker.vel, { x: 0, y: 0, z: 0 });
   const isParried = strike(match, { attacker, defender, move, power: attack.power, source: attacker });
   if (isParried) stunParried(attacker);
 }

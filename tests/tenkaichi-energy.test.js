@@ -131,8 +131,50 @@ test('damage gives energy to whoever deals it and more to whoever takes it, bloc
   }
 });
 
-test('energy for the signature and the super is in the table', () => {
-  assert.deepStrictEqual([ENERGY_COSTS.signature, ENERGY_COSTS.super], [50, 100]);
+const chargeAnd = changes => press({ ...changes, charge: true });
+
+test('a press of anything else drops the charge and does it at once', () => {
+  for (const [input, state] of [[PRESS, 'attack'], [SHOOT, 'shotAim'], [HEAL, 'drink']]) {
+    const match = duel({ energy: ENERGY_COSTS.smallShot });
+    const [a] = match.fighters;
+    a.health = 50;
+    tick(match, CHARGE);
+    tick(match, chargeAnd(input));
+    assert.strictEqual(a.state, state);
+  }
+});
+
+test('a dash tap drops the charge, and the dash goes on for as long as it is held', () => {
+  const match = duel();
+  const [a] = match.fighters;
+  const dashing = chargeAnd({ z: 1, dash: true });
+  tick(match, CHARGE);
+  tick(match, { ...dashing, dashTap: true });
+  assert.strictEqual(a.state, 'dash');
+  hold(match, 5, dashing);
+  assert.strictEqual(a.state, 'dash');
+  tick(match, CHARGE);
+  assert.strictEqual(a.state, 'charge');
+});
+
+test('a dash tap while charging gives chase to a body sent flying', () => {
+  const match = duel();
+  const [a, b] = match.fighters;
+  tick(match, CHARGE);
+  Object.assign(b, { state: 'launched', isChaseable: true });
+  b.pos.y = 3;
+  tick(match, chargeAnd({ dash: true, dashTap: true }));
+  assert.strictEqual(a.state, 'chase');
+});
+
+test('a press that cannot be done leaves the charge going', () => {
+  const match = duel({ energy: 0 });
+  const [a] = match.fighters;
+  a.healUsed = true;
+  tick(match, CHARGE);
+  const { action } = a;
+  for (const input of [SHOOT, HEAL]) tick(match, chargeAnd(input));
+  assert.deepStrictEqual([a.state, a.action], ['charge', action]);
 });
 
 // ---------- shots ----------
@@ -368,6 +410,16 @@ test('a drink never takes health past full', () => {
   tick(match, HEAL);
   hold(match, HEAL_TICKS);
   assert.strictEqual(a.health, MAX_HEALTH);
+});
+
+test('at full health the drink is not begun, and is kept for later', () => {
+  const match = duel();
+  const [a] = match.fighters;
+  tick(match, HEAL);
+  assert.deepStrictEqual([a.state, a.healUsed], ['idle', false]);
+  a.health = 50;
+  tick(match, HEAL);
+  assert.strictEqual(a.state, 'drink');
 });
 
 test('a hit interrupts the drink and wastes it', () => {

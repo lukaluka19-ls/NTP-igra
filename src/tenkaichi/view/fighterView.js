@@ -9,6 +9,7 @@ import { createBlobShadow } from './blobShadow.js';
 import { pickCue } from './clips.js';
 import { createLean } from './lean.js';
 import { wearMask } from './mask.js';
+import { restAfterResult } from './restAfterResult.js';
 
 const TICKS_PER_SECOND = 60;
 const HEAD_BONE = 'Bip01_Head';     // three.js renames "Bip01 Head" on load
@@ -117,12 +118,13 @@ export function createFighterView(files, character) {
   const object = new THREE.Group();
   object.add(pivot, shadow.mesh);
 
-  // fighter: its sim data; ticks: how many sim ticks passed since the last call
-  function show(fighter, ticks) {
+  // fighter: its sim data; ticks: how many sim ticks passed since the last call; result: the match's
+  function show(fighter, ticks, result = null) {
+    const seen = restAfterResult(fighter, result);
     const seconds = ticks / TICKS_PER_SECOND;
-    place(fighter, easeLean(fighter, seconds, isLeaning(fighter)));
-    animator.animate(fighter, seconds);
-    shadow.follow(fighter.pos);
+    place(seen, easeLean(seen, seconds, isLeaning(seen)));
+    animator.animate(seen, seconds);
+    shadow.follow(seen.pos);
   }
 
   function dispose() {

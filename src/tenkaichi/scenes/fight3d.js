@@ -22,7 +22,7 @@ import { createHud } from '../view/hud.js';
 import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInput } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
 import { startLoad } from './loadAttempt.js';
-import { REMATCH_TICKS, advanceFlight, createFlight, pickFighters } from './flight.js';
+import { REMATCH_TICKS, createFlight, pickFighters, pilotFlight } from './flight.js';
 import { playCues } from './soundCues.js';
 
 const byId = id => document.getElementById(id);
@@ -207,8 +207,8 @@ function enterFight3d() {
 
 function advance(pad) {
   const start = performance.now();
-  const input = stage.bench ? scriptInput(stage.flight.match.tick) : stage.readInput(keys, pressed, pad);
-  advanceFlight(stage.flight, input);
+  const readInput = () => (stage.bench ? scriptInput(stage.flight.match.tick) : stage.readInput(keys, pressed, pad));
+  pilotFlight(stage.flight, readInput, stage.phase !== 'ready' || isContextLost());
   stage.updateMs += performance.now() - start;
 }
 
@@ -222,11 +222,8 @@ function updateFight3d() {
   }
   if (pressed.KeyM) toggleMusic();
   if (stage.bench?.report) return;
-  if (stage.flight.paused) {
-    if (wantsToResume(pressed) || isResuming) setPaused(false);
-    return;
-  }
-  if (stage.phase === 'ready' && !isContextLost()) advance(pad);
+  advance(pad);
+  if (stage.flight.paused && (wantsToResume(pressed) || isResuming)) setPaused(false);
 }
 
 const wantsStillness = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -238,7 +235,7 @@ function drawFight() {
   const news = cues.take();
   stage.drawnTick = time;
   playCues(news, stage.characters);
-  stage.views.forEach((fighterView, i) => fighterView.show(match.fighters[i], ticks));
+  stage.views.forEach((fighterView, i) => fighterView.show(match.fighters[i], ticks, match.result));
   stage.benchEffect?.show(player.pos, opponent.pos, match.tick, isEffectOn(match.tick));
   news.forEach(stage.chase.react);
   stage.chase.follow(player, opponent, ticks, still);

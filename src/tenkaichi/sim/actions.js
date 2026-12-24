@@ -50,13 +50,16 @@ function release(fighter, opponent, input) {
   actFreely(fighter, opponent, input);
 }
 
+const canShoot = (fighter, input) => input.shot && fighter.energy >= ENERGY_COSTS.smallShot;
+const canDrink = (fighter, input) => input.heal && !fighter.healUsed && fighter.health < MAX_HEALTH;
+
 function actFreely(fighter, opponent, input) {
   if (tryChase(fighter, opponent, input)) return;
   if (input.block) enter(fighter, 'block');
   else if (input.melee) startAttack(fighter, 'attack', 'jab', { isHeld: input.meleeHeld });
-  else if (input.shot && fighter.energy >= ENERGY_COSTS.smallShot) enter(fighter, 'shotAim');
-  else if (input.heal && !fighter.healUsed) startDrink(fighter);
-  else if (input.charge) enter(fighter, 'charge');
+  else if (canShoot(fighter, input)) enter(fighter, 'shotAim');
+  else if (canDrink(fighter, input)) startDrink(fighter);
+  else if (input.charge && !input.dash) enter(fighter, 'charge');    // a dash is not cut short to charge
 }
 
 // a fresh dash tap goes after a body that a blow has sent flying
@@ -108,7 +111,8 @@ function pursue(fighter, opponent, input) {
 }
 
 function gatherEnergy(fighter, opponent, input) {
-  if (!input.charge || input.block) release(fighter, opponent, input);
+  const isCalledAway = input.block || input.melee || input.dashTap || canShoot(fighter, input) || canDrink(fighter, input);
+  if (!input.charge || isCalledAway) release(fighter, opponent, input);
   else fighter.energy = Math.min(MAX_ENERGY, fighter.energy + CHARGE_GAIN);
 }
 

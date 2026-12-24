@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
+import { enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { MOVES, lengthOf } from '../src/tenkaichi/sim/moves.js';
@@ -59,6 +60,7 @@ function duel({ gap = TOUCH, height = 0 } = {}) {
   return match;
 }
 
+const near = (value, wanted) => Math.abs(value - wanted) < 1e-9;
 const measureDistance = (from, to) => Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
 
 function measureGap({ fighters: [a, b] }) {
@@ -287,6 +289,20 @@ test('two blows on the same tick trade', () => {
   const events = tick(match, PRESS, PRESS).concat(hold(match, MOVES.jab.startup));
   assert.strictEqual(countType(events, 'hit'), 2);
   assert.deepStrictEqual([a.health, b.health], [MAX_HEALTH - MOVES.jab.damage, MAX_HEALTH - MOVES.jab.damage]);
+  assert.ok(a.vel.z < 0 && near(a.vel.z, -b.vel.z), `pushed at ${a.vel.z} and ${b.vel.z}`);
+});
+
+test('two launching blows on the same tick throw both alike', () => {
+  const match = duel();
+  const [a, b] = match.fighters;
+  for (const fighter of match.fighters) {
+    startAttack(fighter, 'attack', 'kick');
+    fighter.attack.tick = MOVES.kick.startup - 1;
+  }
+  tick(match);
+  assert.deepStrictEqual([a.state, b.state], ['launched', 'launched']);
+  assert.ok(a.vel.z < 0 && near(a.vel.z, -b.vel.z), `thrown at ${a.vel.z} and ${b.vel.z}`);
+  assert.ok(a.vel.y > 0 && near(a.vel.y, b.vel.y), `up at ${a.vel.y} and ${b.vel.y}`);
 });
 
 // ---------- smash and chase ----------
@@ -567,6 +583,20 @@ test('a stunned fighter cannot steer, and a charging one only slowly', () => {
   hold(match, 20, press({ z: -1, dash: true, meleeHeld: true }));
   const speed = Math.hypot(a.vel.x, a.vel.z);
   assert.ok(speed > 0 && speed < FLY_SPEED / 2, `speed ${speed}`);
+});
+
+test('stun left over from before a launch does not hold a later block', () => {
+  const match = duel();
+  const [a, b] = match.fighters;
+  enter(b, 'dazed');
+  b.stun = 10 * SECOND;    // far more than the flight takes, so that some is left over
+  startAttack(a, 'smash', 'smash');    // no jab first, whose stun would take its place
+  until(match, () => b.state === 'launched');
+  until(match, () => b.state === 'idle' || b.state === 'hover');
+  tick(match, IDLE_INPUT, BLOCK);
+  assert.strictEqual(b.state, 'block');
+  tick(match);
+  assert.notStrictEqual(b.state, 'block');
 });
 
 // ---------- the end of a match ----------

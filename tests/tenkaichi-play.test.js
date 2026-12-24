@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
 import { createCueQueue } from '../src/tenkaichi/scenes/cues.js';
-import { REMATCH_TICKS, advanceFlight, createFlight } from '../src/tenkaichi/scenes/flight.js';
+import { REMATCH_TICKS, advanceFlight, createFlight, pilotFlight } from '../src/tenkaichi/scenes/flight.js';
+import { DOUBLE_TAP_TICKS, PAD_BUTTONS } from '../src/tenkaichi/input/bindings.js';
+import { createInputReader } from '../src/tenkaichi/input/readInput.js';
 import { enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
@@ -70,6 +72,16 @@ test('a drink that goes down is told as healed, and charging is told while it go
   assert.strictEqual(typesOf(queue.take()).filter(type => type === 'charging').length, 3);
 });
 
+test('charging goes quiet once the match has its result', () => {
+  const { match, queue, tick } = startClose();
+  const charge = press({ charge: true });
+  for (let i = 0; i < 20; i++) tick(charge);
+  // the result falls on the very tick a charging cue is due, and the winner stays in that state
+  match.fighters[1].health = 0;
+  for (let i = 0; i < 100; i++) tick(charge);
+  assert.strictEqual(typesOf(queue.take()).filter(type => type === 'charging').length, 1);
+});
+
 test('a shot tells which one it is', () => {
   const { match, queue, tick } = startClose();
   match.fighters[0].energy = 50;
@@ -105,6 +117,33 @@ test('a new match with a new seed and new rocks starts a few seconds after the r
 test('without a way to pick seeds every match is the same, as for the benchmark', () => {
   const [a, b] = [createFlight(KEYS), createFlight(KEYS)];
   assert.deepStrictEqual(a.match, b.match);
+});
+
+function startPiloting() {
+  const flight = createFlight(KEYS);
+  const readInput = createInputReader();
+  const pad = { index: 0, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
+  const pilot = ({ held = {}, pressed = {}, isStalled = false } = {}) =>
+    pilotFlight(flight, () => readInput(held, pressed, pad), isStalled);
+  return { pad, pilot, player: flight.match.fighters[0] };
+}
+
+test('a pad button pressed while the flight stood still is not taken for new when it moves on', () => {
+  const { pad, pilot, player } = startPiloting();
+  pilot();
+  pad.buttons[PAD_BUTTONS.melee].pressed = true;
+  pilot({ isStalled: true });
+  pilot();
+  assert.strictEqual(player.state, 'idle');
+});
+
+test('two taps with a standstill between them are no double tap', () => {
+  const { pilot, player } = startPiloting();
+  const tap = { held: { KeyW: true }, pressed: { KeyW: true } };
+  pilot(tap);
+  for (let i = 0; i < DOUBLE_TAP_TICKS; i++) pilot({ isStalled: true });
+  pilot(tap);
+  assert.strictEqual(player.state, 'run');
 });
 
 test('a rock hides a fighter only when it is between them and the eye', () => {
@@ -182,6 +221,20 @@ test('charging, gathering a shot, shots and hits glow, and standing does not', (
   match.shots = [];
   show(match, [{ type: 'hit', fighter: 1, pos: { x: 0, y: 1, z: 8 } }]);
   assert.ok(countGlows() > 0);
+});
+
+test('once the fight is over, no one left standing glows or holds a shield', () => {
+  const { effects, show, countGlows } = createStage();
+  const match = createMatch({ keys: KEYS, seed: 1 });
+  match.result = { winner: 0, by: 'time' };
+  for (const state of ['charge', 'drink', 'shotAim', 'shotCharge', 'smashCharge', 'chase', 'stunned', 'dazed', 'block']) {
+    enter(match.fighters[0], state);
+    match.fighters[0].vel.z = 0.5;
+    show(match);
+    const shields = effects.object.children.filter(child => child.isMesh && child.visible);
+    assert.deepStrictEqual([countGlows(), shields.length], [0, 0], state);
+  }
+  effects.dispose();
 });
 
 test('every state can be shown, a blocking fighter holds a shield, and rocks break into pieces', () => {

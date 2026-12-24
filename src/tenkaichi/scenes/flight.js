@@ -34,6 +34,13 @@ function rematch(flight) {
   flight.cues.startOver(flight.match);
 }
 
+// the reader is asked on every tick, also on one where the flight stands still, so that what went
+// down meanwhile is not taken for new when it moves on
+export function pilotFlight(flight, readInput, isStalled) {
+  const input = readInput();
+  if (!isStalled) advanceFlight(flight, input);
+}
+
 export function advanceFlight(flight, playerInput) {
   if (flight.paused) return;
   step(flight.match, [playerInput, IDLE_INPUT]);

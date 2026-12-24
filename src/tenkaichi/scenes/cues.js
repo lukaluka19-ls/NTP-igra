@@ -6,7 +6,7 @@ import { chestOf } from '../sim/body.js';
 
 const CHARGING_EVERY = 20;      // ticks
 
-const watch = ({ action, health }) => ({ action, health });
+const watch = ({ action, health, stateTicks }) => ({ action, health, stateTicks });
 
 function listCues(fighter, index, before) {
   const { state, stateTicks, action, health } = fighter;
@@ -14,7 +14,9 @@ function listCues(fighter, index, before) {
   const cues = [];
   if (action !== before.action) cues.push(cue('began'));
   if (health > before.health) cues.push(cue('healed'));
-  if (state === 'charge' && stateTicks > 0 && stateTicks % CHARGING_EVERY === 0) cues.push(cue('charging'));
+  // the count stands still once the match has its result
+  const isCounting = state === 'charge' && stateTicks !== before.stateTicks;
+  if (isCounting && stateTicks > 0 && stateTicks % CHARGING_EVERY === 0) cues.push(cue('charging'));
   return cues;
 }
 

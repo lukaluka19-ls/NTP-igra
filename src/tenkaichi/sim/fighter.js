@@ -20,7 +20,7 @@ export function createFighter(key, z, yaw) {
 }
 
 export function enter(fighter, state) {
-  Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null });
+  Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null, stun: 0 });
 }
 
 export function startAttack(fighter, state, name, { isHeld = false, power = 0 } = {}) {

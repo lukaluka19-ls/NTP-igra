@@ -9,6 +9,7 @@ import { BIG_CHARGE_TICKS, BODY_RADIUS, SMASH_CHARGE_TICKS } from '../sim/tuning
 import { createGlows } from './glows.js';
 import { createSparks, pickBurst } from './sparks.js';
 import { createRockViews } from './rockViews.js';
+import { restAfterResult } from './restAfterResult.js';
 
 const SIDE_COLOURS = [[0.15, 0.5, 1], [1, 0.3, 0.08]];     // the player's and the opponent's
 const SMASH_COLOUR = [1, 0.55, 0.1], HEAL_COLOUR = [0.25, 1, 0.4], STAR_COLOUR = [1, 0.85, 0.15];
@@ -125,7 +126,7 @@ export function createEffects(textures) {
     cues.forEach(cue => react(cue, match, camera.position));
     glows.begin();
     match.shots.forEach(shot => drawShot(glows, shot));
-    match.fighters.forEach((fighter, i) => showFighter(fighter, i, time));
+    match.fighters.forEach((fighter, i) => showFighter(restAfterResult(fighter, match.result), i, time));
     sparks.draw(glows, ticks);
     glows.end();
     rocks.show(match.arena.rocks, camera.position, match.fighters, ticks);

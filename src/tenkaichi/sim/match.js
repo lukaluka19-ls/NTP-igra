@@ -5,7 +5,7 @@
 import { act, noteButtons } from './actions.js';
 import { isInFront, measureReach } from './body.js';
 import { createFighter, enter } from './fighter.js';
-import { canBeHit, findBlows, landBlow } from './hits.js';
+import { canBeHit, findBlows, landBlows } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { accelerate, coast, face, fly, home, keepHeading, separate, steer, storeVelocity } from './movement.js';
 import { MOVES } from './moves.js';
@@ -137,7 +137,7 @@ function fight(match, inputs) {
   pairUp(fighters).forEach(([fighter, opponent], i) => act(fighter, opponent, inputs[i]));
   pairUp(fighters).forEach(forgetCombo);
   move(match, inputs);
-  findBlows(fighters).forEach(blow => landBlow(match, blow));
+  landBlows(match, findBlows(fighters));
   spawnShots(match);
   moveShots(match);
   fighters.forEach((fighter, i) => {

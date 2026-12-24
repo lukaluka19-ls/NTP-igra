@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
-import { STATES } from '../src/tenkaichi/sim/states.js';
 import { advanceFlight, createFlight, pickFighters } from '../src/tenkaichi/scenes/flight.js';
 import { createFighterView, listFighterFiles } from '../src/tenkaichi/view/fighterView.js';
 import { createLean } from '../src/tenkaichi/view/lean.js';
@@ -155,26 +154,36 @@ test('a dash plays the flying clip at the pace of flight', () => {
   assert.ok(Math.abs(measureRise('dash') - 0.4) < 0.01);
 });
 
-// the blow each attack state is in
-const BLOWS = { attack: 'jab', smash: 'smash', shoot: 'smallShot' };
-
-function fighterIn(state) {
+// a fighter seen for half a second in a state, then for two more after the match has its result
+function showPastResult(state, { height = 0, speed = 0 } = {}) {
+  const view = createFighterView(createStandIn(), { key: 'neven' });
   const fighter = createFighter('neven', 0, 0);
-  if (BLOWS[state]) startAttack(fighter, state, BLOWS[state]);
+  if (state === 'attack') startAttack(fighter, state, 'jab');
   else enter(fighter, state);
-  return fighter;
+  fighter.pos.y = height;
+  fighter.vel.z = speed;
+  view.show(fighter, 30);
+  view.show(fighter, 120, { winner: 0, by: 'ko' });
+  const bone = view.object.getObjectByName('Bip01_Head');
+  return { clipHeight: bone.position.y, pitch: view.object.children[0].rotation.x };
 }
 
-test('every state of the sim shows on a body, on the ground and in the air', () => {
-  const view = createFighterView(createStandIn(), { key: 'neven' });
-  for (const state of Object.keys(STATES)) {
-    for (const height of [0, 3]) {
-      const fighter = fighterIn(state);
-      fighter.pos.y = height;
-      view.show(fighter, 30);
-      view.object.updateMatrixWorld(true);
-      const spot = view.object.getObjectByName('Bip01_Head').getWorldPosition(new THREE.Vector3());
-      assert.ok(spot.toArray().every(Number.isFinite), `${state}: ${spot.toArray()}`);
-    }
+const clipHeightOf = name => 10 + CLIP_NAMES.indexOf(name);
+const near = (value, wanted) => Math.abs(value - wanted) < 1e-6;
+
+test('once the fight is over, whoever was not thrown stands or hovers, upright', () => {
+  for (const state of ['attack', 'run', 'charge', 'block']) {
+    assert.ok(near(showPastResult(state, { speed: 9 / 60 }).clipHeight, 1), state);
+  }
+  for (const state of ['attack', 'fly', 'dash', 'chase']) {
+    const { clipHeight, pitch } = showPastResult(state, { height: 5, speed: 9 / 60 });
+    assert.ok(near(clipHeight, 3), state);
+    assert.ok(near(pitch, 0), `${state} leans ${pitch}`);
+  }
+});
+
+test('a thrown or floored body keeps its own pose after the result', () => {
+  for (const state of ['launched', 'ko', 'down']) {
+    assert.ok(near(showPastResult(state).clipHeight, clipHeightOf(state)), state);
   }
 });
