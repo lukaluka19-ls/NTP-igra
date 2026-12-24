@@ -157,7 +157,8 @@ export function home(fighter, opponent, speed, arena) {
 }
 
 // a move's run at the other body. Without a rushTurn it homes in; with one it keeps its own way,
-// which bends towards them by at most that much a tick, until it has gone by them: isPast
+// which bends towards them by at most that much a tick, until it has gone by them: isPast. It stops
+// short of them, unless it passes
 export function rush(fighter, opponent, arena) {
   const data = fighter.ability;
   if (!data.rushTurn) {
@@ -169,7 +170,7 @@ export function rush(fighter, opponent, arena) {
   const bent = data.isPast ? null : swing(data.way, direction, data.rushTurn);
   data.isPast = !bent;
   data.way = bent ?? data.way;
-  const isAtThem = dot(data.way, direction) > AT_THEM;
+  const isAtThem = !data.passes && dot(data.way, direction) > AT_THEM;
   const stride = isAtThem ? Math.max(0, Math.min(data.rush, gap - MIN_GAP)) : data.rush;
   Object.assign(fighter.vel, { x: data.way.x * stride, y: data.way.y * stride, z: data.way.z * stride });
   shift(fighter.pos, data.way, stride, arena);

@@ -805,7 +805,7 @@ test('the computer uses the book, the egg, the tickets and the ball, and fights 
 
 test('a move without rules of its own throws one shot, with the damage of its slot', () => {
   for (const [input, slot] of [[SIGNATURE, 'signature'], [SUPER, 'super']]) {
-    const match = duel({ abilities: { signature: 'none', super: 'centaur' } });
+    const match = duel({ abilities: { signature: 'none', super: 'none' } });
     const [a, b] = match.fighters;
     tick(match, input);
     assert.strictEqual(a.energy, MAX_ENERGY - ENERGY_COSTS[slot]);
@@ -1029,7 +1029,7 @@ test('no two shots share a name, so that each is found by it', () => {
 
 test('every move with rules has a look', () => {
   assert.deepStrictEqual(Object.keys(ABILITY_LOOKS).sort(), Object.keys(ABILITY_RULES).sort());
-  assert.notStrictEqual(findLook('centaur'), undefined);
+  assert.notStrictEqual(findLook('none'), undefined);
 });
 
 function fight(seed, abilities, energy = MAX_ENERGY) {

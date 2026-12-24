@@ -26,7 +26,8 @@ import { createFighterView, listFighterFiles, pickPortrait } from '../view/fight
 import { createChaseCamera } from '../view/chaseCamera.js';
 import { createStagedCamera } from '../view/stagedCamera.js';
 import { findLook } from '../abilities/looks.js';
-import { pickPart } from '../view/restAfterResult.js';
+import { pickPart, restAfterResult } from '../view/restAfterResult.js';
+import { findMount } from '../view/clips.js';
 import { createAbilityViews } from '../view/abilityViews.js';
 import { createEffects } from '../view/effects.js';
 import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
@@ -311,11 +312,14 @@ function updateFight3d() {
 
 const wantsStillness = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
+// for the camera, which is to keep a rider's head in the picture too
+const withLift = (fighter, result) => ({ ...fighter, lift: findMount(restAfterResult(fighter, result)).lift });
+
 // entrance: as readEntrance has it. Returns whom a staged shot shows, or null while the chase has the camera
 function aimCamera(entrance, ticks, still) {
   const { match: { fighters, result, arena }, overTicks } = stage.flight;
   const shown = stage.staged.takeShot({ fighters, entrance, result, rocks: arena.rocks, overTicks, still });
-  if (!shown) stage.chase.follow(...fighters, ticks, still);
+  if (!shown) stage.chase.follow(...fighters.map(fighter => withLift(fighter, result)), ticks, still);
   return shown;
 }
 

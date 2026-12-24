@@ -4,6 +4,8 @@
 //                   spread over those ticks of the move, or left to run without them; { clip, share }
 //                   holds it that share of the way through
 //   turn(fighter)   { yaw, pitch }: radians the drawn body is turned and tipped on top of its own way
+//   mount(fighter)  of one on an animal: { lift, isLegless }: how many metres above the feet the body is
+//                   drawn, and whether its legs are gone, as with those turned into a horse
 //   create({ portrait })  builds what is drawn: { object, show({ match, casters, heads, glows, camera, time }),
 //                   dispose() }; portrait: the head picture of the fighter whose move it is, if they
 //                   have one; casters: who is in the move now; heads: where each fighter's head is
@@ -19,8 +21,10 @@ import { barbellLook } from './barbell.look.js';
 import { beerLook } from './beer.look.js';
 import { benchLook } from './bench.look.js';
 import { bookLook } from './book.look.js';
+import { centaurLook } from './centaur.look.js';
 import { chairLook } from './chair.look.js';
 import { eggLook } from './egg.look.js';
+import { elephantLook } from './elephant.look.js';
 import { foosballLook } from './foosball.look.js';
 import { footballLook } from './football.look.js';
 import { guitarLook } from './guitar.look.js';
@@ -40,8 +44,8 @@ import { tokensLook } from './tokens.look.js';
 import { trovanjeLook } from './trovanje.look.js';
 
 export const ABILITY_LOOKS = Object.freeze({
-  barbell: barbellLook, beer: beerLook, bench: benchLook, book: bookLook, chair: chairLook, egg: eggLook,
-  foosball: foosballLook, football: footballLook, guitar: guitarLook, headbutt: headbuttLook,
+  barbell: barbellLook, beer: beerLook, bench: benchLook, book: bookLook, centaur: centaurLook, chair: chairLook,
+  egg: eggLook, elephant: elephantLook, foosball: foosballLook, football: footballLook, guitar: guitarLook, headbutt: headbuttLook,
   levitation: levitationLook, pills: pillsLook, probaj: probajLook, psychic: psychicLook, pumpkin: pumpkinLook,
   skewer: skewerLook, sniff: sniffLook, tackle: tackleLook, tickets: ticketsLook, tiger: tigerLook,
   tokens: tokensLook, trovanje: trovanjeLook,

@@ -97,11 +97,18 @@ function cueAbility(fighter) {
 }
 
 const LEVEL = Object.freeze({ yaw: 0, pitch: 0 });
+const ON_FOOT = Object.freeze({ lift: 0, isLegless: false });
 
 // how a move turns and tips the drawn body on top of its own way
 export function findTurn(fighter) {
   if (fighter.state !== 'signature' && fighter.state !== 'super') return LEVEL;
   return findLook(fighter.ability.key).turn?.(fighter) ?? LEVEL;
+}
+
+// what a move has the drawn body sit on or turn into
+export function findMount(fighter) {
+  if (fighter.state !== 'signature' && fighter.state !== 'super') return ON_FOOT;
+  return findLook(fighter.ability.key).mount?.(fighter) ?? ON_FOOT;
 }
 
 // how the one a move has hold of is drawn, on top of their own way. holder: the other fighter

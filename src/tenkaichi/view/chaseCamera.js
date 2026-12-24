@@ -17,7 +17,7 @@ const SWING_SPEED = 3.5 / 60;                            // radians a tick: the 
 const OVERHEAD = 0.75;                                   // metres apart on the ground, under which one is over the other
 const EDGE_MARGIN = 1;                                   // the share of the half picture no one may leave
 // metres the camera shakes by when something heavy happens
-const JOLTS = Object.freeze({ hit: 0.03, launched: 0.12, guardBroken: 0.1, rockBroken: 0.1, ko: 0.2 });
+const JOLTS = Object.freeze({ hit: 0.03, stomped: 0.04, launched: 0.12, guardBroken: 0.1, rockBroken: 0.1, ko: 0.2 });
 const JOLT_FADE = 0.85, LEAST_JOLT = 0.005;              // share left after each tick
 const GROUND_CLEARANCE = 0.5;
 const AIM_MARGIN = 0.85, FRAME_MARGIN = 0.92;            // shares of the half picture
@@ -154,10 +154,11 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     jolt = Math.max(jolt, JOLTS[type] ?? 0);
   }
 
-  // me, them: sim fighters. still: the player asked for reduced motion, so nothing lags, swings or shakes.
+  // me, them: sim fighters; lift: metres one who rides is drawn above their feet. still: the player asked
+  // for reduced motion, so nothing lags, swings or shakes.
   function follow(me, them, ticks, still) {
-    const anchor = raise(me.pos, ANCHOR_HEIGHT), target = raise(them.pos, ANCHOR_HEIGHT);
-    const points = [me, them].flatMap(({ pos }) => [raise(pos, 0), raise(pos, STANDING_HEIGHT)]);
+    const anchor = raise(me.pos, ANCHOR_HEIGHT + (me.lift ?? 0)), target = raise(them.pos, ANCHOR_HEIGHT + (them.lift ?? 0));
+    const points = [me, them].flatMap(({ pos, lift = 0 }) => [raise(pos, 0), raise(pos, STANDING_HEIGHT + lift)]);
     const tipped = THREE.MathUtils.clamp(measurePitch(anchor, target) * PITCH_SHARE, -STEEPEST, STEEPEST);
     const wanted = { yaw: takeBearing(me, them), pitch: tipped, shoulder: pickShoulder(anchor.distanceTo(target)) };
     const swing = swingTowards(wanted, ticks, still);

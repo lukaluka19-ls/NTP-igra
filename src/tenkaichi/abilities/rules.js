@@ -6,8 +6,10 @@ import { barbell } from './barbell.rules.js';
 import { beer } from './beer.rules.js';
 import { bench } from './bench.rules.js';
 import { book } from './book.rules.js';
+import { centaur } from './centaur.rules.js';
 import { chair } from './chair.rules.js';
 import { egg } from './egg.rules.js';
+import { elephant } from './elephant.rules.js';
 import { foosball } from './foosball.rules.js';
 import { football } from './football.rules.js';
 import { guitar } from './guitar.rules.js';
@@ -27,8 +29,8 @@ import { tokens } from './tokens.rules.js';
 import { trovanje } from './trovanje.rules.js';
 
 export const ABILITY_RULES = Object.freeze({
-  barbell, beer, bench, book, chair, egg, foosball, football, guitar, headbutt, levitation, pills, probaj, psychic,
-  pumpkin, skewer, sniff, tackle, tickets, tiger, tokens, trovanje,
+  barbell, beer, bench, book, centaur, chair, egg, elephant, foosball, football, guitar, headbutt, levitation, pills,
+  probaj, psychic, pumpkin, skewer, sniff, tackle, tickets, tiger, tokens, trovanje,
 });
 
 export const findRules = (key, slot) => ABILITY_RULES[key] ?? STAND_INS[slot];

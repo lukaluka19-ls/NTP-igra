@@ -1,19 +1,21 @@
 // One fighter on screen: a body from the roster wearing the photo mask, animated by the sim's
 // state (see clips.js) and leaning into its flight, with a blob shadow under it in the air. A power-up
-// makes it bigger, which the sim does not.
+// makes it bigger, which the sim does not; a move may raise it onto an animal or take its legs.
 
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import MODEL_BY_FIGHTER from '../../../tools/models/roster.json' with { type: 'json' };
 import { STATES } from '../sim/states.js';
 import { createBlobShadow } from './blobShadow.js';
-import { findCarry, findTurn, pickCue } from './clips.js';
+import { findCarry, findMount, findTurn, pickCue } from './clips.js';
 import { createLean } from './lean.js';
 import { wearMask } from './mask.js';
 import { restAfterResult } from './restAfterResult.js';
 
 const TICKS_PER_SECOND = 60;
 const HEAD_BONE = 'Bip01_Head';     // three.js renames "Bip01 Head" on load
+const THIGH_BONES = Object.freeze(['Bip01_L_Thigh', 'Bip01_R_Thigh']);
+const SHRUNK = 0.001;               // of their size: legs drawn up into the hips
 const HIP_HEIGHT = 1;               // metres above the feet, where a leaning body pivots
 const GROWING = 8;                  // per second: how quickly a body takes its new size
 
@@ -101,10 +103,10 @@ function createPivot(body) {
 
   let size = 1;
   // carried: how one held is turned and tipped, which is not eased, as it may go round and round
-  function place({ pos, yaw, boost }, { pitch, roll }, spin, carried, seconds) {
+  function place({ pos, yaw, boost }, { pitch, roll }, spin, carried, lift, seconds) {
     size = THREE.MathUtils.damp(size, boost?.size ?? 1, GROWING, seconds);
     pivot.scale.setScalar(size);
-    pivot.position.set(pos.x, pos.y + HIP_HEIGHT * size, pos.z);    // the feet stay where they are
+    pivot.position.set(pos.x, pos.y + HIP_HEIGHT * size + lift, pos.z);    // the feet stay where they are
     pivot.rotation.set(pitch + carried.pitch, yaw + spin + carried.yaw, roll);
   }
   return { pivot, place };
@@ -118,6 +120,7 @@ export function createFighterView(files, character) {
   const body = cloneBody(files[modelOf(character)].scene);
   const animator = createAnimator(body, files.anims.animations);
   const headBone = body.getObjectByName(HEAD_BONE);
+  const thighs = THIGH_BONES.map(name => body.getObjectByName(name)).filter(Boolean);    // no clip scales them
   const head = new THREE.Vector3();     // where it is, for what is drawn on it
   const picture = pickPortrait(files, character);
   // worn now, while the body still stands as the idle clip starts, at the origin and facing +z
@@ -135,8 +138,10 @@ export function createFighterView(files, character) {
     const seen = restAfterResult(fighter, result, part);
     const seconds = ticks / TICKS_PER_SECOND;
     const turn = findTurn(seen);
-    place(seen, easeLean(seen, seconds, isLeaning(seen), turn.pitch), turn.yaw, findCarry(seen, other), seconds);
+    const { lift, isLegless } = findMount(seen);
+    place(seen, easeLean(seen, seconds, isLeaning(seen), turn.pitch), turn.yaw, findCarry(seen, other), lift, seconds);
     animator.animate(seen, seconds);
+    thighs.forEach(thigh => thigh.scale.setScalar(isLegless ? SHRUNK : 1));
     headBone.getWorldPosition(head);
     shadow.follow(seen.pos);
   }
