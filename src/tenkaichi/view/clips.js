@@ -1,4 +1,5 @@
-// Which clip of anims.glb a body plays for what the sim says it is doing. fade: seconds the clip
+// Which clip of anims.glb a body plays for what the sim says it is doing, or for the part it has
+// outside the fight (see restAfterResult.js). fade: seconds the clip
 // takes to come in. once: it plays one time, holds its last pose and starts again with every new
 // action; any other loops. at: its time follows the sim instead of running by itself. rate: how fast
 // it runs.
@@ -9,8 +10,7 @@ import { GET_UP_TICKS, HEAL_TICKS, perTick } from '../sim/tuning.js';
 
 const SMOOTH = 0.15, SETTLE = 0.1;
 const SNAPPY = 2 / 60;    // blows and hits have to show at once
-const RUN_PACE = perTick(6);      // the ground speed the feet of the run clip keep up with at rate 1
-const RUN_CONE = 0.6;             // share of the speed that has to go forward to run rather than glide
+const RUN_CONE = 0.6;             // share of the speed that has to go one way to run or back off rather than strafe
 
 const loop = (clip, changes) => Object.freeze({ clip, fade: SMOOTH, ...changes });
 const once = (clip, changes) => loop(clip, { once: true, fade: SNAPPY, ...changes });
@@ -44,18 +44,34 @@ const BLOW_CUES = Object.freeze(Object.fromEntries(
   Object.entries(BLOWS).map(([name, { clip }]) => [name, once(clip, { at: followBlow })])));
 const HIT_CUES = Object.freeze([once('hitHead'), once('hitGut')]);
 const AIMING = once('shoot', { at: () => SHOT_DRAWN });
-const RUNNING = loop('run'), GLIDING = loop('hover');
+const GLIDING = loop('hover');
+
+// pace: the ground speed at which the planted feet of the clip stay on their spot at rate 1
+const step = (clip, pace) => Object.freeze({ cue: loop(clip), pace });
+const STEPS = Object.freeze({
+  forward: step('run', perTick(6)),
+  back: step('backpedal', perTick(4.5)),
+  left: step('strafeLeft', perTick(4.2)),
+  right: step('strafeRight', perTick(4.2)),
+});
 
 const cueBlow = ({ attack }) => BLOW_CUES[attack.name];
 
 // hits in a row take turns between the two reactions
 const cueHit = ({ action }) => HIT_CUES[action % HIT_CUES.length];
 
-// sideways and backwards the feet leave the ground, since running legs would slide
+function pickStep(ahead, right, speed) {
+  if (ahead > speed * RUN_CONE) return STEPS.forward;
+  if (-ahead > speed * RUN_CONE) return STEPS.back;
+  return right > 0 ? STEPS.right : STEPS.left;
+}
+
+// the body faces the opponent, so which steps it takes depends on the way it moves against that
 function cueGroundMove(fighter) {
   const { ahead, right } = localizeVelocity({ vel: fighter.vel, heading: fighter.yaw });
   const speed = Math.hypot(ahead, right);
-  return ahead > speed * RUN_CONE ? { ...RUNNING, rate: speed / RUN_PACE } : GLIDING;
+  const { cue, pace } = pickStep(ahead, right, speed);
+  return { ...cue, rate: speed / pace };
 }
 
 // a cue, or how to find it, for every state of the sim
@@ -77,7 +93,15 @@ const CUES = Object.freeze({
   ko: once('ko'),
 });
 
+// the parts of the entrance and of the end of a match
+const PART_CUES = Object.freeze({
+  intro: once('intro', { fade: SMOOTH }),
+  victory: once('victory', { fade: SMOOTH }),
+  defeat: once('defeat', { fade: SMOOTH }),
+});
+
 export function pickCue(fighter) {
+  if (fighter.part) return PART_CUES[fighter.part];
   const cue = CUES[fighter.state];
   return typeof cue === 'function' ? cue(fighter) : cue;
 }

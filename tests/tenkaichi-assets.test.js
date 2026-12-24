@@ -14,8 +14,9 @@ const MAX_BYTES = 40 * 1024 * 1024;
 const MAX_REST_ANGLE = Math.PI / 180;
 const MAX_HEIGHT_GAP = 0.005;     // metres
 const CLIPS = [
-  'block', 'charge', 'chase', 'cross', 'dazed', 'down', 'drink', 'fly', 'getUp', 'hitGut', 'hitHead', 'hook',
-  'hover', 'idle', 'jab', 'kick', 'ko', 'launched', 'run', 'shoot', 'smash', 'smashCharge',
+  'backpedal', 'block', 'charge', 'chase', 'cross', 'dazed', 'defeat', 'down', 'drink', 'fly', 'getUp', 'hitGut',
+  'hitHead', 'hook', 'hover', 'idle', 'intro', 'jab', 'kick', 'ko', 'launched', 'run', 'shoot', 'smash',
+  'smashCharge', 'strafeLeft', 'strafeRight', 'victory',
 ];
 
 // roster.js loads pictures and saved wins as soon as it is imported, and Node has neither

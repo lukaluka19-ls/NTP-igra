@@ -17,6 +17,7 @@ from float_clips import author_floats  # noqa: E402
 from glb import strip_tracks  # noqa: E402
 from retarget import MANNEQUIN, RIGIFY, Cut, retarget  # noqa: E402
 from rocketbox import delete_body, import_model, shade_materials  # noqa: E402
+from step_clips import author_steps  # noqa: E402
 
 SOURCES = Path(os.environ.get('NTP_3D_TOOLS', 'E:/ntp-3d-tools'))
 OUTPUT = HERE.parents[1] / 'public' / 'tenkaichi'
@@ -26,8 +27,8 @@ RIG_MODEL = 'Sports_Male_04'
 PELVIS = 'Bip01 Pelvis'
 ANIMATIONS_ONLY = '--anims-only'
 FRAMES_PER_SECOND = 30
-# What the libraries have. They have no floating, kick or fitting reactions, so float_clips.py and
-# fight_clips.py pose those.
+# What the libraries have. They have no floating, kick or fitting reactions, so float_clips.py,
+# fight_clips.py and step_clips.py pose those.
 LIBRARIES = [
     ('ual1', 'AnimationLibrary_Godot_Standard.glb', RIGIFY, {
         'idle': [Cut('Idle_Loop')],
@@ -86,6 +87,7 @@ def build_animations():
     animated = copy_clips(rig)
     author_floats(rig, animated)
     author_fights(rig, animated)
+    author_steps(rig, animated)
     export_glb(path, export_animation_mode='NLA_TRACKS')
     strip_tracks(path, rotated=set(animated), translated={PELVIS})
     report(path)

@@ -57,12 +57,23 @@ function listCueFighters() {
   return [...plain, ...Object.keys(ATTACKS).map(name => attacking(name, 0))];
 }
 
-test('every state and every attack name has a clip in the animation file', () => {
-  for (const fighter of listCueFighters()) {
-    const what = fighter.attack?.name ?? fighter.state;
+// a fighter running on the ground at this velocity, in metres a second, while facing +z
+const moving = (x, z) => ({ state: 'run', yaw: 0, vel: { x: x / 60, y: 0, z: z / 60 } });
+const PARTS = ['intro', 'victory', 'defeat'];
+const WAYS = [moving(0, 9), moving(0, -9), moving(9, 0), moving(-9, 0)];
+const listPartFighters = () => PARTS.map(part => ({ ...createFighter('neven', 0, 0), part }));
+// the two reactions to a hit take turns
+const listStunned = () => [1, 2].map(action => ({ state: 'stunned', action }));
+
+test('every state, attack, part and way of moving has a clip, and every clip of the file is played', () => {
+  const played = new Set();
+  for (const fighter of [...listCueFighters(), ...listStunned(), ...listPartFighters(), ...WAYS]) {
+    const what = fighter.part ?? fighter.attack?.name ?? fighter.state;
     const cue = pickCue(fighter);
     assert.ok(cue && findClip(cue.clip), `${what} has no clip`);
+    played.add(cue.clip);
   }
+  assert.deepStrictEqual([...played].sort(), anims.animations.map(clip => clip.name).sort());
 });
 
 // the limb each blow is thrown with, and the hand a shot leaves from
@@ -166,13 +177,51 @@ test('a knocked out body holds the last pose', () => {
   assert.ok(near(body.into('ko', 600), 10));
 });
 
-test('a body runs forwards at the pace of the ground, and glides sideways and backwards', () => {
-  const moving = (x, z) => ({ state: 'run', yaw: 0, vel: { x: x / 60, y: 0, z: z / 60 } });
+test('a body runs forwards at the pace of the ground, and steps sideways and backwards facing ahead', () => {
   assert.strictEqual(pickCue(moving(0, 9)).clip, 'run');
   assert.ok(Math.abs(pickCue(moving(0, 9)).rate - 1.5) < 1e-9);
   assert.strictEqual(pickCue(moving(6, 6)).clip, 'run');
-  assert.strictEqual(pickCue(moving(9, 0)).clip, 'hover');
-  assert.strictEqual(pickCue(moving(0, -9)).clip, 'hover');
+  // facing +z, the left is towards +x
+  assert.strictEqual(pickCue(moving(9, 0)).clip, 'strafeLeft');
+  assert.strictEqual(pickCue(moving(-9, 0)).clip, 'strafeRight');
+  assert.strictEqual(pickCue(moving(-6, -6)).clip, 'backpedal');
+});
+
+// seconds between the frames the clips are keyed on
+const FRAME = 1 / 30;
+const GROUND = 0.085;    // metres: an ankle lower than this is planted
+
+// how fast, over the ground of the body, each planted stretch of a foot travels
+function measurePlanted(clip, foot) {
+  const frames = Math.round(findClip(clip).duration / FRAME);
+  const spots = Array.from({ length: frames }, (_, i) => locate(clip, i * FRAME, foot));
+  return spots.slice(1).map((spot, i) => [spots[i], spot])
+    .filter(pair => pair.every(({ y }) => y < GROUND))
+    .map(([from, to]) => ({ x: (to.x - from.x) / FRAME, z: (to.z - from.z) / FRAME }));
+}
+
+test('a planted foot stays on its spot while the body steps sideways or backwards over it', () => {
+  for (const [x, z] of [[9, 0], [-9, 0], [0, -9]]) {
+    const { clip, rate } = pickCue(moving(x, z));
+    for (const foot of ['Bip01_L_Foot', 'Bip01_R_Foot']) {
+      const speeds = measurePlanted(clip, foot);
+      assert.ok(speeds.length >= 2, `${clip}: ${foot} is hardly ever down`);
+      for (const speed of speeds) {
+        // the body covers this ground, so the foot has to go the other way as fast
+        const slide = Math.hypot(speed.x * rate + x, speed.z * rate + z);
+        assert.ok(slide < 0.9, `${clip}: ${foot} slides ${slide} m/s`);
+      }
+    }
+  }
+});
+
+test('the winner ends with a fist in the air, the beaten one bent over, and the entrance knocks fists', () => {
+  const end = clip => findClip(clip).duration;
+  const headAt = (clip, time) => locate(clip, time, 'Bip01_Head').y;
+  assert.ok(locate('victory', end('victory'), 'Bip01_R_Hand').y > headAt('victory', end('victory')) + 0.25);
+  assert.ok(headAt('defeat', end('defeat')) < headAt('idle', 0) - 0.25);
+  const hands = time => locate('intro', time, 'Bip01_L_Hand').distanceTo(locate('intro', time, 'Bip01_R_Hand'));
+  assert.ok(hands(0.45) < 0.35 && hands(0.2) > 0.7, `${hands(0.2)} then ${hands(0.45)}`);
 });
 
 test('a blow thrown in flight does not lean with the lunge', () => {

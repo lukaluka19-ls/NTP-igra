@@ -1,13 +1,29 @@
-// The sim stops moving whoever was not thrown once the match has its result, which would leave them
-// mid-blow or mid-flight for as long as the result stands. They are drawn at rest instead.
+// What a fighter is drawn doing where the fight does not say: their part in the entrance, and at the
+// end of a match. The sim stops moving whoever was not thrown once the match has its result, which
+// would leave them mid-blow or mid-flight for as long as it stands, so they are drawn at rest instead:
+// the winner in triumph, the beaten one slumped unless a blow has floored them.
 
 import { STATES } from '../sim/states.js';
 
 const STILL = Object.freeze({ x: 0, y: 0, z: 0 });
 
-const keepsPose = state => STATES[state].motion === 'thrown' || state === 'down';
+const isThrown = state => STATES[state].motion === 'thrown';
 
-export function restAfterResult(fighter, result) {
-  if (!result || keepsPose(fighter.state)) return fighter;
-  return { ...fighter, state: fighter.pos.y > 0 ? 'hover' : 'idle', vel: STILL, attack: null };
+// 'intro', 'victory', 'defeat' or null, for the fighter at this index
+// entrant: whose turn it is in the entrance, or null. result: the match's, or null
+export function pickPart(index, { entrant, result }) {
+  if (entrant !== null) return entrant === index ? 'intro' : null;
+  if (!result || result.winner === null) return null;    // still fighting, or a draw
+  return result.winner === index ? 'victory' : 'defeat';
+}
+
+// whether what the sim has of them is what is to be seen: the winner gets up, the others lie
+function keepsPose({ state }, part) {
+  return isThrown(state) || (state === 'down' && part !== 'victory');
+}
+
+export function restAfterResult(fighter, result, part = null) {
+  if (part === 'intro') return { ...fighter, part };
+  if (!result || keepsPose(fighter, part)) return fighter;
+  return { ...fighter, state: fighter.pos.y > 0 ? 'hover' : 'idle', vel: STILL, attack: null, part };
 }

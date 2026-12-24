@@ -2,7 +2,8 @@
 
 import { IDLE_INPUT } from '../sim/input.js';
 import {
-  DOUBLE_TAP_TICKS, GRID_BUTTONS, KEYS, MENU_BUTTONS, MENU_STICK_PUSH, PAD_BUTTONS, STICK_DEAD_ZONE, TAP_DIRECTIONS,
+  DOUBLE_TAP_TICKS, GRID_BUTTONS, KEPT_KEYS, KEYS, MENU_BUTTONS, MENU_STICK_PUSH, PAD_BUTTONS, STICK_DEAD_ZONE,
+  TAP_DIRECTIONS,
 } from './bindings.js';
 
 const isAnyOn = (codes, state) => codes.some(code => state[code]);
@@ -18,6 +19,12 @@ export function findGamepad() {
 
 export const wantsToLeave = pad => isDown(pad, PAD_BUTTONS.leave);
 export const wantsToPause = pressed => isAnyOn(KEYS.pause, pressed);
+
+// any button of a gamepad but those that pause
+export const isSkipHeld = pad =>
+  Boolean(pad?.buttons.some((button, i) => button.pressed && !PAD_BUTTONS.pause.includes(i)));
+// any key or mouse button that went down, but those kept for something else
+export const hasSkipPress = pressed => Object.keys(pressed).some(code => pressed[code] && !KEPT_KEYS.includes(code));
 
 const isAnyDown = (pad, buttons) => buttons.some(button => isDown(pad, button));
 // axis 0 is across and 1 is down; towards -1: the stick pushed left or up; towards 1: right or down

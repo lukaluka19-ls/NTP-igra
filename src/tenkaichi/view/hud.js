@@ -1,6 +1,6 @@
 // The 2D layer over the 3D view: each fighter's health, energy, guard and heal, the time, combos,
 // the way to an opponent out of sight and a small note on quality and frame rate; in training a
-// read-out in place of the time. Every reading is
+// read-out in place of the time; during the entrance, only a name. Every reading is
 // also written out, so none depends on colour, and sits on a dark plate, so it can be read against
 // any sky. It is drawn with the helpers of the 2D game, which paint on whatever context is set.
 
@@ -29,7 +29,10 @@ const CLOCK_Y = 45, CLOCK_SIZE = 40, CLOCK_WIDTH = 132;
 const TRAINING_SIZE = 30, TRAINING_WIDTH = 190;
 const LINES_Y = 80, LINE_GAP = 22, LINE_SIZE = 16, LINES_WIDTH = 290;
 const COMBO_Y = 200, COMBO_SIZE = 38;
-const BANNER_Y = 220, BANNER_SIZE = 90;
+// the banner moves up out of the way of a winner shown close up
+const BANNER_Y = 220, CLOSE_UP_BANNER_Y = 135, BANNER_SIZE = 90;
+const ENTRANT_Y = H - 112, ENTRANT_SIZE = 64;
+const HINT_Y = H - 48, HINT_SIZE = 22, HINT_WIDTH = 320;
 const NOTE_SIZE = 15, NOTE_GAP = 20, NOTE_WIDTH = 270;
 const ARROW_SIZE = 22, ARROW_LABEL_GAP = 52, ARROW_LABEL_SIZE = 20;
 
@@ -143,6 +146,13 @@ function paintNotes(notes) {
   notes.forEach((note, i) => plainText(note, W - 18, top + 4 + NOTE_GAP * (i + 0.5), NOTE_SIZE, TEXT, 'right'));
 }
 
+function paintEntrance({ name, isOwn, notes }) {
+  mkText(name, W / 2, ENTRANT_Y, ENTRANT_SIZE, isOwn ? 'gold' : 'red');
+  roundedBox((W - HINT_WIDTH) / 2, HINT_Y - 18, HINT_WIDTH, 36, 8, PLATE);
+  plainText('Press any button to skip', W / 2, HINT_Y, HINT_SIZE, TEXT);
+  paintNotes(notes);
+}
+
 export function createHud(canvas) {
   const context = canvas.getContext('2d');
 
@@ -154,21 +164,19 @@ export function createHud(canvas) {
     canvas.height = Math.round(H * RES);
   }
 
-  function paint({ names, vitals, clock, training, combos, banner, arrow, notes }) {
+  function paintFight({ names, vitals, clock, training, combos, banner, isCloseUp, arrow, notes }) {
     paintFighter(SIDES[0], names[0], vitals[0], ' · H');
     paintFighter(SIDES[1], names[1], vitals[1], '');
     if (training) paintTraining(training);
     else paintClock(clock);
     combos.forEach((hits, i) => paintCombo(SIDES[i], hits));
     if (arrow) paintArrow(arrow);
-    if (banner) mkText(banner, W / 2, BANNER_Y, BANNER_SIZE, 'gold');
+    if (banner) mkText(banner, W / 2, isCloseUp ? CLOSE_UP_BANNER_Y : BANNER_Y, BANNER_SIZE, 'gold');
     paintNotes(notes);
   }
 
-  // names, vitals ({ health, energy, guard, healUsed }) and combos (hits or null): the player's and
-  // the opponent's; clock: the time left as text; training: the lines shown instead of it, or null; banner: a word on how it ended, or null;
-  // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner
-  function draw(shown) {
+  // paints over a cleared canvas with the 2D game's helpers
+  function paintAfresh(paint, shown) {
     fitCanvas();
     context.setTransform(RES, 0, 0, RES, 0, 0);
     context.clearRect(0, 0, W, H);
@@ -179,5 +187,13 @@ export function createHud(canvas) {
       setContext(mainCtx);
     }
   }
-  return { draw };
+
+  // names, vitals ({ health, energy, guard, healUsed }) and combos (hits or null): the player's and
+  // the opponent's; clock: the time left as text; training: the lines shown instead of it, or null;
+  // banner: a word on how it ended, or null; isCloseUp: the winner fills the middle;
+  // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner
+  const draw = shown => paintAfresh(paintFight, shown);
+  // name: of who has stepped up; isOwn: whether that is the player
+  const drawEntrance = shown => paintAfresh(paintEntrance, shown);
+  return { draw, drawEntrance };
 }

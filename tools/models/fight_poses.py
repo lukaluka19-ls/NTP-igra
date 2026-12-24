@@ -174,6 +174,53 @@ CHASING = dict(
 CHASE_ONE = Pose(drop=-0.14, lean=10, **CHASING)
 CHASE_TWO = Pose(drop=-0.17, lean=13, **CHASING)
 
+# before and after the fight
+
+# fists knocked together in front of the chest, the entrance
+RELAXED = Pose(
+    nod=6,
+    limbs=mirror({'UpperArm': (0.28, 0, -1), 'Forearm': (0.12, 0.2, -1)}),
+)
+FISTS_APART = Pose(
+    drop=0.04, lean=-6, nod=-8,
+    limbs=mirror({'UpperArm': (0.9, 0.1, -0.35), 'Forearm': (0.25, 0.75, 0.55)}),
+    feet={'L': (0.08, 0, 0), 'R': (0.08, 0, 0)},
+)
+FISTS_MET = Pose(
+    drop=0.1, lean=10, nod=10,
+    limbs=mirror({'UpperArm': (0.75, 0.6, -0.4), 'Forearm': (-0.9, 0.55, 0.15)}),
+    feet={'L': (0.08, 0, 0), 'R': (0.08, 0, 0)},
+)
+
+# the winner: the right fist to the sky
+GATHERING = Pose(
+    drop=0.14, lean=12, nod=10,
+    limbs={'R UpperArm': (0.35, -0.3, -0.9), 'R Forearm': (0, 0.9, 0.1),
+           'L UpperArm': (0.35, -0.3, -0.9), 'L Forearm': (0, 0.9, 0.1)},
+    feet={'L': (0.09, 0, 0), 'R': (0.09, 0, 0)},
+)
+RAISED = dict(lean=-8, nod=-14, feet={'L': (0.09, 0, 0), 'R': (0.09, 0, 0)})
+FIST_HIGH = Pose(
+    limbs={'R UpperArm': (0.35, 0.15, 1), 'R Forearm': (0.02, 0.15, 1),
+           'L UpperArm': (0.6, -0.1, -0.8), 'L Forearm': (-0.35, 0.8, -0.3)}, **RAISED,
+)
+FIST_PUMPED = Pose(
+    limbs={'R UpperArm': (0.75, 0.3, 0.45), 'R Forearm': (-0.05, 0.3, 1),
+           'L UpperArm': (0.6, -0.1, -0.8), 'L Forearm': (-0.35, 0.8, -0.3)}, **RAISED,
+)
+
+# the beaten: sagging, then bent over with the arms hanging. The arms turn with the chest, so they
+# point forward against its lean to hang down.
+SAGGING = Pose(
+    drop=0.08, lean=16, nod=22, open_hands=True,
+    limbs=mirror({'UpperArm': (0.2, 0.25, -1), 'Forearm': (0.05, 0.4, -1)}),
+)
+BEATEN = Pose(
+    drop=0.17, shift=-0.08, lean=36, nod=30, open_hands=True,
+    limbs=mirror({'UpperArm': (0.18, 0.7, -1), 'Forearm': (-0.05, 0.9, -1)}),
+    feet={'L': (0.05, 0, 0), 'R': (0.05, 0, 0)},
+)
+
 CLIPS = {
     'hook': [Key(0, GUARD), Key(0.1, HOOK_WIND), Key(0.2, HOOK_OUT), Key(0.3, HOOK_THROUGH), Key(0.6, GUARD)],
     'kick': [Key(0, GUARD), Key(0.12, KICK_CHAMBER), Key(0.24, KICK_OUT), Key(0.36, KICK_OUT),
@@ -191,4 +238,7 @@ CLIPS = {
     'charge': [Key(0, POWER_LOW), Key(0.2, POWER_HIGH), Key(0.4, POWER_LOW)],
     'drink': [Key(0, GUARD), Key(0.22, DRINKING), Key(0.5, GULPING), Key(0.82, DRINKING), Key(1, GUARD)],
     'chase': [Key(0, CHASE_ONE), Key(0.25, CHASE_TWO), Key(0.5, CHASE_ONE)],
+    'intro': [Key(0, RELAXED), Key(0.22, FISTS_APART), Key(0.36, FISTS_MET), Key(0.6, FISTS_MET), Key(1, GUARD)],
+    'victory': [Key(0, GUARD), Key(0.3, GATHERING), Key(0.55, FIST_HIGH), Key(0.8, FIST_PUMPED), Key(1.05, FIST_HIGH)],
+    'defeat': [Key(0, GUARD), Key(0.5, SAGGING), Key(1.2, BEATEN)],
 }

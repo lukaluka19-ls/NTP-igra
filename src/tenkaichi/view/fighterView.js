@@ -118,9 +118,10 @@ export function createFighterView(files, character) {
   const object = new THREE.Group();
   object.add(pivot, shadow.mesh);
 
-  // fighter: its sim data; ticks: how many sim ticks passed since the last call; result: the match's
-  function show(fighter, ticks, result = null) {
-    const seen = restAfterResult(fighter, result);
+  // fighter: its sim data; ticks: how many sim ticks passed since the last call; result: the match's;
+  // part: theirs outside the fight, as pickPart names it
+  function show(fighter, ticks, result = null, part = null) {
+    const seen = restAfterResult(fighter, result, part);
     const seconds = ticks / TICKS_PER_SECOND;
     place(seen, easeLean(seen, seconds, isLeaning(seen)));
     animator.animate(seen, seconds);
