@@ -43,6 +43,9 @@ export const ABILITY_DAMAGE = Object.freeze({ signature: 10, super: 20 });
 export const DAZE_AGAIN_TICKS = 180;     // control a fighter has had before a move can daze them again
 export const DAZE_END_SPEED = perTick(12);    // thrown by the hit that ends such a daze
 export const SPIN_DAMAGE_TAKEN = 0.5;    // share taken by one who spins
+export const DEAD_STAGGER = perTick(3);    // one who drops dead topples back this fast
+export const DOOM_WARNING = 5 * TICKS_PER_SECOND;    // the last of the time to win in, ticked off each second
+export const DOOM_TICK_EVERY = TICKS_PER_SECOND;
 
 export const MAX_ENERGY = 100, CHARGE_GAIN = perTick(25);
 export const ENERGY_PER_DAMAGE_DEALT = 0.7, ENERGY_PER_DAMAGE_TAKEN = 1.2;

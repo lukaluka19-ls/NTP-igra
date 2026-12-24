@@ -2,6 +2,7 @@
 // them. looks.js is the view's. A key without rules of its own gets the stand-in for its slot.
 // How to add one: "3D abilities" in ARCHITECTURE.md.
 
+import { barbell } from './barbell.rules.js';
 import { beer } from './beer.rules.js';
 import { book } from './book.rules.js';
 import { chair } from './chair.rules.js';
@@ -9,16 +10,21 @@ import { egg } from './egg.rules.js';
 import { foosball } from './foosball.rules.js';
 import { football } from './football.rules.js';
 import { guitar } from './guitar.rules.js';
+import { headbutt } from './headbutt.rules.js';
+import { pills } from './pills.rules.js';
 import { probaj } from './probaj.rules.js';
 import { psychic } from './psychic.rules.js';
 import { pumpkin } from './pumpkin.rules.js';
+import { sniff } from './sniff.rules.js';
 import { STAND_INS } from './standIn.rules.js';
 import { tickets } from './tickets.rules.js';
+import { tiger } from './tiger.rules.js';
 import { tokens } from './tokens.rules.js';
 import { trovanje } from './trovanje.rules.js';
 
 export const ABILITY_RULES = Object.freeze({
-  beer, book, chair, egg, foosball, football, guitar, probaj, psychic, pumpkin, tickets, tokens, trovanje,
+  barbell, beer, book, chair, egg, foosball, football, guitar, headbutt, pills, probaj, psychic, pumpkin, sniff, tickets,
+  tiger, tokens, trovanje,
 });
 
 export const findRules = (key, slot) => ABILITY_RULES[key] ?? STAND_INS[slot];

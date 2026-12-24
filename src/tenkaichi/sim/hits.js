@@ -2,7 +2,8 @@
 // strike takes { attacker, defender, move, power, source }; source is where it comes from, which
 // decides the side that is hit and the way they are thrown. A move with isAbility is a signature's or
 // a super's: it gives its user no energy and no power-up changes it. A blow without a launch stuns,
-// with daze (ticks) and dazeHits it dazes, and it can leave the things ailments.js lists.
+// with daze (ticks) and dazeHits it dazes, and it can leave the things ailments.js lists. One that
+// grazes only costs health.
 
 import { afflict } from './ailments.js';
 import { aheadOf, isInFront, measureReach } from './body.js';
@@ -10,7 +11,7 @@ import { enter } from './fighter.js';
 import { MOVES, isActive } from './moves.js';
 import { STATES } from './states.js';
 import {
-  BODY_HEIGHT, CHIP_SHARE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, ENERGY_PER_DAMAGE_DEALT,
+  BODY_HEIGHT, CHIP_SHARE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, DEAD_STAGGER, ENERGY_PER_DAMAGE_DEALT,
   ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_CHASES, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS,
   SPIN_DAMAGE_TAKEN, STEEPEST_LAUNCH,
 } from './tuning.js';
@@ -208,7 +209,18 @@ function wound(match, blow) {
     return;
   }
   afflict(defender, move);
-  if (!goesThrough(defender, move)) affect(match, blow);
+  if (!move.graze && !goesThrough(defender, move)) affect(match, blow);
+}
+
+// falls down dead on the spot, with no blow and no attacker, as from too many pills
+export function dropDead(match, fighter) {
+  const ahead = aheadOf(fighter.yaw);
+  fighter.health = 0;
+  fighter.boost = null;
+  enter(fighter, 'ko');
+  Object.assign(fighter.vel, { x: -ahead.x * DEAD_STAGGER, y: 0, z: -ahead.z * DEAD_STAGGER });
+  report(match, 'overdose', fighter);
+  report(match, 'ko', fighter);
 }
 
 // a move's blow, from the body of its user unless it has a place of its own to come from (from:

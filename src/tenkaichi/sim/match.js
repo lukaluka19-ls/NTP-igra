@@ -7,7 +7,7 @@ import { cure, feelInput, wearAilments } from './ailments.js';
 import { isInFront, measureReach } from './body.js';
 import { freeHeld, lingerThings } from './casting.js';
 import { createFighter, enter } from './fighter.js';
-import { canBeHit, findBlows, landBlows } from './hits.js';
+import { canBeHit, dropDead, findBlows, landBlows, report } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { accelerate, coast, face, fly, home, keepHeading, rush, separate, steer, storeVelocity } from './movement.js';
 import { MOVES } from './moves.js';
@@ -15,7 +15,9 @@ import { copyRocks } from './rocks.js';
 import { moveShots, spawnShots } from './shots.js';
 import { STATES } from './states.js';
 import { practise } from './training.js';
-import { ARENA_RADIUS, CEILING, CHASE_SPEED, GUARD_REFILL, MATCH_TICKS, MAX_GUARD, START_GAP } from './tuning.js';
+import {
+  ARENA_RADIUS, CEILING, CHASE_SPEED, DOOM_TICK_EVERY, DOOM_WARNING, GUARD_REFILL, MATCH_TICKS, MAX_GUARD, START_GAP,
+} from './tuning.js';
 
 // abilities: for each fighter { signature, super }, the keys of their moves, as the caller's roster has them
 export function createMatch({ keys, seed, arena = {}, isTraining = false, abilities = [] }) {
@@ -127,6 +129,21 @@ function refillGuard(fighter, input) {
   fighter.guard = Math.min(MAX_GUARD, fighter.guard + GUARD_REFILL);
 }
 
+// one with a time to win in ticks down its last seconds, and drops dead when it is up
+function countDown(match, fighter) {
+  if (fighter.doom === 0) return false;
+  fighter.doom--;
+  if (fighter.doom > 0 && fighter.doom <= DOOM_WARNING && fighter.doom % DOOM_TICK_EVERY === 0) report(match, 'doomTick', fighter);
+  return fighter.doom === 0;
+}
+
+// after the blows of the tick, so that a knockout on the last one of them still wins
+function countDooms(match) {
+  const due = match.fighters.filter(fighter => countDown(match, fighter));
+  const isWon = match.fighters.some(fighter => fighter.health <= 0);
+  if (!match.isTraining && !isWon) due.forEach(fighter => dropDead(match, fighter));
+}
+
 const pickWinner = (first, second) => {
   if (first.health === second.health) return null;    // a draw
   return first.health > second.health ? 0 : 1;
@@ -159,6 +176,7 @@ function fight(match, inputs) {
   spawnShots(match);
   moveShots(match);
   lingerThings(match);
+  countDooms(match);
   freeHeld(match);
   fighters.forEach((fighter, i) => {
     nameMovement(fighter, felt[i]);

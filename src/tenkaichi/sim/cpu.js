@@ -22,6 +22,10 @@ const PARRY_EVERY = 26;       // and is tapped anew this often, in case a blow m
 const BLOCK_SHARE = 0.7, WAKE_BLOCK_SHARE = 0.9, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.3, CHASE_SHARE = 0.7;
 // against a move that comes at it, and one left lying in wait near it
 const RUSH_BLOCK_SHARE = 0.45, RUSH_DODGE_SHARE = 0.3, TRAP_DODGE_SHARE = 0.6;
+// against one who spins within reach
+const SPIN_BLOCK_SHARE = 0.4, SPIN_DODGE_SHARE = 0.35;
+// and against a thing that comes at it by itself
+const BEAST_BLOCK_SHARE = 0.35, BEAST_DODGE_SHARE = 0.4;
 // against a ball in play coming at it: how often it gets ready to meet it, and then to kick it back
 const BALL_BLOCK_SHARE = 0.2, BALL_MEET_SHARE = 0.6, KICK_BACK_SHARE = 0.5;
 const KICK_LEAD = 5, KICK_WITHIN = 1;    // it presses when the ball will be this near its body that many ticks on
@@ -34,6 +38,8 @@ const DASH_FROM = 6, ARRIVED = 0.8;
 const INTERCEPT_REACH = 2.4;        // from further out than a blow lunges, so that the guard is up in time
 const DANGER_REACH = 3, DANGER_SHOT = 9, DANGER_RUSH = 14;
 const HEAL_BELOW = 80;
+const ROOM = 8;            // metres between the bodies it takes a move to be at its best when thrown or run up
+const ROOM_TICKS = 45;     // it gives up getting that far after this long
 const ADAPT_TICKS = 60;    // with its controls swapped, this long before it has got the hang of it
 const TAP_GAP = 6;                    // ticks between the presses of a string
 const STUCK_STEP = 0.03, STUCK_TICKS = 30;
@@ -86,14 +92,26 @@ const affords = name => ({ me }) => me.energy >= ENERGY_COSTS[name];
 // the energy is there and the move's own rules find the moment right
 const suits = slot => sight => canCast(sight.me, slot) && findRules(sight.me.abilities[slot], slot).suits(sight);
 const SIGNATURE = perform('signature'), SUPER = perform('super');
+// the energy is there, the moment is not right this close but would be from further off
+const wantsRoom = sight => canCast(sight.me, 'signature') && !suits('signature')(sight)
+  && suits('signature')({ ...sight, reach: ROOM });
+// backs off until its signature suits, and casts it
+const makeRoom = () => plan(ROOM_TICKS,
+  (into, sight) => (suits('signature')(sight) ? { signature: true } : { z: -1, dash: true }),
+  sight => Boolean(STATES[sight.me.state].casts));
 // a signature that runs at them belongs to middle range too
 const suitsRush = sight => Boolean(findRules(sight.me.abilities.signature, 'signature').rushes) && suits('signature')(sight);
 const isLow = ({ me }) => me.energy < MAX_ENERGY / 2;
 
 // what it may do, by how far apart the two are: [weight, plan, only when]
 const CHOICES = Object.freeze({
-  close: [[34, punch(4)], [14, punch(2)], [24, smash], [8, guard], [7, backOff], [5, circle]],
-  guarded: [[60, smash], [20, punch(3)], [20, circle]],       // the opponent holds a block
+  close: [
+    [34, punch(4)], [14, punch(2)], [24, smash], [8, guard], [7, backOff], [5, circle],
+    [8, SIGNATURE, suits('signature')], [8, makeRoom, wantsRoom],
+  ],
+  guarded: [    // the opponent holds a block
+    [60, smash], [20, punch(3)], [20, circle], [12, SIGNATURE, suits('signature')], [12, makeRoom, wantsRoom],
+  ],
   middle: [
     [60, approach], [22, smallShot, affords('smallShot')], [10, circle], [8, gather, isLow],
     [3, SIGNATURE, suits('signature')], [9, SUPER, suits('super')],    // seldom: they are mostly for range
@@ -121,7 +139,11 @@ function nameSituation(sight) {
 const wantsDrink = ({ me, foe, reach }) =>
   !me.healUsed && me.health < HEAL_BELOW && (reach > FAR || STATES[foe.state].untouchable);
 
+// with a time to win in, it does not stand off
+const isPressed = ({ me, foe, reach }) => me.doom > 0 && reach > CLOSE && !STATES[foe.state].untouchable;
+
 function choosePlan(mind, sight) {
+  if (isPressed(sight)) return approach();
   if (wantsDrink(sight)) return drink();
   const open = CHOICES[nameSituation(sight)].filter(([, , isOpen]) => !isOpen || isOpen(sight));
   let roll = mind.random() * open.reduce((sum, [weight]) => sum + weight, 0);
@@ -153,11 +175,24 @@ function isAtHand(sight) {
 
 const isRushComing = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.isComing) && reach <= DANGER_RUSH;
 
-// 'blow', 'rush', 'shot', 'ball' or null
+const isSpinNear = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.spins) && reach <= DANGER_REACH;
+
+// whether a thing the opponent has left is too near by its own rules; charges: one that comes at it
+function isMenaced({ match, me, foe }, charges) {
+  const owner = match.fighters.indexOf(foe);
+  return match.things.some(thing => {
+    const rules = findRules(thing.key, thing.slot);
+    return thing.owner === owner && Boolean(rules.charges) === charges && Boolean(rules.menaces?.(thing, me));
+  });
+}
+
+// 'blow', 'spin', 'rush', 'beast', 'shot', 'ball' or null
 export function findThreat(sight) {
   const { me, foe, reach } = sight;
   if (BLOWS.includes(foe.state) && reach <= DANGER_REACH && isInFront(foe, me)) return 'blow';
+  if (isSpinNear(sight)) return 'spin';
   if (isRushComing(sight)) return 'rush';
+  if (isMenaced(sight, true)) return 'beast';
   const shot = findComingShot(sight);
   if (!shot) return null;
   return shot.isLive ? 'ball' : 'shot';
@@ -170,6 +205,8 @@ const meetBall = mind => (mind.random() < KICK_BACK_SHARE ? kickBack() : dodge(m
 // how often it blocks each kind of threat, and how often and how it gets out of the way
 const ANSWERS = Object.freeze({
   blow: { block: BLOCK_SHARE, cover: guard, evades: 0, evade: dodge },
+  spin: { block: SPIN_BLOCK_SHARE, cover: guard, evades: SPIN_DODGE_SHARE, evade: slipAway },
+  beast: { block: BEAST_BLOCK_SHARE, cover: brace, evades: BEAST_DODGE_SHARE, evade: dodge },
   rush: { block: RUSH_BLOCK_SHARE, cover: brace, evades: RUSH_DODGE_SHARE, evade: climbAway },
   shot: { block: SHOT_BLOCK_SHARE, cover: guard, evades: DODGE_SHARE, evade: dodge },
   ball: { block: BALL_BLOCK_SHARE, cover: guard, evades: BALL_MEET_SHARE, evade: meetBall },
@@ -185,14 +222,8 @@ function answerThreat(mind, sight) {
   return roll < evades + block ? cover() : null;
 }
 
-// a thing the opponent has left that its own rules call too near
-function isMenaced({ match, me, foe }) {
-  const owner = match.fighters.indexOf(foe);
-  return match.things.some(thing => thing.owner === owner && findRules(thing.key, thing.slot).menaces?.(thing, me));
-}
-
 function answerTrap(mind, sight) {
-  mind.trapTicks = isMenaced(sight) ? mind.trapTicks + 1 : 0;
+  mind.trapTicks = isMenaced(sight, false) ? mind.trapTicks + 1 : 0;
   return mind.trapTicks === REACTION && mind.random() < TRAP_DODGE_SHARE ? dodge(mind) : null;
 }
 
@@ -306,6 +337,9 @@ function endure(mind, { reach }) {
   return mind.covers && reach <= DANGER_REACH ? { ...input, block: true } : input;
 }
 
+// a move of its own that can be steered, as a spin, is taken to the opponent
+const isSteering = ({ me }) => Boolean(STATES[me.state].casts && me.ability.control);
+
 // what it asks for in order to get what it wants, once it is used to the swapped controls
 function compensate(mind, input) {
   if (mind.reversedTicks <= ADAPT_TICKS) return input;
@@ -316,6 +350,7 @@ function think(mind, match, index) {
   const sight = look(match, index);
   mind.reversedTicks = sight.me.reversed > 0 ? mind.reversedTicks + 1 : 0;
   if (STATES[sight.me.state].helpless) return endure(mind, sight);
+  if (isSteering(sight)) return compensate(mind, { ...IDLE_INPUT, ...headFor(sight) });
   decide(mind, sight);
   if (!mind.plan) return drop(mind);
   const input = { ...IDLE_INPUT, ...mind.plan.ask(mind.into, sight) };

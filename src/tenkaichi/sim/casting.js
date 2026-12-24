@@ -24,13 +24,16 @@ export function startCast(fighter, slot) {
   const { braces = false, spins = false, passes = false, control = 0, rushes = false } = findRules(key, slot);
   fighter.energy -= ENERGY_COSTS[slot];
   enter(fighter, slot);
+  if (spins) fighter.burn = null;    // one who starts to spin shakes it off
   // the flags are data, so that a move can change them as it goes
   fighter.ability = { key, slot, braces, spins, passes, control, rush: 0, isComing: rushes };
 }
 
 function boost(match, fighter, key) {
   const { slot } = fighter.ability;
-  fighter.boost = { ...findRules(key, slot).boost, key };
+  const { doom, ...power } = findRules(key, slot).boost;
+  fighter.boost = { ...power, key };
+  if (doom) fighter.doom ||= doom;    // a second dose does not buy more time
   report(match, 'powerUp', fighter, { ability: key });
 }
 

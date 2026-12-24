@@ -2,8 +2,8 @@
 // flying; punches do not stop it. Who scores celebrates. The stance, the kick and the celebration
 // last as in the 2D game. The run can only turn so fast, so a dash out of its way escapes it.
 
-import { STATES } from '../sim/states.js';
 import { ABILITY_DAMAGE, perTick } from '../sim/tuning.js';
+import { beginPhase, runPhase, runUp, suitsRunUp, takeStance } from './rushing.rules.js';
 
 export const STANCE_TICKS = 14, RUN_TICKS = 36, KICK_TICKS = 16;
 const RUN_SPEED = perTick(22), RUN_DRAG = 0.85;
@@ -18,22 +18,6 @@ const KICK = Object.freeze({
   push: perTick(8), blockstun: 24, guardDamage: 40,
 });
 
-function begin(cast, phase) {
-  Object.assign(cast.data, { phase, since: cast.tick });
-}
-
-function takeStance(cast, ticks) {
-  if (ticks < STANCE_TICKS) return false;
-  begin(cast, 'run');
-  Object.assign(cast.data, { rush: RUN_SPEED, rushTurn: RUN_TURN });
-  return false;
-}
-
-function runUp(cast, ticks) {
-  if (ticks >= RUN_TICKS || cast.data.isPast || cast.inReach(KICK_FROM)) begin(cast, 'kick');
-  return false;
-}
-
 // got through: not blocked, so that there is something to celebrate
 function swing(cast) {
   if (!cast.inReach(KICK_REACH) || !cast.strike(KICK)) return;
@@ -46,7 +30,7 @@ function kick(cast, ticks) {
   const isOut = ticks >= ACTIVE_FROM && ticks <= ACTIVE_TO;
   if (isOut && !cast.data.isKicked) swing(cast);
   if (ticks < KICK_TICKS) return false;
-  begin(cast, 'cheer');
+  beginPhase(cast, 'cheer');
   Object.assign(cast.data, { rush: 0, braces: false, isComing: false });
   return false;
 }
@@ -57,18 +41,16 @@ function cheer(cast, ticks) {
   return ticks >= CHEER_TICKS;
 }
 
-const PHASES = Object.freeze({ stance: takeStance, run: runUp, kick, cheer });
+const PHASES = Object.freeze({
+  stance: takeStance({ ticks: STANCE_TICKS, speed: RUN_SPEED, turn: RUN_TURN }),
+  run: runUp({ ticks: RUN_TICKS, from: KICK_FROM, then: 'kick' }),
+  kick,
+  cheer,
+});
 
 export const probaj = Object.freeze({
   braces: true,
   rushes: true,
-  suits: ({ foe, reach }) => {
-    const { untouchable, flying } = STATES[foe.state];
-    return reach >= SUITS_FROM && reach <= SUITS_TO && !untouchable && !flying;
-  },
-  update(cast) {
-    cast.data.phase ??= 'stance';
-    cast.data.since ??= 0;
-    return PHASES[cast.data.phase](cast, cast.tick - cast.data.since);
-  },
+  suits: suitsRunUp(SUITS_FROM, SUITS_TO),
+  update: cast => runPhase(cast, PHASES),
 });

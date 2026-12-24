@@ -22,12 +22,13 @@ export function formatClock(ticks) {
 const countDown = (words, ticks) => `${words} ${Math.ceil(ticks / TICKS_PER_SECOND)} s`;
 
 // what is on a fighter for a while, in words with the seconds left: a power-up and what hits have left
-export function listBadges({ boost, burn, heavyHead, reversed }) {
+export function listBadges({ boost, burn, heavyHead, reversed, doom }) {
   return [
     boost && countDown(findLook(boost.key).label, boost.ticks),
     burn && countDown(findLook(burn.key).label, burn.left),
     heavyHead > 0 && countDown('Heavy head', heavyHead),
     reversed > 0 && countDown('Controls swapped', reversed),
+    doom > 0 && `Win in ${Math.ceil(doom / TICKS_PER_SECOND)} s or die`,
   ].filter(Boolean);
 }
 
@@ -53,6 +54,7 @@ export function createShoutBoard(findCheer = () => undefined) {
   let sides = [];
   const say = (fighter, text) => { sides[fighter] = { text, left: SHOUT_LINGER }; };
   const hear = ({ type, fighter, state, ability }, calls) => {
+    if (type === 'overdose') say(fighter, 'TOO MANY PILLS!');
     if (type === 'cheer') {
       const words = findCheer(ability);
       if (words) say(fighter, words);

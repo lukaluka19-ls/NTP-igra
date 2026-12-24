@@ -2,11 +2,10 @@
 // scored, the fist up. The shout is the cheer.
 
 import * as THREE from 'three';
+import { drawStreak } from './streak.look.js';
 
 const STREAK = Object.freeze([1, 0.8, 0.15]);
-const STREAK_DOTS = 7, STREAK_SPACING = 0.9;    // dots, ticks of running between two
-const STREAK_SIZE = 0.8;                        // metres across at its head
-const RUN_HEIGHT = 0.9, AIRBORNE = 0.3;         // metres above the feet, and off the ground
+const AIRBORNE = 0.3;                           // metres off the ground
 const KICK_LEAD = 11, KICK_TAIL = 23;           // ticks of the clip's span before and after the kick begins
 
 function poseKick({ since }) {
@@ -22,19 +21,12 @@ const POSES = Object.freeze({
   cheer: fighter => (fighter.ability.isScored ? { clip: 'victory' } : rest(fighter)),
 });
 
-// only while running, so that it does not hide the leg of the kick
-function drawStreak(glows, { pos, vel, ability }) {
-  if (ability.phase !== 'run') return;
-  for (let k = 1; k <= STREAK_DOTS; k++) {
-    const left = 1 - k / (STREAK_DOTS + 1), back = k * STREAK_SPACING;
-    glows.add(pos.x - vel.x * back, pos.y + RUN_HEIGHT - vel.y * back, pos.z - vel.z * back, STREAK, left * STREAK_SIZE, left * 0.8);
-  }
-}
-
 // nothing solid: the streak goes into the shared glows
 function create() {
   const object = new THREE.Group();
-  const show = ({ casters, glows }) => casters.forEach(caster => drawStreak(glows, caster));
+  // only while running, so that it does not hide the leg of the kick
+  const show = ({ casters, glows }) => casters.filter(({ ability }) => ability.phase === 'run')
+    .forEach(caster => drawStreak(glows, caster, STREAK));
   return { object, show, dispose: () => object.removeFromParent() };
 }
 

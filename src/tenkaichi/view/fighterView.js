@@ -7,7 +7,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import MODEL_BY_FIGHTER from '../../../tools/models/roster.json' with { type: 'json' };
 import { STATES } from '../sim/states.js';
 import { createBlobShadow } from './blobShadow.js';
-import { pickCue } from './clips.js';
+import { findTurn, pickCue } from './clips.js';
 import { createLean } from './lean.js';
 import { wearMask } from './mask.js';
 import { restAfterResult } from './restAfterResult.js';
@@ -100,11 +100,11 @@ function createPivot(body) {
   pivot.add(body);
 
   let size = 1;
-  function place({ pos, yaw, boost }, { pitch, roll }, seconds) {
+  function place({ pos, yaw, boost }, { pitch, roll }, spin, seconds) {
     size = THREE.MathUtils.damp(size, boost?.size ?? 1, GROWING, seconds);
     pivot.scale.setScalar(size);
     pivot.position.set(pos.x, pos.y + HIP_HEIGHT * size, pos.z);    // the feet stay where they are
-    pivot.rotation.set(pitch, yaw, roll);
+    pivot.rotation.set(pitch, yaw + spin, roll);
   }
   return { pivot, place };
 }
@@ -133,7 +133,8 @@ export function createFighterView(files, character) {
   function show(fighter, ticks, result = null, part = null) {
     const seen = restAfterResult(fighter, result, part);
     const seconds = ticks / TICKS_PER_SECOND;
-    place(seen, easeLean(seen, seconds, isLeaning(seen)), seconds);
+    const turn = findTurn(seen);
+    place(seen, easeLean(seen, seconds, isLeaning(seen), turn.pitch), turn.yaw, seconds);
     animator.animate(seen, seconds);
     headBone.getWorldPosition(head);
     shadow.follow(seen.pos);

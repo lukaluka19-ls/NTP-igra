@@ -82,6 +82,7 @@ export const ABILITY_CUES = Object.freeze({
   slide: loop('slide'), ride: loop('ride'),
   idle: loop('idle'), hover: GLIDING, fly: loop('fly'), run: loop('run', { rate: 2 }),
   charge: loop('charge'), kick: once('kick'), victory: once('victory', { fade: SMOOTH }),
+  hitGut: once('hitGut'),
 });
 
 const spanning = (from, to) => ({ stateTicks }, duration) =>
@@ -90,6 +91,14 @@ const spanning = (from, to) => ({ stateTicks }, duration) =>
 function cueAbility(fighter) {
   const { clip, from, to } = findLook(fighter.ability.key).pose(fighter);
   return to ? { ...ABILITY_CUES[clip], at: spanning(from, to) } : ABILITY_CUES[clip];
+}
+
+const LEVEL = Object.freeze({ yaw: 0, pitch: 0 });
+
+// how a move turns and tips the drawn body on top of its own way
+export function findTurn(fighter) {
+  if (fighter.state !== 'signature' && fighter.state !== 'super') return LEVEL;
+  return findLook(fighter.ability.key).turn?.(fighter) ?? LEVEL;
 }
 
 // a cue, or how to find it, for every state of the sim

@@ -21,6 +21,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
     burn: null,          // health draining away: { left, rate, key }
     heavyHead: 0,        // ticks left of not flying up or down
     reversed: 0,         // ticks left of the stick working the wrong way round
+    doom: 0,             // ticks left to win the fight in before they drop dead
     dazeHits: 0,         // hits that a daze from a move still lasts through
     dazeWait: 0,         // ticks of control still needed before a move can daze them again
     tapTick: -PERFECT_REPEAT, isCleanTap: false,
