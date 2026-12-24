@@ -73,10 +73,10 @@ function actFreely(fighter, opponent, input) {
   else if (input.charge && !input.dash) enter(fighter, 'charge');    // a dash is not cut short to charge
 }
 
-// a fresh dash tap goes after a body that a blow has sent flying
+// a fresh dash tap goes after a body that a blow has sent flying; a heavy head keeps one from that
 function tryChase(fighter, opponent, input) {
   const isFlying = STATES[opponent.state].flying && opponent.isChaseable;
-  if (!input.dashTap || !isFlying || fighter.chases >= MAX_CHASES) return false;
+  if (!input.dashTap || !isFlying || fighter.chases >= MAX_CHASES || fighter.heavyHead > 0) return false;
   fighter.chases++;
   enter(fighter, 'chase');
   return true;

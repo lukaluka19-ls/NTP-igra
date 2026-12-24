@@ -31,6 +31,7 @@ const DASH_FROM = 6, ARRIVED = 0.8;
 const INTERCEPT_REACH = 2.4;        // from further out than a blow lunges, so that the guard is up in time
 const DANGER_REACH = 3, DANGER_SHOT = 9, DANGER_RUSH = 14;
 const HEAL_BELOW = 80;
+const ADAPT_TICKS = 60;    // with its controls swapped, this long before it has got the hang of it
 const TAP_GAP = 6;                    // ticks between the presses of a string
 const STUCK_STEP = 0.03, STUCK_TICKS = 30;
 const BLOWS = Object.freeze(['attack', 'smashCharge', 'smash', 'chase']);
@@ -283,22 +284,29 @@ function endure(mind, { reach }) {
   return mind.covers && reach <= DANGER_REACH ? { ...input, block: true } : input;
 }
 
+// what it asks for in order to get what it wants, once it is used to the swapped controls
+function compensate(mind, input) {
+  if (mind.reversedTicks <= ADAPT_TICKS) return input;
+  return { ...input, x: 0 - input.x, z: 0 - input.z };
+}
+
 function think(mind, match, index) {
   const sight = look(match, index);
+  mind.reversedTicks = sight.me.reversed > 0 ? mind.reversedTicks + 1 : 0;
   if (STATES[sight.me.state].helpless) return endure(mind, sight);
   decide(mind, sight);
   if (!mind.plan) return drop(mind);
   const input = { ...IDLE_INPUT, ...mind.plan.ask(mind.into, sight) };
   mind.into++;
   mind.isMoving = Boolean(input.x || input.y || input.z);
-  return input;
+  return compensate(mind, input);
 }
 
 // read(match, index): what it asks for the fighter at that index. One for each match.
 export function createCpu(seed) {
   const mind = {
     random: createRandom(seed), plan: null, into: 0, pause: 0,
-    threatTicks: 0, trapTicks: 0, launchTicks: 0, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
+    threatTicks: 0, trapTicks: 0, launchTicks: 0, reversedTicks: 0, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
   };
   return (match, index) => think(mind, match, index);
 }

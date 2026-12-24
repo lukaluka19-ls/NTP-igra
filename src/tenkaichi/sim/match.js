@@ -3,6 +3,7 @@
 // shots are the orbs in the air, things what a move has left behind (see casting.js); arena.rocks keeps the broken ones too, at no health.
 
 import { act, noteButtons } from './actions.js';
+import { cure, feelInput, wearAilments } from './ailments.js';
 import { isInFront, measureReach } from './body.js';
 import { freeHeld, lingerThings } from './casting.js';
 import { createFighter, enter } from './fighter.js';
@@ -43,18 +44,9 @@ function advanceTimers(fighter) {
   if (fighter.stun > 0) fighter.stun--;
 }
 
-// draining never takes the last point
-function drain(fighter) {
-  const { burn } = fighter;
-  if (!burn) return;
-  if (fighter.health > 1) fighter.health = Math.max(1, fighter.health - burn.rate);
-  burn.left--;
-  if (burn.left === 0) fighter.burn = null;
-}
-
 // what outlasts the state they were in when it began
-function wearOff(fighter) {
-  drain(fighter);
+function wearOff(fighter, tick) {
+  wearAilments(fighter, tick);
   if (fighter.dazeWait > 0 && !STATES[fighter.state].helpless) fighter.dazeWait--;
   if (fighter.boost && --fighter.boost.ticks === 0) fighter.boost = null;
 }
@@ -148,6 +140,7 @@ function judge(match) {
   match.result = { winner: pickWinner(first, second), by: isKnockedOut ? 'ko' : 'time' };
   match.shots = [];
   match.things = [];
+  match.fighters.forEach(cure);
   freeHeld(match);
 }
 
@@ -156,19 +149,20 @@ function fight(match, inputs) {
   fighters.forEach((fighter, i) => {
     noteButtons(match.tick, fighter, inputs[i]);
     advanceTimers(fighter);
-    wearOff(fighter);
+    wearOff(fighter, match.tick);
   });
-  pairUp(fighters).forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i]));
+  const felt = fighters.map((fighter, i) => feelInput(fighter, inputs[i]));
+  pairUp(fighters).forEach(([fighter, opponent], i) => act(match, fighter, opponent, felt[i]));
   pairUp(fighters).forEach(forgetCombo);
-  move(match, inputs);
+  move(match, felt);
   landBlows(match, findBlows(fighters));
   spawnShots(match);
   moveShots(match);
   lingerThings(match);
   freeHeld(match);
   fighters.forEach((fighter, i) => {
-    nameMovement(fighter, inputs[i]);
-    refillGuard(fighter, inputs[i]);
+    nameMovement(fighter, felt[i]);
+    refillGuard(fighter, felt[i]);
   });
   if (match.isTraining) practise(match);
   else judge(match);

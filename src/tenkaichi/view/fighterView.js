@@ -113,10 +113,12 @@ function createPivot(body) {
 export function createFighterView(files, character) {
   const body = cloneBody(files[modelOf(character)].scene);
   const animator = createAnimator(body, files.anims.animations);
+  const headBone = body.getObjectByName(HEAD_BONE);
+  const head = new THREE.Vector3();     // where it is, for what is drawn on it
   const picture = files[headOf(character)]?.image;
   // worn now, while the body still stands as the idle clip starts, at the origin and facing +z
   body.updateMatrixWorld(true);
-  const mask = picture ? wearMask(body.getObjectByName(HEAD_BONE), picture) : null;
+  const mask = picture ? wearMask(headBone, picture) : null;
   const { pivot, place } = createPivot(body);
   const easeLean = createLean();
   const shadow = createBlobShadow();
@@ -130,6 +132,7 @@ export function createFighterView(files, character) {
     const seconds = ticks / TICKS_PER_SECOND;
     place(seen, easeLean(seen, seconds, isLeaning(seen)), seconds);
     animator.animate(seen, seconds);
+    headBone.getWorldPosition(head);
     shadow.follow(seen.pos);
   }
 
@@ -139,5 +142,5 @@ export function createFighterView(files, character) {
     shadow.dispose();
     freeSkeletons(body);
   }
-  return { object, show, dispose };
+  return { object, head, show, dispose };
 }

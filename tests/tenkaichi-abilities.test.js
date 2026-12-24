@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { ABILITY_LOOKS, findLook } from '../src/tenkaichi/abilities/looks.js';
 import { ARM_TICKS, MAX_TRAPS, SPRING_TICKS } from '../src/tenkaichi/abilities/foosball.rules.js';
+import { REVERSED_TICKS } from '../src/tenkaichi/abilities/guitar.rules.js';
+import { DAZE_HITS } from '../src/tenkaichi/abilities/psychic.rules.js';
+import { HEAVY_TICKS } from '../src/tenkaichi/abilities/pumpkin.rules.js';
 import { ABILITY_RULES, ABILITY_SHOTS } from '../src/tenkaichi/abilities/rules.js';
 import { createCast } from '../src/tenkaichi/sim/casting.js';
 import { enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
@@ -12,10 +15,11 @@ import { MOVES, SHOTS } from '../src/tenkaichi/sim/moves.js';
 import { createRandom } from '../src/tenkaichi/sim/random.js';
 import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import {
-  ABILITY_DAMAGE, DAZE_AGAIN_TICKS, ENERGY_COSTS, ENERGY_PER_DAMAGE_TAKEN, MAX_ENERGY, MAX_HEALTH,
+  ABILITY_DAMAGE, DAZE_AGAIN_TICKS, ENERGY_COSTS, ENERGY_PER_DAMAGE_TAKEN, MAX_CHASES, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
 import { createCpu } from '../src/tenkaichi/sim/cpu.js';
 import { BOOSTS } from '../src/constants/fighter.js';
+import { listBadges } from '../src/tenkaichi/view/hudReadouts.js';
 import { createInputReader } from '../src/tenkaichi/input/readInput.js';
 
 const SECOND = 60;
@@ -35,6 +39,12 @@ const CHAIR = { signature: 'chair', super: 'none' };
 const BEER = { signature: 'beer', super: 'none' };
 const PROBAJ = { signature: 'probaj', super: 'none' };
 const FOOSBALL = { signature: 'foosball', super: 'none' };
+const TOKENS = { signature: 'tokens', super: 'none' };
+const TROVANJE = { signature: 'trovanje', super: 'none' };
+const PUMPKIN = { signature: 'pumpkin', super: 'none' };
+const GUITAR = { signature: 'guitar', super: 'none' };
+const PSYCHIC = { signature: 'psychic', super: 'none' };
+const LASTING = [TOKENS, TROVANJE, PUMPKIN, GUITAR, PSYCHIC];
 
 // the two facing each other, `gap` metres apart along z, both full of energy
 function duel({ abilities = CHAIR, gap = 14, height = 0, rocks = [], energy = MAX_ENERGY } = {}) {
@@ -373,6 +383,154 @@ test('three traps wait at most, and a fourth takes the oldest one away', () => {
   assert.deepStrictEqual(match.things.map(trap => trap.pos.x), spots.slice(1));
 });
 
+// ---------- shots with lasting effects ----------
+
+const EFFECTS_OVER = 6 * SECOND;    // longer than any of them lasts
+
+// casts it and waits for it to reach the other one
+function meet(abilities, second, options) {
+  const match = duel({ abilities, ...options });
+  const [, b] = match.fighters;
+  tick(match, SIGNATURE, second);
+  until(match, () => b.health < MAX_HEALTH, IDLE_INPUT, second);
+  return match;
+}
+
+test('each of the lasting shots takes 10 in all, once its effect has ended', () => {
+  for (const abilities of LASTING) {
+    const match = meet(abilities);
+    hold(match, EFFECTS_OVER);
+    const [a, b] = match.fighters;
+    assert.ok(Math.abs(lost(b) - ABILITY_DAMAGE.signature) < SLACK, `${abilities.signature} ${lost(b)}`);
+    assert.deepStrictEqual([b.burn, b.heavyHead, b.reversed], [null, 0, 0], abilities.signature);
+    assert.strictEqual(a.health, MAX_HEALTH);
+  }
+});
+
+test('tokens and poison do part of it at once and drain the rest away', () => {
+  for (const [abilities, ticks] of [[TOKENS, 130], [TROVANJE, 150]]) {
+    const match = meet(abilities);
+    const [, b] = match.fighters;
+    const atOnce = lost(b);
+    assert.ok(atOnce < ABILITY_DAMAGE.signature / 2, `${abilities.signature} ${atOnce}`);
+    hold(match, ticks - 1);
+    assert.deepStrictEqual([b.burn.left, b.burn.key], [1, abilities.signature]);
+    tick(match);
+    assert.strictEqual(b.burn, null);
+  }
+});
+
+test('a heavy head keeps one from flying up or down, by the stick or at the other one, for 3 s', () => {
+  const match = meet(PUMPKIN, IDLE_INPUT, { height: 10 });
+  const [a, b] = match.fighters;
+  assert.strictEqual(b.heavyHead, HEAVY_TICKS);
+  until(match, () => b.state === 'hover');
+  const height = b.pos.y;
+  hold(match, 30, IDLE_INPUT, press({ y: 1 }));
+  hold(match, 30, IDLE_INPUT, press({ y: -1, dash: true }));
+  a.pos.y = 30;
+  hold(match, 30, IDLE_INPUT, press({ z: 1 }));
+  assert.strictEqual(b.pos.y, height);
+  hold(match, HEAVY_TICKS);
+  hold(match, 30, IDLE_INPUT, press({ y: 1 }));
+  assert.ok(b.pos.y > height + 1, `${b.pos.y}`);
+});
+
+test('a heavy head keeps one from giving chase', () => {
+  for (const [heavyHead, state] of [[0, 'chase'], [60, 'idle']]) {
+    const match = duel({ gap: 6 });
+    const [a, b] = match.fighters;
+    enter(b, 'launched');
+    b.isChaseable = true;
+    a.heavyHead = heavyHead;
+    tick(match, press({ dashTap: true }));
+    assert.strictEqual(a.state, state);
+  }
+});
+
+test('the riff swaps left and right, forward and back, for 240 ticks', () => {
+  const match = meet(GUITAR);
+  const [, b] = match.fighters;
+  assert.strictEqual(b.reversed, REVERSED_TICKS);
+  until(match, () => b.state === 'idle');
+  const forwards = press({ z: 1 }), right = press({ x: 1 });
+  const before = { ...b.pos };
+  hold(match, 20, IDLE_INPUT, forwards);
+  assert.ok(b.pos.z > before.z + 1, 'forward should lead away');
+  const aside = b.pos.x;
+  hold(match, 20, IDLE_INPUT, right);
+  // the second fighter faces -z, so their right is +x once swapped
+  assert.ok(b.pos.x < aside - 1, `${aside} -> ${b.pos.x}`);
+  until(match, () => b.reversed === 0);
+  hold(match, 20);
+  const after = b.pos.z;
+  hold(match, 20, IDLE_INPUT, forwards);
+  assert.ok(b.pos.z < after - 1, 'forward should lead back');
+});
+
+test('the wave dazes through hits and the third throws them, and not again straight away', () => {
+  const match = meet(PSYCHIC);
+  const [, b] = match.fighters;
+  assert.deepStrictEqual([b.state, b.dazeHits], ['dazed', DAZE_HITS]);
+  for (let hit = 1; hit < DAZE_HITS; hit++) land(match, {});
+  assert.strictEqual(b.state, 'dazed');
+  land(match, {});
+  assert.strictEqual(b.state, 'launched');
+
+  const again = meet(PSYCHIC);
+  const [a, c] = again.fighters;
+  until(again, () => c.state === 'idle' && a.state === 'idle');
+  Object.assign(a, { energy: MAX_ENERGY });
+  const health = c.health;
+  tick(again, SIGNATURE);
+  until(again, () => c.health < health);
+  assert.strictEqual(c.state, 'stunned');
+});
+
+test('a move that only staggers leaves no chase in the combo it begins', () => {
+  const match = duel();
+  const [a] = match.fighters;
+  land(match, {});
+  assert.strictEqual(a.chases, MAX_CHASES);
+  const thrown = duel();
+  land(thrown, { launch: 0.2 });
+  assert.strictEqual(thrown.fighters[0].chases, 0);
+});
+
+test('whatever a hit has left goes with the result', () => {
+  const match = duel({ gap: 30 });
+  const [, b] = match.fighters;
+  land(match, { burn: { ticks: 90, damage: 6 }, heavyHead: 60, reverse: 60 });
+  match.timeLeft = 1;
+  tick(match);
+  assert.deepStrictEqual([b.burn, b.heavyHead, b.reversed], [null, 0, 0]);
+});
+
+test('the HUD says in words what is on a fighter, with the seconds left', () => {
+  const [a] = duel().fighters;
+  assert.deepStrictEqual(listBadges(a), []);
+  a.boost = { ...ABILITY_RULES.beer.boost, key: 'beer' };
+  a.burn = { left: 90, rate: 0.05, key: 'trovanje' };
+  Object.assign(a, { heavyHead: 180, reversed: 1 });
+  assert.deepStrictEqual(listBadges(a), ['Beer power 6 s', 'Poisoned 2 s', 'Heavy head 3 s', 'Controls swapped 1 s']);
+});
+
+test('with its controls swapped, the computer gets the hang of it and comes on again', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const match = duel({ gap: 20 });
+    const [a, b] = match.fighters;
+    const cpu = createCpu(seed);
+    b.reversed = 10 * SECOND;
+    b.energy = 0;
+    let nearest = Infinity;
+    for (let i = 0; i < 8 * SECOND; i++) {
+      step(match, [IDLE_INPUT, cpu(match, 1)]);
+      nearest = Math.min(nearest, Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z));
+    }
+    assert.ok(nearest < 2.5, `seed ${seed}: no nearer than ${nearest}`);
+  }
+});
+
 // ---------- the stand-in and the buttons ----------
 
 test('a move without rules of its own throws one shot, with the damage of its slot', () => {
@@ -505,12 +663,12 @@ test('draining takes its damage over time, but never the last point', () => {
   assert.deepStrictEqual([b.health, match.result], [1, null]);
 });
 
-test('a blocked hit leaves no draining and no daze', () => {
+test('a blocked hit leaves nothing behind: no draining, daze, heavy head or swapped controls', () => {
   const match = duel({ gap: 1.2 });
   const [, b] = match.fighters;
   hold(match, 2, IDLE_INPUT, BLOCK);
-  land(match, { ...DAZE, burn: { ticks: 90, damage: 6 } });
-  assert.deepStrictEqual([b.state, b.burn], ['block', null]);
+  land(match, { ...DAZE, burn: { ticks: 90, damage: 6 }, heavyHead: 60, reverse: 60 });
+  assert.deepStrictEqual([b.state, b.burn, b.heavyHead, b.reversed], ['block', null, 0, 0]);
 });
 
 // ---------- holding and leaving things behind ----------
@@ -642,8 +800,9 @@ test('the computer uses probaj and the trap, and the same seeds give the same fi
 });
 
 // how the computer comes out of one move of the other one's: the first thing that reaches it, or 'clear'
-function answer(seed, abilities, gap) {
+function answer(seed, abilities, gap, energy) {
   const match = duel({ abilities, gap });
+  match.fighters[1].energy = energy;
   const cpu = createCpu(seed);
   step(match, [SIGNATURE, cpu(match, 1)]);
   for (let i = 0; i < 3 * SECOND; i++) {
@@ -654,11 +813,33 @@ function answer(seed, abilities, gap) {
   return 'clear';
 }
 
-function countAnswers(abilities, gap) {
+function countAnswers(abilities, gap, energy = MAX_ENERGY) {
   const counts = { hit: 0, blocked: 0, perfect: 0, clear: 0 };
-  for (let seed = 1; seed <= 100; seed++) counts[answer(seed, abilities, gap)]++;
+  for (let seed = 1; seed <= 100; seed++) counts[answer(seed, abilities, gap, energy)]++;
   return counts;
 }
+
+test('the computer uses the lasting shots, and the same seeds give the same fight', () => {
+  const play = (seed, pair) => fight(seed, pair, ENERGY_COSTS.super - 1);
+  for (const pair of [[TOKENS, TROVANJE], [PUMPKIN, GUITAR], [PSYCHIC, TOKENS]]) {
+    const unused = new Set(pair.map(abilities => abilities.signature));
+    for (let seed = 1; unused.size > 0; seed++) {
+      assert.ok(seed <= 40, `never used: ${[...unused].join()}`);
+      const first = play(seed, pair);
+      first.used.forEach(key => unused.delete(key));
+      assert.deepStrictEqual(play(seed, pair).match, first.match, `seed ${seed}`);
+    }
+  }
+});
+
+test('the computer blocks each of the lasting shots or gets out of its way some of the time, and is not sure to', () => {
+  for (const abilities of LASTING) {
+    // without energy of its own, so that it is not busy with a move of its own
+    const counts = countAnswers(abilities, 12, 0);
+    const stopped = counts.blocked + counts.perfect + counts.clear;
+    assert.ok(stopped >= 15 && counts.hit >= 20, `${abilities.signature} ${JSON.stringify(counts)}`);
+  }
+});
 
 test('the computer blocks probaj or gets out of its way some of the time, and is not sure to', () => {
   const counts = countAnswers(PROBAJ, 9);
@@ -707,6 +888,41 @@ test('a combo stays within 25 damage, also one that a move begins', () => {
     const { worst, afterAbility } = findWorstCombo(abilities);
     assert.ok(worst >= ABILITY_DAMAGE.signature && worst <= COMBO_CEILING, `${abilities.signature} ${worst}`);
     assert.ok(afterAbility >= 2, `nothing followed ${abilities.signature}`);
+  }
+});
+
+// random presses from the moment one of the shots has met the other one at close quarters, as when its
+// thrower has reached them while it flew
+function findWorstFollowUp(shot, seeds = 300) {
+  let worst = 0, followed = 0;
+  for (let seed = 1; seed <= seeds; seed++) {
+    const random = createRandom(seed);
+    const match = duel({ gap: 1.2, height: 20 });
+    const [a, b] = match.fighters;
+    land(match, shot);
+    let isHeld = false, last = a.combo.damage;
+    // less than before means that they had control again and a new combo began
+    while (a.combo.hits > 0 && a.combo.damage >= last) {
+      last = a.combo.damage;
+      const wasHeld = isHeld;
+      if (random() < 0.15) isHeld = !isHeld;
+      tick(match, press({ z: 1, melee: isHeld && !wasHeld, meleeHeld: isHeld, dashTap: random() < 0.15 }));
+      if (a.combo.damage >= last) {
+        worst = Math.max(worst, a.combo.damage);
+        followed = Math.max(followed, a.combo.hits);
+      }
+      b.health = MAX_HEALTH;
+    }
+  }
+  return { worst, followed };
+}
+
+test('a combo that a lasting shot begins stays within 25 damage, its draining included', () => {
+  for (const name of ['swarm', 'poison', 'pumpkin', 'riff', 'psychic']) {
+    const shot = ABILITY_SHOTS[name];
+    const { worst, followed } = findWorstFollowUp(shot);
+    assert.ok(followed >= 3, `${name}: only ${followed} hits`);
+    assert.ok(worst + (shot.burn?.damage ?? 0) <= COMBO_CEILING + SLACK, `${name} ${worst}`);
   }
 });
 

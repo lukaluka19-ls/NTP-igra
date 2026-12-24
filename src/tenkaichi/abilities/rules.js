@@ -5,10 +5,15 @@
 import { beer } from './beer.rules.js';
 import { chair } from './chair.rules.js';
 import { foosball } from './foosball.rules.js';
+import { guitar } from './guitar.rules.js';
 import { probaj } from './probaj.rules.js';
+import { psychic } from './psychic.rules.js';
+import { pumpkin } from './pumpkin.rules.js';
 import { STAND_INS } from './standIn.rules.js';
+import { tokens } from './tokens.rules.js';
+import { trovanje } from './trovanje.rules.js';
 
-export const ABILITY_RULES = Object.freeze({ beer, chair, foosball, probaj });
+export const ABILITY_RULES = Object.freeze({ beer, chair, foosball, guitar, probaj, psychic, pumpkin, tokens, trovanje });
 
 export const findRules = (key, slot) => ABILITY_RULES[key] ?? STAND_INS[slot];
 

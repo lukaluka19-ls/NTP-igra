@@ -19,6 +19,27 @@ export function createPart(solid, colour, at = [0, 0, 0], turn = [0, 0, 0]) {
   return paint(solid, colour);
 }
 
+// puts a copy at a thing that flies, its +z the way it goes
+export function placeAlong(pool, { pos, vel }, roll = 0) {
+  const pitch = -Math.atan2(vel.y, Math.hypot(vel.x, vel.z));
+  pool.place(pos.x, pos.y, pos.z, pitch, Math.atan2(vel.x, vel.z), roll);
+}
+
+// several pools shown and freed as one: { object, begin, end, dispose }
+export function groupPools(pools) {
+  const object = new THREE.Group();
+  object.add(...pools.map(pool => pool.object));
+  return {
+    object,
+    begin: () => pools.forEach(pool => pool.begin()),
+    end: () => pools.forEach(pool => pool.end()),
+    dispose() {
+      object.removeFromParent();
+      pools.forEach(pool => pool.dispose());
+    },
+  };
+}
+
 // copies of one prop, as many as `count`: begin(), place(position, rotation) each one shown, end()
 export function createPropPool(parts, count, finish = {}) {
   const geometry = mergeGeometries(parts);

@@ -1,6 +1,7 @@
 // What the HUD works out from the fight before it draws it.
 
 import * as THREE from 'three';
+import { findLook } from '../abilities/looks.js';
 import { MAX_HEALTH } from '../sim/tuning.js';
 
 const TICKS_PER_SECOND = 60;
@@ -16,6 +17,18 @@ export const fillSegments = health => Array.from({ length: HEALTH_SEGMENTS },
 export function formatClock(ticks) {
   const seconds = Math.ceil(ticks / TICKS_PER_SECOND);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+const countDown = (words, ticks) => `${words} ${Math.ceil(ticks / TICKS_PER_SECOND)} s`;
+
+// what is on a fighter for a while, in words with the seconds left: a power-up and what hits have left
+export function listBadges({ boost, burn, heavyHead, reversed }) {
+  return [
+    boost && countDown(findLook(boost.key).label, boost.ticks),
+    burn && countDown(findLook(burn.key).label, burn.left),
+    heavyHead > 0 && countDown('Heavy head', heavyHead),
+    reversed > 0 && countDown('Controls swapped', reversed),
+  ].filter(Boolean);
 }
 
 // The sim forgets a combo as soon as the other one has control again. Here it stays a moment longer.

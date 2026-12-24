@@ -137,6 +137,18 @@ function watchFighter(state) {
   return { show, change: next => { state = next; } };
 }
 
+test('a fighter with a head picture wears it, and the view tells where the head is', t => {
+  const context = { drawImage() {}, fillRect() {} };
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  t.after(() => delete globalThis.document);
+  const files = { ...createStandIn(), 'head:neven': { image: { width: 100, height: 200 } } };
+  const view = createFighterView(files, { key: 'neven' });
+  view.show({ pos: { x: 3, y: 5, z: 0 }, yaw: 0, vel: { x: 0, y: 0, z: 0 }, state: 'idle' }, 6);
+  assert.ok(view.object.getObjectByName('mask'));
+  // the stand-in's only bone sits a metre above the feet while idle, the body pivoting a metre up
+  assert.deepStrictEqual(view.head.toArray(), [3, 6, 0]);
+});
+
 test('a new state fades its clip in over 0.15 seconds', () => {
   const fighter = watchFighter('idle');
   assert.strictEqual(fighter.show(6), 1);

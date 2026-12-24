@@ -1,17 +1,18 @@
 // Which blows reach their target this tick, and what a blow or a shot does to whoever it meets.
 // strike takes { attacker, defender, move, power, source }; source is where it comes from, which
 // decides the side that is hit and the way they are thrown. A move with isAbility is a signature's or
-// a super's: it gives its user no energy and no power-up changes it. A blow without a launch stuns;
-// with burn ({ ticks, damage }) it drains health after, with daze (ticks) and dazeHits it dazes.
+// a super's: it gives its user no energy and no power-up changes it. A blow without a launch stuns,
+// with daze (ticks) and dazeHits it dazes, and it can leave the things ailments.js lists.
 
+import { afflict } from './ailments.js';
 import { aheadOf, isInFront, measureReach } from './body.js';
 import { enter } from './fighter.js';
 import { MOVES, isActive } from './moves.js';
 import { STATES } from './states.js';
 import {
   BODY_HEIGHT, CHIP_SHARE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, ENERGY_PER_DAMAGE_DEALT,
-  ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS, SPIN_DAMAGE_TAKEN,
-  STEEPEST_LAUNCH,
+  ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_CHASES, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS,
+  SPIN_DAMAGE_TAKEN, STEEPEST_LAUNCH,
 } from './tuning.js';
 
 export function canBeHit(fighter, move) {
@@ -183,23 +184,22 @@ function affect(match, blow) {
 // one who spins goes on through everything; one braced, through what neither throws nor dazes
 const goesThrough = ({ ability }, move) => Boolean(ability?.spins || (ability?.braces && !move.launch && !move.daze));
 
-const startBurn = ({ ticks, damage }) => ({ left: ticks, rate: damage / ticks });
-
 function wound(match, blow) {
   const { attacker, defender, move } = blow;
-  const isSpinning = Boolean(defender.ability?.spins);
   const least = match.isTraining ? 1 : 0;    // nobody drops in training
-  const taken = isSpinning ? SPIN_DAMAGE_TAKEN : 1;
+  const taken = defender.ability?.spins ? SPIN_DAMAGE_TAKEN : 1;
   const damage = Math.min(measureDamage(blow) * taken, defender.health - least);
   takeHealth(blow, damage);
   attacker.combo.hits++;
   attacker.combo.damage += damage;
+  // a move that only staggers is a strong opening, so no chase may stretch the combo it begins
+  if (move.isAbility && !move.launch) attacker.chases = MAX_CHASES;
   report(match, 'hit', defender);
   if (defender.health <= 0) {
     knockOut(match, blow);
     return;
   }
-  if (move.burn && !isSpinning) defender.burn = startBurn(move.burn);
+  afflict(defender, move);
   if (!goesThrough(defender, move)) affect(match, blow);
 }
 

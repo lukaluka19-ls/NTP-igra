@@ -33,7 +33,7 @@ import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.j
 import { createFrameClock } from '../view/frameClock.js';
 import { createHud } from '../view/hud.js';
 import {
-  createComboBoard, createShoutBoard, createTrainingBoard, formatClock, locateArrow,
+  createComboBoard, createShoutBoard, createTrainingBoard, formatClock, listBadges, locateArrow,
 } from '../view/hudReadouts.js';
 import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
@@ -332,7 +332,7 @@ function drawFight() {
   stage.benchEffect?.show(player.pos, opponent.pos, match.tick, isEffectOn(match.tick));
   news.forEach(stage.chase.react);
   const shown = aimCamera(entrance, ticks, still);
-  stage.effects.show({ match, cues: news, ticks, time, camera });
+  stage.effects.show({ match, cues: news, ticks, time, camera, heads: stage.views.map(fighterView => fighterView.head) });
   if (!still) stage.arena.ripple(time / 60);
   stage.arena.follow(focus.copy((shown ?? player).pos));    // shadows are sharp around whoever is looked at
   drawView(stage.arena.scene, camera);
@@ -347,12 +347,13 @@ function listNotes() {
   return notes;
 }
 
-// a power-up in words, with the seconds it has left
-const describeBoost = boost => (boost ? `${findLook(boost.key).label} ${Math.ceil(boost.ticks / 60)} s` : null);
+// draining leaves health a hair above or below the number it stands for
+const DRAIN_ERROR = 1e-6;
 
 // rounded so that no one still standing shows no health
-const readVitals = ({ health, energy, guard, healUsed, boost }) => ({
-  health: Math.ceil(health), energy: Math.floor(energy), guard: Math.ceil(guard), healUsed, boost: describeBoost(boost),
+const readVitals = fighter => ({
+  health: Math.ceil(fighter.health - DRAIN_ERROR), energy: Math.floor(fighter.energy), guard: Math.ceil(fighter.guard),
+  healUsed: fighter.healUsed, badges: listBadges(fighter),
 });
 
 function findArrow(player, opponent) {

@@ -1,4 +1,5 @@
-// The 2D layer over the 3D view: each fighter's health, energy, guard and heal, a power-up, the time,
+// The 2D layer over the 3D view: each fighter's health, energy, guard and heal, what is on them for a
+// while, the time,
 // combos, the call of a signature or super, the way to an opponent out of sight and a small note on quality and frame rate; in training a
 // read-out in place of the time; during the entrance, only a name. Every reading is
 // also written out, so none depends on colour, and sits on a dark plate, so it can be read against
@@ -28,7 +29,7 @@ const LOW_HEALTH = 50, LOW_GUARD = 35;
 const CLOCK_Y = 45, CLOCK_SIZE = 40, CLOCK_WIDTH = 132;
 const TRAINING_SIZE = 30, TRAINING_WIDTH = 190;
 const LINES_Y = 80, LINE_GAP = 22, LINE_SIZE = 16, LINES_WIDTH = 290;
-const BOOST_Y = 176, BOOST_WIDTH = 240;
+const BADGE_Y = 176, BADGE_WIDTH = 240;    // one badge; more of them share the width of the plate
 const COMBO_Y = 220, COMBO_SIZE = 38;
 const CALL_Y = 262, CALL_SIZE = 30;
 // the banner moves up out of the way of a winner shown close up
@@ -104,12 +105,14 @@ function paintFighter(side, name, vitals, healKey) {
   paintEnergy(side, vitals.energy);
   paintGuard(side, vitals.guard);
   paintHeal(side, vitals.healUsed, healKey);
-  if (vitals.boost) paintBoost(side, vitals.boost);
+  paintBadges(side, vitals.badges);
 }
 
-function paintBoost(side, boost) {
-  roundedBox(side.box(PLATE_X, BOOST_WIDTH), BOOST_Y - 16, BOOST_WIDTH, 32, 8, PLATE);
-  writeOn(side, boost, BAR_X, BOOST_Y, VALUE_SIZE, ENERGY);
+function paintBadges(side, badges) {
+  if (badges.length === 0) return;
+  const width = badges.length > 1 ? PLATE_WIDTH : BADGE_WIDTH;
+  roundedBox(side.box(PLATE_X, width), BADGE_Y - 16, width, 32, 8, PLATE);
+  writeOn(side, badges.join(' · '), BAR_X, BADGE_Y, badges.length > 1 ? STATUS_SIZE : VALUE_SIZE, ENERGY);
 }
 
 function paintClock(clock, size = CLOCK_SIZE, width = CLOCK_WIDTH) {
@@ -201,7 +204,7 @@ export function createHud(canvas) {
     }
   }
 
-  // names, vitals ({ health, energy, guard, healUsed, boost }), combos (hits or null) and calls (words
+  // names, vitals ({ health, energy, guard, healUsed, badges }), combos (hits or null) and calls (words
   // or null): the player's and the opponent's; clock: the time left as text; training: the lines shown instead of it, or null;
   // banner: a word on how it ended, or null; isCloseUp: the winner fills the middle;
   // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner

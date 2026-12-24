@@ -17,7 +17,7 @@ import { restAfterResult } from './restAfterResult.js';
 const SIDE_COLOURS = [[0.15, 0.5, 1], [1, 0.3, 0.08]];     // the player's and the opponent's
 const SMASH_COLOUR = [1, 0.55, 0.1], HEAL_COLOUR = [0.25, 1, 0.4], STAR_COLOUR = [1, 0.85, 0.15];
 const TRAIL_DOTS = 6, TRAIL_SPACING = 1.2;                  // dots, ticks of flight between two
-const MOTES = 16, STARS = 3;
+const MOTES = 16, STARS = 3, EMBERS = 9;
 const HAND = { ahead: 0.75, height: 1.35 }, FIST = { ahead: 0.4, height: 1.35 };     // metres from the feet
 const ON_A_BODY = new Set(['hit', 'blocked', 'perfect', 'launched', 'guardBroken', 'ko']);
 
@@ -43,6 +43,14 @@ function drawAura(glows, { pos }, colour, time) {
   for (let k = 0; k < MOTES; k++) {
     const rise = (time * 1.6 + k * 23) % 100 / 100, angle = k * 2.4 + time * 0.04;
     glows.add(pos.x + Math.cos(angle) * 0.65, pos.y + rise * 2.3, pos.z + Math.sin(angle) * 0.65, colour, 0.4 - rise * 0.25, 1 - rise);
+  }
+}
+
+// what rises from one whose health drains away
+function drawEmbers(glows, { pos }, colour, time) {
+  for (let k = 0; k < EMBERS; k++) {
+    const rise = (time * 2.2 + k * 37) % 100 / 100, angle = k * 2.4;
+    glows.add(pos.x + Math.cos(angle) * 0.35, pos.y + 0.4 + rise * 1.7, pos.z + Math.sin(angle) * 0.35, colour, 0.34 - rise * 0.18, 1 - rise * 0.7);
   }
 }
 
@@ -123,17 +131,19 @@ export function createEffects(textures, abilities = createAbilityViews()) {
   function showFighter(fighter, i, time) {
     STATE_GLOWS[fighter.state]?.(glows, fighter, SIDE_COLOURS[i], time);
     if (fighter.boost) drawAura(glows, fighter, findLook(fighter.boost.key).glow, time);
+    if (fighter.burn) drawEmbers(glows, fighter, findLook(fighter.burn.key).burnColour, time);
     shields[i].follow(fighter);
   }
 
-  // ticks: sim ticks since the last drawing; time: all of them so far; camera: already in its place
-  function show({ match, cues, ticks, time, camera }) {
+  // ticks: sim ticks since the last drawing; time: all of them so far; camera: already in its place;
+  // heads: where each fighter's head is
+  function show({ match, cues, ticks, time, camera, heads }) {
     cues.forEach(cue => react(cue, match, camera.position));
     glows.begin();
     match.shots.forEach(shot => drawShot(glows, shot, abilities.shapes.has(shot.name)));
     const fighters = match.fighters.map(fighter => restAfterResult(fighter, match.result));
     fighters.forEach((fighter, i) => showFighter(fighter, i, time));
-    abilities.show({ match, fighters, glows, time });
+    abilities.show({ match, fighters, heads, glows, time });
     sparks.draw(glows, ticks);
     glows.end();
     rocks.show(match.arena.rocks, camera.position, match.fighters, ticks);

@@ -65,7 +65,7 @@ function wantVelocity(fighter, opponent, input) {
   const pace = paceOf(fighter, input);
   const reach = (dash ? DASH_SPEED : FLY_SPEED) * pace / Math.max(1, Math.hypot(x, z));
   const level = { ahead: z * reach, right: x * reach, up: y * (dash ? DASH_RISE_SPEED : RISE_SPEED) * pace, rise: null };
-  if (fighter.passing || y !== 0 || z <= 0) return level;
+  if (fighter.passing || fighter.heavyHead > 0 || y !== 0 || z <= 0) return level;
   return { ...level, ...leadTo(fighter, opponent, z * reach) };
 }
 
@@ -85,7 +85,8 @@ export function accelerate(fighter, opponent, input) {
   // a fighter still faster than the top speed, as after a dash, brakes as hard as it sped up
   const stride = ACCELERATION * Math.max(topSpeed, Math.hypot(velocity.ahead, velocity.right));
   const share = gap > stride ? stride / gap : 1;
-  const up = approach(velocity.up, wanted.up, ACCELERATION * Math.max(topRise, Math.abs(velocity.up)));
+  // a heavy head stops a climb or a dive at once
+  const up = fighter.heavyHead > 0 ? 0 : approach(velocity.up, wanted.up, ACCELERATION * Math.max(topRise, Math.abs(velocity.up)));
   return {
     ahead: share === 1 ? wanted.ahead : velocity.ahead + gapAhead * share,
     right: share === 1 ? wanted.right : velocity.right + gapRight * share,
