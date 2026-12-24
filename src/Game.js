@@ -8,6 +8,7 @@ import { pressed, clearPressed } from './engine/InputHandler.js';
 import { audio } from './engine/soundHandler.js';
 import { Music, musicMode } from './engine/musicHandler.js';
 import { buildLayers } from './entities/stage/layers.js';
+import { forgetForms } from './entities/fighters/bodyPainter.js';
 import { SCENES } from './scenes/registry.js';
 import { showOnlineButton } from './entities/overlays/OnlinePanel.js';
 import { showTouchControls } from './engine/TouchControls.js';
@@ -57,6 +58,14 @@ export function loop(now) {
   }
   if (stepped) render();     // 120/144 Hz screens would only redraw the same picture
   requestAnimationFrame(loop);
+}
+
+// a graphics driver reset or a sleeping laptop empties every canvas; the browser clears them and says when it is back
+export function repaintAfterLoss() {
+  cv.addEventListener('contextrestored', () => {
+    forgetForms();
+    buildLayers();
+  });
 }
 
 let paintedResolution;

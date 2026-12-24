@@ -6,6 +6,7 @@ import { POSES } from '../../src/constants/poses.js';
 import { CHARS } from '../../src/entities/fighters/roster.js';
 import { Fighter } from '../../src/entities/fighters/Fighter.js';
 import { drawFighter } from '../../src/entities/fighters/fighterRenderer.js';
+import { moveBody } from '../../src/entities/fighters/bodyMotion.js';
 import { localController } from '../../src/engine/controllers/localController.js';
 
 const WIDTH = 1600, HEIGHT = 2275, SHARP = 2, ROW = 365, TOP = 70, GAP = 300;
@@ -117,6 +118,8 @@ function poseFighter(f) {
     f.animate();
   }
   f.computeSkeleton();
+  if (f.still) f.look = f.sk;
+  else moveBody(f);
 }
 
 function frame() {

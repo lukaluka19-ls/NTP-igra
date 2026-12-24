@@ -1,9 +1,9 @@
 // VS screen before a match.
 
 import { W, H } from '../constants/game.js';
-import { rnd } from '../utils/math.js';
+import { rnd, pickRandom } from '../utils/math.js';
 import { ctx } from '../utils/context.js';
-import { circlePath, outline, fillDot } from '../utils/canvas.js';
+import { circlePath, outline, fillDot, roundedBox } from '../utils/canvas.js';
 import { G } from '../state/gameState.js';
 import { pressed } from '../engine/InputHandler.js';
 import { sfx } from '../engine/soundHandler.js';
@@ -12,16 +12,33 @@ import { CHARS } from '../entities/fighters/roster.js';
 import { drawFaceCircle } from '../entities/fighters/portraits.js';
 import { signatureOf } from '../entities/fighters/signatures/registry.js';
 import { updateEmbers, drawEmbers, updateFire, drawFire } from '../entities/stage/ambience.js';
-import { mkText, plainText } from '../entities/overlays/text.js';
+import { mkText, plainText, wrapLines, inkText, inkFont } from '../entities/overlays/text.js';
 import { registerScene, changeScene } from './registry.js';
 import { SEL } from '../state/selectionState.js';
+import { banterOf } from '../state/banter.js';
 
-const VS = { t: 0 };
+const VS = { t: 0, lines: [] };
+const SILENT_LENGTH = 170;                                     // frames, when nobody has anything to say
+const FIRST_LINE = 48, LINE_FRAMES = 135, POP_FRAMES = 9;      // the second line comes LINE_FRAMES after the first
+const PITCH = [0.75, 0.35];                                    // so the two computer voices differ
+const PORTRAIT = { x: 330, y: 320, radius: 185 };
+const BUBBLE = { w: 480, y: 16, h: 96, size: 25, line: 31 };
+
+const length = () => (VS.lines.length ? FIRST_LINE + LINE_FRAMES * VS.lines.length : SILENT_LENGTH);
+// online, both screens have to show the same talk: the arena is the one thing already picked for both
+const chooser = () => (SEL.online ? list => list[SEL.online.arena.length % list.length] : pickRandom);
+const startOf = i => FIRST_LINE + LINE_FRAMES * i;
 
 function enterVersus() {
   VS.t = 0;
+  VS.lines = banterOf([CHARS[SEL.p1].key, CHARS[SEL.cpu].key], chooser());
   sfx('gong');
   voice('vs', '');
+}
+
+function speak({ side, text, clip }) {
+  sfx('tick');
+  voice(clip, text, 1.05, PITCH[side], 'sr-RS');
 }
 
 function vsStep() {
@@ -30,8 +47,9 @@ function vsStep() {
   updateFire(7);
   updateEmbers(0.6);
   if (VS.t === 24) sfx('blast');
+  VS.lines.forEach((line, i) => { if (VS.t === startOf(i)) speak(line); });
   const skipped = VS.t > 40 && (pressed.Enter || pressed.Space || pressed.Mouse0);
-  if (VS.t > 170 || skipped) changeScene('fight');
+  if (VS.t > length() || skipped) changeScene('fight');
 }
 
 function fillHalf(x0, x1, from, to, points) {
@@ -64,8 +82,43 @@ function drawLightning() {
   ctx.restore();
 }
 
-function drawPortrait(character, x) {
-  const radius = 185, y = 320;
+// how far (0 to 1) the line of the fighter on that side has popped up; the first stays while the other answers
+function popOf(side) {
+  const i = VS.lines.findIndex(line => line.side === side);
+  return i < 0 ? 0 : Math.min(1, Math.max(0, (VS.t - startOf(i)) / POP_FRAMES));
+}
+
+function isTalking(side) {
+  const i = VS.lines.findIndex(line => line.side === side), t = VS.t - startOf(i);
+  return i >= 0 && t >= 0 && t < Math.min(LINE_FRAMES, VS.lines[i].text.length * 3);
+}
+
+// a speech bubble over the portrait, its tail pointing at the face
+function drawBubble(side, x) {
+  const pop = popOf(side);
+  if (!pop) return;
+  const { w, y, h, size, line } = BUBBLE, foot = y + h;
+  ctx.save();
+  ctx.translate(x, foot + 26);
+  ctx.scale(pop, pop);
+  ctx.translate(-x, -foot - 26);
+  roundedBox(x - w / 2, y, w, h, 16, '#fff6e0');
+  outline('#1a0a05', 5);
+  ctx.beginPath();
+  ctx.moveTo(x - 20, foot - 1);
+  ctx.lineTo(x + (side ? -8 : 8), foot + 26);
+  ctx.lineTo(x + 20, foot - 1);
+  ctx.fillStyle = '#fff6e0';
+  ctx.fill();
+  outline('#1a0a05', 5);
+  ctx.fillRect(x - 17, foot - 6, 34, 8);
+  const lines = wrapLines(VS.lines.find(entry => entry.side === side).text, w - 44, size, inkFont(size));
+  lines.forEach((text, i) => inkText(text, x, y + h / 2 + (i - (lines.length - 1) / 2) * line, size));
+  ctx.restore();
+}
+
+function drawPortrait(character, x, side) {
+  const { radius } = PORTRAIT, y = PORTRAIT.y + (isTalking(side) ? Math.abs(Math.sin(VS.t * 0.35)) * -7 : 0);
   ctx.save();
   ctx.shadowColor = '#000';
   ctx.shadowBlur = 30;
@@ -95,18 +148,20 @@ function drawVersusBadge(t) {
 function renderVS() {
   const t = VS.t, player = CHARS[SEL.p1], opponent = CHARS[SEL.cpu];
   const slide = Math.pow(1 - Math.min(1, t / 22), 3);
-  const leftX = 330 - slide * 600, rightX = W - 330 + slide * 600;
+  const leftX = PORTRAIT.x - slide * 600, rightX = W - PORTRAIT.x + slide * 600;
   drawVersusBackground();
   drawFire();
   drawLightning();
-  drawPortrait(player, leftX);
-  drawPortrait(opponent, rightX);
+  drawPortrait(player, leftX, 0);
+  drawPortrait(opponent, rightX, 1);
   mkText(player.name.toUpperCase(), leftX, 580, 64, 'gold');
   mkText(opponent.name.toUpperCase(), rightX, 580, 64, 'red');
   plainText('★ ' + signatureOf(player).name, leftX, 630, 16, '#ffcc00');
   plainText('★ ' + signatureOf(opponent).name, rightX, 630, 16, '#ff8a65');
   drawVersusBadge(t);
   drawEmbers();
+  drawBubble(0, leftX);
+  drawBubble(1, rightX);
   if (t > 40) plainText('click to skip', W / 2, 700, 12, 'rgba(255,255,255,0.4)');
 }
 

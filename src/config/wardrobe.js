@@ -1,7 +1,7 @@
 // ================== WARDROBE ==================
 // Clothes a player picks after choosing a fighter. They only change how the fighter looks.
 //
-// Slots: head, face, top, hands, bottom, feet. Each slot lists its items; the first is "nothing" (the plain fight shorts, bare feet...).
+// Slots: head, face, top, hands, bottom, feet, stance. Each slot lists its items; the first is "nothing" (the plain fight shorts, bare feet...).
 // color : the item's starting colour, an index into PALETTE (the player can change it)
 // covers: body parts the cloth hides, as [from, to] along the bone (0 = first joint, 1 = second;
 //         -9 / 9 = past the end). Parts: torso (hip to neck), upperArm, foreArm, thigh, shin, foot.
@@ -93,9 +93,20 @@ export const WARDROBE = {
     { key: 'dress', name: 'Dress shoes', color: 1, covers: { foot: ALL, shin: [0.95, 9] } },
     { key: 'sandals', name: 'Sandals', color: 9 },
   ],
+  // not cloth: how he stands, see constants/stances.js
+  stance: [
+    { key: 'karate', name: 'Karate' },
+    { key: 'boxing', name: 'Boxing' },
+    { key: 'muaythai', name: 'Muay Thai' },
+    { key: 'dragon', name: 'Dragon' },
+    { key: 'crane', name: 'Crane kick' },
+    { key: 'wrestler', name: 'Wrestler' },
+    { key: 'drunken', name: 'Drunken master' },
+    { key: 'cocky', name: 'Hands down' },
+  ],
 };
 
 export const SLOTS = Object.keys(WARDROBE);
 
-// what a fighter wears when nobody chose: nothing but the fight shorts
-export const PLAIN_OUTFIT = Object.freeze(Object.fromEntries(SLOTS.map(slot => [slot, Object.freeze({ item: 'none', color: 0 })])));
+// what a fighter wears when nobody chose: nothing but the fight shorts, in the first stance
+export const PLAIN_OUTFIT = Object.freeze(Object.fromEntries(SLOTS.map(slot => [slot, Object.freeze({ item: WARDROBE[slot][0].key, color: 0 })])));

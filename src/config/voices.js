@@ -12,6 +12,7 @@
 //              zebi_hit, slavko_hit         - grunt when hit (optional)
 //              djox_fatality, gari_fatality - the line said during the fatality
 //              saki_punchline, gari_siu     - second line of a fatality
+//              vladimir_vs_zebi_1a, _1b     - a talk on the VS screen, see rivalries.js
 // Music:       music (loops during fights), title_music (loops on the title / select screens)
 //
 // Example:

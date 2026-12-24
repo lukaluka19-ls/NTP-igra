@@ -23,7 +23,8 @@ export function runTarget(f) {
   return [posed('dashR', { fSh: 55, fEl: 110, rSh: 40, rEl: 120, tA: 25, fTh: 40 + s * 40, rTh: -30 - s * 40 }), 0.5];
 }
 
-const FOLLOW_SHARE = 0.45;    // how much of the recovery the follow-through is held
+export const FOLLOW_SHARE = 0.45;    // how much of the recovery the follow-through is held
+export const LOW_BLOWS = new Set(['uppercut', 'sweep']);    // they end in a crouch
 
 // one pose per phase; a move without a wind-up or follow-through pose skips it
 const ATTACK_POSES = {
@@ -33,7 +34,7 @@ const ATTACK_POSES = {
     const follow = POSES[a.pose + 'Follow'];
     if (follow && a.f - a.startup - a.active <= a.recover * FOLLOW_SHARE) return [follow, 0.5];
     if (a.air) return [POSES.jump, 0.18];
-    return [a.name === 'uppercut' || a.name === 'sweep' ? POSES.crouch : POSES.idle, 0.18];
+    return [LOW_BLOWS.has(a.name) ? POSES.crouch : POSES.idle, 0.18];
   },
 };
 

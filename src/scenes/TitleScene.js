@@ -2,7 +2,7 @@
 
 import { version } from '../../package.json';
 import { W, H } from '../constants/game.js';
-import { ctx, RES, setContext } from '../utils/context.js';
+import { ctx, setContext } from '../utils/context.js';
 import { makeLayer } from '../utils/cache.js';
 import { settings, saveSettings, G } from '../state/gameState.js';
 import { pressed, clicked } from '../engine/InputHandler.js';
@@ -18,8 +18,8 @@ import { registerScene, changeScene } from './registry.js';
 
 const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 }, training: { x: W / 2 - 360, y: 599, w: 200, h: 52 } };
 
-// drawn once into a cached image (redrawn only on resize), so it costs nothing per frame
-const TITLE = { img: null, res: 0 };
+// drawn once into a cached image (redrawn only when the layers are), so it costs nothing per frame
+const TITLE = { img: null, backdrop: null };
 
 // the title-screen keys that have no button; phones have no keys to press
 function paintOptionKeys() {
@@ -72,9 +72,9 @@ function titleStep() {
 }
 
 function renderTitle() {
-  if (!TITLE.img || TITLE.res !== RES) {
+  if (!TITLE.img || TITLE.backdrop !== LAYERS.title) {
     TITLE.img = paintTitleImage();
-    TITLE.res = RES;
+    TITLE.backdrop = LAYERS.title;
   }
   ctx.drawImage(TITLE.img, 0, 0, W, H);
   drawButton(TB.play, 'PLAY', 52, true);

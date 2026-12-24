@@ -4,7 +4,7 @@ import { G } from './state/gameState.js';
 import { keys, pressed, typeLetters } from './engine/InputHandler.js';
 import { CHARS } from './entities/fighters/roster.js';
 import { changeScene } from './scenes/registry.js';
-import { render, step, loop, fit } from './Game.js';
+import { render, step, loop, fit, repaintAfterLoss } from './Game.js';
 import { audio } from './engine/soundHandler.js';
 import { loadFonts } from './entities/overlays/text.js';
 
@@ -23,6 +23,7 @@ import { setUpTouchControls } from './engine/TouchControls.js';
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 250));   // some phones report the new size late
 fit();
+repaintAfterLoss();
 loadFonts();
 setUpTouchControls();
 // iPhones only let sound start inside a tap or key press, not later in the game loop
