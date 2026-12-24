@@ -93,3 +93,52 @@ test('the camera swings round smoothly, but jumps there when motion is reduced',
   assert.ok(swingAround(false) > 2);
   assert.ok(swingAround(true) < 1e-9);
 });
+
+test('the camera follows the line to the opponent, not the way its fighter happens to face', () => {
+  const camera = createLens();
+  createChaseCamera(camera).follow(fighter(0, 0, 0, Math.PI), fighter(10, 0, 0), 1, true);
+  assert.ok(camera.position.x < -3, `camera at ${camera.position.toArray()}`);
+});
+
+test('the camera holds its direction while one fighter is over the other', () => {
+  const camera = createLens(), chase = createChaseCamera(camera);
+  chase.follow(fighter(0, 0, 0), fighter(10, 0, 0), 1, true);
+  chase.follow(fighter(0, 0, 0), fighter(-0.1, 8, 0), 1, true);
+  assert.ok(camera.position.x < -3, `camera at ${camera.position.toArray()}`);
+});
+
+const flung = (z, state) => ({ ...fighter(0, 12, z), state });
+
+// how far back the camera is after each of the first ticks of an opponent suddenly far away
+function backAway(state) {
+  const camera = createLens(), chase = createChaseCamera(camera);
+  const me = { ...fighter(0, 0, 0), state: 'idle' };
+  chase.follow(me, fighter(0, 0, 3), 1, false);
+  return [1, 2, 3].map(() => {
+    chase.follow(me, flung(3, state), 1, false);
+    assertBothInFrame(camera, [me, flung(3, state)], state);
+    return camera.position.length();
+  });
+}
+
+test('the camera eases back while someone is launched or chasing, without losing sight of them', () => {
+  const steady = backAway('hover');
+  for (const state of ['launched', 'chase']) {
+    const eased = backAway(state);
+    const lag = steady.map((distance, i) => distance - eased[i]);
+    assert.ok(lag[0] > 0.5 && lag[2] < lag[0], `${state}: ${eased} against ${steady}`);
+  }
+});
+
+function joltedShift(still) {
+  const calm = createLens(), shaken = createLens();
+  const chases = [calm, shaken].map(camera => createChaseCamera(camera));
+  chases[1].react({ type: 'launched' });
+  chases.forEach(chase => chase.follow(fighter(0, 0, 0), fighter(0, 0, 10), 1, still));
+  return calm.position.distanceTo(shaken.position);
+}
+
+test('a heavy blow shakes the camera, but not when motion is reduced', () => {
+  assert.ok(joltedShift(false) > 0.02);
+  assert.strictEqual(joltedShift(true), 0);
+});

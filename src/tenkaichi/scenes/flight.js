@@ -1,16 +1,14 @@
-// The flight the 3D scene shows: who is in it, the match and whether it is paused.
-// The opponent is a stand-in that drifts on a script, so the lock-on can be tried.
+// The flight the 3D scene shows: who is in it, the match, whether it is paused and what has happened
+// since it was last drawn. The opponent is a stand-in that stands, faces you and can be hit.
 
 import { IDLE_INPUT } from '../sim/input.js';
 import { createMatch, step } from '../sim/match.js';
+import { scatterRocks } from '../sim/rocks.js';
+import { createCueQueue } from './cues.js';
 
 const DEFAULT_PLAYER = 'djox', OPPONENT = 'rajs';
 const SEED = 1;
-
-const CIRCLING = 0.25;                 // share of the flying speed
-const CLIMBING = 0.3;                  // share of the rising speed
-const PHASE_TICKS = 180;
-const HEIGHT_PHASES = [1, 0, -1, 0];   // up, stay, down, stay
+export const REMATCH_TICKS = 4 * 60;    // after the result, a new match starts by itself
 
 // asked: the fighter key from the address, which may be empty or unknown
 export function pickFighters(asked, roster) {
@@ -18,16 +16,28 @@ export function pickFighters(asked, roster) {
   return [find(asked) ?? find(DEFAULT_PLAYER), find(OPPONENT)];
 }
 
-function driftOpponent(tick) {
-  const phase = Math.floor(tick / PHASE_TICKS) % HEIGHT_PHASES.length;
-  return { ...IDLE_INPUT, x: CIRCLING, y: HEIGHT_PHASES[phase] * CLIMBING };
+const startMatch = (keys, seed) => createMatch({ keys, seed, arena: { rocks: scatterRocks(seed) } });
+
+// pickSeed: called once for every match
+export function createFlight(keys, pickSeed = () => SEED) {
+  const match = startMatch(keys, pickSeed());
+  return {
+    keys, pickSeed, match, cues: createCueQueue(match), paused: false,
+    tick: 0,          // counts on from match to match
+    overTicks: 0,     // since the match had its result
+  };
 }
 
-export function createFlight([playerKey, opponentKey]) {
-  return { match: createMatch({ keys: [playerKey, opponentKey], seed: SEED }), paused: false };
+function rematch(flight) {
+  flight.match = startMatch(flight.keys, flight.pickSeed());
+  flight.overTicks = 0;
+  flight.cues.startOver(flight.match);
 }
 
 export function advanceFlight(flight, playerInput) {
   if (flight.paused) return;
-  step(flight.match, [playerInput, driftOpponent(flight.match.tick)]);
+  step(flight.match, [playerInput, IDLE_INPUT]);
+  flight.tick++;
+  flight.cues.collect(flight.match);
+  if (flight.match.result && ++flight.overTicks >= REMATCH_TICKS) rematch(flight);
 }

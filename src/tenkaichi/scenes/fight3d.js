@@ -1,6 +1,6 @@
-// The 3D fight. So far you fly round a drifting opponent in the river arena, with a panel while
-// it loads, is paused or something is wrong. M turns the music on or off. The frames are timed to
-// pick the quality, and with &bench in the address the minute is flown by script and measured.
+// The 3D fight. So far you fight an opponent who only stands there, in the river arena, with a panel
+// while it loads, is paused or something is wrong. M turns the music on or off. The frames are timed
+// to pick the quality, and with &bench in the address the minute is flown by script and measured.
 
 import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
@@ -15,19 +15,22 @@ import { loadAssets } from '../view/assets.js';
 import { RIVER_FILES, buildRiver } from '../view/arenas/river.js';
 import { createFighterView, listFighterFiles } from '../view/fighterView.js';
 import { createChaseCamera } from '../view/chaseCamera.js';
+import { createEffects } from '../view/effects.js';
 import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
 import { createFrameClock } from '../view/frameClock.js';
 import { createHud } from '../view/hud.js';
 import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInput } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
 import { startLoad } from './loadAttempt.js';
-import { advanceFlight, createFlight, pickFighters } from './flight.js';
+import { REMATCH_TICKS, advanceFlight, createFlight, pickFighters } from './flight.js';
+import { playCues } from './soundCues.js';
 
 const byId = id => document.getElementById(id);
 const flatCanvas = byId('game'), view = byId('view3d'), hudCanvas = byId('hud3d');
 const panel = byId('load3d'), statusLine = byId('load3dStatus'), errorLine = byId('load3dError');
 const resumeButton = byId('load3dResume'), retryButton = byId('load3dRetry'), backButton = byId('load3dBack');
 const ANNOUNCE_DELAY_MS = 100;
+const BENCH_SEED = 1;
 
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);
 const focus = new THREE.Vector3();
@@ -39,10 +42,10 @@ const stage = {
   phase: 'loading', attempt: null, arrived: 0, total: 0, problem: '',
   characters: [], files: {}, flight: null, readInput: null,
   padPresses: null,     // { leave, resume }: each true on the tick its button goes down
-  arena: null, views: [], chase: null, drawnTick: 0,
+  arena: null, views: [], effects: null, chase: null, drawnTick: 0,
   quality: null,        // kept until the page reloads, with the levels that failed
   bench: null,          // { log, report } with &bench in the address
-  effect: null, updateMs: 0,
+  benchEffect: null, updateMs: 0,
 };
 
 function describeTrouble() {
@@ -123,14 +126,15 @@ function applyQuality() {
 function buildStage(files) {
   stage.arena = buildRiver(files);
   stage.views = stage.characters.map(character => createFighterView(files, character));
-  stage.arena.scene.add(...stage.views.map(fighterView => fighterView.object));
+  stage.effects = createEffects(files);
+  stage.arena.scene.add(...stage.views.map(fighterView => fighterView.object), stage.effects.object);
   stage.chase = createChaseCamera(camera, stage.arena.floorAt);
   if (stage.bench) {
-    stage.effect = createBenchEffect();
-    stage.arena.scene.add(stage.effect.object);
+    stage.benchEffect = createBenchEffect();
+    stage.arena.scene.add(stage.benchEffect.object);
   }
   applyQuality();
-  stage.drawnTick = stage.flight.match.tick;
+  stage.drawnTick = stage.flight.tick;
   stage.phase = 'ready';
   showPanel();
 }
@@ -139,8 +143,10 @@ function buildStage(files) {
 function dropStage() {
   stage.views.forEach(fighterView => fighterView.dispose());
   stage.views = [];
-  stage.effect?.dispose();
-  stage.effect = null;
+  stage.benchEffect?.dispose();
+  stage.benchEffect = null;
+  stage.effects?.dispose();
+  stage.effects = null;
   stage.arena?.dispose();
   stage.arena = null;
 }
@@ -174,6 +180,9 @@ function leaveStage() {
   changeScene('title');
 }
 
+// a new one for every match, except where two runs are to be compared
+const createSeedPicker = isBench => (isBench ? () => BENCH_SEED : () => Math.floor(Math.random() * 2 ** 31));
+
 function prepareFlight() {
   const query = new URLSearchParams(location.search);
   const characters = pickFighters(query.get('3d'), CHARS);
@@ -183,7 +192,7 @@ function prepareFlight() {
     bench: query.has('bench') ? { log: createBenchLog(), report: null } : null,
     characters,
     files: { ...RIVER_FILES, ...listFighterFiles(characters) },
-    flight: createFlight(characters.map(character => character.key)),
+    flight: createFlight(characters.map(character => character.key), createSeedPicker(query.has('bench'))),
     readInput: createInputReader(),
     padPresses: { leave: createFreshPress(wantsToLeave), resume: createFreshPress(wantsPadResume) },
   });
@@ -223,14 +232,18 @@ function updateFight3d() {
 const wantsStillness = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 function drawFight() {
-  const { tick, fighters } = stage.flight.match;
-  const [player, opponent] = fighters;
-  const ticks = tick - stage.drawnTick, still = wantsStillness();
-  stage.drawnTick = tick;
-  stage.views.forEach((fighterView, i) => fighterView.show(fighters[i], ticks));
-  stage.effect?.show(player.pos, opponent.pos, tick, isEffectOn(tick));
+  const { match, tick: time, cues } = stage.flight;
+  const [player, opponent] = match.fighters;
+  const ticks = time - stage.drawnTick, still = wantsStillness();
+  const news = cues.take();
+  stage.drawnTick = time;
+  playCues(news, stage.characters);
+  stage.views.forEach((fighterView, i) => fighterView.show(match.fighters[i], ticks));
+  stage.benchEffect?.show(player.pos, opponent.pos, match.tick, isEffectOn(match.tick));
+  news.forEach(stage.chase.react);
   stage.chase.follow(player, opponent, ticks, still);
-  if (!still) stage.arena.ripple(tick / 60);
+  stage.effects.show({ match, cues: news, ticks, time, camera });
+  if (!still) stage.arena.ripple(time / 60);
   stage.arena.follow(focus.copy(player.pos));      // shadows are sharp around the player
   drawView(stage.arena.scene, camera);
 }
@@ -239,10 +252,23 @@ function listNotes() {
   const rate = clock.rate();
   const notes = [`Quality ${stage.quality.level()} · ${readDrawStats().height}p${rate ? ` · ${rate} fps` : ''}`];
   if (stage.bench) notes.push(`Benchmark ${Math.floor(stage.flight.match.tick / 60)} of ${BENCH_TICKS / 60} s`);
+  if (stage.flight.match.result) notes.push(describeResult());
   return notes;
 }
 
-const drawHud = () => hud.draw({ names: stage.characters.map(character => character.name), notes: listNotes() });
+function describeResult() {
+  const { match: { result }, overTicks } = stage.flight;
+  const outcome = result.winner === null ? 'Draw' : `${stage.characters[result.winner].name} wins`;
+  return `${outcome}. New match in ${Math.ceil((REMATCH_TICKS - overTicks) / 60)}`;
+}
+
+// rounded so that no one still standing shows no health
+const readVitals = ({ health, energy }) => ({ health: Math.ceil(health), energy: Math.floor(energy) });
+
+function drawHud() {
+  const names = stage.characters.map(character => character.name);
+  hud.draw({ names, vitals: stage.flight.match.fighters.map(readVitals), notes: listNotes() });
+}
 
 // forgets the frame before, so that a gap without drawing is not taken for a slow frame
 function restTiming() {

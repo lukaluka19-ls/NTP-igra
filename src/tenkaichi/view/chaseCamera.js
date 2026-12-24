@@ -1,13 +1,21 @@
-// The camera behind and above your fighter, locked on to the opponent. It swings round
-// smoothly, moves back as far as it must to keep both in frame, and never goes underground.
+// The camera behind and above your fighter, aimed along the line to the opponent. It swings round
+// smoothly, moves back as far as it must to keep both in frame, never goes underground and is
+// jolted by heavy blows.
 
 import * as THREE from 'three';
+import { STATES } from '../sim/states.js';
 
 const STANDING_HEIGHT = 1.85, ANCHOR_HEIGHT = 1.2;       // metres above a fighter's feet
 const NEAREST = 4.5, FARTHEST = 200, STEP_BACK = 1.3, REFINEMENTS = 8;
 const LIFT = 0.7, LIFT_PER_METRE = 0.12, SHOULDER = 1;   // above and to the right of the line back
 const PITCH_SHARE = 0.8, STEEPEST = 0.95;                // of the way the camera tips towards the opponent
-const SWING = 0.15, CLOSE_IN = 0.08;                     // shares of the way covered each tick
+const SWING = 0.15, CLOSE_IN = 0.08, PULL_BACK = 0.1;    // shares of the way covered each tick
+const SWING_SPEED = 3.5 / 60;                            // radians a tick: the fastest it swings round
+const OVERHEAD = 0.75;                                   // metres apart on the ground, under which one is over the other
+const EDGE_MARGIN = 1;                                   // the share of the half picture no one may leave
+// metres the camera shakes by when something heavy happens
+const JOLTS = Object.freeze({ hit: 0.03, launched: 0.12, guardBroken: 0.1, rockBroken: 0.1, ko: 0.2 });
+const JOLT_FADE = 0.85, LEAST_JOLT = 0.005;              // share left after each tick
 const GROUND_CLEARANCE = 0.5;
 const AIM_MARGIN = 0.85, FRAME_MARGIN = 0.92;            // shares of the half picture
 
@@ -32,9 +40,16 @@ function aimWithin(wanted, lowest, highest, half) {
   return THREE.MathUtils.clamp(wanted, highest - half, lowest + half);
 }
 
+// thrown or chasing: the distance changes fast, and the camera is not to snap back and forth with it
+function isRushing({ state }) {
+  const motion = STATES[state]?.motion;
+  return motion === 'thrown' || motion === 'chase';
+}
+
 // floorAt(x, z): the height of the ground there
 export function createChaseCamera(camera, floorAt = () => 0) {
   let rig = null;     // yaw and pitch of the line back from the fighter, and how far along it
+  let jolt = 0, joltAge = 0;
 
   function placeEye(anchor, { yaw, pitch }, distance) {
     const right = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
@@ -56,23 +71,23 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     camera.updateMatrixWorld();
   }
 
-  function isInFrame(point) {
+  function isInFrame(point, margin) {
     const seen = point.clone().applyMatrix4(camera.matrixWorldInverse);
     if (seen.z > -camera.near) return false;
     seen.applyMatrix4(camera.projectionMatrix);
-    return Math.abs(seen.x) <= FRAME_MARGIN && Math.abs(seen.y) <= FRAME_MARGIN;
+    return Math.abs(seen.x) <= margin && Math.abs(seen.y) <= margin;
   }
 
-  function frame(anchor, swing, distance, target, points) {
+  function frame(anchor, swing, distance, target, points, margin = FRAME_MARGIN) {
     camera.position.copy(placeEye(anchor, swing, distance));
     aimAt(target, points, swing.yaw);
-    return points.every(isInFrame);
+    return points.every(point => isInFrame(point, margin));
   }
 
   // the nearest distance that frames everything: backed off in big steps, then narrowed down,
   // so the camera glides rather than hops as the fighters draw apart
-  function measureDistance(anchor, swing, target, points) {
-    const isFar = distance => frame(anchor, swing, distance, target, points);
+  function measureDistance(anchor, swing, target, points, margin) {
+    const isFar = distance => frame(anchor, swing, distance, target, points, margin);
     let short = NEAREST, far = NEAREST;
     while (far < FARTHEST && !isFar(far)) {
       short = far;
@@ -86,23 +101,60 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     return far;
   }
 
-  function swingTowards(yaw, pitch, share) {
-    if (!rig) return { yaw, pitch };
-    return { yaw: rig.yaw + turnBetween(rig.yaw, yaw) * share, pitch: rig.pitch + (pitch - rig.pitch) * share };
+  // the way from one to the other; kept as it was while one is over the other, where it says nothing
+  function takeBearing(me, them) {
+    const x = them.pos.x - me.pos.x, z = them.pos.z - me.pos.z;
+    if (Math.hypot(x, z) >= OVERHEAD) return Math.atan2(x, z);
+    return rig ? rig.yaw : me.yaw;
   }
 
-  // me, them: sim fighters. still: the player asked for reduced motion, so nothing lags or swings.
+  function swingTowards(yaw, pitch, ticks, still) {
+    if (!rig || still) return { yaw, pitch };
+    const share = shareAfter(SWING, ticks);
+    const turn = THREE.MathUtils.clamp(turnBetween(rig.yaw, yaw) * share, -SWING_SPEED * ticks, SWING_SPEED * ticks);
+    return { yaw: rig.yaw + turn, pitch: rig.pitch + (pitch - rig.pitch) * share };
+  }
+
+  const easeDistance = (needed, perTick, ticks) => rig.distance + (needed - rig.distance) * shareAfter(perTick, ticks);
+
+  // backs off at once, so nobody leaves the picture, but closes in gently. While one of them rushes
+  // it also backs off gently, though never so little that someone is out of the picture.
+  function pickDistance({ anchor, swing, target, points, ticks, isEasing }) {
+    const needed = measureDistance(anchor, swing, target, points, FRAME_MARGIN);
+    if (!rig) return needed;
+    if (needed < rig.distance) return easeDistance(needed, CLOSE_IN, ticks);
+    if (!isEasing) return needed;
+    const least = measureDistance(anchor, swing, target, points, EDGE_MARGIN);
+    return Math.max(least, easeDistance(needed, PULL_BACK, ticks));
+  }
+
+  function shake(ticks) {
+    joltAge += ticks;
+    jolt *= JOLT_FADE ** ticks;
+    if (jolt < LEAST_JOLT) return;
+    camera.position.x += Math.sin(joltAge * 2.1) * jolt;
+    camera.position.y += Math.cos(joltAge * 2.9) * jolt;
+    camera.updateMatrixWorld();
+  }
+
+  // cue: one of those the scene takes from the fight; a new match starts the camera afresh
+  function react({ type }) {
+    if (type === 'newMatch') rig = null;
+    jolt = Math.max(jolt, JOLTS[type] ?? 0);
+  }
+
+  // me, them: sim fighters. still: the player asked for reduced motion, so nothing lags, swings or shakes.
   function follow(me, them, ticks, still) {
     const anchor = raise(me.pos, ANCHOR_HEIGHT), target = raise(them.pos, ANCHOR_HEIGHT);
     const points = [me, them].flatMap(({ pos }) => [raise(pos, 0), raise(pos, STANDING_HEIGHT)]);
     const tipped = THREE.MathUtils.clamp(measurePitch(anchor, target) * PITCH_SHARE, -STEEPEST, STEEPEST);
-    const swing = swingTowards(me.yaw, tipped, still ? 1 : shareAfter(SWING, ticks));
-    const needed = measureDistance(anchor, swing, target, points);
-    // backs off at once, so nobody leaves the picture, but closes in gently
-    const isClosingIn = !still && rig && needed < rig.distance;
-    const distance = isClosingIn ? rig.distance + (needed - rig.distance) * shareAfter(CLOSE_IN, ticks) : needed;
+    const swing = swingTowards(takeBearing(me, them), tipped, ticks, still);
+    const isEasing = !still && (isRushing(me) || isRushing(them));
+    const distance = still ? measureDistance(anchor, swing, target, points, FRAME_MARGIN)
+      : pickDistance({ anchor, swing, target, points, ticks, isEasing });
     frame(anchor, swing, distance, target, points);
     rig = { ...swing, distance };
+    if (!still) shake(ticks);
   }
-  return { follow };
+  return { follow, react };
 }

@@ -54,26 +54,56 @@ function readAxes(keys, pad) {
 // remembers taps, so a double tap dashes for as long as its direction stays held
 function createDoubleTap() {
   const lastTaps = {};
-  let tick = 0, dashing = null;
+  let tick = 0, dashing = null, started = false;
 
   function noteTap(direction) {
-    if (tick - (lastTaps[direction] ?? -Infinity) <= DOUBLE_TAP_TICKS) dashing = direction;
+    if (tick - (lastTaps[direction] ?? -Infinity) <= DOUBLE_TAP_TICKS) {
+      dashing = direction;
+      started = true;
+    }
     lastTaps[direction] = tick;
   }
 
-  return function isDashHeld(keys, pressed) {
+  // held: the dash goes on; fresh: a second tap started it on this tick
+  return function readDoubleTap(keys, pressed) {
+    started = false;
     TAP_DIRECTIONS.filter(direction => isAnyOn(KEYS[direction], pressed)).forEach(noteTap);
     if (dashing && !isAnyOn(KEYS[dashing], keys)) dashing = null;
     tick++;
-    return dashing !== null;
+    return { held: dashing !== null, fresh: started };
   };
 }
 
+// the sim's fields each button fills: held while it is down, fresh on the tick it goes down
+const BUTTONS = Object.freeze([
+  { name: 'melee', held: 'meleeHeld', fresh: 'melee' },
+  { name: 'shot', held: 'shotHeld', fresh: 'shot' },
+  { name: 'charge', held: 'charge' },
+  { name: 'block', held: 'block', fresh: 'blockTap' },
+  { name: 'dash', held: 'dash', fresh: 'dashTap' },
+  { name: 'heal', fresh: 'heal' },
+]);
+
+// a key pressed and let go between two ticks is still fresh, though no longer held
+function createButton({ name, held, fresh }) {
+  const isFreshOnPad = createFreshPress(pad => isDown(pad, PAD_BUTTONS[name]));
+  return function readButton(keys, pressed, pad) {
+    const isPadFresh = isFreshOnPad(pad);    // asked on every tick, so that it knows when the button was up
+    const isHeld = isAnyOn(KEYS[name], keys) || isDown(pad, PAD_BUTTONS[name]);
+    const isFresh = isPadFresh || isAnyOn(KEYS[name], pressed);
+    return { ...(held && { [held]: isHeld }), ...(fresh && { [fresh]: isFresh }) };
+  };
+}
+
+const readButtons = (buttons, keys, pressed, pad) => Object.assign({}, ...buttons.map(read => read(keys, pressed, pad)));
+
 export function createInputReader() {
-  const isDoubleTapDash = createDoubleTap();
+  const readDoubleTap = createDoubleTap();
+  const buttons = BUTTONS.map(createButton);
   return function readInput(keys, pressed, pad) {
-    const isTapDash = isDoubleTapDash(keys, pressed);
-    const dash = isTapDash || isAnyOn(KEYS.dash, keys) || isDown(pad, PAD_BUTTONS.dash);
-    return { ...IDLE_INPUT, ...readAxes(keys, pad), dash };
+    const tapDash = readDoubleTap(keys, pressed);
+    const asked = readButtons(buttons, keys, pressed, pad);
+    const dash = asked.dash || tapDash.held, dashTap = asked.dashTap || tapDash.fresh;
+    return { ...IDLE_INPUT, ...readAxes(keys, pad), ...asked, dash, dashTap };
   };
 }

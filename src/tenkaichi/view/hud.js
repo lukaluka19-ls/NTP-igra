@@ -6,6 +6,7 @@ import { RES, mainCtx, setContext } from '../../utils/context.js';
 import { mkText, plainText } from '../../entities/overlays/text.js';
 
 const MARGIN = 32, NAME_Y = 44, NAME_SIZE = 40, NOTE_Y = 36, NOTE_SIZE = 20;
+const VITAL_Y = 86, VITAL_SIZE = 22, VITAL_GAP = 170;
 
 export function createHud(canvas) {
   const context = canvas.getContext('2d');
@@ -18,13 +19,21 @@ export function createHud(canvas) {
     canvas.height = Math.round(H * RES);
   }
 
-  function paint({ names: [player, opponent], notes }) {
+  // one piece of text each, so that the cache of drawn text stays small
+  function paintVitals({ health, energy }, x, align, step) {
+    plainText(`Health ${health}`, x, VITAL_Y, VITAL_SIZE, '#fff', align);
+    plainText(`Energy ${energy}`, x + step, VITAL_Y, VITAL_SIZE, '#fff', align);
+  }
+
+  function paint({ names: [player, opponent], vitals: [own, theirs], notes }) {
     mkText(player, MARGIN, NAME_Y, NAME_SIZE, 'gold', 'left');
     mkText(opponent, W - MARGIN, NAME_Y, NAME_SIZE, 'red', 'right');
+    paintVitals(own, MARGIN, 'left', VITAL_GAP);
+    paintVitals(theirs, W - MARGIN, 'right', -VITAL_GAP);
     notes.forEach((note, i) => plainText(note, W / 2, NOTE_Y + i * NOTE_SIZE * 1.4, NOTE_SIZE, '#fff'));
   }
 
-  // names: the player's and the opponent's; notes: lines shown between them
+  // names and vitals ({ health, energy }): the player's and the opponent's; notes: lines shown between them
   function draw(shown) {
     fitCanvas();
     context.setTransform(RES, 0, 0, RES, 0, 0);

@@ -28,7 +28,7 @@ function spawnShot(match, owner, name) {
   const way = aimAt(chest, target, fighter.yaw);
   const pos = extend(chest, way, BODY_RADIUS + radius);
   match.shots.push({ owner, name, pos, vel: scale(way, speed), age: 0, isHoming: true });
-  match.events.push({ type: 'shot', fighter: owner, pos: { ...pos } });
+  match.events.push({ type: 'shot', name, fighter: owner, pos: { ...pos } });
 }
 
 export function spawnShots(match) {
@@ -88,7 +88,7 @@ function advanceShot(match, shot) {
   const rock = findRockAt(match.arena.rocks, shot.pos, blow.radius);
   if (rock) damageRock(match, rock, blow.rockDamage);
   if (rock || isSpent(match.arena, shot, blow)) {
-    match.events.push({ type: 'fizzle', fighter: shot.owner, pos: { ...shot.pos } });
+    match.events.push({ type: 'fizzle', name: shot.name, fighter: shot.owner, pos: { ...shot.pos } });
     return false;
   }
   const isThere = measureFromSpine(target, shot.pos).gap < blow.radius + BODY_RADIUS;

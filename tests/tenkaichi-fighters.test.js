@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
+import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
+import { MOVES } from '../src/tenkaichi/sim/moves.js';
+import { STATES } from '../src/tenkaichi/sim/states.js';
 import { advanceFlight, createFlight, pickFighters } from '../src/tenkaichi/scenes/flight.js';
 import { createFighterView, listFighterFiles } from '../src/tenkaichi/view/fighterView.js';
 import { createLean } from '../src/tenkaichi/view/lean.js';
@@ -16,18 +19,14 @@ test('the address picks your fighter, djox when it names none; the opponent is r
   assert.deepStrictEqual(keysOf(pickFighters('nobody', roster)), ['djox', 'rajs']);
 });
 
-test('the opponent drifts round and changes height while you stand still', () => {
+test('the stand-in opponent stays where it is and faces you while you move round it', () => {
   const flight = createFlight(['djox', 'rajs']);
   const [player, opponent] = flight.match.fighters;
-  const heights = [], sides = [];
-  for (let i = 0; i < 1200; i++) {
-    advanceFlight(flight, IDLE_INPUT);
-    heights.push(opponent.pos.y);
-    sides.push(opponent.pos.x);
-  }
-  assert.ok(Math.max(...heights) > 4 && heights.includes(0));
-  assert.ok(Math.max(...sides) - Math.min(...sides) > 8);
-  assert.deepStrictEqual(player.pos, { x: 0, y: 0, z: -8 });
+  const stood = { ...opponent.pos };
+  for (let i = 0; i < 120; i++) advanceFlight(flight, { ...IDLE_INPUT, x: 1 });
+  assert.deepStrictEqual(opponent.pos, stood);
+  const towards = Math.atan2(player.pos.x - stood.x, player.pos.z - stood.z);
+  assert.ok(Math.cos(opponent.yaw - towards) > 0.999, `faces ${opponent.yaw}, you are at ${towards}`);
 });
 
 test('a paused flight stands still and carries on when resumed', () => {
@@ -118,7 +117,7 @@ function createStandIn() {
   scene.add(bone);
   const clip = (name, from, to = from) =>
     new THREE.AnimationClip(name, 1, [new THREE.VectorKeyframeTrack('Bip01_Head.position', [0, 1], [0, from, 0, 0, to, 0])]);
-  const animations = [clip('idle', 1), clip('run', 2), clip('hover', 3), clip('fly', 4, 8)];
+  const animations = [clip('idle', 1), clip('run', 2), clip('hover', 3), clip('fly', 4, 8), clip('punch', 0, 10)];
   return { anims: { animations }, Male_Adult_08: { scene } };
 }
 
@@ -149,4 +148,56 @@ test('a dash plays the flying clip at the pace of flight', () => {
   };
   assert.ok(Math.abs(measureRise('fly') - 0.4) < 0.01);
   assert.ok(Math.abs(measureRise('dash') - 0.4) < 0.01);
+});
+
+// the blow each attack state is in
+const BLOWS = { attack: 'jab', smash: 'smash', shoot: 'smallShot' };
+
+function fighterIn(state) {
+  const fighter = createFighter('neven', 0, 0);
+  if (BLOWS[state]) startAttack(fighter, state, BLOWS[state]);
+  else enter(fighter, state);
+  return fighter;
+}
+
+test('every state of the sim shows on a body, on the ground and in the air', () => {
+  const view = createFighterView(createStandIn(), { key: 'neven' });
+  for (const state of Object.keys(STATES)) {
+    for (const height of [0, 3]) {
+      const fighter = fighterIn(state);
+      fighter.pos.y = height;
+      view.show(fighter, 30);
+      view.object.updateMatrixWorld(true);
+      const spot = view.object.getObjectByName('Bip01_Head').getWorldPosition(new THREE.Vector3());
+      assert.ok(spot.toArray().every(Number.isFinite), `${state}: ${spot.toArray()}`);
+    }
+  }
+});
+
+// the stand-in punch clip goes from 0 to 10, so the bone's height tells how far into it a body is
+function showBlow(name, tick) {
+  const view = createFighterView(createStandIn(), { key: 'neven' });
+  const fighter = createFighter('neven', 0, 0);
+  startAttack(fighter, 'attack', name);
+  fighter.attack.tick = tick;
+  view.show(fighter, 6);
+  return view.object.getObjectByName('Bip01_Head').position.y;
+}
+
+test('the punch arm is out while the blow can land, and a second jab starts it again', () => {
+  for (const name of ['jab', 'kick']) {
+    const { startup } = MOVES[name];
+    assert.ok(showBlow(name, 0) < 2, `${name} begins at ${showBlow(name, 0)}`);
+    assert.ok(Math.abs(showBlow(name, startup) - 4.5) < 0.01, `${name} lands at ${showBlow(name, startup)}`);
+  }
+  assert.strictEqual(showBlow('jab', 0), showBlow('cross', 0));
+});
+
+test('a knocked down body lies on its back near the ground', () => {
+  const view = createFighterView(createStandIn(), { key: 'neven' });
+  view.show(fighterIn('down'), 60);
+  view.object.updateMatrixWorld(true);
+  const [pivot] = view.object.children;
+  const feet = pivot.children[0].getWorldPosition(new THREE.Vector3());
+  assert.ok(feet.y < 0.3 && feet.z > 0.9, `feet end at ${feet.toArray()}`);
 });

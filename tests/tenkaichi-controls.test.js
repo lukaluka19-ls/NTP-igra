@@ -67,6 +67,58 @@ test('a letter and its arrow are the same direction', () => {
   assert.strictEqual(tap('ArrowLeft').dash, true);
 });
 
+const BUTTON_FIELDS = ['melee', 'meleeHeld', 'shot', 'shotHeld', 'charge', 'block', 'blockTap', 'heal', 'dash', 'dashTap'];
+const listOn = input => BUTTON_FIELDS.filter(field => input[field]).sort();
+
+// which fields are on when the button goes down, and while it stays held
+const BUTTONS = [
+  { key: 'Mouse0', pad: 2, down: ['melee', 'meleeHeld'], held: ['meleeHeld'] },
+  { key: 'KeyJ', pad: 2, down: ['melee', 'meleeHeld'], held: ['meleeHeld'] },
+  { key: 'Mouse2', pad: 3, down: ['shot', 'shotHeld'], held: ['shotHeld'] },
+  { key: 'KeyK', pad: 3, down: ['shot', 'shotHeld'], held: ['shotHeld'] },
+  { key: 'KeyE', pad: 6, down: ['charge'], held: ['charge'] },
+  { key: 'KeyF', pad: 4, down: ['block', 'blockTap'], held: ['block'] },
+  { key: 'KeyH', pad: 12, down: ['heal'], held: [] },
+  { key: 'ShiftLeft', pad: 5, down: ['dash', 'dashTap'], held: ['dash'] },
+];
+
+test('every button is fresh on the tick it goes down and held after, on keys and mouse', () => {
+  for (const { key, down, held } of BUTTONS) {
+    const read = createInputReader();
+    assert.deepStrictEqual(listOn(read(hold(key), hold(key), null)), [...down].sort(), key);
+    assert.deepStrictEqual(listOn(read(hold(key), {}, null)), held, key);
+    assert.deepStrictEqual(listOn(read({}, {}, null)), [], key);
+  }
+});
+
+test('the gamepad buttons X, Y, LT, LB, D-pad up and RB fill the same fields', () => {
+  for (const { pad, down, held } of BUTTONS) {
+    const read = createInputReader();
+    const padded = { ...createPad({ buttons: [pad] }), index: 0 };
+    read({}, {}, { ...createPad(), index: 0 });
+    assert.deepStrictEqual(listOn(read({}, {}, padded)), [...down].sort(), `button ${pad}`);
+    assert.deepStrictEqual(listOn(read({}, {}, padded)), held, `button ${pad}`);
+  }
+});
+
+test('a pad button already down when the fight starts is held, not freshly pressed', () => {
+  const read = createInputReader();
+  const pad = { ...createPad({ buttons: [2, 4] }), index: 0 };
+  assert.deepStrictEqual(listOn(read({}, {}, pad)), ['block', 'meleeHeld']);
+});
+
+test('a press let go again before the tick still counts', () => {
+  const read = createInputReader();
+  assert.deepStrictEqual(listOn(read({}, hold('KeyF', 'KeyJ'), null)), ['blockTap', 'melee']);
+});
+
+test('a double tap is a fresh dash on the second tap only', () => {
+  const { tap, keep } = createKeyboard();
+  assert.strictEqual(tap('KeyW').dashTap, false);
+  assert.strictEqual(tap('KeyW').dashTap, true);
+  assert.strictEqual(keep('KeyW').dashTap, false);
+});
+
 test('a browser without gamepads has none, and the keyboard still works', () => {
   assert.strictEqual(findGamepad(), null);
   assert.strictEqual(wantsToLeave(findGamepad()), false);

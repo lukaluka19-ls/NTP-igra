@@ -1,0 +1,139 @@
+// What the fight shows besides the bodies and the arena: shots, sparks, auras, shields and rocks.
+// It reads the sim's match and the cues of what happened since the last drawing.
+
+import * as THREE from 'three';
+import { aheadOf } from '../sim/body.js';
+import { SHOTS } from '../sim/moves.js';
+import { STATES } from '../sim/states.js';
+import { BIG_CHARGE_TICKS, BODY_RADIUS, SMASH_CHARGE_TICKS } from '../sim/tuning.js';
+import { createGlows } from './glows.js';
+import { createSparks, pickBurst } from './sparks.js';
+import { createRockViews } from './rockViews.js';
+
+const SIDE_COLOURS = [[0.15, 0.5, 1], [1, 0.3, 0.08]];     // the player's and the opponent's
+const SMASH_COLOUR = [1, 0.55, 0.1], HEAL_COLOUR = [0.25, 1, 0.4], STAR_COLOUR = [1, 0.85, 0.15];
+const TRAIL_DOTS = 6, TRAIL_SPACING = 1.2;                  // dots, ticks of flight between two
+const MOTES = 16, STARS = 3;
+const HAND = { ahead: 0.75, height: 1.35 }, FIST = { ahead: 0.4, height: 1.35 };     // metres from the feet
+const ON_A_BODY = new Set(['hit', 'blocked', 'perfect', 'launched', 'guardBroken', 'ko']);
+
+// dots back along the way a thing came
+function drawTrail(glows, pos, vel, colour, metres, count) {
+  for (let k = 1; k <= count; k++) {
+    const left = 1 - k / (TRAIL_DOTS + 1), back = k * TRAIL_SPACING;
+    glows.add(pos.x - vel.x * back, pos.y - vel.y * back, pos.z - vel.z * back, colour, metres * left, left * 0.7);
+  }
+}
+
+function drawShot(glows, { owner, name, pos, vel, age }) {
+  const metres = SHOTS[name].radius * 3.4;
+  glows.add(pos.x, pos.y, pos.z, SIDE_COLOURS[owner], metres, 1);
+  // no longer than it has flown
+  drawTrail(glows, pos, vel, SIDE_COLOURS[owner], metres * 0.8, Math.min(TRAIL_DOTS, Math.floor(age / TRAIL_SPACING)));
+}
+
+// a wide faint glow with motes rising round the body
+function drawAura(glows, { pos }, colour, time) {
+  glows.add(pos.x, pos.y + 1, pos.z, colour, 2.8, 0.4);
+  for (let k = 0; k < MOTES; k++) {
+    const rise = (time * 1.6 + k * 23) % 100 / 100, angle = k * 2.4 + time * 0.04;
+    glows.add(pos.x + Math.cos(angle) * 0.65, pos.y + rise * 2.3, pos.z + Math.sin(angle) * 0.65, colour, 0.4 - rise * 0.25, 1 - rise);
+  }
+}
+
+// an orb that grows while it is held in front of the body
+function drawGathering(glows, { pos, yaw }, place, colour, metres) {
+  const ahead = aheadOf(yaw);
+  glows.add(pos.x + ahead.x * place.ahead, pos.y + place.height, pos.z + ahead.z * place.ahead, colour, metres, 0.95);
+}
+
+function drawStars(glows, { pos }, colour, time) {
+  for (let k = 0; k < STARS; k++) {
+    const angle = time * 0.12 + k * Math.PI * 2 / STARS;
+    glows.add(pos.x + Math.cos(angle) * 0.4, pos.y + 1.95, pos.z + Math.sin(angle) * 0.4, STAR_COLOUR, 0.22, 1);
+  }
+}
+
+const share = (ticks, full) => Math.min(1, ticks / full);
+
+// what each state glows with: (glows, fighter, colour of its side, time in ticks)
+const STATE_GLOWS = Object.freeze({
+  charge: drawAura,
+  drink: (glows, fighter, colour, time) => drawAura(glows, fighter, HEAL_COLOUR, time),
+  shotAim: (glows, fighter, colour) => drawGathering(glows, fighter, HAND, colour, 0.5),
+  shotCharge: (glows, fighter, colour) => drawGathering(glows, fighter, HAND, colour, 0.6 + 1.6 * share(fighter.stateTicks, BIG_CHARGE_TICKS)),
+  smashCharge: (glows, fighter) => drawGathering(glows, fighter, FIST, SMASH_COLOUR, 0.5 + share(fighter.stateTicks, SMASH_CHARGE_TICKS)),
+  chase: (glows, { pos, vel }, colour) => drawTrail(glows, { x: pos.x, y: pos.y + 1, z: pos.z }, vel, colour, 0.6, TRAIL_DOTS),
+  stunned: drawStars,
+  dazed: drawStars,
+});
+
+// a see-through cap held out in front of a blocking body
+function createShield() {
+  const shape = new THREE.SphereGeometry(0.85, 20, 12, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.2, Math.PI * 0.6);
+  const material = new THREE.MeshBasicMaterial({ color: '#8fd0ff', opacity: 0.3, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(shape, material);
+
+  function follow({ state, pos, yaw }) {
+    mesh.visible = Boolean(STATES[state].blocks);
+    mesh.position.set(pos.x, pos.y + 1.05, pos.z);
+    mesh.rotation.y = yaw;
+  }
+
+  function dispose() {
+    shape.dispose();
+    material.dispose();
+  }
+  return { mesh, follow, dispose };
+}
+
+// textures: the ground's pictures, for the rocks
+export function createEffects(textures) {
+  const glows = createGlows(), sparks = createSparks(), rocks = createRockViews(textures);
+  const shields = [createShield(), createShield()];
+  const object = new THREE.Group();
+  object.add(rocks.object, ...shields.map(shield => shield.mesh), glows.object);
+  const spot = new THREE.Vector3(), towardsEye = new THREE.Vector3();
+
+  // a burst on a body is moved to the near side of it, where the camera sees it
+  function burstFor(cue, eye) {
+    const style = pickBurst(cue);
+    if (!style) return;
+    spot.copy(cue.pos);
+    if (ON_A_BODY.has(cue.type)) spot.addScaledVector(towardsEye.copy(eye).sub(spot).normalize(), BODY_RADIUS + 0.15);
+    sparks.burstAt(spot, style);
+  }
+
+  function startAfresh() {
+    sparks.clear();
+    rocks.clear();
+  }
+
+  function react(cue, match, eye) {
+    if (cue.type === 'newMatch') startAfresh();
+    if (cue.type === 'rockBroken') rocks.burst(match.arena.rocks[cue.rock]);
+    burstFor(cue, eye);
+  }
+
+  function showFighter(fighter, i, time) {
+    STATE_GLOWS[fighter.state]?.(glows, fighter, SIDE_COLOURS[i], time);
+    shields[i].follow(fighter);
+  }
+
+  // ticks: sim ticks since the last drawing; time: all of them so far; camera: already in its place
+  function show({ match, cues, ticks, time, camera }) {
+    cues.forEach(cue => react(cue, match, camera.position));
+    glows.begin();
+    match.shots.forEach(shot => drawShot(glows, shot));
+    match.fighters.forEach((fighter, i) => showFighter(fighter, i, time));
+    sparks.draw(glows, ticks);
+    glows.end();
+    rocks.show(match.arena.rocks, camera.position, match.fighters, ticks);
+  }
+
+  function dispose() {
+    object.removeFromParent();
+    [glows, rocks, ...shields].forEach(owned => owned.dispose());
+  }
+  return { object, show, dispose };
+}
