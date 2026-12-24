@@ -1,11 +1,14 @@
-// Which blows reach their target this tick, and what each one does to them.
+// Which blows reach their target this tick, and what a blow or a shot does to whoever it meets.
+// strike takes { attacker, defender, move, power, source }; source is where it comes from, which
+// decides the side that is hit and the way they are thrown.
 
 import { aheadOf, isInFront, measureReach } from './body.js';
 import { enter } from './fighter.js';
 import { MOVES, isActive } from './moves.js';
 import { STATES } from './states.js';
 import {
-  BODY_HEIGHT, CHIP_SHARE, DAZE_TICKS, GROUND_LIFT, KO_SPEED, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS, STEEPEST_LAUNCH,
+  BODY_HEIGHT, CHIP_SHARE, DAZE_TICKS, ENERGY_PER_DAMAGE_DEALT, ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED,
+  MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS, STEEPEST_LAUNCH,
 } from './tuning.js';
 
 export function canBeHit(fighter, move) {
@@ -21,7 +24,7 @@ function findBlow(attacker, defender) {
   const { attack } = attacker;
   if (!attack || attack.hasHit) return null;
   const move = MOVES[attack.name];
-  if (!isActive(move, attack.tick) || !canBeHit(defender, move) || !reaches(attacker, defender, move)) return null;
+  if (!move || !isActive(move, attack.tick) || !canBeHit(defender, move) || !reaches(attacker, defender, move)) return null;
   return { attacker, defender, move, attack };
 }
 
@@ -30,18 +33,28 @@ export function findBlows([first, second]) {
   return [findBlow(first, second), findBlow(second, first)].filter(Boolean);
 }
 
-export function landBlow(match, blow) {
-  const { attacker, defender, attack } = blow;
+export function landBlow(match, { attacker, defender, move, attack }) {
   attack.hasHit = true;
   Object.assign(attacker.vel, { x: 0, y: 0, z: 0 });
-  if (isPerfect(match.tick, attacker, defender)) parry(match, blow);
-  else if (STATES[defender.state].blocks && isInFront(defender, attacker)) block(match, blow);
-  else wound(match, blow);
+  const isParried = strike(match, { attacker, defender, move, power: attack.power, source: attacker });
+  if (isParried) stunParried(attacker);
 }
 
-function isPerfect(tick, attacker, defender) {
+// true when it was a perfect block, and the blow is for its sender to answer for
+export function strike(match, blow) {
+  const { defender, source } = blow;
+  if (isPerfect(match.tick, source, defender)) {
+    report(match, 'perfect', defender);
+    return true;
+  }
+  if (STATES[defender.state].blocks && isInFront(defender, source)) block(match, blow);
+  else wound(match, blow);
+  return false;
+}
+
+function isPerfect(tick, source, defender) {
   const isTimed = defender.isCleanTap && tick - defender.tapTick < PERFECT_TICKS;
-  return isTimed && Boolean(STATES[defender.state].canParry) && isInFront(defender, attacker);
+  return isTimed && Boolean(STATES[defender.state].canParry) && isInFront(defender, source);
 }
 
 function report(match, type, fighter) {
@@ -49,10 +62,9 @@ function report(match, type, fighter) {
   match.events.push({ type, fighter: match.fighters.indexOf(fighter), pos: { x, y: y + BODY_HEIGHT / 2, z } });
 }
 
-function parry(match, { attacker, defender }) {
+function stunParried(attacker) {
   enter(attacker, 'stunned');
   attacker.stun = PERFECT_STUN;
-  report(match, 'perfect', defender);
 }
 
 // level and away from the attacker
@@ -77,11 +89,21 @@ function fling(attacker, defender, speed) {
   Object.assign(defender.vel, { x: away.x * level, y: Math.sin(pitch) * speed, z: away.z * level });
 }
 
-function block(match, { attacker, defender, move }) {
+function gainEnergy(fighter, amount) {
+  fighter.energy = Math.min(MAX_ENERGY, fighter.energy + amount);
+}
+
+function takeHealth(attacker, defender, damage) {
+  defender.health -= damage;
+  gainEnergy(attacker, damage * ENERGY_PER_DAMAGE_DEALT);
+  gainEnergy(defender, damage * ENERGY_PER_DAMAGE_TAKEN);
+}
+
+function block(match, { attacker, defender, move, source }) {
   const chip = move.damage * CHIP_SHARE;
-  defender.health -= Math.min(chip, Math.max(0, defender.health - 1));    // chip never takes the last point
+  takeHealth(attacker, defender, Math.min(chip, Math.max(0, defender.health - 1)));    // chip never takes the last point
   defender.guard -= move.guardDamage;
-  push(attacker, defender, move.push);
+  push(source, defender, move.push);
   enter(defender, 'block');
   defender.stun = move.blockstun;
   report(match, 'blocked', defender);
@@ -95,23 +117,23 @@ function breakGuard(match, defender) {
   report(match, 'guardBroken', defender);
 }
 
-const pickLaunch = ({ launch }, { power }) => (Array.isArray(launch) ? launch[0] + (launch[1] - launch[0]) * power : launch);
+const pickLaunch = ({ launch }, power) => (Array.isArray(launch) ? launch[0] + (launch[1] - launch[0]) * power : launch);
 
-function launch(match, { attacker, defender, move, attack }) {
-  fling(attacker, defender, pickLaunch(move, attack));
+function launch(match, { defender, move, power, source }) {
+  fling(source, defender, pickLaunch(move, power));
   enter(defender, 'launched');
   defender.isChaseable = Boolean(move.chaseable);
   report(match, 'launched', defender);
 }
 
-function stagger(attacker, defender, move) {
-  push(attacker, defender, move.push);
+function stagger({ defender, move, source }) {
+  push(source, defender, move.push);
   enter(defender, 'stunned');
   defender.stun = move.stun;
 }
 
-function knockOut(match, { attacker, defender }) {
-  fling(attacker, defender, KO_SPEED);
+function knockOut(match, { defender, source }) {
+  fling(source, defender, KO_SPEED);
   enter(defender, 'ko');
   report(match, 'ko', defender);
 }
@@ -119,11 +141,11 @@ function knockOut(match, { attacker, defender }) {
 function wound(match, blow) {
   const { attacker, defender, move } = blow;
   const damage = Math.min(move.damage, defender.health);
-  defender.health -= damage;
+  takeHealth(attacker, defender, damage);
   attacker.combo.hits++;
   attacker.combo.damage += damage;
   report(match, 'hit', defender);
   if (defender.health <= 0) knockOut(match, blow);
   else if (move.launch) launch(match, blow);
-  else stagger(attacker, defender, move);
+  else stagger(blow);
 }

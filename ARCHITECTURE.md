@@ -154,21 +154,28 @@ Movement is locked on to the opponent. With no up or down, forward (and a dash) 
 
 ### Fighting rules
 
-All in `sim/`. A match is plain data, and `step(match, inputs)` moves it one tick: buttons are noted and timers run, each fighter's state acts on the input (`actions.js`), bodies move (`movement.js`), blows land (`hits.js`), then the end of the match is judged.
+All in `sim/`. A match is plain data, and `step(match, inputs)` moves it one tick: buttons are noted and timers run, each fighter's state acts on the input (`actions.js`), bodies move (`movement.js`), blows land (`hits.js`), shots leave and fly (`shots.js`), then the end of the match is judged.
 
 | File | Holds |
 |---|---|
 | `states.js` | what each state allows, as flags: steering, how it moves, who can hit it. Add a state here and its handler in `actions.js` |
-| `moves.js` | every blow: timing, damage, reach, lunge, stun or launch speed |
-| `tuning.js` | the other numbers: health, guard, windows, launch and chase |
+| `moves.js` | every blow (`MOVES`) and shot (`SHOTS`): timing, damage, reach or homing, stun or launch speed |
+| `tuning.js` | the other numbers: health, guard, energy and its costs, healing, rocks, windows, launch and chase |
 | `body.js` | a body is an upright capsule; `measureReach` is the 3D distance between two surfaces |
+| `hits.js` | what a blow or a shot does to whoever it meets (`strike`): perfect block, block or wound |
+| `shots.js` | the orbs in `match.shots`: leaving, homing, hitting, coming back |
+| `rocks.js` | scattering, colliding with and breaking the rocks |
 
 - **Melee.** `input.melee` is the press and `meleeHeld` the hold. A press jabs; presses during a blow, up to `FOLLOW_WINDOW` after its active ticks, chain jab, cross, hook and kick. Still held `SMASH_HOLD_TICKS` into a punch, it becomes the smash charge. A blow in range lunges in 3D, never into the target, and both sides are checked before either lands, so blows trade.
 - **Flying bodies.** A smash (or the kick, gently) launches: the body keeps its own velocity with drag and gravity, stops at wall, ceiling and ground, then tumbles and recovers, or lies down and gets up. Only a chase reaches it: a fresh `dashTap` after a smash or chase blow, `MAX_CHASES` in a row.
+- **Energy.** `fighter.energy`, 0 to 100. It grows from damage dealt and, more, from damage taken, chip included, and while `charge` is held: the fighter stands still and can be hit out of it. Costs are in `ENERGY_COSTS`; `signature` and `super` are listed there and not spent yet.
+- **Shots.** `input.shot` is the press and `shotHeld` the hold; the shot is decided on release. Within `SHOT_TAP_TICKS` it is the small one. Held longer, with the energy for it, the big one charges, and is had only when full (`BIG_CHARGE_TICKS` more). Energy is paid on release, so a hit before the orb leaves wastes it. A shot homes by at most its `turn` a tick until it has gone by, and dies on the ground, a rock, the arena's bounds or after its `life`. A sideways dash escapes it from about 8 m. It passes through fighters who are down or flying. A perfect block sends it back as the blocker's own.
+- **Heal.** Once a match, `HEAL_TICKS` of drinking give `HEAL_HEALTH` back at the end. A hit before that wastes it.
+- **Rocks.** `createMatch` takes `arena.rocks` (`{ pos, radius, health }`, a ball at `pos`) and keeps its own copy; `scatterRocks(seed, radius)` lays them out clear of the start points. Bodies are pushed out of them wherever they are moved: round the side, or on top when they come from above, and a little to one side so that head on does not stick. A `launched` or `ko` body that comes in fast enough, and a big shot, take health off; a broken rock stays in the list at 0 so indexes hold. The scene passes no rocks yet, and nothing draws them.
 - **Combo.** `fighter.combo` counts what has landed since the opponent last had control. The stun, the follow-up window and the chase limit keep it at 25 or less (the longest route does 23); no code caps it, and `tests/tenkaichi-melee.test.js` checks it.
 - **Block.** From the front: chip damage (never the last point) and guard drain; an empty guard leaves the fighter dazed. A `blockTap` less than `PERFECT_TICKS` before a blow is a perfect block, unless it came within `PERFECT_REPEAT` of the last tap.
-- **End.** Health 0, or `timeLeft` 0 (more health wins). `match.result` is then set, and only thrown bodies still move.
-- **For the view and sound:** `match.events` (this tick's `hit`, `blocked`, `perfect`, `launched`, `guardBroken`, `ko`, each with the fighter's index and a position), `fighter.attack.name` and `.tick`, and `fighter.action`, which rises with every new state and blow.
+- **End.** Health 0, or `timeLeft` 0 (more health wins). `match.result` is then set, the shots are gone, and only thrown bodies still move.
+- **For the view and sound:** `match.events` (this tick's `hit`, `blocked`, `perfect`, `launched`, `guardBroken`, `ko`, each with that fighter's index and a position; `shot` and `fizzle`, with the owner's index and the orb's position; and `rockBroken` with the rock's index and position), `match.shots` and `match.arena.rocks`, `fighter.attack.name` and `.tick` (shots included), and `fighter.action`, which rises with every new state and blow.
 
 ## One frame
 

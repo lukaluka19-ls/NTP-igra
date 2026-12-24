@@ -2,6 +2,7 @@
 // motion: how the body moves. turns: swings round to face the opponent. free: may start anything.
 // canParry: a fresh block tap counts. blocks: stops blows from the front. helpless: a combo on them
 // goes on. flying: out of reach of all but a blow that catches flying bodies. untouchable: of all.
+// breaks: thrown hard enough to smash a rock.
 
 import {
   CHARGE_CONTROL, KO_DRAG, KO_GRAVITY, LAUNCH_DRAG, LAUNCH_GRAVITY, TUMBLE_DRAG, TUMBLE_GRAVITY,
@@ -19,11 +20,16 @@ export const STATES = Object.freeze({
   smashCharge: { ...BUSY, control: CHARGE_CONTROL },
   smash: { ...BUSY, motion: 'strike' },
   chase: { ...BUSY, motion: 'chase' },
+  charge: BUSY,
+  shotAim: { ...BUSY, control: CHARGE_CONTROL },
+  shotCharge: { ...BUSY, control: CHARGE_CONTROL },
+  shoot: BUSY,
+  drink: BUSY,
   stunned: HELPLESS,
   dazed: HELPLESS,
-  launched: { ...THROWN, flying: true, drag: LAUNCH_DRAG, gravity: LAUNCH_GRAVITY },
+  launched: { ...THROWN, flying: true, breaks: true, drag: LAUNCH_DRAG, gravity: LAUNCH_GRAVITY },
   tumble: { ...THROWN, flying: true, drag: TUMBLE_DRAG, gravity: TUMBLE_GRAVITY },
   down: { ...HELPLESS, untouchable: true },
   getUp: { ...HELPLESS, untouchable: true },
-  ko: { ...THROWN, untouchable: true, drag: KO_DRAG, gravity: KO_GRAVITY },
+  ko: { ...THROWN, untouchable: true, breaks: true, drag: KO_DRAG, gravity: KO_GRAVITY },
 });

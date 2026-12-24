@@ -1,5 +1,5 @@
 // Distances in metres, speeds in metres per tick, times in ticks. The ground is at y = 0.
-// The numbers of each blow are in moves.js.
+// The numbers of each blow and shot are in moves.js.
 
 const TICKS_PER_SECOND = 60;
 export const perTick = perSecond => perSecond / TICKS_PER_SECOND;
@@ -37,3 +37,20 @@ export const DOWN_TICKS = 40, GET_UP_TICKS = 24;
 export const KO_DRAG = 0.04, KO_GRAVITY = 0.006, KO_SPEED = perTick(36);
 export const REST_SPEED = perTick(0.1);    // slower than this on the ground is lying still
 export const STEEPEST_LAUNCH = 0.7, GROUND_LIFT = 0.2;    // radians
+
+export const MAX_ENERGY = 100, CHARGE_GAIN = perTick(25);
+export const ENERGY_PER_DAMAGE_DEALT = 0.7, ENERGY_PER_DAMAGE_TAKEN = 1.2;
+export const ENERGY_COSTS = Object.freeze({ smallShot: 8, bigShot: 30, signature: 50, super: 100 });
+export const SHOT_TAP_TICKS = 10;        // shot held longer than this starts charging the big one
+export const BIG_CHARGE_TICKS = 35;      // and this much longer has it full
+export const CHEST_HEIGHT = 1.2;         // where shots leave from and home on, above the feet
+
+export const HEAL_TICKS = 60, HEAL_HEALTH = 38;    // a quarter of full health
+
+// rocks are balls half sunk in the ground
+export const ROCK_COUNT = 10, ROCK_SMALLEST = 2, ROCK_LARGEST = 3.5, ROCK_HEALTH = 100;
+export const ROCK_REACH = 35;            // metres from the middle that rocks are scattered over
+export const ROCK_SPACE = 2.5, START_CLEARANCE = 4;    // left free between rocks and the wall, and round a start point
+export const ROCK_TOP = 0.7;             // a contact pointing up more than this stands the body on the rock
+export const SLIDE_SWIRL = 0.25;         // share of the way into a rock that goes sideways, so head on never sticks
+export const RAM_SPEED = perTick(8), RAM_DAMAGE = 100;    // a launched body this fast breaks what it hits

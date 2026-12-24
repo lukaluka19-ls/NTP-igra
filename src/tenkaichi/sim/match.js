@@ -1,5 +1,6 @@
 // The whole 3D fight as plain data, moved on one 1/60 s tick at a time. events lists what happened
 // in the last tick, for whoever draws and plays it; result stays null until the fight is over.
+// shots are the orbs in the air; arena.rocks keeps the broken ones too, at no health.
 
 import { act, noteButtons } from './actions.js';
 import { isInFront, measureReach } from './body.js';
@@ -8,16 +9,19 @@ import { canBeHit, findBlows, landBlow } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { accelerate, coast, face, fly, home, keepHeading, separate, steer, storeVelocity } from './movement.js';
 import { MOVES } from './moves.js';
+import { copyRocks } from './rocks.js';
+import { moveShots, spawnShots } from './shots.js';
 import { STATES } from './states.js';
 import { ARENA_RADIUS, CEILING, CHASE_SPEED, GUARD_REFILL, MATCH_TICKS, MAX_GUARD, START_GAP } from './tuning.js';
 
-export function createMatch({ keys, seed, arena = { radius: ARENA_RADIUS, ceiling: CEILING } }) {
+export function createMatch({ keys, seed, arena = {} }) {
   const [firstKey, secondKey] = keys;
+  const { radius = ARENA_RADIUS, ceiling = CEILING, rocks = [] } = arena;
   const first = createFighter(firstKey, -START_GAP / 2, 0);
   const second = createFighter(secondKey, START_GAP / 2, Math.PI);
   return {
-    tick: 0, seed, arena: { radius: arena.radius, ceiling: arena.ceiling }, fighters: [first, second],
-    timeLeft: MATCH_TICKS, result: null, events: [],
+    tick: 0, seed, arena: { radius, ceiling, rocks: copyRocks(rocks) }, fighters: [first, second],
+    shots: [], timeLeft: MATCH_TICKS, result: null, events: [],
   };
 }
 
@@ -81,7 +85,7 @@ function move(match, inputs) {
   const velocities = pairs.map(([fighter, opponent], i) =>
     (drives[i] === 'pilot' ? accelerate(fighter, opponent, stick[i]) : null));
 
-  fighters.forEach((fighter, i) => { if (drives[i] === 'thrown') coast(fighter, arena); });
+  fighters.forEach((fighter, i) => { if (drives[i] === 'thrown') coast(fighter, match); });
   // one after the other: each circles where the other is now, so the gap holds when both circle
   pairs.forEach(([fighter, opponent], i) => { if (velocities[i]) fly(fighter, opponent, velocities[i], arena); });
   pairs.forEach(([fighter, opponent], i) => DRIVES[drives[i]]?.(fighter, opponent, arena));
@@ -121,6 +125,7 @@ function judge(match) {
   const isKnockedOut = match.fighters.some(fighter => fighter.health <= 0);
   if (!isKnockedOut && match.timeLeft > 0) return;
   match.result = { winner: pickWinner(first, second), by: isKnockedOut ? 'ko' : 'time' };
+  match.shots = [];
 }
 
 function fight(match, inputs) {
@@ -133,6 +138,8 @@ function fight(match, inputs) {
   pairUp(fighters).forEach(forgetCombo);
   move(match, inputs);
   findBlows(fighters).forEach(blow => landBlow(match, blow));
+  spawnShots(match);
+  moveShots(match);
   fighters.forEach((fighter, i) => {
     nameMovement(fighter, inputs[i]);
     refillGuard(fighter, inputs[i]);
@@ -140,19 +147,19 @@ function fight(match, inputs) {
   judge(match);
 }
 
-// after the end only thrown bodies still move, until they lie on the ground
+// after the end only thrown bodies still move, until they lie on the ground or a rock
 const isStill = ({ pos, vel }) => pos.y === 0 && vel.x === 0 && vel.y === 0 && vel.z === 0;
 
-function settleBody(fighter, arena) {
+function settleBody(fighter, match) {
   const isLyingOut = fighter.state === 'ko' && isStill(fighter);
   if (STATES[fighter.state].motion !== 'thrown' || isLyingOut) return;
   fighter.stateTicks++;
-  coast(fighter, arena);
-  if (fighter.pos.y > 0 || fighter.state === 'ko') return;
+  const isHeldUp = coast(fighter, match);
+  if (!isHeldUp || fighter.state === 'ko') return;
   enter(fighter, 'down');
   Object.assign(fighter.vel, { x: 0, y: 0, z: 0 });
 }
 
-function settle({ fighters, arena }) {
-  fighters.forEach(fighter => settleBody(fighter, arena));
+function settle(match) {
+  match.fighters.forEach(fighter => settleBody(fighter, match));
 }

@@ -2,10 +2,11 @@
 
 import { measureReach } from './body.js';
 import { enter, rest, startAttack } from './fighter.js';
-import { MOVES, lengthOf } from './moves.js';
+import { MOVES, SHOTS, lengthOf } from './moves.js';
 import { STATES } from './states.js';
 import {
-  CHASE_TICKS, DOWN_TICKS, FOLLOW_WINDOW, GET_UP_TICKS, LAUNCH_TICKS, MAX_CHASES, PERFECT_REPEAT, SMASH_CHARGE_TICKS,
+  BIG_CHARGE_TICKS, CHARGE_GAIN, CHASE_TICKS, DOWN_TICKS, ENERGY_COSTS, FOLLOW_WINDOW, GET_UP_TICKS, HEAL_HEALTH,
+  HEAL_TICKS, LAUNCH_TICKS, MAX_CHASES, MAX_ENERGY, MAX_HEALTH, PERFECT_REPEAT, SHOT_TAP_TICKS, SMASH_CHARGE_TICKS,
   SMASH_HOLD_TICKS, TUMBLE_TICKS,
 } from './tuning.js';
 
@@ -16,6 +17,11 @@ const ACTIONS = Object.freeze({
   smashCharge: chargeSmash,
   smash: finishSmash,
   chase: pursue,
+  charge: gatherEnergy,
+  shotAim: aimShot,
+  shotCharge: chargeShot,
+  shoot: recoverShot,
+  drink,
   stunned: shakeOff,
   dazed: shakeOff,
   launched: endLaunch,
@@ -48,6 +54,9 @@ function actFreely(fighter, opponent, input) {
   if (tryChase(fighter, opponent, input)) return;
   if (input.block) enter(fighter, 'block');
   else if (input.melee) startAttack(fighter, 'attack', 'jab', { isHeld: input.meleeHeld });
+  else if (input.shot && fighter.energy >= ENERGY_COSTS.smallShot) enter(fighter, 'shotAim');
+  else if (input.heal && !fighter.healUsed) startDrink(fighter);
+  else if (input.charge) enter(fighter, 'charge');
 }
 
 // a fresh dash tap goes after a body that a blow has sent flying
@@ -96,6 +105,43 @@ function pursue(fighter, opponent, input) {
   if (!STATES[opponent.state].flying) release(fighter, opponent, input);
   else if (fighter.queued && measureReach(fighter, opponent) <= MOVES.chaseHit.lunge) startAttack(fighter, 'attack', 'chaseHit');
   else if (fighter.stateTicks >= CHASE_TICKS) release(fighter, opponent, input);
+}
+
+function gatherEnergy(fighter, opponent, input) {
+  if (!input.charge || input.block) release(fighter, opponent, input);
+  else fighter.energy = Math.min(MAX_ENERGY, fighter.energy + CHARGE_GAIN);
+}
+
+function shoot(fighter, name) {
+  fighter.energy -= ENERGY_COSTS[name];
+  startAttack(fighter, 'shoot', name);
+}
+
+// a shot is decided when the button is let go
+function aimShot(fighter, opponent, input) {
+  if (!input.shotHeld) shoot(fighter, 'smallShot');
+  else if (fighter.stateTicks >= SHOT_TAP_TICKS && fighter.energy >= ENERGY_COSTS.bigShot) enter(fighter, 'shotCharge');
+}
+
+function chargeShot(fighter, opponent, input) {
+  if (input.shotHeld) return;
+  shoot(fighter, fighter.stateTicks >= BIG_CHARGE_TICKS ? 'bigShot' : 'smallShot');
+}
+
+function recoverShot(fighter, opponent, input) {
+  if (fighter.attack.tick >= lengthOf(SHOTS[fighter.attack.name])) release(fighter, opponent, input);
+}
+
+// the one drink of the match is gone as soon as it is begun
+function startDrink(fighter) {
+  fighter.healUsed = true;
+  enter(fighter, 'drink');
+}
+
+function drink(fighter, opponent, input) {
+  if (fighter.stateTicks < HEAL_TICKS) return;
+  fighter.health = Math.min(MAX_HEALTH, fighter.health + HEAL_HEALTH);
+  release(fighter, opponent, input);
 }
 
 function shakeOff(fighter, opponent, input) {

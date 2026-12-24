@@ -1,4 +1,4 @@
-// The melee blows. Times are in ticks, speeds in metres per tick.
+// The melee blows and the shots. Times are in ticks, speeds in metres per tick.
 // reach: how far apart the two bodies' surfaces may be when the blow lands.
 // lunge: from how far the attacker closes in during the blow, at lungeSpeed.
 // A blow with a launch speed (or a slowest and a fastest, by how long it was charged) sends them
@@ -25,5 +25,18 @@ export const MOVES = Object.freeze({
   },
 });
 
-export const lengthOf = move => move.startup + move.active + move.recovery;
+// A shot leaves after startup. turn: radians a tick it can home by. life: ticks before it dies out.
+// radius: of the orb. rockDamage: what it takes off a rock it hits.
+export const SHOTS = Object.freeze({
+  smallShot: {
+    startup: 8, recovery: 20, damage: 3, speed: perTick(30), turn: perTick(1.8), radius: 0.25, life: 120,
+    stun: 14, push: perTick(4), blockstun: 8, guardDamage: 6, rockDamage: 0,
+  },
+  bigShot: {
+    startup: 14, recovery: 30, damage: 9, speed: perTick(18), turn: perTick(1.8), radius: 0.8, life: 180,
+    launch: perTick(24), push: perTick(8), blockstun: 24, guardDamage: 30, rockDamage: 100,
+  },
+});
+
+export const lengthOf = move => move.startup + (move.active ?? 0) + move.recovery;
 export const isActive = (move, tick) => tick >= move.startup && tick < move.startup + move.active;

@@ -1,7 +1,7 @@
 // A fighter's body is an upright capsule standing on their feet. Two of them are as far apart as
 // the spines inside them are. y is up and yaw 0 faces +z, so at yaw 0 a fighter's right is -x.
 
-import { BODY_HEIGHT, BODY_RADIUS } from './tuning.js';
+import { BODY_HEIGHT, BODY_RADIUS, CHEST_HEIGHT } from './tuning.js';
 
 export const MIN_GAP = 2 * BODY_RADIUS;     // between the spines of two bodies that touch
 const SPINE = BODY_HEIGHT - MIN_GAP;
@@ -9,6 +9,16 @@ const SAME_SPOT = 1e-6;
 
 export const aheadOf = yaw => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
 export const rightOf = yaw => ({ x: -Math.cos(yaw), z: Math.sin(yaw) });
+
+// from a point to the nearest point of the spine
+export function measureFromSpine({ pos }, point) {
+  const low = pos.y + BODY_RADIUS;
+  const x = pos.x - point.x, z = pos.z - point.z;
+  const y = Math.min(Math.max(point.y, low), low + SPINE) - point.y;
+  return { x, y, z, gap: Math.hypot(x, y, z) };
+}
+
+export const chestOf = ({ pos }) => ({ x: pos.x, y: pos.y + CHEST_HEIGHT, z: pos.z });
 
 // the way from one spine to the nearest point of the other, and how far it is
 export function measureGap(from, to) {

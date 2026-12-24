@@ -10,7 +10,8 @@ export function createFighter(key, z, yaw) {
     action: 0,           // rises with every new state and blow, so that a view can start its clip again
     attack: null,        // the blow under way: { name, tick, power, isHeld, hasHit }
     queued: null,        // a melee press waiting for its moment: { isHeld }
-    health: MAX_HEALTH, guard: MAX_GUARD,
+    health: MAX_HEALTH, guard: MAX_GUARD, energy: 0,
+    healUsed: false,
     stun: 0,             // ticks before a stunned, dazed or blocking fighter may move again
     tapTick: -PERFECT_REPEAT, isCleanTap: false,
     chases: 0, isChaseable: false,

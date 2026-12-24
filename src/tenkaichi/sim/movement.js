@@ -1,9 +1,11 @@
 // Locked-on flight. A velocity is steered as { ahead, right, up }, measured along the fighter's heading:
 // the way they face, except while flying past the opponent, when it holds until forward is let go.
 // Forward with no up or down leads at the opponent, height included. Also here: homing straight in on
-// them during a blow or a chase, and the flight of a body that has been thrown.
+// them during a blow or a chase, and the flight of a body that has been thrown. The arena's wall,
+// ceiling, ground and rocks hold every body that is moved here.
 
 import { MIN_GAP, aheadOf, measureGap, rightOf } from './body.js';
+import { pushOffRocks, ramRocks } from './rocks.js';
 import { STATES } from './states.js';
 import {
   ACCELERATION, BODY_HEIGHT, BODY_RADIUS, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, PASS_RADIUS, REST_SPEED, RISE_SPEED,
@@ -94,20 +96,23 @@ export function fly(fighter, opponent, velocity, arena) {
   const towardsX = opponent.pos.x - fighter.pos.x, towardsZ = opponent.pos.z - fighter.pos.z;
   const distance = Math.hypot(towardsX, towardsZ);
   const height = fighter.pos.y + velocity.up;
+  const before = { ...fighter.pos };
 
   if (fighter.passing || distance < BODY_RADIUS) slide(fighter, velocity.ahead, velocity.right);
   else orbit(fighter, opponent, limitTurn(velocity.right / distance), velocity.ahead);
   fighter.pos.y = height;
   confine(fighter.pos, arena);
   if (fighter.pos.y !== height) velocity.up = 0;
-  stopAt(fighter, opponent, velocity, arena);
+  stopAt(fighter, opponent, before, velocity, arena);
 }
 
 // running into the opponent stops the one who moves, and leaves the other where they are
-function stopAt(fighter, opponent, velocity, arena) {
+function stopAt(fighter, opponent, before, velocity, arena) {
   const { gap, direction } = measureGap(opponent, fighter);
   if (gap >= MIN_GAP - TOUCHING) return;
   shift(fighter.pos, direction, MIN_GAP - gap, arena);
+  // a rock can push them back in: then they stay where they were, and the other one is not pushed
+  if (measureGap(opponent, fighter).gap < MIN_GAP - TOUCHING) Object.assign(fighter.pos, before);
   velocity.ahead = Math.min(velocity.ahead, 0);
   if (velocity.up * direction.y < 0) velocity.up = 0;
 }
@@ -141,8 +146,9 @@ export function home(fighter, opponent, speed, arena) {
 }
 
 // a thrown body keeps its own velocity, slowed by drag and pulled down, until the arena stops it
-export function coast(fighter, arena) {
-  const { drag, gravity } = STATES[fighter.state];
+// true when the ground or a rock holds it up
+export function coast(fighter, match) {
+  const { drag, gravity, breaks } = STATES[fighter.state];
   const { pos, vel } = fighter;
   vel.x *= 1 - drag;
   vel.y *= 1 - drag;
@@ -150,10 +156,13 @@ export function coast(fighter, arena) {
   if (pos.y > 0) vel.y -= gravity;
   const wanted = { x: pos.x + vel.x, y: pos.y + vel.y, z: pos.z + vel.z };
   Object.assign(pos, wanted);
-  confine(pos, arena);
+  if (breaks) ramRocks(match, fighter);
+  confine(pos, match.arena);
   if (pos.x !== wanted.x || pos.z !== wanted.z) vel.x = vel.z = 0;
   if (pos.y !== wanted.y) vel.y = 0;
-  if (pos.y === 0 && Math.hypot(vel.x, vel.y, vel.z) < REST_SPEED) vel.x = vel.y = vel.z = 0;
+  const isHeldUp = pos.y === 0 || pos.y > wanted.y;
+  if (isHeldUp && Math.hypot(vel.x, vel.y, vel.z) < REST_SPEED) vel.x = vel.y = vel.z = 0;
+  return isHeldUp;
 }
 
 function confine(pos, arena) {
@@ -162,6 +171,7 @@ function confine(pos, arena) {
   pos.x *= pull;
   pos.z *= pull;
   pos.y = Math.min(Math.max(pos.y, 0), arena.ceiling);
+  pushOffRocks(pos, arena.rocks);
 }
 
 export function separate(first, second, arena) {
