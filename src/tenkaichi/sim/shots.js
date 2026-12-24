@@ -2,7 +2,7 @@
 // faster than its turn rate, until it has gone by them. A perfect block sends it back.
 
 import { ABILITY_SHOTS } from '../abilities/rules.js';
-import { aheadOf, chestOf, measureFromSpine } from './body.js';
+import { aheadOf, chestOf, measureFromSpine, swing } from './body.js';
 import { canBeHit, strike } from './hits.js';
 import { SHOTS } from './moves.js';
 import { damageRock, findRockAt } from './rocks.js';
@@ -16,7 +16,6 @@ export const isBigShot = name => findShot(name).radius >= 0.5;    // heard and s
 
 const scale = ({ x, y, z }, factor) => ({ x: x * factor, y: y * factor, z: z * factor });
 const extend = (from, way, length) => ({ x: from.x + way.x * length, y: from.y + way.y * length, z: from.z + way.z * length });
-const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
 // the way from a point to a fighter's chest; along the yaw when it is on that very spot
 function aimAt(from, target, yaw) {
@@ -44,20 +43,9 @@ export function spawnShots(match) {
 
 function steerShot(shot, target) {
   const { speed, turn } = findShot(shot.name);
-  const way = scale(shot.vel, 1 / speed);
-  const wanted = aimAt(shot.pos, target, target.yaw);
-  const cos = Math.min(1, dot(way, wanted));
-  if (cos < 0) {
-    shot.isHoming = false;    // gone by: it does not come round again
-    return;
-  }
-  const angle = Math.acos(cos);
-  if (angle <= turn) {
-    shot.vel = scale(wanted, speed);
-    return;
-  }
-  const side = scale(extend(wanted, way, -cos), 1 / Math.sin(angle));
-  shot.vel = scale(extend(scale(way, Math.cos(turn)), side, Math.sin(turn)), speed);
+  const way = swing(scale(shot.vel, 1 / speed), aimAt(shot.pos, target, target.yaw), turn);
+  if (way) shot.vel = scale(way, speed);
+  else shot.isHoming = false;
 }
 
 function deflect(match, shot) {

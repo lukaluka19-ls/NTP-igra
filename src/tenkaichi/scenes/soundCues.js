@@ -16,6 +16,11 @@ const playLook = ({ type, ability }) => {
   if (sound) sfx(sound);
 };
 
+function playCheer({ ability }) {
+  const { cheer } = findLook(ability);
+  if (cheer) voice(`${ability}_cheer`, cheer.voice, cheer.rate, cheer.pitch);
+}
+
 // call: the signature or super as the 2D game has it, for its shout
 function shout({ key }, call) {
   voice(`${key}_special`, call.voice, call.voiceRate || 0.95, call.voicePitch || 0.6);
@@ -51,6 +56,10 @@ const PLAYERS = Object.freeze({
   ko: () => sfx('ko'),
   over: playResult,
   powerUp: playLook,
+  kicked: playLook,
+  cheer: playCheer,
+  trapSet: playLook,
+  trapSprung: playLook,
   shot: ({ name }) => sfx(isBigShot(name) ? 'blast' : 'whoosh'),
   fizzle: ({ name }) => sfx(isBigShot(name) ? 'crash' : 'thud'),
   rockBroken: () => sfx('crash'),

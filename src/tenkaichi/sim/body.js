@@ -10,6 +10,20 @@ const SAME_SPOT = 1e-6;
 export const aheadOf = yaw => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
 export const rightOf = yaw => ({ x: -Math.cos(yaw), z: Math.sin(yaw) });
 
+export const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+
+// the unit vector `way` swung towards `wanted` by at most `turn` radians, or null when wanted lies
+// behind: what has gone by does not come round again
+export function swing(way, wanted, turn) {
+  const cos = Math.min(1, dot(way, wanted));
+  if (cos < 0) return null;
+  if (Math.acos(cos) <= turn) return wanted;
+  const side = Math.sin(Math.acos(cos));
+  const keep = Math.cos(turn), lean = Math.sin(turn) / side;
+  const swung = axis => way[axis] * keep + (wanted[axis] - way[axis] * cos) * lean;
+  return { x: swung('x'), y: swung('y'), z: swung('z') };
+}
+
 // from a point to the nearest point of the spine
 export function measureFromSpine({ pos }, point) {
   const low = pos.y + BODY_RADIUS;

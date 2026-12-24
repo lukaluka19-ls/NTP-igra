@@ -56,7 +56,7 @@ const ARROW_BOX = Object.freeze({ left: 50, right: W - 50, top: 250, bottom: H -
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);
 const focus = new THREE.Vector3();
 const comboBoard = createComboBoard();
-const shoutBoard = createShoutBoard();
+const shoutBoard = createShoutBoard(ability => findLook(ability).cheer?.words);
 const trainingBoard = createTrainingBoard();
 const hud = createHud(hudCanvas);
 const clock = createFrameClock();

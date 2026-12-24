@@ -20,6 +20,8 @@ const HESITATION = 45;        // at most this long between two plans, a third of
 const GUARD_TICKS = 30;       // a raised guard stays up at least this long
 const PARRY_EVERY = 26;       // and is tapped anew this often, in case a blow meets the tap
 const BLOCK_SHARE = 0.7, WAKE_BLOCK_SHARE = 0.9, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.3, CHASE_SHARE = 0.7;
+// against a move that comes at it, and one left lying in wait near it
+const RUSH_BLOCK_SHARE = 0.45, RUSH_DODGE_SHARE = 0.3, TRAP_DODGE_SHARE = 0.6;
 // how often it strikes first or covers up, when one who can fight comes within reach or recovers there
 const ON_ARRIVAL = Object.freeze({ strike: 0.3, cover: 0.6 });
 const ON_RECOVERY = Object.freeze({ strike: 0.05, cover: 0.3 });
@@ -27,7 +29,7 @@ const ON_RECOVERY = Object.freeze({ strike: 0.05, cover: 0.3 });
 const CLOSE = 1.5, FAR = 9;           // metres between the two bodies
 const DASH_FROM = 6, ARRIVED = 0.8;
 const INTERCEPT_REACH = 2.4;        // from further out than a blow lunges, so that the guard is up in time
-const DANGER_REACH = 3, DANGER_SHOT = 9;
+const DANGER_REACH = 3, DANGER_SHOT = 9, DANGER_RUSH = 14;
 const HEAL_BELOW = 80;
 const TAP_GAP = 6;                    // ticks between the presses of a string
 const STUCK_STEP = 0.03, STUCK_TICKS = 30;
@@ -55,12 +57,15 @@ function smash({ random }) {
 
 const pickSide = random => (random() < 0.5 ? -1 : 1);
 const isOpen = ({ foe }) => foe.state === 'stunned' || foe.state === 'dazed';
-const guard = () => plan(60, into => ({ block: true, blockTap: into % PARRY_EVERY === 0 }),
-  (sight, into) => isOpen(sight) || (into >= GUARD_TICKS && !sight.threat));
+const isGuardDone = (sight, into) => isOpen(sight) || (into >= GUARD_TICKS && !sight.threat);
+const guard = () => plan(60, into => ({ block: true, blockTap: into % PARRY_EVERY === 0 }), isGuardDone);
+// held up untimed: a run takes so long to arrive that taps would be perfect blocks far too often
+const brace = () => hold(60, { block: true }, isGuardDone);
 const circle = ({ random }) => hold(20 + Math.floor(random() * 30), { x: pickSide(random) });
 const backOff = ({ random }) => hold(18, { x: pickSide(random), z: -1 });
 const dodge = ({ random }) => hold(22, { x: pickSide(random), dash: true });
 const slipAway = ({ random }) => hold(25, { x: pickSide(random), z: -1, dash: true });
+const climbAway = () => hold(22, { y: 1, z: -1, dash: true });    // up and back from one who rushes
 const gather = ({ random }) => hold(40 + Math.floor(random() * 60), { charge: true }, sight => sight.me.energy >= MAX_ENERGY);
 const wait = () => hold(20, {});
 const smallShot = () => plan(14, into => ({ shot: into === 0 }));
@@ -77,6 +82,8 @@ const affords = name => ({ me }) => me.energy >= ENERGY_COSTS[name];
 // the energy is there and the move's own rules find the moment right
 const suits = slot => sight => canCast(sight.me, slot) && findRules(sight.me.abilities[slot], slot).suits(sight);
 const SIGNATURE = perform('signature'), SUPER = perform('super');
+// a signature that runs at them belongs to middle range too
+const suitsRush = sight => Boolean(findRules(sight.me.abilities.signature, 'signature').rushes) && suits('signature')(sight);
 const isLow = ({ me }) => me.energy < MAX_ENERGY / 2;
 
 // what it may do, by how far apart the two are: [weight, plan, only when]
@@ -86,6 +93,7 @@ const CHOICES = Object.freeze({
   middle: [
     [60, approach], [22, smallShot, affords('smallShot')], [10, circle], [8, gather, isLow],
     [3, SIGNATURE, suits('signature')], [9, SUPER, suits('super')],    // seldom: they are mostly for range
+    [3, SIGNATURE, suitsRush],    // so twice as often as one that throws
   ],
   far: [
     [40, approach], [24, gather, isLow], [18, smallShot, affords('smallShot')], [14, bigShot, affords('bigShot')], [4, circle],
@@ -124,21 +132,42 @@ function isShotComing({ match, me, foe }) {
     && Math.hypot(shot.pos.x - chest.x, shot.pos.y - chest.y, shot.pos.z - chest.z) < DANGER_SHOT);
 }
 
-// 'blow', 'shot' or null
+const isRushComing = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.isComing) && reach <= DANGER_RUSH;
+
+// 'blow', 'rush', 'shot' or null
 export function findThreat(sight) {
   const { me, foe, reach } = sight;
   if (BLOWS.includes(foe.state) && reach <= DANGER_REACH && isInFront(foe, me)) return 'blow';
+  if (isRushComing(sight)) return 'rush';
   return isShotComing(sight) ? 'shot' : null;
 }
+
+// how often it blocks each kind of threat, and how often and how it gets out of the way
+const ANSWERS = Object.freeze({
+  blow: { block: BLOCK_SHARE, cover: guard, evades: 0, evade: dodge },
+  rush: { block: RUSH_BLOCK_SHARE, cover: brace, evades: RUSH_DODGE_SHARE, evade: climbAway },
+  shot: { block: SHOT_BLOCK_SHARE, cover: guard, evades: DODGE_SHARE, evade: dodge },
+});
 
 // block, dodge or nothing: decided once for each threat, a moment after it began
 function answerThreat(mind, sight) {
   mind.threatTicks = sight.threat ? mind.threatTicks + 1 : 0;
   if (mind.threatTicks !== REACTION) return null;
+  const { block, cover, evades, evade } = ANSWERS[sight.threat];
   const roll = mind.random();
-  if (sight.threat === 'blow') return roll < BLOCK_SHARE ? guard() : null;
-  if (roll < DODGE_SHARE) return dodge(mind);
-  return roll < DODGE_SHARE + SHOT_BLOCK_SHARE ? guard() : null;
+  if (roll < evades) return evade(mind);
+  return roll < evades + block ? cover() : null;
+}
+
+// a thing the opponent has left that its own rules call too near
+function isMenaced({ match, me, foe }) {
+  const owner = match.fighters.indexOf(foe);
+  return match.things.some(thing => thing.owner === owner && findRules(thing.key, thing.slot).menaces?.(thing, me));
+}
+
+function answerTrap(mind, sight) {
+  mind.trapTicks = isMenaced(sight) ? mind.trapTicks + 1 : 0;
+  return mind.trapTicks === REACTION && mind.random() < TRAP_DODGE_SHARE ? dodge(mind) : null;
 }
 
 // goes after a body that can be chased, most of the time
@@ -180,7 +209,7 @@ function carryOn(mind, sight) {
 // an answer to what just happened takes the place of the plan
 function decide(mind, sight) {
   const answers = [
-    answerRecovery(mind, sight), answerLaunch(mind, sight), answerThreat(mind, sight),
+    answerRecovery(mind, sight), answerLaunch(mind, sight), answerThreat(mind, sight), answerTrap(mind, sight),
     answerArrival(mind, sight), answerStuck(mind, sight),
   ];
   const answer = answers.find(Boolean);
@@ -221,11 +250,13 @@ function answerRecovery(mind, sight) {
 }
 
 // the odds to go by on the tick one comes within reach or gets control back there, else null
-function noteApproach(mind, { foe, reach }) {
+function noteApproach(mind, sight) {
+  const { foe, reach } = sight;
   const { isAway: wasAway, isFoeHelpless: wasHelpless } = mind;
   mind.isAway = reach > INTERCEPT_REACH;
   mind.isFoeHelpless = Boolean(STATES[foe.state].helpless);
-  if (mind.isAway || mind.isFoeHelpless) return null;
+  // one who rushes in has been answered already, as a threat
+  if (mind.isAway || mind.isFoeHelpless || isRushComing(sight)) return null;
   if (wasAway) return ON_ARRIVAL;
   return wasHelpless ? ON_RECOVERY : null;
 }
@@ -240,7 +271,7 @@ function answerArrival(mind, sight) {
 }
 
 function drop(mind) {
-  Object.assign(mind, { plan: null, pause: 0, threatTicks: 0, stuckTicks: 0, isMoving: false });
+  Object.assign(mind, { plan: null, pause: 0, threatTicks: 0, trapTicks: 0, stuckTicks: 0, isMoving: false });
   return IDLE_INPUT;
 }
 
@@ -267,7 +298,7 @@ function think(mind, match, index) {
 export function createCpu(seed) {
   const mind = {
     random: createRandom(seed), plan: null, into: 0, pause: 0,
-    threatTicks: 0, launchTicks: 0, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
+    threatTicks: 0, trapTicks: 0, launchTicks: 0, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
   };
   return (match, index) => think(mind, match, index);
 }

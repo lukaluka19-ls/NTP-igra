@@ -203,8 +203,11 @@ function wound(match, blow) {
   if (!goesThrough(defender, move)) affect(match, blow);
 }
 
-// a move's blow from the body of its user; true, as it met them, blocked or not
-export function strikeBody(match, attacker, defender, move) {
-  if (strike(match, { attacker, defender, move: { ...move, isAbility: true }, power: 0, source: attacker })) stunParried(attacker);
+// a move's blow, from the body of its user unless it has a place of its own to come from (from:
+// { pos, yaw }), as from a thing left behind: a perfect block only spoils that one. True, as it met
+// them, blocked or not
+export function strikeBody(match, attacker, defender, { from, ...move }) {
+  const blow = { attacker, defender, move: { ...move, isAbility: true }, power: 0, source: from ?? attacker };
+  if (strike(match, blow) && !from) stunParried(attacker);
   return true;
 }

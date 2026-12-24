@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { ABILITY_LOOKS, findLook } from '../src/tenkaichi/abilities/looks.js';
+import { ARM_TICKS, MAX_TRAPS, SPRING_TICKS } from '../src/tenkaichi/abilities/foosball.rules.js';
 import { ABILITY_RULES, ABILITY_SHOTS } from '../src/tenkaichi/abilities/rules.js';
 import { createCast } from '../src/tenkaichi/sim/casting.js';
 import { enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
@@ -32,6 +33,8 @@ const DODGE = press({ x: 1, dash: true });
 
 const CHAIR = { signature: 'chair', super: 'none' };
 const BEER = { signature: 'beer', super: 'none' };
+const PROBAJ = { signature: 'probaj', super: 'none' };
+const FOOSBALL = { signature: 'foosball', super: 'none' };
 
 // the two facing each other, `gap` metres apart along z, both full of energy
 function duel({ abilities = CHAIR, gap = 14, height = 0, rocks = [], energy = MAX_ENERGY } = {}) {
@@ -221,6 +224,153 @@ test('a blow while drinking spills it', () => {
   until(match, () => a.state === 'stunned');
   hold(match, 2 * SECOND);
   assert.strictEqual(a.boost, null);
+});
+
+// ---------- probaj ----------
+
+const startProbaj = (match, second) => tick(match, SIGNATURE, second);
+const finishCast = (match, second) => until(match, () => match.fighters[0].state !== 'signature', IDLE_INPUT, second);
+
+test('probaj runs up and kicks for 10, sends them flying, and celebrates it', () => {
+  const match = duel({ abilities: PROBAJ, gap: 9, energy: 60 });
+  const [a, b] = match.fighters;
+  b.energy = 0;
+  startProbaj(match);
+  const events = until(match, () => b.health < MAX_HEALTH);
+  assert.deepStrictEqual([lost(b), b.state, b.isChaseable], [ABILITY_DAMAGE.signature, 'launched', true]);
+  assert.ok(a.pos.z > 7, `${a.pos.z}`);
+  events.push(...finishCast(match));
+  assert.deepStrictEqual(listTypes(events).filter(type => type === 'kicked' || type === 'cheer'), ['kicked', 'cheer']);
+  assert.strictEqual(a.energy, 60 - ENERGY_COSTS.signature);
+});
+
+test('punches do not stop the run, but a blow that throws does', () => {
+  const match = duel({ abilities: PROBAJ });
+  const [, b] = match.fighters;
+  tick(match, IDLE_INPUT, SIGNATURE);
+  land(match, {});
+  assert.deepStrictEqual([b.state, lost(b)], ['signature', 2]);
+  land(match, { launch: 0.2 });
+  assert.strictEqual(b.state, 'launched');
+});
+
+test('the run can only turn so fast: a dash aside from far off escapes it, walking aside does not', () => {
+  const dodged = duel({ abilities: PROBAJ, gap: 12 });
+  startProbaj(dodged);
+  const events = finishCast(dodged, DODGE);
+  assert.strictEqual(dodged.fighters[1].health, MAX_HEALTH);
+  assert.ok(!listTypes(events).includes('cheer'));
+  const walked = duel({ abilities: PROBAJ, gap: 9 });
+  startProbaj(walked);
+  finishCast(walked, press({ x: 1 }));
+  assert.strictEqual(lost(walked.fighters[1]), ABILITY_DAMAGE.signature);
+});
+
+test('a blocked kick takes only a little and is not celebrated', () => {
+  const match = duel({ abilities: PROBAJ, gap: 6 });
+  const [, b] = match.fighters;
+  startProbaj(match, BLOCK);
+  const events = finishCast(match, BLOCK);
+  assert.ok(lost(b) > 0 && lost(b) < ABILITY_DAMAGE.signature / 2, `${lost(b)}`);
+  assert.ok(!listTypes(events).includes('cheer'));
+});
+
+test('a perfect block of the kick stuns the one who ran up', () => {
+  const match = duel({ abilities: PROBAJ, gap: 6 });
+  const [a, b] = match.fighters;
+  startProbaj(match, BLOCK);
+  until(match, () => a.ability.phase === 'kick', IDLE_INPUT, BLOCK);
+  tick(match, IDLE_INPUT, TAP_BLOCK);
+  until(match, () => a.state !== 'signature', IDLE_INPUT, BLOCK);
+  assert.deepStrictEqual([a.state, b.health], ['stunned', MAX_HEALTH]);
+});
+
+// ---------- the foosball trap ----------
+
+// casts it and waits for the trap to be planted
+function plantTrap(match, second) {
+  const before = match.things.at(-1);
+  const [a] = match.fighters;
+  a.energy = MAX_ENERGY;
+  tick(match, SIGNATURE, second);
+  until(match, () => match.things.at(-1) !== before, IDLE_INPUT, second);
+  until(match, () => a.state === 'idle' || a.state === 'hover', IDLE_INPUT, second);
+  return match.things.at(-1);
+}
+
+const moveAway = fighter => Object.assign(fighter.pos, { x: 20, y: 0 });
+
+test('the trap is left where the other one is, height and all, and pops them up for 10 once armed', () => {
+  const match = duel({ abilities: FOOSBALL, height: 6 });
+  const [a, b] = match.fighters;
+  b.energy = 0;
+  const trap = plantTrap(match);
+  assert.deepStrictEqual(trap.pos, { x: 0, y: 6, z: 14 });
+  const events = [];
+  while (trap.age < ARM_TICKS - 1) events.push(...tick(match));
+  assert.strictEqual(b.health, MAX_HEALTH);
+  events.push(...tick(match));
+  assert.ok(listTypes(events).includes('trapSprung'));
+  assert.deepStrictEqual([lost(b), b.state], [ABILITY_DAMAGE.signature, 'launched']);
+  assert.ok(b.vel.y > 0 && a.state !== 'stunned');
+  hold(match, SPRING_TICKS + 1);
+  assert.deepStrictEqual([match.things, lost(b)], [[], ABILITY_DAMAGE.signature]);
+});
+
+test('one who has moved off or flies above is safe, and the trap waits for whoever comes by', () => {
+  for (const [x, y] of [[4, 0], [0, 4]]) {
+    const match = duel({ abilities: FOOSBALL });
+    const [, b] = match.fighters;
+    plantTrap(match);
+    Object.assign(b.pos, { x, y });
+    hold(match, 5 * SECOND);
+    assert.deepStrictEqual([b.health, match.things.length], [MAX_HEALTH, 1], `${x} ${y}`);
+    Object.assign(b.pos, { x: 0, y: 0 });
+    hold(match, 2);
+    assert.strictEqual(lost(b), ABILITY_DAMAGE.signature);
+  }
+});
+
+test('one who is down or flying does not set it off', () => {
+  for (const state of ['down', 'launched']) {
+    const match = duel({ abilities: FOOSBALL });
+    const [, b] = match.fighters;
+    const trap = plantTrap(match);
+    until(match, () => trap.age >= ARM_TICKS - 1, IDLE_INPUT, press({ x: 1, dash: true }));
+    Object.assign(b.pos, trap.pos);
+    enter(b, state);
+    hold(match, 10);
+    assert.deepStrictEqual([b.health, trap.sprung], [MAX_HEALTH, 0], state);
+  }
+});
+
+test('a guard takes the trap for only a little, and a perfect block spoils it without stunning its owner', () => {
+  const guarded = duel({ abilities: FOOSBALL });
+  plantTrap(guarded, BLOCK);
+  hold(guarded, ARM_TICKS, IDLE_INPUT, BLOCK);
+  const [, b] = guarded.fighters;
+  assert.ok(lost(b) > 0 && lost(b) < ABILITY_DAMAGE.signature / 2, `${lost(b)}`);
+
+  const parried = duel({ abilities: FOOSBALL });
+  const [a, c] = parried.fighters;
+  const trap = plantTrap(parried, BLOCK);
+  until(parried, () => trap.age >= ARM_TICKS - 2, IDLE_INPUT, BLOCK);
+  tick(parried, IDLE_INPUT, TAP_BLOCK);
+  hold(parried, 2, IDLE_INPUT, BLOCK);
+  assert.deepStrictEqual([c.health, trap.sprung > 0, a.state === 'stunned'], [MAX_HEALTH, true, false]);
+});
+
+test('three traps wait at most, and a fourth takes the oldest one away', () => {
+  const match = duel({ abilities: FOOSBALL, gap: 8 });
+  const [, b] = match.fighters;
+  const spots = [-12, -4, 4, 12].map(x => {
+    Object.assign(b.pos, { x, y: 10 });
+    plantTrap(match);
+    moveAway(b);
+    return match.things.at(-1).pos.x;
+  });
+  assert.strictEqual(match.things.length, MAX_TRAPS);
+  assert.deepStrictEqual(match.things.map(trap => trap.pos.x), spots.slice(1));
 });
 
 // ---------- the stand-in and the buttons ----------
@@ -454,14 +604,14 @@ test('every move with rules has a look', () => {
   assert.notStrictEqual(findLook('book'), undefined);
 });
 
-function fight(seed, abilities) {
+function fight(seed, abilities, energy = MAX_ENERGY) {
   const match = createMatch({ keys: ['djox', 'rajs'], seed, arena: { rocks: scatterRocks(seed) }, abilities });
   const cpus = [createCpu(seed * 2), createCpu(seed * 2 + 1)];
   const used = new Set();
   while (!match.result) {
     step(match, match.fighters.map((fighter, i) => {
       // energy to spare, so that they are used often
-      if (match.tick % (4 * SECOND) === 0) fighter.energy = MAX_ENERGY;
+      if (match.tick % (4 * SECOND) === 0) fighter.energy = energy;
       return cpus[i](match, i);
     }));
     match.fighters.filter(fighter => fighter.ability).forEach(fighter => used.add(fighter.ability.key));
@@ -477,6 +627,48 @@ test('the computer uses them, and the same seeds give the same fight', () => {
     assert.deepStrictEqual(fight(seed, [CHAIR, BEER]).match, first.match, `seed ${seed}`);
   }
   assert.ok(used.has('chair') && used.has('beer'), [...used].join());
+});
+
+test('the computer uses probaj and the trap, and the same seeds give the same fight', () => {
+  const used = new Set();
+  // too little for a super, which it would take first
+  const play = seed => fight(seed, [PROBAJ, FOOSBALL], ENERGY_COSTS.super - 1);
+  for (let seed = 1; seed <= 20; seed++) {
+    const first = play(seed);
+    first.used.forEach(key => used.add(key));
+    assert.deepStrictEqual(play(seed).match, first.match, `seed ${seed}`);
+  }
+  assert.ok(used.has('probaj') && used.has('foosball'), [...used].join());
+});
+
+// how the computer comes out of one move of the other one's: the first thing that reaches it, or 'clear'
+function answer(seed, abilities, gap) {
+  const match = duel({ abilities, gap });
+  const cpu = createCpu(seed);
+  step(match, [SIGNATURE, cpu(match, 1)]);
+  for (let i = 0; i < 3 * SECOND; i++) {
+    step(match, [IDLE_INPUT, cpu(match, 1)]);
+    const met = match.events.find(event => event.fighter === 1 && ['hit', 'blocked', 'perfect'].includes(event.type));
+    if (met) return met.type;
+  }
+  return 'clear';
+}
+
+function countAnswers(abilities, gap) {
+  const counts = { hit: 0, blocked: 0, perfect: 0, clear: 0 };
+  for (let seed = 1; seed <= 100; seed++) counts[answer(seed, abilities, gap)]++;
+  return counts;
+}
+
+test('the computer blocks probaj or gets out of its way some of the time, and is not sure to', () => {
+  const counts = countAnswers(PROBAJ, 9);
+  assert.ok(counts.blocked >= 20 && counts.clear >= 15 && counts.hit >= 10, JSON.stringify(counts));
+  assert.ok(counts.perfect <= 15, JSON.stringify(counts));
+});
+
+test('the computer mostly gets away from a trap laid under it, but not always', () => {
+  const counts = countAnswers(FOOSBALL, 4);
+  assert.ok(counts.clear >= 30 && counts.hit >= 20, JSON.stringify(counts));
 });
 
 // random presses of everything that starts a blow, with the energy for it always there
@@ -505,12 +697,17 @@ function findWorstCombo(abilities, seeds = 300) {
   return { worst, afterAbility };
 }
 
-test('a combo stays within 25 damage, also one that a chair or a beer begins', () => {
+test('a combo stays within 25 damage, also one that a move begins', () => {
   const chair = findWorstCombo(CHAIR);
   assert.ok(chair.worst >= ABILITY_DAMAGE.signature && chair.worst <= COMBO_CEILING, `chair ${chair.worst}`);
   assert.ok(chair.afterAbility >= 2, 'nothing followed a chair');
   const beer = findWorstCombo(BEER);
   assert.ok(beer.worst <= COMBO_CEILING * BOOSTS.beer.damage, `beer ${beer.worst}`);
+  for (const abilities of [PROBAJ, FOOSBALL]) {
+    const { worst, afterAbility } = findWorstCombo(abilities);
+    assert.ok(worst >= ABILITY_DAMAGE.signature && worst <= COMBO_CEILING, `${abilities.signature} ${worst}`);
+    assert.ok(afterAbility >= 2, `nothing followed ${abilities.signature}`);
+  }
 });
 
 test('a braced, spinning or passing move can still be told from a plain one once it ends', () => {

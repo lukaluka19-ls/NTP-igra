@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
-import { createComboBoard, fillSegments, formatClock, locateArrow } from '../src/tenkaichi/view/hudReadouts.js';
+import { createComboBoard, createShoutBoard, fillSegments, formatClock, locateArrow } from '../src/tenkaichi/view/hudReadouts.js';
 
 test('health fills three segments of 50, the first one last to empty', () => {
   assert.deepStrictEqual(fillSegments(150), [1, 1, 1]);
@@ -24,6 +24,13 @@ test('a combo of two or more is shown, and stays a moment after it is over', () 
   show(4);
   board.clear();
   assert.deepStrictEqual(show(0), [null, null]);
+});
+
+test('a move that reports it came off calls out its words over its own side, if it has any', () => {
+  const board = createShoutBoard(ability => ({ probaj: 'SIUUUU!' })[ability]);
+  const cheer = (fighter, ability) => board.show([{ type: 'cheer', fighter, ability }], [], 1);
+  assert.deepStrictEqual(cheer(1, 'chair'), [null, null]);
+  assert.deepStrictEqual(cheer(1, 'probaj'), [null, 'SIUUUU!']);
 });
 
 const SCREEN = { width: 1280, height: 720 };

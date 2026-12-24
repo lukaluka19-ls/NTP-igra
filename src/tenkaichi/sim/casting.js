@@ -3,13 +3,14 @@
 // outlive it: the things it leaves in match.things and its hold on the other fighter.
 
 import { findRules } from '../abilities/rules.js';
+import { isInFront, measureFromSpine, measureReach } from './body.js';
 import { enter, rest } from './fighter.js';
 import { canBeHit, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { carry } from './movement.js';
 import { spawnShot } from './shots.js';
 import { STATES } from './states.js';
-import { ENERGY_COSTS } from './tuning.js';
+import { BODY_RADIUS, ENERGY_COSTS } from './tuning.js';
 
 const SLOTS = Object.freeze(['super', 'signature']);    // the one that wins when both are asked for first
 
@@ -20,11 +21,11 @@ export const pickCast = (fighter, input) => SLOTS.find(slot => input[slot] && ca
 
 export function startCast(fighter, slot) {
   const key = fighter.abilities[slot];
-  const { braces = false, spins = false, passes = false, control = 0 } = findRules(key, slot);
+  const { braces = false, spins = false, passes = false, control = 0, rushes = false } = findRules(key, slot);
   fighter.energy -= ENERGY_COSTS[slot];
   enter(fighter, slot);
   // the flags are data, so that a move can change them as it goes
-  fighter.ability = { key, slot, braces, spins, passes, control, rush: 0 };
+  fighter.ability = { key, slot, braces, spins, passes, control, rush: 0, isComing: rushes };
 }
 
 function boost(match, fighter, key) {
@@ -51,6 +52,12 @@ export function createCast(match, fighter, { key, slot }, input = IDLE_INPUT) {
     tick: fighter.stateTicks,    // into the move; a thing left behind has its own age
     data: fighter.ability,
     shoot: name => spawnShot(match, owner, name),
+    // whether the other one is in front and no further than this between the two bodies
+    inReach: metres => measureReach(fighter, foe) <= metres && isInFront(fighter, foe),
+    // whether the other one's body is within radius of a point
+    touches: (point, radius) => measureFromSpine(foe, point).gap < radius + BODY_RADIUS,
+    // for the sounds, the HUD and the view; pos only where it did not happen at the caster
+    report: (type, pos) => report(match, type, fighter, { ability: key, ...(pos && { pos: { ...pos } }) }),
     // a blow of the move, whatever the reach, which is for the move to measure; false when they cannot be hit
     strike: blow => canBeHit(foe, blow) && strikeBody(match, fighter, foe, blow),
     boost: () => boost(match, fighter, key),

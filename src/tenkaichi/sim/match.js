@@ -8,7 +8,7 @@ import { freeHeld, lingerThings } from './casting.js';
 import { createFighter, enter } from './fighter.js';
 import { canBeHit, findBlows, landBlows } from './hits.js';
 import { IDLE_INPUT } from './input.js';
-import { accelerate, coast, face, fly, home, keepHeading, separate, steer, storeVelocity } from './movement.js';
+import { accelerate, coast, face, fly, home, keepHeading, rush, separate, steer, storeVelocity } from './movement.js';
 import { MOVES } from './moves.js';
 import { copyRocks } from './rocks.js';
 import { moveShots, spawnShots } from './shots.js';
@@ -86,7 +86,7 @@ function canLunge(fighter, opponent) {
 const DRIVES = Object.freeze({
   chase: (fighter, opponent, arena) => home(fighter, opponent, CHASE_SPEED, arena),
   lunge: (fighter, opponent, arena) => home(fighter, opponent, MOVES[fighter.attack.name].lungeSpeed, arena),
-  rush: (fighter, opponent, arena) => home(fighter, opponent, fighter.ability.rush, arena),
+  rush,
 });
 
 // pilot, thrown, held, chase, lunge or rush; a blow that cannot close in is steered to a stop

@@ -80,6 +80,8 @@ export const ABILITY_CUES = Object.freeze({
   throwOver: once('throwOver'), throwForward: once('throwForward'), cast: once('cast'), flex: once('flex'),
   drink: once('drink', { fade: SMOOTH }), strum: loop('strum'), grab: once('grab'), held: loop('held'),
   slide: loop('slide'), ride: loop('ride'),
+  idle: loop('idle'), hover: GLIDING, fly: loop('fly'), run: loop('run', { rate: 2 }),
+  charge: loop('charge'), kick: once('kick'), victory: once('victory', { fade: SMOOTH }),
 });
 
 const spanning = (from, to) => ({ stateTicks }, duration) =>

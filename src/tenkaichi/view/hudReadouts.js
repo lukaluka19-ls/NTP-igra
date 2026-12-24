@@ -35,12 +35,19 @@ export function createComboBoard() {
 
 // The call of each fighter's signature or super, for a moment from when it begins.
 // calls: of each, { signature: { shout }, super: { shout } }
-export function createShoutBoard() {
+// findCheer(ability): the words a move calls out when it has come off, or undefined
+export function createShoutBoard(findCheer = () => undefined) {
   let sides = [];
-  const hear = ({ type, fighter, state }, calls) => {
+  const say = (fighter, text) => { sides[fighter] = { text, left: SHOUT_LINGER }; };
+  const hear = ({ type, fighter, state, ability }, calls) => {
+    if (type === 'cheer') {
+      const words = findCheer(ability);
+      if (words) say(fighter, words);
+      return;
+    }
     if (type !== 'began' || (state !== 'signature' && state !== 'super')) return;
     const { shout } = calls[fighter][state];
-    sides[fighter] = { text: state === 'super' ? `SUPER! ${shout}` : shout, left: SHOUT_LINGER };
+    say(fighter, state === 'super' ? `SUPER! ${shout}` : shout);
   };
 
   // the words to show for each fighter, or null; ticks: since the last call

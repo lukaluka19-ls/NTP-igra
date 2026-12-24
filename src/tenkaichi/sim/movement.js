@@ -4,7 +4,7 @@
 // them during a blow or a chase, and the flight of a body that has been thrown. The arena's wall,
 // ceiling, ground and rocks hold every body that is moved here.
 
-import { MIN_GAP, aheadOf, measureGap, rightOf } from './body.js';
+import { MIN_GAP, aheadOf, dot, measureGap, rightOf, swing } from './body.js';
 import { pushOffRocks, ramRocks } from './rocks.js';
 import { STATES } from './states.js';
 import {
@@ -14,6 +14,7 @@ import {
 const SAME_SPOT = 1e-6;
 const TOUCHING = 1e-9;
 const SEPARATION_PASSES = 4;
+const AT_THEM = 0.5;    // share of a rush's way that points at the other body for it to stop short of them
 
 export function localizeVelocity({ vel, heading }) {
   const ahead = aheadOf(heading), right = rightOf(heading);
@@ -152,6 +153,25 @@ export function home(fighter, opponent, speed, arena) {
   const stride = Math.max(0, Math.min(speed, gap - MIN_GAP));
   Object.assign(fighter.vel, { x: direction.x * stride, y: direction.y * stride, z: direction.z * stride });
   shift(fighter.pos, direction, stride, arena);
+}
+
+// a move's run at the other body. Without a rushTurn it homes in; with one it keeps its own way,
+// which bends towards them by at most that much a tick, until it has gone by them: isPast
+export function rush(fighter, opponent, arena) {
+  const data = fighter.ability;
+  if (!data.rushTurn) {
+    home(fighter, opponent, data.rush, arena);
+    return;
+  }
+  const { gap, direction } = measureGap(fighter, opponent);
+  data.way ??= direction;
+  const bent = data.isPast ? null : swing(data.way, direction, data.rushTurn);
+  data.isPast = !bent;
+  data.way = bent ?? data.way;
+  const isAtThem = dot(data.way, direction) > AT_THEM;
+  const stride = isAtThem ? Math.max(0, Math.min(data.rush, gap - MIN_GAP)) : data.rush;
+  Object.assign(fighter.vel, { x: data.way.x * stride, y: data.way.y * stride, z: data.way.z * stride });
+  shift(fighter.pos, data.way, stride, arena);
 }
 
 // a thrown body keeps its own velocity, slowed by drag and pulled down, until the arena stops it

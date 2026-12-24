@@ -195,7 +195,7 @@ All in `sim/`. A match is plain data, and `step(match, inputs)` moves it one tic
 - **Training.** `createMatch` with `isTraining`: no clock, no result, no blow takes the last point, energy is always full, and health and the corba come back `REFILL_AFTER` ticks after the last hit.
 - **Computer opponent** (`cpu.js`). It reads the match and returns the same input object a player does, from its own seeded random, so two of them replay alike. It follows one short plan at a time (`CHOICES`, by how far apart the two are) and dithers between them. A launched body, getting up and getting nowhere can each replace the plan, and a blow or a shot can once it has been coming for `REACTION` ticks. When an opponent who can fight comes within reach, or recovers there, it strikes first, covers up or carries on (`ON_ARRIVAL`, `ON_RECOVERY`); covering up is the guard, or a dash away from one at its back. The shares and times at the top of the file set how hard it is. `tests/tenkaichi-cpu.test.js` checks that it beats an opponent who stands, that two of them finish in one to two and a half minutes, and that a player who only mashes punch, waiting, strafing or walking in, wins between a quarter and two thirds of the time.
 - **Training dummy** (`dummy.js`): stand, block (only while something threatens it), attack (comes up and punches now and then) or fight (the computer). A new mode goes there, with its words in `view/hudReadouts.js` and its radio button in `index.html` and `scenes/fight3d.js`.
-- **For the view and sound:** `match.events` (this tick's `hit`, `blocked`, `perfect`, `launched`, `guardBroken`, `ko`, each with that fighter's index and a position; `shot` and `fizzle`, with the owner's index and the orb's position; `powerUp` with the fighter's index, position and the move's key; and `rockBroken` with the rock's index and position), `match.shots`, `match.things` and `match.arena.rocks`, `fighter.attack.name` and `.tick` (shots included), and `fighter.action`, which rises with every new state and blow.
+- **For the view and sound:** `match.events` (this tick's `hit`, `blocked`, `perfect`, `launched`, `guardBroken`, `ko`, each with that fighter's index and a position; `shot` and `fizzle`, with the owner's index and the orb's position; `powerUp` with the fighter's index, position and the move's key, as have the moves' own `kicked`, `cheer`, `trapSet` and `trapSprung` (a new one needs a row in `scenes/soundCues.js`); and `rockBroken` with the rock's index and position), `match.shots`, `match.things` and `match.arena.rocks`, `fighter.attack.name` and `.tick` (shots included), and `fighter.action`, which rises with every new state and blow.
 
 ### 3D abilities
 
@@ -208,7 +208,7 @@ Each ability is two files in `abilities/`, listed by key in two static tables:
 | `<key>.rules.js`, in `ABILITY_RULES` (`rules.js`) | what it does, run by the sim | `sim/tuning.js`, `sim/states.js`, other rules files; pure like the sim |
 | `<key>.look.js`, in `ABILITY_LOOKS` (`looks.js`) | how it is shown, seen and heard | three.js, its own rules' timings, `shapes.look.js` |
 
-**To add one:** write both files, add the key to both tables, and test the rules in `tests/tenkaichi-abilities.test.js`. `chair` (a shot) and `beer` (a power-up) are the ones to copy.
+**To add one:** write both files, add the key to both tables, and test the rules in `tests/tenkaichi-abilities.test.js`. Ones to copy: `chair` (a shot), `beer` (a power-up), `probaj` (a run and a blow) and `foosball` (traps left behind).
 
 **Rules.** The move is a state, `signature` or `super`; `fighter.ability` holds its key, slot, flags and whatever else it needs to remember (plain data only), and goes when the state does, however it ends.
 
@@ -217,19 +217,22 @@ export const chair = Object.freeze({
   shots: { chair: { damage: ABILITY_DAMAGE.signature, speed, turn, /* any field of a shot */ } },
   suits: ({ me, foe, reach }) => true,    // for the computer: is this the moment for it
   update(cast) { return cast.tick >= LAST_TICK; },    // every tick of the move; true when it is over
-  // optional: boost: { ticks, damage, speed, size }, braces, spins, passes, control, linger(cast, thing)
+  // optional: boost: { ticks, damage, speed, size }, braces, spins, passes, control, linger(cast, thing),
+  // rushes (it runs at them), menaces(thing, fighter) (the computer should get away from this thing)
 });
 ```
 
 A `cast` (`sim/casting.js`) is all a move acts with, so that rules files import no sim logic: `match`, `me`, `foe`, `input`, `tick`, `data` (`fighter.ability`) and
 
 - `shoot(name)`: one of its `shots` leaves, from `height` above the feet or the chest. Shot names are shared by all moves and must differ;
-- `strike(blow)`: a blow (`damage`, and `stun`, `push`, `launch`, `burn`, `daze`, `dazeHits` as needed) that lands whatever the distance, which the move measures itself. It can be blocked;
+- `strike(blow)`: a blow (`damage`, and `stun`, `push`, `launch`, `burn`, `daze`, `dazeHits` as needed) that lands whatever the distance, which the move measures itself. It can be blocked. It comes from the caster's body unless it has a `from` (`{ pos, yaw }`), as a trap's does: that decides which way they are thrown, and a perfect block of such a blow only spoils it, without stunning the caster;
+- `inReach(metres)`: the other one is in front and no further than that between the bodies; `touches(point, radius)`: their body is that near a point;
+- `report(type, pos)`: an event for the sounds, the HUD and the view, with the move's key;
 - `boost()`: the power-up in `boost`, in `fighter.boost` until it runs out. Damage, and the speed of flying and walking but not of the dash, are multiplied; `size` is only drawn, so unlike in the 2D game it adds no reach;
 - `hold()`, `carry(pos)`: take the other one (state `held`, who can do nothing), move them, and hurt them with `strike`; one with `launch` throws them. The hold ends by itself when the move does, with the result included. Neither body is pushed apart from the other, and rocks do not stop one held;
 - `leave(thing)`: into `match.things`, with `key`, `slot`, `owner` and `age`. `linger(cast, thing)` then runs every tick, also after the move, until it returns false; without one it stays. The result and a new match clear them. A move that may leave only so many counts them itself.
 
-Flags, also changeable as the move goes through `cast.data`: `braces` (blows that neither launch nor daze do not interrupt it), `spins` (nothing interrupts it and half the damage gets through), `passes` (the bodies are not pushed apart), `control` (how much the player may steer, 0 to 1; 0 unless said) and `rush` (above 0, the caster is carried at the other one at that speed).
+Flags, also changeable as the move goes through `cast.data`: `braces` (blows that neither launch nor daze do not interrupt it), `spins` (nothing interrupts it and half the damage gets through), `passes` (the bodies are not pushed apart), `control` (how much the player may steer, 0 to 1; 0 unless said) and `rush` (above 0, the caster is carried at the other one at that speed). A rush homes in unless it has a `rushTurn` (radians a tick): then it keeps its own way, bends towards them no faster than that and, once they are behind it, goes straight on (`data.isPast`), so that a dash aside escapes it. A move with `rushes` starts with `data.isComing`, which tells the computer to block it or get away until the move turns it off.
 
 Rules every move shares, in `hits.js` and `match.js`:
 
@@ -238,9 +241,9 @@ Rules every move shares, in `hits.js` and `match.js`:
 - `daze` keeps the victim dazed through `dazeHits` hits, after which they are thrown; they cannot be dazed again until they have had control for `DAZE_AGAIN_TICKS`;
 - a combo that a move begins obeys the limit of "Combo"; a power-up multiplies it.
 
-The computer weighs `signature` and `super` among its plans (`CHOICES` in `cpu.js`, mostly at range) and takes one only when there is energy and `suits` says so.
+The computer weighs `signature` and `super` among its plans (`CHOICES` in `cpu.js`, mostly at range; a signature that rushes counts double at middle range) and takes one only when there is energy and `suits` says so. It answers the other one's moves a moment late and not always, by the shares at the top of `cpu.js`: a shot is blocked or dodged, a rush is met with a guard it does not time or left up and back, and a thing whose rules say it `menaces` is dashed away from.
 
-**Looks.** What a look may have is listed at the top of `looks.js`: `pose` (one of the shared clips, spread over ticks of the move), `create` (models built in code, pooled; `shapes.look.js`), `shapes` (shots it draws, which then get no orb), `sounds`, and for a power-up `glow` and `label`. `create` runs while the fight loads, for the moves of the two fighters only, and the shaders are compiled then (`compileView`), so that a first use does not stutter. `show` is given `casters` (who is in the move now) and `match`, from which it draws its shots and things. What a fighter calls out, and the voice, are the 2D game's (`signatures/`).
+**Looks.** What a look may have is listed at the top of `looks.js`: `pose` (one of the shared clips, spread over ticks of the move), `create` (models built in code, pooled; `shapes.look.js`), `shapes` (shots it draws, which then get no orb), `sounds`, and for a power-up `glow` and `label`. `create` runs while the fight loads, for the moves of the two fighters only, and the shaders are compiled then (`compileView`), so that a first use does not stutter. `show` is given `casters` (who is in the move now) and `match`, from which it draws its shots and things. What a fighter calls out as a move begins, and the voice, are the 2D game's (`signatures/`); what one calls out when it comes off is the look's `cheer`.
 
 ## One frame
 
