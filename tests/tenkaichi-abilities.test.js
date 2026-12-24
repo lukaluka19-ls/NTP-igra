@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { ABILITY_LOOKS, findLook } from '../src/tenkaichi/abilities/looks.js';
+import * as bookTimes from '../src/tenkaichi/abilities/book.rules.js';
+import * as eggTimes from '../src/tenkaichi/abilities/egg.rules.js';
 import { ARM_TICKS, MAX_TRAPS, SPRING_TICKS } from '../src/tenkaichi/abilities/foosball.rules.js';
+import { KICK_AT } from '../src/tenkaichi/abilities/football.rules.js';
+import { THROWS_AT } from '../src/tenkaichi/abilities/tickets.rules.js';
 import { REVERSED_TICKS } from '../src/tenkaichi/abilities/guitar.rules.js';
 import { DAZE_HITS } from '../src/tenkaichi/abilities/psychic.rules.js';
 import { HEAVY_TICKS } from '../src/tenkaichi/abilities/pumpkin.rules.js';
@@ -45,6 +49,10 @@ const PUMPKIN = { signature: 'pumpkin', super: 'none' };
 const GUITAR = { signature: 'guitar', super: 'none' };
 const PSYCHIC = { signature: 'psychic', super: 'none' };
 const LASTING = [TOKENS, TROVANJE, PUMPKIN, GUITAR, PSYCHIC];
+const BOOK = { signature: 'book', super: 'none' };
+const EGG = { signature: 'egg', super: 'none' };
+const TICKETS = { signature: 'tickets', super: 'none' };
+const FOOTBALL = { signature: 'football', super: 'none' };
 
 // the two facing each other, `gap` metres apart along z, both full of energy
 function duel({ abilities = CHAIR, gap = 14, height = 0, rocks = [], energy = MAX_ENERGY } = {}) {
@@ -531,11 +539,258 @@ test('with its controls swapped, the computer gets the hang of it and comes on a
   }
 });
 
+// ---------- the book, the egg and the tickets ----------
+
+test('the book and the egg each leave the hand at their moment, stun for 10 and leave nothing', () => {
+  for (const [abilities, { THROW_AT }, name] of [[BOOK, bookTimes, 'book'], [EGG, eggTimes, 'egg']]) {
+    const match = duel({ abilities });
+    const [a, b] = match.fighters;
+    tick(match, SIGNATURE);
+    hold(match, THROW_AT - 1);
+    assert.strictEqual(match.shots.length, 0, name);
+    tick(match);
+    assert.strictEqual(match.shots[0].name, name);
+    until(match, () => b.health < MAX_HEALTH);
+    assert.deepStrictEqual([lost(b), b.state, b.stun], [ABILITY_DAMAGE.signature, 'stunned', ABILITY_SHOTS[name].stun], name);
+    assert.deepStrictEqual([b.burn, b.heavyHead, b.reversed], [null, 0, 0], name);
+    until(match, () => a.state === 'idle');
+  }
+});
+
+test('the book is there well before the egg, which hits a guard harder', () => {
+  const arrive = abilities => {
+    const match = duel({ abilities });
+    tick(match, SIGNATURE, BLOCK);
+    until(match, () => has(match, 'blocked'), IDLE_INPUT, BLOCK);
+    return { ticks: match.tick, guard: match.fighters[1].guard };
+  };
+  const book = arrive(BOOK), egg = arrive(EGG);
+  assert.ok(book.ticks + 8 <= egg.ticks, `${book.ticks} ${egg.ticks}`);
+  assert.ok(egg.guard < book.guard, `${egg.guard} ${book.guard}`);
+});
+
+function throwTickets(match, second) {
+  tick(match, SIGNATURE, second);
+  return hold(match, 2 * SECOND, IDLE_INPUT, second);
+}
+
+test('three tickets leave one after another, fanned, and all of them do 10 in all, near or far', () => {
+  for (const gap of [3, 6, 14, 30]) {
+    const match = duel({ abilities: TICKETS, gap });
+    const [, b] = match.fighters;
+    const events = throwTickets(match);
+    assert.strictEqual(listTypes(events).filter(type => type === 'shot').length, THROWS_AT.length, `gap ${gap}`);
+    assert.strictEqual(listTypes(events).filter(type => type === 'hit').length, THROWS_AT.length, `gap ${gap}`);
+    assert.ok(Math.abs(lost(b) - ABILITY_DAMAGE.signature) < SLACK, `gap ${gap}: ${lost(b)}`);
+  }
+});
+
+test('the tickets leave at different climbs and home back in', () => {
+  const match = duel({ abilities: TICKETS, gap: 30 });
+  tick(match, SIGNATURE);
+  hold(match, THROWS_AT.at(-1));
+  const heights = match.shots.map(shot => shot.pos.y);
+  assert.strictEqual(heights.length, THROWS_AT.length);
+  assert.ok(heights[0] > heights[1] + 0.5 && heights[1] > heights[2], `${heights}`);
+});
+
+test('one hit while throwing keeps the tickets still in hand', () => {
+  const match = duel({ abilities: TICKETS });
+  const [a, b] = match.fighters;
+  tick(match, SIGNATURE);
+  until(match, () => match.shots.length > 0);
+  enter(a, 'stunned');
+  a.stun = 30;
+  hold(match, 2 * SECOND);
+  assert.ok(Math.abs(lost(b) - ABILITY_DAMAGE.signature / THROWS_AT.length) < SLACK, `${lost(b)}`);
+});
+
+// ---------- the football ----------
+
+function kickFootball(match, second) {
+  tick(match, SIGNATURE, second);
+  until(match, () => match.shots.length > 0, IDLE_INPUT, second);
+  return match.shots[0];
+}
+
+// a ball alone with these, far from both fighters' blows
+function looseBall({ pos, vel, rocks, gap = 14 }) {
+  const match = duel({ abilities: FOOTBALL, rocks, gap });
+  const ball = kickFootball(match);
+  Object.assign(ball, { pos: { ...pos }, vel: { ...vel }, isLive: false });
+  return { match, ball };
+}
+
+test('the ball is kicked at them, does 10 and comes back off harmless', () => {
+  const match = duel({ abilities: FOOTBALL });
+  const [a, b] = match.fighters;
+  b.energy = 0;
+  tick(match, SIGNATURE);
+  hold(match, KICK_AT - 1);
+  assert.strictEqual(match.shots.length, 0);
+  const events = hold(match, 1);
+  const [ball] = match.shots;
+  assert.ok(listTypes(events).includes('punted'));
+  until(match, () => b.health < MAX_HEALTH);
+  assert.deepStrictEqual([lost(b), b.state, ball.isLive, ball.hits], [ABILITY_DAMAGE.signature, 'stunned', false, 1]);
+  assert.ok(ball.vel.z < 0, 'it comes back off them');
+  until(match, () => b.state === 'idle');
+  Object.assign(ball, { pos: { ...b.pos, y: 1 }, vel: { x: 0, y: 0, z: 0 } });
+  hold(match, 3);
+  assert.deepStrictEqual([lost(b), a.health], [ABILITY_DAMAGE.signature, MAX_HEALTH]);
+});
+
+test('the ball lives 5 s, hopping all the while and never leaving the arena', () => {
+  const { match, ball } = looseBall({ pos: { x: 0, y: 3, z: 50 }, vel: { x: 0.2, y: 0.1, z: 0.5 } });
+  let bounces = 0;
+  while (match.shots.includes(ball)) {
+    const events = tick(match);
+    bounces += listTypes(events).filter(type => type === 'bounced').length;
+    const { x, y, z } = ball.pos, { radius } = ABILITY_SHOTS.football;
+    assert.ok(Math.hypot(x, z) <= match.arena.radius - radius + SLACK, `outside at ${x} ${z}`);
+    assert.ok(y >= radius - SLACK && y <= match.arena.ceiling, `height ${y}`);
+  }
+  assert.strictEqual(ball.age, ABILITY_SHOTS.football.life);
+  assert.ok(bounces >= 6, `${bounces}`);
+});
+
+test('a ball that has left the fight comes off the ground back towards it', () => {
+  const { match, ball } = looseBall({ pos: { x: 30, y: 2, z: 7 }, vel: { x: 0.3, y: 0, z: 0 } });
+  until(match, () => ball.vel.x < 0);
+  assert.ok(ball.pos.y < 1, `turned in the air at ${ball.pos.y}`);
+});
+
+test('the ball bounces off the wall, the ceiling and a rock instead of dying there', () => {
+  const still = { x: 0, y: 0, z: 0 };
+  const wall = looseBall({ pos: { x: 59.5, y: 5, z: 0 }, vel: { ...still, x: 0.5 } });
+  tick(wall.match);
+  assert.ok(wall.ball.vel.x < 0, `wall ${wall.ball.vel.x}`);
+  const ceiling = looseBall({ pos: { x: 20, y: 39.5, z: 0 }, vel: { ...still, y: 0.5 } });
+  tick(ceiling.match);
+  assert.ok(ceiling.ball.vel.y < 0, `ceiling ${ceiling.ball.vel.y}`);
+  const rocks = [{ pos: { x: 20, y: 0, z: 7 }, radius: 3, health: 100 }];
+  const rock = looseBall({ pos: { x: 16.5, y: 0.5, z: 7 }, vel: { ...still, x: 0.4 }, rocks });
+  tick(rock.match);
+  assert.ok(rock.ball.vel.x < 0, `rock ${rock.ball.vel.x}`);
+  assert.strictEqual(rock.match.arena.rocks[0].health, 100);
+});
+
+test('any punch or kick of either of them sends the ball at the other one', () => {
+  for (const [index, name] of [[1, 'jab'], [1, 'kick'], [1, 'smash'], [0, 'jab']]) {
+    const match = duel({ abilities: FOOTBALL });
+    const ball = kickFootball(match);
+    until(match, () => match.fighters[0].state === 'idle');
+    const kicker = match.fighters[index];
+    startAttack(kicker, name === 'smash' ? 'smash' : 'attack', name);
+    kicker.attack.tick = MOVES[name].startup - 1;
+    const ahead = kicker.pos.z + (index === 0 ? 1.2 : -1.2);
+    Object.assign(ball, { owner: 1 - index, pos: { x: 0, y: 1, z: ahead }, vel: { x: 0, y: 0, z: 0 }, isLive: false });
+    const events = tick(match);
+    assert.ok(listTypes(events).includes('punted'), `${index} ${name}`);
+    assert.deepStrictEqual([ball.owner, ball.isLive], [index, true], `${index} ${name}`);
+    assert.ok(ball.vel.z * (index === 0 ? 1 : -1) > 0, `${index} ${name} ${ball.vel.z}`);
+  }
+});
+
+test('one blow sends the ball only once', () => {
+  const match = duel({ abilities: FOOTBALL });
+  const ball = kickFootball(match);
+  const [, b] = match.fighters;
+  startAttack(b, 'attack', 'kick');
+  b.attack.tick = MOVES.kick.startup - 1;
+  const spot = { x: 0, y: 1, z: b.pos.z - 1.2 };
+  let punts = 0;
+  for (let i = 0; i < MOVES.kick.active; i++) {
+    Object.assign(ball, { pos: { ...spot }, vel: { x: 0, y: 0, z: 0 } });
+    punts += listTypes(tick(match)).filter(type => type === 'punted').length;
+  }
+  assert.strictEqual(punts, 1);
+});
+
+test('kicked back, it hurts the one who sent it, and its second hit does nothing and ends it', () => {
+  const match = duel({ abilities: FOOTBALL });
+  const [a, b] = match.fighters;
+  const ball = kickFootball(match);
+  until(match, () => a.state === 'idle');
+  Object.assign(ball, { owner: 1, pos: { x: 0, y: 1, z: 1 }, vel: { x: 0, y: 0, z: -0.3 }, isLive: true });
+  until(match, () => a.health < MAX_HEALTH);
+  assert.deepStrictEqual([lost(a), ball.hits], [ABILITY_DAMAGE.signature, 1]);
+  until(match, () => b.state === 'idle');
+  Object.assign(ball, { owner: 0, pos: { x: 0, y: 1, z: 13 }, vel: { x: 0, y: 0, z: 0.3 }, isLive: true });
+  const events = until(match, () => match.shots.length === 0);
+  assert.ok(listTypes(events).includes('hit') && listTypes(events).includes('fizzle'));
+  assert.deepStrictEqual([b.health, b.state], [MAX_HEALTH, 'stunned']);
+});
+
+test('a perfect block sends the ball back without spending a hit', () => {
+  const match = duel({ abilities: FOOTBALL });
+  const [a, b] = match.fighters;
+  const ball = kickFootball(match, BLOCK);
+  until(match, () => ball.pos.z > b.pos.z - 2, IDLE_INPUT, BLOCK);
+  tick(match, IDLE_INPUT, TAP_BLOCK);
+  until(match, () => has(match, 'perfect') || b.health < MAX_HEALTH, IDLE_INPUT, BLOCK);
+  assert.deepStrictEqual([b.health, ball.owner, ball.hits, ball.isLive], [MAX_HEALTH, 1, 0, true]);
+  until(match, () => a.health < MAX_HEALTH);
+  assert.strictEqual(lost(a), ABILITY_DAMAGE.signature);
+});
+
+test('the next ball takes the place of the one in play, but not of the other fighter\'s', () => {
+  const match = duel({ abilities: FOOTBALL, gap: 30 });
+  const [a] = match.fighters;
+  tick(match, SIGNATURE, SIGNATURE);
+  until(match, () => match.shots.length === 2);
+  const [first, others] = match.shots;
+  until(match, () => a.state === 'idle');
+  a.energy = MAX_ENERGY;
+  tick(match, SIGNATURE);
+  until(match, () => match.shots.some(shot => shot.age === 1));
+  assert.strictEqual(match.shots.length, 2);
+  assert.ok(!match.shots.includes(first) && match.shots.includes(others));
+});
+
+test('the ball goes with the result', () => {
+  const match = duel({ abilities: FOOTBALL });
+  kickFootball(match);
+  match.timeLeft = 1;
+  tick(match);
+  assert.deepStrictEqual(match.shots, []);
+});
+
+test('the computer blocks, dodges or kicks back the ball some of the time, and uses all four', () => {
+  const counts = countAnswers(FOOTBALL, 12, 0);
+  assert.ok(counts.hit >= 20 && counts.hit <= 85, JSON.stringify(counts));
+  let punts = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const match = duel({ abilities: FOOTBALL, gap: 12 });
+    const cpu = createCpu(seed);
+    match.fighters[1].energy = 0;
+    step(match, [SIGNATURE, cpu(match, 1)]);
+    for (let i = 0; i < 2 * SECOND; i++) {
+      step(match, [IDLE_INPUT, cpu(match, 1)]);
+      punts += match.events.filter(event => event.type === 'punted' && event.fighter === 1).length;
+    }
+  }
+  assert.ok(punts >= 10, `kicked back ${punts} times`);
+});
+
+test('the computer uses the book, the egg, the tickets and the ball, and fights replay', () => {
+  const play = (seed, pair) => fight(seed, pair, ENERGY_COSTS.super - 1);
+  for (const pair of [[BOOK, EGG], [TICKETS, FOOTBALL]]) {
+    const unused = new Set(pair.map(abilities => abilities.signature));
+    for (let seed = 1; unused.size > 0; seed++) {
+      assert.ok(seed <= 40, `never used: ${[...unused].join()}`);
+      const first = play(seed, pair);
+      first.used.forEach(key => unused.delete(key));
+      assert.deepStrictEqual(play(seed, pair).match, first.match, `seed ${seed}`);
+    }
+  }
+});
+
 // ---------- the stand-in and the buttons ----------
 
 test('a move without rules of its own throws one shot, with the damage of its slot', () => {
   for (const [input, slot] of [[SIGNATURE, 'signature'], [SUPER, 'super']]) {
-    const match = duel({ abilities: { signature: 'book', super: 'centaur' } });
+    const match = duel({ abilities: { signature: 'headbutt', super: 'centaur' } });
     const [a, b] = match.fighters;
     tick(match, input);
     assert.strictEqual(a.energy, MAX_ENERGY - ENERGY_COSTS[slot]);
@@ -759,7 +1014,7 @@ test('no two shots share a name, so that each is found by it', () => {
 
 test('every move with rules has a look', () => {
   assert.deepStrictEqual(Object.keys(ABILITY_LOOKS).sort(), Object.keys(ABILITY_RULES).sort());
-  assert.notStrictEqual(findLook('book'), undefined);
+  assert.notStrictEqual(findLook('headbutt'), undefined);
 });
 
 function fight(seed, abilities, energy = MAX_ENERGY) {
@@ -923,6 +1178,18 @@ test('a combo that a lasting shot begins stays within 25 damage, its draining in
     const { worst, followed } = findWorstFollowUp(shot);
     assert.ok(followed >= 3, `${name}: only ${followed} hits`);
     assert.ok(worst + (shot.burn?.damage ?? 0) <= COMBO_CEILING + SLACK, `${name} ${worst}`);
+  }
+});
+
+test('a combo that the book, the egg, the tickets or the ball begins stays within 25 damage', () => {
+  for (const abilities of [BOOK, EGG, TICKETS, FOOTBALL]) {
+    const { worst, afterAbility } = findWorstCombo(abilities);
+    assert.ok(worst >= ABILITY_DAMAGE.signature - SLACK && worst <= COMBO_CEILING + SLACK, `${abilities.signature} ${worst}`);
+    assert.ok(afterAbility >= 2, `nothing followed ${abilities.signature}`);
+  }
+  for (const name of ['book', 'egg', 'ticket', 'football']) {
+    const { worst } = findWorstFollowUp(ABILITY_SHOTS[name]);
+    assert.ok(worst <= COMBO_CEILING + SLACK, `${name} ${worst}`);
   }
 });
 

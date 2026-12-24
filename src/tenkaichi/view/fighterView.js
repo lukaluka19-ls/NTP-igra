@@ -109,13 +109,16 @@ function createPivot(body) {
   return { pivot, place };
 }
 
+// the loaded head picture of a fighter, or null
+export const pickPortrait = (files, character) => files[headOf(character)]?.image ?? null;
+
 // files: the loaded assets named by listFighterFiles
 export function createFighterView(files, character) {
   const body = cloneBody(files[modelOf(character)].scene);
   const animator = createAnimator(body, files.anims.animations);
   const headBone = body.getObjectByName(HEAD_BONE);
   const head = new THREE.Vector3();     // where it is, for what is drawn on it
-  const picture = files[headOf(character)]?.image;
+  const picture = pickPortrait(files, character);
   // worn now, while the body still stands as the idle clip starts, at the origin and facing +z
   body.updateMatrixWorld(true);
   const mask = picture ? wearMask(headBone, picture) : null;

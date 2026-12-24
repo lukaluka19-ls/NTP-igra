@@ -51,7 +51,7 @@ export function createCast(match, fighter, { key, slot }, input = IDLE_INPUT) {
     match, me: fighter, foe, input,
     tick: fighter.stateTicks,    // into the move; a thing left behind has its own age
     data: fighter.ability,
-    shoot: name => spawnShot(match, owner, name),
+    shoot: (name, rise) => spawnShot(match, owner, name, rise),
     // whether the other one is in front and no further than this between the two bodies
     inReach: metres => measureReach(fighter, foe) <= metres && isInFront(fighter, foe),
     // whether the other one's body is within radius of a point

@@ -61,6 +61,8 @@ const PLAYERS = Object.freeze({
   trapSet: playLook,
   trapSprung: playLook,
   shot: ({ name }) => sfx(isBigShot(name) ? 'blast' : 'whoosh'),
+  punted: () => sfx('kickball'),
+  bounced: () => sfx('step'),
   fizzle: ({ name }) => sfx(isBigShot(name) ? 'crash' : 'thud'),
   rockBroken: () => sfx('crash'),
 });

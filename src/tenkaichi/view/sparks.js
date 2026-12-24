@@ -19,6 +19,7 @@ export const BURSTS = Object.freeze({
   ko: burst({ colour: [1, 0.25, 0.1], count: 60, speed: 0.25, life: 45, size: 0.25, flash: 1.8 }),
   shot: burst({ colour: [0.5, 0.8, 1], count: 6, speed: 0.06, life: 12, flash: 0.6 }),
   fizzle: burst({ colour: [0.5, 0.8, 1], count: 14, flash: 0.9 }),
+  punted: burst({ colour: [1, 1, 1], count: 8, life: 12, flash: 0.7 }),
   bigFizzle: burst({ colour: [0.5, 0.8, 1], count: 40, speed: 0.22, life: 30, size: 0.3, flash: 2.2 }),
   rockBroken: burst({ colour: [0.75, 0.65, 0.5], count: 40, speed: 0.2, life: 36, size: 0.45, flash: 1.5, rise: -0.004 }),
   powerUp: burst({ colour: [1, 0.55, 0.15], count: 40, speed: 0.1, life: 40, flash: 1.6, rise: 0.002 }),

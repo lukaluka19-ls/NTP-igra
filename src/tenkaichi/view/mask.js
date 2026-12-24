@@ -27,7 +27,7 @@ function paintCard(picture) {
   return card;
 }
 
-function createCardTexture(picture) {
+export function createCardTexture(picture) {
   const texture = new THREE.CanvasTexture(paintCard(picture));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;

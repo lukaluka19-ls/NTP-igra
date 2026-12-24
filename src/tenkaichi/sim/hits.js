@@ -15,6 +15,14 @@ import {
   SPIN_DAMAGE_TAKEN, STEEPEST_LAUNCH,
 } from './tuning.js';
 
+const SOURCE_BACK = 2;    // metres: a shot hits and throws as a blow from this far back along its path
+
+// where a thing flying this way comes from, for whoever it meets: the side it hits, and the way they go
+export function sourceBehind({ pos }, vel) {
+  const share = SOURCE_BACK / Math.hypot(vel.x, vel.y, vel.z);
+  return { pos: { x: pos.x - vel.x * share, y: pos.y - vel.y * share, z: pos.z - vel.z * share }, yaw: Math.atan2(vel.x, vel.z) };
+}
+
 export function canBeHit(fighter, move) {
   const { untouchable, flying } = STATES[fighter.state];
   return !untouchable && (!flying || Boolean(move.catchesFlying));

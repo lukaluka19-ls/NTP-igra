@@ -3,7 +3,7 @@
 // choice from its own seeded random, so that a match replays the same.
 
 import { findRules } from '../abilities/rules.js';
-import { chestOf, isInFront, measureReach } from './body.js';
+import { chestOf, isInFront, measureFromSpine, measureReach } from './body.js';
 import { canCast } from './casting.js';
 import { IDLE_INPUT } from './input.js';
 import { createRandom } from './random.js';
@@ -22,6 +22,9 @@ const PARRY_EVERY = 26;       // and is tapped anew this often, in case a blow m
 const BLOCK_SHARE = 0.7, WAKE_BLOCK_SHARE = 0.9, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.3, CHASE_SHARE = 0.7;
 // against a move that comes at it, and one left lying in wait near it
 const RUSH_BLOCK_SHARE = 0.45, RUSH_DODGE_SHARE = 0.3, TRAP_DODGE_SHARE = 0.6;
+// against a ball in play coming at it: how often it gets ready to meet it, and then to kick it back
+const BALL_BLOCK_SHARE = 0.2, BALL_MEET_SHARE = 0.6, KICK_BACK_SHARE = 0.5;
+const KICK_LEAD = 5, KICK_WITHIN = 1;    // it presses when the ball will be this near its body that many ticks on
 // how often it strikes first or covers up, when one who can fight comes within reach or recovers there
 const ON_ARRIVAL = Object.freeze({ strike: 0.3, cover: 0.6 });
 const ON_RECOVERY = Object.freeze({ strike: 0.05, cover: 0.3 });
@@ -126,28 +129,50 @@ function choosePlan(mind, sight) {
   return make(mind);
 }
 
-// a shot of the opponent's on its way here
-function isShotComing({ match, me, foe }) {
+const rise = (from, to) => ({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
+const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+
+// homing in, or live and coming nearer, as a ball in play does
+const isOnItsWay = ({ isHoming, isLive, pos, vel }, chest) => isHoming || Boolean(isLive) && dot(vel, rise(pos, chest)) > 0;
+
+// a shot of the opponent's on its way here, if any
+function findComingShot({ match, me, foe }) {
   const owner = match.fighters.indexOf(foe), chest = chestOf(me);
-  return match.shots.some(shot => shot.owner === owner && shot.isHoming
+  return match.shots.find(shot => shot.owner === owner && isOnItsWay(shot, chest)
     && Math.hypot(shot.pos.x - chest.x, shot.pos.y - chest.y, shot.pos.z - chest.z) < DANGER_SHOT);
+}
+
+// whether a blow pressed now would meet the ball
+function isAtHand(sight) {
+  const ball = findComingShot(sight);
+  if (!ball) return false;
+  const { pos, vel } = ball;
+  const soon = { x: pos.x + vel.x * KICK_LEAD, y: pos.y + vel.y * KICK_LEAD, z: pos.z + vel.z * KICK_LEAD };
+  return measureFromSpine(sight.me, soon).gap - BODY_RADIUS < KICK_WITHIN;
 }
 
 const isRushComing = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.isComing) && reach <= DANGER_RUSH;
 
-// 'blow', 'rush', 'shot' or null
+// 'blow', 'rush', 'shot', 'ball' or null
 export function findThreat(sight) {
   const { me, foe, reach } = sight;
   if (BLOWS.includes(foe.state) && reach <= DANGER_REACH && isInFront(foe, me)) return 'blow';
   if (isRushComing(sight)) return 'rush';
-  return isShotComing(sight) ? 'shot' : null;
+  const shot = findComingShot(sight);
+  if (!shot) return null;
+  return shot.isLive ? 'ball' : 'shot';
 }
+
+// waits for the ball and punches it back as it arrives
+const kickBack = () => plan(45, (into, sight) => ({ melee: isAtHand(sight) }), sight => sight.threat !== 'ball');
+const meetBall = mind => (mind.random() < KICK_BACK_SHARE ? kickBack() : dodge(mind));
 
 // how often it blocks each kind of threat, and how often and how it gets out of the way
 const ANSWERS = Object.freeze({
   blow: { block: BLOCK_SHARE, cover: guard, evades: 0, evade: dodge },
   rush: { block: RUSH_BLOCK_SHARE, cover: brace, evades: RUSH_DODGE_SHARE, evade: climbAway },
   shot: { block: SHOT_BLOCK_SHARE, cover: guard, evades: DODGE_SHARE, evade: dodge },
+  ball: { block: BALL_BLOCK_SHARE, cover: guard, evades: BALL_MEET_SHARE, evade: meetBall },
 });
 
 // block, dodge or nothing: decided once for each threat, a moment after it began
@@ -217,9 +242,6 @@ function decide(mind, sight) {
   if (answer) follow(mind, answer);
   else carryOn(mind, sight);
 }
-
-const rise = (from, to) => ({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
-const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
 // whether the straight line from chest to chest passes through a rock that still stands
 function isRockBetween(me, foe, rocks) {

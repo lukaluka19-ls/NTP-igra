@@ -3,17 +3,23 @@
 // How to add one: "3D abilities" in ARCHITECTURE.md.
 
 import { beer } from './beer.rules.js';
+import { book } from './book.rules.js';
 import { chair } from './chair.rules.js';
+import { egg } from './egg.rules.js';
 import { foosball } from './foosball.rules.js';
+import { football } from './football.rules.js';
 import { guitar } from './guitar.rules.js';
 import { probaj } from './probaj.rules.js';
 import { psychic } from './psychic.rules.js';
 import { pumpkin } from './pumpkin.rules.js';
 import { STAND_INS } from './standIn.rules.js';
+import { tickets } from './tickets.rules.js';
 import { tokens } from './tokens.rules.js';
 import { trovanje } from './trovanje.rules.js';
 
-export const ABILITY_RULES = Object.freeze({ beer, chair, foosball, guitar, probaj, psychic, pumpkin, tokens, trovanje });
+export const ABILITY_RULES = Object.freeze({
+  beer, book, chair, egg, foosball, football, guitar, probaj, psychic, pumpkin, tickets, tokens, trovanje,
+});
 
 export const findRules = (key, slot) => ABILITY_RULES[key] ?? STAND_INS[slot];
 

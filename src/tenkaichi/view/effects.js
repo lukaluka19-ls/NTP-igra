@@ -143,7 +143,7 @@ export function createEffects(textures, abilities = createAbilityViews()) {
     match.shots.forEach(shot => drawShot(glows, shot, abilities.shapes.has(shot.name)));
     const fighters = match.fighters.map(fighter => restAfterResult(fighter, match.result));
     fighters.forEach((fighter, i) => showFighter(fighter, i, time));
-    abilities.show({ match, fighters, heads, glows, time });
+    abilities.show({ match, fighters, heads, glows, camera, time });
     sparks.draw(glows, ticks);
     glows.end();
     rocks.show(match.arena.rocks, camera.position, match.fighters, ticks);

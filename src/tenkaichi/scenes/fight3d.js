@@ -22,7 +22,7 @@ import {
 } from '../view/renderer.js';
 import { loadAssets } from '../view/assets.js';
 import { RIVER_FILES, buildRiver } from '../view/arenas/river.js';
-import { createFighterView, listFighterFiles } from '../view/fighterView.js';
+import { createFighterView, listFighterFiles, pickPortrait } from '../view/fighterView.js';
 import { createChaseCamera } from '../view/chaseCamera.js';
 import { createStagedCamera } from '../view/stagedCamera.js';
 import { findLook } from '../abilities/looks.js';
@@ -155,11 +155,17 @@ function applyQuality() {
   stage.arena.setDetail(detail);
 }
 
+// the head picture of the one whose signature or super has this key
+function findPortrait(files, key) {
+  const owner = stage.characters.find(({ signature, superAbility }) => signature === key || superAbility === key);
+  return pickPortrait(files, owner);
+}
+
 function buildStage(files) {
   stage.arena = buildRiver(files);
   stage.views = stage.characters.map(character => createFighterView(files, character));
   const abilityKeys = listAbilities(stage.characters).flatMap(({ signature, super: full }) => [signature, full]);
-  stage.effects = createEffects(files, createAbilityViews(abilityKeys));
+  stage.effects = createEffects(files, createAbilityViews(abilityKeys, key => findPortrait(files, key)));
   stage.arena.scene.add(...stage.views.map(fighterView => fighterView.object), stage.effects.object);
   stage.chase = createChaseCamera(camera, stage.arena.floorAt);
   stage.staged = createStagedCamera(camera, stage.arena.floorAt);
