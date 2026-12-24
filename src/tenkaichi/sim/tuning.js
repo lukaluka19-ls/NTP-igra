@@ -8,4 +8,5 @@ export const BODY_RADIUS = 0.5, START_GAP = 16;
 
 export const FLY_SPEED = perTick(9), RISE_SPEED = perTick(8);
 export const DASH_SPEED = perTick(26), DASH_RISE_SPEED = perTick(23);
+export const MAX_TURN = perTick(2.6);    // radians: the fastest a fighter swings round, however close the other one is
 export const ACCELERATION = 1 / 8;    // share of the top speed gained in one tick

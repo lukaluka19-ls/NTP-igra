@@ -1,7 +1,7 @@
 // Locked-on flight. A velocity is steered as { ahead, right, up }, measured from the line to the opponent.
 // y is up and yaw 0 faces +z, so at yaw 0 a fighter's right is -x.
 
-import { ACCELERATION, BODY_RADIUS, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, RISE_SPEED } from './tuning.js';
+import { ACCELERATION, BODY_RADIUS, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, RISE_SPEED } from './tuning.js';
 
 const MIN_GAP = 2 * BODY_RADIUS;
 const SAME_SPOT = 1e-6;
@@ -58,11 +58,14 @@ export function fly(fighter, opponent, velocity, arena) {
   const height = fighter.pos.y + velocity.up;
 
   if (distance < BODY_RADIUS) slide(fighter, advance, velocity.right);
-  else orbit(fighter, opponent, velocity.right / distance, advance);
+  else orbit(fighter, opponent, limitTurn(velocity.right / distance), advance);
   fighter.pos.y = height;
   confine(fighter.pos, arena);
   if (fighter.pos.y !== height) velocity.up = 0;
 }
+
+// close up, a sideways speed would swing round the opponent far too fast
+const limitTurn = turn => Math.min(Math.max(turn, -MAX_TURN), MAX_TURN);
 
 // turns about the opponent, so going sideways does not drift away
 function orbit(fighter, opponent, turn, advance) {
@@ -128,5 +131,7 @@ function shift(pos, direction, length, arena) {
 
 export function face(fighter, opponent) {
   const towardsX = opponent.pos.x - fighter.pos.x, towardsZ = opponent.pos.z - fighter.pos.z;
-  if (Math.hypot(towardsX, towardsZ) > SAME_SPOT) fighter.yaw = Math.atan2(towardsX, towardsZ);
+  if (Math.hypot(towardsX, towardsZ) <= SAME_SPOT) return;
+  const off = Math.atan2(towardsX, towardsZ) - fighter.yaw;
+  fighter.yaw += limitTurn(Math.atan2(Math.sin(off), Math.cos(off)));
 }

@@ -4,7 +4,7 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { createRandom } from '../src/tenkaichi/sim/random.js';
 import {
-  ACCELERATION, ARENA_RADIUS, BODY_RADIUS, CEILING, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, RISE_SPEED, START_GAP,
+  ACCELERATION, ARENA_RADIUS, BODY_RADIUS, CEILING, DASH_RISE_SPEED, DASH_SPEED, FLY_SPEED, MAX_TURN, RISE_SPEED, START_GAP,
 } from '../src/tenkaichi/sim/tuning.js';
 
 const SECOND = 60;
@@ -307,4 +307,34 @@ test('the seeded random repeats for a seed and stays in [0, 1)', () => {
   assert.deepStrictEqual(draw(42), values);
   assert.notDeepStrictEqual(draw(43), values);
   assert.ok(values.every(value => value >= 0 && value < 1));
+});
+
+// the sharpest turn of the first fighter in one tick
+function measureSharpestTurn(match, input, ticks = SECOND * 2) {
+  const [a] = match.fighters;
+  let sharpest = 0;
+  for (let i = 0; i < ticks; i++) {
+    const before = a.yaw;
+    hold(match, 1, input);
+    sharpest = Math.max(sharpest, Math.abs(Math.atan2(Math.sin(a.yaw - before), Math.cos(a.yaw - before))));
+  }
+  return sharpest;
+}
+
+test('circling an opponent you are touching does not spin you round', () => {
+  for (const input of [{ x: 1 }, { x: -1, z: 1 }, { x: 1, dash: true }]) {
+    const match = startMatch();
+    hold(match, SECOND * 3, { z: 1 });
+    assertNear(measureGap(match), 2 * BODY_RADIUS);
+    assert.ok(measureSharpestTurn(match, input) <= MAX_TURN + 1e-9);
+  }
+});
+
+test('passing under the opponent turns you round smoothly', () => {
+  for (const input of [{ x: 1 }, { z: 1 }, { z: -1 }]) {
+    const match = startMatch();
+    const [a, b] = match.fighters;
+    Object.assign(b.pos, { x: 0.1, y: 10, z: a.pos.z + 0.2 });
+    assert.ok(measureSharpestTurn(match, input) <= MAX_TURN + 1e-9);
+  }
 });
