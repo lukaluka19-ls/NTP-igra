@@ -1,0 +1,184 @@
+import test from 'node:test';
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
+import { MOVES, SHOTS } from '../src/tenkaichi/sim/moves.js';
+import { STATES } from '../src/tenkaichi/sim/states.js';
+import { GET_UP_TICKS } from '../src/tenkaichi/sim/tuning.js';
+import { pickCue } from '../src/tenkaichi/view/clips.js';
+import { createFighterView } from '../src/tenkaichi/view/fighterView.js';
+
+const ATTACKS = { ...MOVES, ...SHOTS };
+const ATTACK_STATES = ['attack', 'smash', 'shoot'];
+const stateOf = name => {
+  if (SHOTS[name]) return 'shoot';
+  return name === 'smash' ? 'smash' : 'attack';
+};
+
+async function loadAnimations() {
+  const data = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'tenkaichi', 'anims.glb'));
+  const bytes = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+  return new Promise((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));
+}
+
+const anims = await loadAnimations();
+const findClip = name => THREE.AnimationClip.findByName(anims.animations, name);
+
+// where a bone is when the clip stands at that time; +z is where the body faces, y is up
+function locate(clipName, time, boneName) {
+  const mixer = new THREE.AnimationMixer(anims.scene);
+  const action = mixer.clipAction(findClip(clipName)).play();
+  action.time = time;
+  mixer.update(0);
+  anims.scene.updateMatrixWorld(true);
+  const spot = anims.scene.getObjectByName(boneName).getWorldPosition(new THREE.Vector3());
+  mixer.stopAllAction();
+  mixer.uncacheRoot(anims.scene);
+  return spot;
+}
+
+function attacking(name, tick) {
+  const fighter = createFighter('neven', 0, 0);
+  startAttack(fighter, stateOf(name), name);
+  fighter.attack.tick = tick;
+  return fighter;
+}
+
+function listCueFighters() {
+  const plain = Object.keys(STATES).filter(state => !ATTACK_STATES.includes(state)).map(state => {
+    const fighter = createFighter('neven', 0, 0);
+    enter(fighter, state);
+    return fighter;
+  });
+  return [...plain, ...Object.keys(ATTACKS).map(name => attacking(name, 0))];
+}
+
+test('every state and every attack name has a clip in the animation file', () => {
+  for (const fighter of listCueFighters()) {
+    const what = fighter.attack?.name ?? fighter.state;
+    const cue = pickCue(fighter);
+    assert.ok(cue && findClip(cue.clip), `${what} has no clip`);
+  }
+});
+
+// the limb each blow is thrown with, and the hand a shot leaves from
+const LIMBS = {
+  jab: 'Bip01_L_Hand', cross: 'Bip01_R_Hand', hook: 'Bip01_L_Hand', kick: 'Bip01_R_Foot',
+  smash: 'Bip01_R_Hand', chaseHit: 'Bip01_R_Hand', smallShot: 'Bip01_R_Hand', bigShot: 'Bip01_R_Hand',
+};
+
+test('the fist or the foot is out while the blow can land, and not before', () => {
+  for (const [name, { startup, active = 1 }] of Object.entries(ATTACKS)) {
+    const { clip, at } = pickCue(attacking(name, 0));
+    const { duration } = findClip(clip);
+    const reachAt = time => locate(clip, time, LIMBS[name]).z;
+    const furthest = Math.max(...Array.from({ length: Math.ceil(duration * 60) }, (_, i) => reachAt(i / 60)));
+    const reachOn = tick => reachAt(at(attacking(name, tick), duration));
+    assert.ok(reachOn(0) < furthest * 0.6, `${name} starts already out`);
+    for (let tick = startup; tick < startup + active; tick++) {
+      assert.ok(reachOn(tick) > furthest * 0.8, `${name} tick ${tick}: ${reachOn(tick)} of ${furthest}`);
+    }
+  }
+});
+
+test('a launched, a fallen and a knocked out body are on their backs', () => {
+  for (const [clip, time] of [['launched', 0], ['down', findClip('down').duration], ['ko', findClip('ko').duration]]) {
+    const head = locate(clip, time, 'Bip01_Head'), feet = locate(clip, time, 'Bip01_R_Foot');
+    assert.ok(feet.z - head.z > 0.8, `${clip}: head ${head.toArray()}, feet ${feet.toArray()}`);
+  }
+});
+
+test('a body lying down is near the ground, and getting up ends on its feet', () => {
+  assert.ok(locate('down', findClip('down').duration, 'Bip01_Head').y < 0.4);
+  const fighter = createFighter('neven', 0, 0);
+  enter(fighter, 'getUp');
+  const { clip, at } = pickCue(fighter);
+  const headAt = ticks => locate(clip, at({ ...fighter, stateTicks: ticks }, findClip(clip).duration), 'Bip01_Head').y;
+  assert.ok(headAt(0) < 0.4 && headAt(GET_UP_TICKS) > 1.3, `${headAt(0)} to ${headAt(GET_UP_TICKS)}`);
+});
+
+// clips that carry the bone up as they play, each from a height of its own, so that the height
+// tells which one shows and how far it has got
+function createStandIn() {
+  const bone = new THREE.Bone();
+  bone.name = 'Bip01_Head';
+  const scene = new THREE.Group();
+  scene.add(bone);
+  const animations = anims.animations.map(({ name }, i) => new THREE.AnimationClip(name, 1, [
+    new THREE.VectorKeyframeTrack('Bip01_Head.position', [0, 1], [0, 100 * i, 0, 0, 100 * i + 10, 0]),
+  ]));
+  const heightOf = name => 100 * animations.findIndex(clip => clip.name === name);
+  return { files: { anims: { animations }, Male_Adult_08: { scene } }, heightOf };
+}
+
+function watch(fighter) {
+  const { files, heightOf } = createStandIn();
+  const view = createFighterView(files, { key: 'neven' });
+  const bone = view.object.getObjectByName('Bip01_Head');
+  const show = ticks => {
+    view.show(fighter, ticks);
+    return bone.position.y;
+  };
+  // how far into the named clip the body is, from 0 to 10
+  const into = (name, ticks) => show(ticks) - heightOf(name);
+  return { into };
+}
+
+const near = (value, wanted) => Math.abs(value - wanted) < 0.3;
+
+test('a jab thrown again starts its clip again', () => {
+  const fighter = attacking('jab', 0);
+  const body = watch(fighter);
+  body.into('jab', 12);
+  fighter.attack.tick = 20;
+  assert.ok(body.into('jab', 6) > 5);
+  startAttack(fighter, 'attack', 'jab');
+  assert.ok(near(body.into('jab', 6), 0), 'the second jab does not begin at the start');
+});
+
+test('hits in a row take turns between two reactions, and each starts from its beginning', () => {
+  const fighter = createFighter('neven', 0, 0);
+  enter(fighter, 'stunned');
+  const body = watch(fighter);
+  const first = pickCue(fighter).clip;
+  body.into(first, 45);
+  enter(fighter, 'stunned');
+  assert.notStrictEqual(pickCue(fighter).clip, first);
+  assert.ok(near(body.into(pickCue(fighter).clip, 6), 1));
+  // the same reaction over again, as after two stuns that were not shown apart
+  enter(fighter, 'stunned');
+  enter(fighter, 'stunned');
+  body.into(pickCue(fighter).clip, 30);
+  enter(fighter, 'stunned');
+  enter(fighter, 'stunned');
+  assert.ok(near(body.into(pickCue(fighter).clip, 6), 1), 'the second stun does not replay');
+});
+
+test('a knocked out body holds the last pose', () => {
+  const fighter = createFighter('neven', 0, 0);
+  enter(fighter, 'ko');
+  const body = watch(fighter);
+  for (let i = 0; i < 40; i++) body.into('ko', 6);
+  assert.ok(near(body.into('ko', 600), 10));
+});
+
+test('a body runs forwards at the pace of the ground, and glides sideways and backwards', () => {
+  const moving = (x, z) => ({ state: 'run', yaw: 0, vel: { x: x / 60, y: 0, z: z / 60 } });
+  assert.strictEqual(pickCue(moving(0, 9)).clip, 'run');
+  assert.ok(Math.abs(pickCue(moving(0, 9)).rate - 1.5) < 1e-9);
+  assert.strictEqual(pickCue(moving(6, 6)).clip, 'run');
+  assert.strictEqual(pickCue(moving(9, 0)).clip, 'hover');
+  assert.strictEqual(pickCue(moving(0, -9)).clip, 'hover');
+});
+
+test('a blow thrown in flight does not lean with the lunge', () => {
+  const fighter = attacking('jab', 0);
+  fighter.pos.y = 5;
+  fighter.vel.z = 0.5;
+  const view = createFighterView(createStandIn().files, { key: 'neven' });
+  view.show(fighter, 30);
+  assert.strictEqual(view.object.children[0].rotation.x, 0);
+});

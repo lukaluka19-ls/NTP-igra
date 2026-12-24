@@ -27,8 +27,9 @@ function aimLean(fighter) {
 
 export function createLean() {
   let pitch = 0, roll = 0;
-  return function easeLean(fighter, seconds) {
-    const wanted = aimLean(fighter);
+  // isLeaning: false eases the body upright, whatever its speed
+  return function easeLean(fighter, seconds, isLeaning = true) {
+    const wanted = isLeaning ? aimLean(fighter) : UPRIGHT;
     pitch = THREE.MathUtils.damp(pitch, wanted.pitch, EASING, seconds);
     roll = THREE.MathUtils.damp(roll, wanted.roll, EASING, seconds);
     return { pitch, roll };

@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
-import { MOVES } from '../src/tenkaichi/sim/moves.js';
 import { STATES } from '../src/tenkaichi/sim/states.js';
 import { advanceFlight, createFlight, pickFighters } from '../src/tenkaichi/scenes/flight.js';
 import { createFighterView, listFighterFiles } from '../src/tenkaichi/view/fighterView.js';
@@ -109,6 +108,11 @@ test('a leaning body pivots at the hips and its blob shadow stays under the figh
   assert.deepStrictEqual([shadow.position.x, shadow.position.z], [0, 0]);
 });
 
+const CLIP_NAMES = [
+  'idle', 'run', 'hover', 'fly', 'jab', 'cross', 'hook', 'kick', 'smashCharge', 'smash', 'hitHead', 'hitGut',
+  'launched', 'down', 'getUp', 'block', 'dazed', 'charge', 'shoot', 'drink', 'ko', 'chase',
+];
+
 // a body of one bone, and clips that each hold it at their own height; fly rises from 4 to 8 in a second
 function createStandIn() {
   const bone = new THREE.Bone();
@@ -117,7 +121,8 @@ function createStandIn() {
   scene.add(bone);
   const clip = (name, from, to = from) =>
     new THREE.AnimationClip(name, 1, [new THREE.VectorKeyframeTrack('Bip01_Head.position', [0, 1], [0, from, 0, 0, to, 0])]);
-  const animations = [clip('idle', 1), clip('run', 2), clip('hover', 3), clip('fly', 4, 8), clip('punch', 0, 10)];
+  const heights = { idle: [1], run: [2], hover: [3], fly: [4, 8] };
+  const animations = CLIP_NAMES.map((name, i) => clip(name, ...(heights[name] ?? [10 + i])));
   return { anims: { animations }, Male_Adult_08: { scene } };
 }
 
@@ -134,10 +139,10 @@ function watchFighter(state) {
 test('a new state fades its clip in over 0.15 seconds', () => {
   const fighter = watchFighter('idle');
   assert.strictEqual(fighter.show(6), 1);
-  fighter.change('run');
+  fighter.change('hover');
   const midway = fighter.show(4);
-  assert.ok(midway > 1.2 && midway < 1.8, `midway at ${midway}`);
-  assert.strictEqual(fighter.show(12), 2);
+  assert.ok(midway > 1.4 && midway < 2.6, `midway at ${midway}`);
+  assert.strictEqual(fighter.show(12), 3);
 });
 
 test('a dash plays the flying clip at the pace of flight', () => {
@@ -172,32 +177,4 @@ test('every state of the sim shows on a body, on the ground and in the air', () 
       assert.ok(spot.toArray().every(Number.isFinite), `${state}: ${spot.toArray()}`);
     }
   }
-});
-
-// the stand-in punch clip goes from 0 to 10, so the bone's height tells how far into it a body is
-function showBlow(name, tick) {
-  const view = createFighterView(createStandIn(), { key: 'neven' });
-  const fighter = createFighter('neven', 0, 0);
-  startAttack(fighter, 'attack', name);
-  fighter.attack.tick = tick;
-  view.show(fighter, 6);
-  return view.object.getObjectByName('Bip01_Head').position.y;
-}
-
-test('the punch arm is out while the blow can land, and a second jab starts it again', () => {
-  for (const name of ['jab', 'kick']) {
-    const { startup } = MOVES[name];
-    assert.ok(showBlow(name, 0) < 2, `${name} begins at ${showBlow(name, 0)}`);
-    assert.ok(Math.abs(showBlow(name, startup) - 4.5) < 0.01, `${name} lands at ${showBlow(name, startup)}`);
-  }
-  assert.strictEqual(showBlow('jab', 0), showBlow('cross', 0));
-});
-
-test('a knocked down body lies on its back near the ground', () => {
-  const view = createFighterView(createStandIn(), { key: 'neven' });
-  view.show(fighterIn('down'), 60);
-  view.object.updateMatrixWorld(true);
-  const [pivot] = view.object.children;
-  const feet = pivot.children[0].getWorldPosition(new THREE.Vector3());
-  assert.ok(feet.y < 0.3 && feet.z > 0.9, `feet end at ${feet.toArray()}`);
 });

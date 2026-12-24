@@ -10,6 +10,10 @@ const FIGHTERS = path.join(ASSETS, 'fighters');
 const PELVIS = 'Bip01 Pelvis';
 const MAX_TEXTURE = 1024;
 const MAX_BYTES = 12 * 1024 * 1024;
+const CLIPS = [
+  'block', 'charge', 'chase', 'cross', 'dazed', 'down', 'drink', 'fly', 'getUp', 'hitGut', 'hitHead', 'hook',
+  'hover', 'idle', 'jab', 'kick', 'ko', 'launched', 'run', 'shoot', 'smash', 'smashCharge',
+];
 
 // roster.js loads pictures and saved wins as soon as it is imported, and Node has neither
 globalThis.Image = class {};
@@ -87,9 +91,9 @@ test('model textures are WebP of at most 1024 px', () => {
   assert.deepStrictEqual(readModels().flatMap(listOversizedImages), []);
 });
 
-test('the shared animation file holds the five clips and no meshes', () => {
+test('the shared animation file holds every clip and no meshes', () => {
   const { animations, meshes } = readAnimations();
-  assert.deepStrictEqual(animations.map(clip => clip.name).sort(), ['fly', 'hover', 'idle', 'punch', 'run']);
+  assert.deepStrictEqual(animations.map(clip => clip.name).sort(), CLIPS);
   assert.strictEqual(meshes, undefined);
 });
 

@@ -9,17 +9,56 @@ from dataclasses import dataclass
 import bpy
 from mathutils import Quaternion
 
-SPINE = {'Pelvis': 'hips', 'Spine': 'spine.001', 'Spine1': 'spine.002', 'Spine2': 'spine.003', 'Neck': 'neck', 'Head': 'head'}
-LIMBS = {'Clavicle': 'shoulder', 'UpperArm': 'upper_arm', 'Forearm': 'forearm', 'Hand': 'hand',
-         'Thigh': 'thigh', 'Calf': 'shin', 'Foot': 'foot', 'Toe0': 'toe'}
-# Biped numbers fingers Finger0, Finger01, Finger02: thumb first, then the joint
-FINGERS = ['thumb', 'f_index', 'f_middle', 'f_ring', 'f_pinky']
 # bones that keep their own rest direction
 UNAIMED = ('Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck')
 # the hand points along its middle finger, not along whichever finger comes first
 AIM_CHILD = {'Hand': 'Finger2'}
 TARGET_PELVIS = 'Bip01 Pelvis'
 REST_CLIP = 'A_TPose'
+
+
+@dataclass(frozen=True)
+class Naming:
+    """What a library calls the bones of a Biped."""
+    spine: dict         # Biped part to library bone
+    limbs: dict         # Biped part to library part
+    fingers: tuple      # thumb first
+    sides: dict         # Biped side to library suffix
+    limb: str           # filled with part and side
+    finger: str         # filled with part, joint and side
+
+
+# Universal Animation Library 1
+RIGIFY = Naming(
+    spine={'Pelvis': 'DEF-hips', 'Spine': 'DEF-spine.001', 'Spine1': 'DEF-spine.002', 'Spine2': 'DEF-spine.003',
+           'Neck': 'DEF-neck', 'Head': 'DEF-head'},
+    limbs={'Clavicle': 'shoulder', 'UpperArm': 'upper_arm', 'Forearm': 'forearm', 'Hand': 'hand',
+           'Thigh': 'thigh', 'Calf': 'shin', 'Foot': 'foot', 'Toe0': 'toe'},
+    fingers=('thumb', 'f_index', 'f_middle', 'f_ring', 'f_pinky'),
+    sides={'.L': '.L', '.R': '.R'},
+    limb='DEF-{part}{side}',
+    finger='DEF-{part}.0{joint}{side}',
+)
+
+# Universal Animation Library 2
+MANNEQUIN = Naming(
+    spine={'Pelvis': 'pelvis', 'Spine': 'spine_01', 'Spine1': 'spine_02', 'Spine2': 'spine_03',
+           'Neck': 'neck_01', 'Head': 'Head'},
+    limbs={'Clavicle': 'clavicle', 'UpperArm': 'upperarm', 'Forearm': 'lowerarm', 'Hand': 'hand',
+           'Thigh': 'thigh', 'Calf': 'calf', 'Foot': 'foot', 'Toe0': 'ball'},
+    fingers=('thumb', 'index', 'middle', 'ring', 'pinky'),
+    sides={'.L': '_l', '.R': '_r'},
+    limb='{part}{side}',
+    finger='{part}_0{joint}{side}',
+)
+
+
+@dataclass(frozen=True)
+class Cut:
+    """A stretch of a library clip, in its frames."""
+    source: str
+    first: int = 0
+    last: int = None    # to the end
 
 
 @dataclass
@@ -36,12 +75,15 @@ class Library:
     actions: list
 
 
-def retarget(rig, path, clips):
-    """Gives the rig one NLA track per clip and returns the names of the bones it animates."""
+def retarget(rig, path, naming, clips):
+    """Gives the rig one NLA track per clip and returns the names of the bones it animates.
+
+    Each clip is a list of cuts, played one after the other; each starts where the one before ended.
+    """
     library = import_library(path)
-    pairs = pair_bones(rig, library.armature)
+    pairs = pair_bones(rig, library.armature, naming)
     bindings = bind_bones(rig, library, pairs)
-    baked = {name: bake_clip(rig, library, bindings, name, source) for name, source in clips.items()}
+    baked = {name: bake_clip(rig, library, bindings, name, cuts) for name, cuts in clips.items()}
     remove_library(library)
     add_tracks(rig, baked)
     return list(pairs)
@@ -54,16 +96,17 @@ def split_side(bone_name):
     return name, ''
 
 
-def name_source_bone(bone_name):
+def name_source_bone(bone_name, naming):
     name, side = split_side(bone_name)
-    if name in SPINE:
-        return 'DEF-' + SPINE[name]
-    if name in LIMBS:
-        return 'DEF-' + LIMBS[name] + side
+    if name in naming.spine:
+        return naming.spine[name]
+    if name in naming.limbs:
+        return naming.limb.format(part=naming.limbs[name], side=naming.sides[side])
     if name.startswith('Finger'):
+        # Biped numbers fingers Finger0, Finger01, Finger02: thumb first, then the joint
         digits = name.removeprefix('Finger')
         joint = int(digits[1:] or 0) + 1
-        return f'DEF-{FINGERS[int(digits[0])]}.0{joint}{side}'
+        return naming.finger.format(part=naming.fingers[int(digits[0])], joint=joint, side=naming.sides[side])
     return None
 
 
@@ -80,17 +123,17 @@ def import_library(path):
     return Library(armature, objects, actions)
 
 
-def pair_bones(rig, source):
+def pair_bones(rig, source, naming):
     pairs = {}
     for bone in rig.data.bones:
-        name = name_source_bone(bone.name)
+        name = name_source_bone(bone.name, naming)
         if name and name in source.pose.bones:
             pairs[bone.name] = name
     return pairs
 
 
 def play(library, clip_name):
-    action = next(action for action in library.actions if action.name.startswith(clip_name))
+    action = next(action for action in library.actions if action.name == clip_name)
     library.armature.animation_data.action = action
     library.armature.animation_data.action_slot = action.slots[0]
     return action
@@ -139,18 +182,28 @@ def measure_local_rest(bone):
     return bone.matrix_local.to_quaternion()
 
 
-def bake_clip(rig, library, bindings, name, source_clip):
-    source_action = play(library, source_clip)
-    first, last = (round(frame) for frame in source_action.frame_range)
+def bake_clip(rig, library, bindings, name, cuts):
     action = bpy.data.actions.new(name)
     rig.animation_data_create()
     rig.animation_data.action = action
     previous = {}
-    for frame in range(first, last + 1):
-        bpy.context.scene.frame_set(frame)
-        key_rotations(rig, library.armature, bindings, previous, frame - first)
-        key_pelvis(rig, library.armature, bindings[TARGET_PELVIS].source, frame - first)
+    for frame, (source_clip, source_frame) in enumerate(list_frames(library, cuts)):
+        play(library, source_clip)
+        bpy.context.scene.frame_set(source_frame)
+        key_rotations(rig, library.armature, bindings, previous, frame)
+        key_pelvis(rig, library.armature, bindings[TARGET_PELVIS].source, frame)
     return action
+
+
+def list_frames(library, cuts):
+    frames = []
+    for index, cut in enumerate(cuts):
+        first, last = (round(frame) for frame in play(library, cut.source).frame_range)
+        last = last if cut.last is None else first + cut.last
+        # the first frame of a following cut is the pose the one before ended in
+        start = first + cut.first + (1 if index else 0)
+        frames.extend((cut.source, frame) for frame in range(start, last + 1))
+    return frames
 
 
 def key_rotations(rig, source, bindings, previous, frame):

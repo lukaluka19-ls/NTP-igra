@@ -1,16 +1,16 @@
 // One fighter on screen: a body from the roster wearing the photo mask, animated by the sim's
-// state and leaning into its flight, with a blob shadow under it in the air. States without a clip
-// of their own borrow one (see stances.js).
+// state (see clips.js) and leaning into its flight, with a blob shadow under it in the air.
 
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import MODEL_BY_FIGHTER from '../../../tools/models/roster.json' with { type: 'json' };
+import { STATES } from '../sim/states.js';
 import { createBlobShadow } from './blobShadow.js';
+import { pickCue } from './clips.js';
 import { createLean } from './lean.js';
 import { wearMask } from './mask.js';
-import { STANCES, pickClip, pickShare } from './stances.js';
 
-const TICKS_PER_SECOND = 60, TILT_EASING = 18;    // per second
+const TICKS_PER_SECOND = 60;
 const HEAD_BONE = 'Bip01_Head';     // three.js renames "Bip01 Head" on load
 const HIP_HEIGHT = 1;               // metres above the feet, where a leaning body pivots
 
@@ -41,41 +41,48 @@ function cloneBody(model) {
 
 function createAnimator(body, clips) {
   const mixer = new THREE.AnimationMixer(body);
-  const actionOf = name => mixer.clipAction(THREE.AnimationClip.findByName(clips, name));
-  let current = actionOf(STANCES.idle.clip).play();
-  mixer.update(0);
+  const takesByClip = new Map();
 
-  function fadeTo(next, seconds) {
-    if (next === current) return;
-    next.reset().play();
-    current.crossFadeTo(next, seconds, false);
-    current = next;
+  // two of each clip, so that one can start again while the other fades out
+  function listTakes(name) {
+    if (!takesByClip.has(name)) {
+      const clip = THREE.AnimationClip.findByName(clips, name);
+      takesByClip.set(name, [mixer.clipAction(clip), mixer.clipAction(clip.clone())]);
+    }
+    return takesByClip.get(name);
   }
 
-  // a stance with a share holds its clip there; any other plays it
+  let current = listTakes('idle')[0].play();
+  let shown = { clip: 'idle', action: 0 };
+  mixer.update(0);
+
+  function switchTo(cue, action) {
+    const isNewAction = cue.once && action !== shown.action;
+    if (cue.clip === shown.clip && !isNewAction) return;
+    const [first, second] = listTakes(cue.clip);
+    const next = current === first ? second : first;
+    next.reset().setLoop(cue.once ? THREE.LoopOnce : THREE.LoopRepeat).play();
+    next.clampWhenFinished = Boolean(cue.once);
+    current.crossFadeTo(next, cue.fade, false);
+    current = next;
+    shown = { clip: cue.clip, action };
+  }
+
   function animate(fighter, seconds) {
-    const stance = STANCES[fighter.state];
-    fadeTo(actionOf(pickClip(stance, fighter)), stance.fade);
-    const share = pickShare(stance, fighter);
-    current.paused = share !== null;
-    if (current.paused) current.time = share * current.getClip().duration;
+    const cue = pickCue(fighter);
+    switchTo(cue, fighter.action);
+    current.timeScale = cue.rate ?? 1;
+    if (cue.at) {
+      current.paused = true;
+      current.time = cue.at(fighter, current.getClip().duration);
+    }
     mixer.update(seconds);
   }
   return { animate };
 }
 
-// how the body as a whole is tipped and sunk: by its stance, or by its flight where that says nothing
-function createPosture() {
-  const easeLean = createLean();
-  let tilt = 0, sink = 0;
-  return function easePosture(fighter, seconds) {
-    const stance = STANCES[fighter.state];
-    const lean = easeLean(fighter, seconds);
-    tilt = THREE.MathUtils.damp(tilt, stance.tilt, TILT_EASING, seconds);
-    sink = THREE.MathUtils.damp(sink, stance.sink, TILT_EASING, seconds);
-    return { pitch: (stance.tilt ? 0 : lean.pitch) - tilt, roll: stance.tilt ? 0 : lean.roll, sink };
-  };
-}
+// only a body that flies under its own power leans
+const isLeaning = ({ state }) => STATES[state].free || STATES[state].motion === 'chase';
 
 // the shared geometry and materials of the model are freed with the loaded files, not here
 function freeSkeletons(body) {
@@ -89,8 +96,8 @@ function createPivot(body) {
   body.position.y = -HIP_HEIGHT;
   pivot.add(body);
 
-  function place({ pos, yaw }, { pitch, roll, sink }) {
-    pivot.position.set(pos.x, pos.y + HIP_HEIGHT - sink, pos.z);
+  function place({ pos, yaw }, { pitch, roll }) {
+    pivot.position.set(pos.x, pos.y + HIP_HEIGHT, pos.z);
     pivot.rotation.set(pitch, yaw, roll);
   }
   return { pivot, place };
@@ -105,7 +112,7 @@ export function createFighterView(files, character) {
   body.updateMatrixWorld(true);
   const mask = picture ? wearMask(body.getObjectByName(HEAD_BONE), picture) : null;
   const { pivot, place } = createPivot(body);
-  const easePosture = createPosture();
+  const easeLean = createLean();
   const shadow = createBlobShadow();
   const object = new THREE.Group();
   object.add(pivot, shadow.mesh);
@@ -113,7 +120,7 @@ export function createFighterView(files, character) {
   // fighter: its sim data; ticks: how many sim ticks passed since the last call
   function show(fighter, ticks) {
     const seconds = ticks / TICKS_PER_SECOND;
-    place(fighter, easePosture(fighter, seconds));
+    place(fighter, easeLean(fighter, seconds, isLeaning(fighter)));
     animator.animate(fighter, seconds);
     shadow.follow(fighter.pos);
   }

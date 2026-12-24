@@ -7,7 +7,10 @@ import { STATES } from '../sim/states.js';
 
 const STANDING_HEIGHT = 1.85, ANCHOR_HEIGHT = 1.2;       // metres above a fighter's feet
 const NEAREST = 4.5, FARTHEST = 200, STEP_BACK = 1.3, REFINEMENTS = 8;
-const LIFT = 0.7, LIFT_PER_METRE = 0.12, SHOULDER = 1;   // above and to the right of the line back
+const LIFT = 0.7, LIFT_PER_METRE = 0.12;      // above the line back
+// to the right of it: further in close quarters, so that your own back does not hide your blows
+const SHOULDER = 1, CLOSE_SHOULDER = 2.6;
+const CLOSE_GAP = 2, OPEN_GAP = 6;                       // metres apart under which the one, over which the other
 const PITCH_SHARE = 0.8, STEEPEST = 0.95;                // of the way the camera tips towards the opponent
 const SWING = 0.15, CLOSE_IN = 0.08, PULL_BACK = 0.1;    // shares of the way covered each tick
 const SWING_SPEED = 3.5 / 60;                            // radians a tick: the fastest it swings round
@@ -40,6 +43,10 @@ function aimWithin(wanted, lowest, highest, half) {
   return THREE.MathUtils.clamp(wanted, highest - half, lowest + half);
 }
 
+function pickShoulder(gap) {
+  return THREE.MathUtils.lerp(CLOSE_SHOULDER, SHOULDER, THREE.MathUtils.smoothstep(gap, CLOSE_GAP, OPEN_GAP));
+}
+
 // thrown or chasing: the distance changes fast, and the camera is not to snap back and forth with it
 function isRushing({ state }) {
   const motion = STATES[state]?.motion;
@@ -48,12 +55,12 @@ function isRushing({ state }) {
 
 // floorAt(x, z): the height of the ground there
 export function createChaseCamera(camera, floorAt = () => 0) {
-  let rig = null;     // yaw and pitch of the line back from the fighter, and how far along it
+  let rig = null;     // yaw and pitch of the line back from the fighter, how far along it and how far beside it
   let jolt = 0, joltAge = 0;
 
-  function placeEye(anchor, { yaw, pitch }, distance) {
+  function placeEye(anchor, { yaw, pitch, shoulder }, distance) {
     const right = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
-    const eye = anchor.clone().addScaledVector(pointAlong(yaw, pitch), -distance).addScaledVector(right, SHOULDER);
+    const eye = anchor.clone().addScaledVector(pointAlong(yaw, pitch), -distance).addScaledVector(right, shoulder);
     eye.y += LIFT + LIFT_PER_METRE * distance;
     eye.y = Math.max(eye.y, floorAt(eye.x, eye.z) + GROUND_CLEARANCE);
     return eye;
@@ -108,11 +115,12 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     return rig ? rig.yaw : me.yaw;
   }
 
-  function swingTowards(yaw, pitch, ticks, still) {
-    if (!rig || still) return { yaw, pitch };
+  function swingTowards({ yaw, pitch, shoulder }, ticks, still) {
+    if (!rig || still) return { yaw, pitch, shoulder };
     const share = shareAfter(SWING, ticks);
     const turn = THREE.MathUtils.clamp(turnBetween(rig.yaw, yaw) * share, -SWING_SPEED * ticks, SWING_SPEED * ticks);
-    return { yaw: rig.yaw + turn, pitch: rig.pitch + (pitch - rig.pitch) * share };
+    const ease = (from, to) => from + (to - from) * share;
+    return { yaw: rig.yaw + turn, pitch: ease(rig.pitch, pitch), shoulder: ease(rig.shoulder, shoulder) };
   }
 
   const easeDistance = (needed, perTick, ticks) => rig.distance + (needed - rig.distance) * shareAfter(perTick, ticks);
@@ -148,7 +156,8 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     const anchor = raise(me.pos, ANCHOR_HEIGHT), target = raise(them.pos, ANCHOR_HEIGHT);
     const points = [me, them].flatMap(({ pos }) => [raise(pos, 0), raise(pos, STANDING_HEIGHT)]);
     const tipped = THREE.MathUtils.clamp(measurePitch(anchor, target) * PITCH_SHARE, -STEEPEST, STEEPEST);
-    const swing = swingTowards(takeBearing(me, them), tipped, ticks, still);
+    const wanted = { yaw: takeBearing(me, them), pitch: tipped, shoulder: pickShoulder(anchor.distanceTo(target)) };
+    const swing = swingTowards(wanted, ticks, still);
     const isEasing = !still && (isRushing(me) || isRushing(them));
     const distance = still ? measureDistance(anchor, swing, target, points, FRAME_MARGIN)
       : pickDistance({ anchor, swing, target, points, ticks, isEasing });

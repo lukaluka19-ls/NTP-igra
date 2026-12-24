@@ -11,9 +11,10 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 
+from fight_clips import author_fights  # noqa: E402
 from float_clips import author_floats  # noqa: E402
 from glb import strip_tracks  # noqa: E402
-from retarget import retarget  # noqa: E402
+from retarget import MANNEQUIN, RIGIFY, Cut, retarget  # noqa: E402
 from rocketbox import delete_body, import_model, shade_materials  # noqa: E402
 
 SOURCES = Path(os.environ.get('NTP_3D_TOOLS', 'E:/ntp-3d-tools'))
@@ -23,13 +24,21 @@ OUTPUT = HERE.parents[1] / 'public' / 'tenkaichi'
 RIG_MODEL = 'Sports_Male_04'
 PELVIS = 'Bip01 Pelvis'
 FRAMES_PER_SECOND = 30
-LIBRARY_FILE = 'AnimationLibrary_Godot_Standard.glb'
-# the library has no floating, so `hover` and `fly` are posed by float_clips.py
-CLIPS = {
-    'idle': 'Idle_Loop',
-    'run': 'Jog_Fwd_Loop',
-    'punch': 'Punch_Cross',
-}
+# What the libraries have. They have no floating, kick or fitting reactions, so float_clips.py and
+# fight_clips.py pose those.
+LIBRARIES = [
+    ('ual1', 'AnimationLibrary_Godot_Standard.glb', RIGIFY, {
+        'idle': [Cut('Idle_Loop')],
+        'run': [Cut('Sprint_Loop')],
+        'jab': [Cut('Punch_Jab')],
+        'cross': [Cut('Punch_Cross')],
+    }),
+    ('ual2', 'UAL2_Standard.glb', MANNEQUIN, {
+        'ko': [Cut('Hit_Knockback')],
+        'down': [Cut('Hit_Knockback', first=10)],
+        'getUp': [Cut('LayToIdle')],
+    }),
+]
 
 
 def list_models():
@@ -37,8 +46,8 @@ def list_models():
     return sorted(set(roster.values()))
 
 
-def find_library():
-    return next((SOURCES / 'anims' / 'ual1').rglob(LIBRARY_FILE))
+def find_library(folder, file):
+    return next((SOURCES / 'anims' / folder).rglob(file))
 
 
 def export_glb(path, **options):
@@ -59,14 +68,22 @@ def build_fighter(name):
     report(path)
 
 
+def copy_clips(rig):
+    """Returns the names of the bones the clips animate, the same for every library."""
+    animated = set()
+    for folder, file, naming, clips in LIBRARIES:
+        animated.update(retarget(rig, find_library(folder, file), naming, clips))
+    return sorted(animated)
+
+
 def build_animations():
     path = OUTPUT / 'anims.glb'
-    library = find_library()
     rig = import_model(SOURCES / 'rocketbox' / RIG_MODEL, RIG_MODEL)
     delete_body()
     bpy.context.scene.render.fps = FRAMES_PER_SECOND
-    animated = retarget(rig, library, CLIPS)
+    animated = copy_clips(rig)
     author_floats(rig, animated)
+    author_fights(rig, animated)
     export_glb(path, export_animation_mode='NLA_TRACKS')
     strip_tracks(path, rotated=set(animated), translated={PELVIS})
     report(path)

@@ -94,6 +94,16 @@ test('the camera swings round smoothly, but jumps there when motion is reduced',
   assert.ok(swingAround(true) < 1e-9);
 });
 
+test('the camera stands further to the side in close quarters, so that the blows are not hidden', () => {
+  const measureAside = gap => {
+    const camera = createLens();
+    createChaseCamera(camera).follow(fighter(0, 0, 0), fighter(0, 0, gap), 1, true);
+    return -camera.position.x;    // facing +z, right is -x
+  };
+  assert.ok(Math.abs(measureAside(1) - 2.6) < 1e-9);
+  assert.ok(Math.abs(measureAside(10) - 1) < 1e-9);
+});
+
 test('the camera follows the line to the opponent, not the way its fighter happens to face', () => {
   const camera = createLens();
   createChaseCamera(camera).follow(fighter(0, 0, 0, Math.PI), fighter(10, 0, 0), 1, true);
