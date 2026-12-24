@@ -27,6 +27,7 @@ public/                    copied into dist/ unchanged
   images/fighters/         one picture per fighter, for the menus
   images/heads/            each fighter's head cut out of a photo, worn in the fight
   sounds/                  optional voice and music files
+  tenkaichi/               files of the 3D mode: fighter models, anims.glb, arena textures, LICENSES.md
 src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
@@ -54,6 +55,7 @@ src/
 tools/preview/             fighterLook.js for /fighter-look.html (dev only): the body standing, fighting and dressed
                            (?big=<fighter>&pose=<pose> shows one fighter close up, ?all&head=<item> every fighter in it)
 tools/heads/               cuts the heads out of photos (dev only, see server.mjs)
+tools/models/              builds the 3D models and clips in Blender (dev only, see README.md there), and roster.json
 tests/                     harness.js plus tests that drive the built game
 ```
 
@@ -92,6 +94,16 @@ Fighters are shown with nothing on while the player chooses; after picking one, 
 Clothes that hug the body (shirts, trousers, socks, shoes) are painted over the part as cloth, slightly wider than the skin, on the stretch of the bone listed in `covers` (`paintedBody.js`). A top that reaches the shoulders ends at the torso's `neckline`, high at the back and lower in front, so the back runs smoothly up to the neck. Shapes on top (hats, face pieces, hood, skirt, belt, suit, collar, zip, cape) are drawn by `entities/fighters/clothes.js`. Hats and face pieces are drawn for a standard head and fitted onto each fighter's own: face pieces onto his eyes and mouth, hats onto the top of his hair and the width of his forehead (`eyes`, `mouth` and `crown` in `config/characters.js`, measured on the head photo; `faceFrame` and `crownFrame` in `bodyParts.js`). The hoodie's hood is down, behind the neck, so it fits any head. The hands slot swaps the gloves for MMA gloves, taped or brass knuckles, a bat or a sword (`entities/fighters/hands.js`, a weapon in the front hand); reach and hit boxes stay those of the fist. Clothes only change drawing: never read `outfit` in the fight.
 
 The pictures do not affect hit boxes; those come from the skeleton.
+
+## 3D models
+
+The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips. `tools/models/build.py` runs in Blender and writes `public/tenkaichi/`; the sources stay outside the repository.
+
+- `fighters/<model>.glb` is a skinned body with WebP textures of at most 1024 px and no animations. Hair is alpha-tested (`MASK`), everything else opaque.
+- `anims.glb` holds the clips once for all bodies: `idle`, `hover`, `fly`, `run`, `punch`. A clip turns bones and moves `Bip01 Pelvis`, nothing else, so it binds by bone name and each body keeps its proportions. Every model therefore needs the same bone names and rest pose.
+- `tools/models/roster.json` says which model each fighter wears, by key.
+
+`tests/tenkaichi-assets.test.js` checks the built files, and keeps `public/tenkaichi/` under 12 MB.
 
 ## One frame
 
@@ -254,7 +266,8 @@ Both browsers run the whole fight. Only inputs cross the network.
 
 | Task | Touch |
 |---|---|
-| Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, lines in `config/rivalries.js`, cut the head with `tools/heads/` (an entry in its `heads.js`), check the select screen layout |
+| Add a fighter | picture in `public/images/fighters/`, entry in `config/characters.js`, lines in `config/rivalries.js`, cut the head with `tools/heads/` (an entry in its `heads.js`), a model in `tools/models/roster.json`, check the select screen layout |
+| Add or change a 3D model or clip | `tools/models/` (`roster.json` for models, `CLIPS` in `build.py` for clips), rebuild, `public/tenkaichi/LICENSES.md` |
 | Change the body look | `PARTS` (widths, muscles, grooves) in `entities/fighters/bodyShape.js`; light and skin in `bodyPainter.js`; check it on `/fighter-look.html` |
 | Add a piece of clothing | an entry in `config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `entities/fighters/clothes.js` |
 | Add a stance | an entry in `constants/stances.js` and its name in `config/wardrobe.js` |
