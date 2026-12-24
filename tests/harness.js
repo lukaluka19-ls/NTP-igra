@@ -20,7 +20,8 @@ function blankObject(values = {}) {
 }
 
 // address: the page's address, which decides whether online play is possible
-export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: '', search: '', pathname: '/index.html' }, globals = {} } = {}) {
+// webgl2: whether the browser offers it, which decides whether a ?3d address opens the 3D mode
+export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: '', search: '', pathname: '/index.html' }, globals = {}, webgl2 = true } = {}) {
   const stored = {};
   const spoken = [];
   const listeners = {};
@@ -31,7 +32,7 @@ export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: 
   });
   const element = () => {
     const handlers = {};
-    return blankObject({ handlers, addEventListener: (type, handler) => { handlers[type] = handler; }, getContext: () => context2d, width: 0, height: 0, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
+    return blankObject({ handlers, addEventListener: (type, handler) => { handlers[type] = handler; }, getContext: kind => (kind === 'webgl2' && !webgl2 ? null : context2d), width: 0, height: 0, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
   };
   // same starting size as the canvas in index.html
   const elements = { game: Object.assign(element(), { width: 1280, height: 720 }) };

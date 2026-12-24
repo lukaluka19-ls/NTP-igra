@@ -1,13 +1,14 @@
 # NTP Fighting Championship
 
-Vanilla JavaScript + Canvas 2D game. The Angular rules in the parent folder's `CLAUDE.md` do **not** apply here.
+Vanilla JavaScript + Canvas 2D game, with a 3D mode (three.js, opened with `?3d`) being built in `src/tenkaichi/`. The Angular rules in the parent folder's `CLAUDE.md` do **not** apply here.
 
 Read @ARCHITECTURE.md before changing code: layout, load order, patterns, recipes and naming.
 
 ## Rules
 
-- `npm run build` must give a `dist/index.html` that opens from disk: no `fetch` of local files, no dynamic `import()`, asset URLs stay relative.
-- No dependencies without asking.
+- `npm run build` must give a `dist/index.html` whose 2D game opens from disk: no `fetch` of local files, no dynamic `import()`, asset URLs stay relative. The 3D mode loads files, so it needs a web address.
+- No dependencies without asking. three.js is the only runtime one.
+- `src/tenkaichi/` is split into `sim/`, `view/`, `input/`, `scenes/` and `abilities/`. `sim/` is pure: no three.js, no DOM, seeded random. See "3D mode" in ARCHITECTURE.md.
 - ES modules with explicit imports, and no import loops.
 - Put new code where ARCHITECTURE.md says it goes, and extend the existing registry or table.
 - The fight must be deterministic, or online matches stop. See "Online play" in ARCHITECTURE.md.

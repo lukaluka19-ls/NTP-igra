@@ -25,10 +25,12 @@ const isHeld = codes => codes.some(code => keys[code]);
 export const isPressed = codes => codes.some(code => pressed[code]);
 
 // presses on the page's own buttons and dialog are theirs, not the game's
-const isForPage = event => Boolean(event.target?.closest?.('#playOnline, dialog, #touch'));
+const isForPage = event => Boolean(event.target?.closest?.('#playOnline, dialog, #touch, #load3d'));
+// except Escape, which leaves the 3D mode also while a button of its loading panel has focus
+const leavesPanel = event => event.code === 'Escape' && Boolean(event.target?.closest?.('#load3d'));
 
 function pressKey(event) {
-  if (isForPage(event)) return;
+  if (isForPage(event) && !leavesPanel(event)) return;
   if (!event.repeat) {
     pressed[event.code] = true;
     if (/^[a-z]$/i.test(event.key)) typedQ.push(event.key.toLowerCase());
@@ -73,7 +75,7 @@ function moveMouse(event) {
   mouse.moved = true;
 }
 // iPhones zoom on two quick taps despite the CSS; cancelling touchend stops that, but also the tap's click
-const needsClick = event => Boolean(event.target?.closest?.('#playOnline, dialog, #help'));
+const needsClick = event => Boolean(event.target?.closest?.('#playOnline, dialog, #help, #load3d'));
 function blockTapZoom(event) { if (!needsClick(event)) event.preventDefault(); }
 
 addEventListener('touchend', blockTapZoom, { passive: false });

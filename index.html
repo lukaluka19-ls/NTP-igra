@@ -6,11 +6,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>NTP Fighting Championship</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="./src/styles/main.css">
 </head>
 <body>
 <div id="wrap">
   <canvas id="game" width="1280" height="720"></canvas>
+  <canvas id="view3d" width="1280" height="720" role="img" aria-label="3D river arena" hidden></canvas>
+  <canvas id="hud3d" width="1280" height="720" aria-hidden="true" hidden></canvas>
+  <div id="load3d" hidden>
+    <p id="load3dStatus" role="status"></p>
+    <p id="load3dError" role="alert"></p>
+    <button id="load3dRetry" type="button" hidden>Retry</button>
+    <button id="load3dBack" type="button">Back</button>
+  </div>
   <button id="playOnline" type="button" hidden>Play online</button>
   <div id="touch" hidden>
     <div id="touchPad" aria-label="Move"><span class="up">▲</span><span class="down">▼</span><span class="left">◀</span><span class="right">▶</span></div>

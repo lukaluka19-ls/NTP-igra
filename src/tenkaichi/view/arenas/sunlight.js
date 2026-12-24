@@ -1,0 +1,37 @@
+// The one sun of an arena. Its shadow box is small, so shadows stay sharp, and it moves with
+// whatever the scene follows.
+
+import * as THREE from 'three';
+
+export const SHADOW_BOX = 24;                  // metres across
+export const SHADOW_MAP = 1024;                // texels across
+const DISTANCE = 50, DEPTH = 100;
+
+// toSun: unit vector from the ground to the sun
+export function createSun(toSun) {
+  const light = new THREE.DirectionalLight('#fff1dc', 2.6);
+  light.castShadow = true;
+  light.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+  light.shadow.bias = -0.0004;
+  light.shadow.normalBias = 0.04;
+  const half = SHADOW_BOX / 2;
+  Object.assign(light.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: DEPTH });
+
+  // the sideways and upward directions of the shadow map, as its camera sees them
+  const across = new THREE.Vector3(0, 1, 0).cross(toSun).normalize();
+  const upward = toSun.clone().cross(across);
+  const texel = SHADOW_BOX / SHADOW_MAP;
+  const centre = new THREE.Vector3();
+  const snap = length => Math.round(length / texel) * texel;
+
+  // moving by whole texels keeps shadow edges from shimmering
+  function follow(point) {
+    centre.copy(across).multiplyScalar(snap(point.dot(across)))
+      .addScaledVector(upward, snap(point.dot(upward)))
+      .addScaledVector(toSun, point.dot(toSun));
+    light.target.position.copy(centre);
+    light.position.copy(centre).addScaledVector(toSun, DISTANCE);
+  }
+  follow(new THREE.Vector3());
+  return { light, follow };
+}

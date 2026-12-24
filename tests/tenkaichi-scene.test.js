@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert';
+import { loadGame } from './harness.js';
+
+const webAddress = search => ({ protocol: 'https:', host: 'ntp.example', search, pathname: '/' });
+
+// the harness has no real WebGL, so the renderer is refused and the scene ends in its error state
+const quiet = { console: { ...console, error: () => {} } };
+const open3d = ({ search = '?3d', globals = {}, webgl2 } = {}) => loadGame({ address: webAddress(search), globals: { ...quiet, ...globals }, webgl2 });
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+const onPanel = { closest: selector => (selector.includes('#load3d') ? {} : null) };
+
+function pressEscape({ sandbox, emit }, target) {
+  emit('keydown', { code: 'Escape', key: 'Escape', target });
+  sandbox.__step(1);
+}
+
+test('a ?3d address opens the 3D fight in place of the 2D canvas', () => {
+  const { sandbox, byId } = open3d();
+  assert.strictEqual(sandbox.__game.scene, 'fight3d');
+  assert.strictEqual(byId('game').hidden, true);
+});
+
+test('a browser without WebGL2 gets the 2D game from a ?3d address', () => {
+  const { sandbox } = open3d({ webgl2: false });
+  assert.strictEqual(sandbox.__game.scene, 'title');
+});
+
+test('a ?3d address joins no online room', () => {
+  const joined = [];
+  const WebSocket = class { constructor(url) { joined.push(url); } addEventListener() {} };
+  open3d({ search: '?3d&room=abcd', globals: { WebSocket } });
+  assert.deepStrictEqual(joined, []);
+});
+
+test('Escape leaves the 3D fight for the title and brings the 2D canvas back', () => {
+  const game = open3d();
+  pressEscape(game);
+  assert.strictEqual(game.sandbox.__game.scene, 'title');
+  assert.strictEqual(game.byId('game').hidden, false);
+});
+
+test('Escape also leaves while a button of the loading panel has focus', () => {
+  const game = open3d();
+  pressEscape(game, onPanel);
+  assert.strictEqual(game.sandbox.__game.scene, 'title');
+});
+
+test('the Back button leaves the 3D fight', () => {
+  const { sandbox, fire } = open3d();
+  fire('load3dBack', 'click');
+  assert.strictEqual(sandbox.__game.scene, 'title');
+});
+
+test('clicks and taps on the loading panel stay with its buttons', () => {
+  const { emit } = open3d({ globals: { navigator: { maxTouchPoints: 5 } } });
+  const cancelled = [];
+  for (const type of ['mousedown', 'touchend']) emit(type, { target: onPanel, button: 0, preventDefault: () => cancelled.push(type) });
+  assert.deepStrictEqual(cancelled, []);
+});
+
+test('a failed start offers Retry, which tries again', async () => {
+  const { byId, fire } = open3d();
+  await settle();
+  assert.strictEqual(byId('load3dRetry').hidden, false);
+  fire('load3dRetry', 'click');
+  assert.strictEqual(byId('load3dRetry').hidden, true);
+  await settle();
+  assert.strictEqual(byId('load3dRetry').hidden, false);
+});
+
+test('the 3D fight plays the fight music', () => {
+  const { sandbox, emit, music } = open3d();
+  emit('keydown', { code: 'KeyA', key: 'a' });
+  sandbox.__step(1);
+  music.noteTimes.length = 0;
+  music.context.currentTime += 2;
+  music.tick();
+  const times = [...new Set(music.noteTimes)].sort((a, b) => a - b);
+  const shortest = Math.min(...times.slice(1).map((time, i) => time - times[i]));
+  assert.ok(Math.abs(shortest - 60 / 144 / 4) < 1e-6, `one music step lasts ${shortest}`);
+});

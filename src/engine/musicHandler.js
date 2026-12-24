@@ -124,7 +124,8 @@ export const Music = {
     }
   },
 };
-export const musicMode = () => G.scene === 'fight' ? 'fight' : 'title';
+const FIGHT_SCENES = ['fight', 'fight3d'];
+export const musicMode = () => FIGHT_SCENES.includes(G.scene) ? 'fight' : 'title';
 
 export function toggleMusic() {
   settings.music = !settings.music;

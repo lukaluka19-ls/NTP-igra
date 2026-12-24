@@ -1,11 +1,11 @@
 # Architecture
 
-A browser fighting game in plain JavaScript and Canvas 2D. ES modules bundled by Vite, no runtime dependencies. Online play runs on Cloudflare Workers.
+A browser fighting game in plain JavaScript and Canvas 2D. ES modules bundled by Vite. Online play runs on Cloudflare Workers. A 3D mode is being built beside the 2D game (see "3D mode"); it draws with three.js, the only runtime dependency.
 
 ```powershell
 npm install       # once
 npm run dev       # play while editing; the page reloads on save
-npm run build     # dist/index.html, which opens straight from disk
+npm run build     # dist/index.html, whose 2D game opens straight from disk
 npm test
 npm run lint
 npx wrangler dev  # the built game with the room server, for online play
@@ -32,7 +32,7 @@ src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
   assets/fonts/            Faster One (titles) and Carter One (body), inlined by base.css
-  styles/                  main.css imports base.css, help.css, online.css and touch.css
+  styles/                  main.css imports base.css, help.css, online.css, touch.css and tenkaichi.css
   config/                  what a person edits: characters, controls, voices, jokes, rivalries, wardrobe
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
@@ -52,6 +52,11 @@ src/
     stage/                 background painting and ambience
       arenas/              one file per place to fight in
     overlays/              HUD, text, banners, help, online dialog, wardrobe
+  tenkaichi/               the 3D mode (see "3D mode")
+    sim/                   the rules as plain data: match, movement, input shape, tuning, seeded random
+    view/                  three.js drawing only: renderer, loading of files
+      arenas/              river.js and the parts it is built from, sunlight.js
+    scenes/                fight3d, registered like the 2D scenes, and its loading attempt
 tools/preview/             fighterLook.js for /fighter-look.html (dev only): the body standing, fighting and dressed
                            (?big=<fighter>&pose=<pose> shows one fighter close up, ?all&head=<item> every fighter in it)
 tools/heads/               cuts the heads out of photos (dev only, see server.mjs)
@@ -104,6 +109,28 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips. `tools/m
 - `tools/models/roster.json` says which model each fighter wears, by key.
 
 `tests/tenkaichi-assets.test.js` checks the built files, and keeps `public/tenkaichi/` under 12 MB.
+
+## 3D mode
+
+Open the game with `?3d` in the address. A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. So far it shows the river arena; Escape or Back returns to the title.
+
+`src/tenkaichi/` is split by what a file may know:
+
+| Folder | Holds |
+|---|---|
+| `sim/` | the rules. Pure: no three.js, no DOM, no `Math.random` (use `createRandom`), fixed 60 Hz step. It imports nothing outside `sim/` but `config/characters.js`, and `tests/architecture.test.js` enforces that |
+| `view/` | drawing with three.js. It reads the sim and never changes it |
+| `input/` | keyboard and gamepad turned into the sim's input object (not there yet) |
+| `scenes/` | the screens, registered through `scenes/registry.js` and loaded by `index.js` |
+| `abilities/` | one file per signature and super, rules and looks apart (not there yet) |
+
+- **It loads files** from `tenkaichi/` beside the page (`view/assets.js`), so it needs a web address: from disk it shows the error screen. It is part of the same single script as the 2D game, with no dynamic import.
+- **Nothing 3D runs at load.** `view/renderer.js` makes the `WebGLRenderer` on first use, because the 2D game does not need one and the test harness has no WebGL. `fit()` in `Game.js` calls its `resize()`; it draws at 720p, and at less in a smaller window.
+- **The scene** `fight3d` hides `#game` and shows `#view3d` (WebGL), `#hud3d` (2D, over it) and, while loading or in trouble, the DOM panel `#load3d`. Its phases are loading, ready and error.
+- **Loading** fails after 20 s in which nothing arrives. `startLoad` (`scenes/loadAttempt.js`) throws away a load that ends after the player left.
+- **Leaving** frees what was loaded and what the arena made; the renderer stays for the next time.
+- **A lost graphics context** stops the drawing and says so until it is restored.
+- **An arena** is a `scene`, `follow(point)` for the shadow box, `ripple(seconds)` and `dispose()` (`view/arenas/river.js`). The ground is flat at height 0 inside the sim's `ARENA_RADIUS` and everything else stands outside it. Keep it under 100k triangles and 40 draw calls; `tests/tenkaichi-arena.test.js` checks both.
 
 ## One frame
 
@@ -294,9 +321,9 @@ Both browsers run the whole fight. Only inputs cross the network.
 npm test
 ```
 
-`tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. `tests/roomServer.js` runs the Worker in the local Cloudflare runtime. The tests cover controls, music tempo, fatalities, import loops and online play. How things look and sound still needs a browser check.
+`tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. `tests/roomServer.js` runs the Worker in the local Cloudflare runtime. The tests cover controls, music tempo, fatalities, import loops and online play. The `tenkaichi-*.test.js` files import the 3D modules straight into Node where they can. How things look and sound still needs a browser check.
 
-Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight')`, `__game`, `__chars`, `__sel`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
+Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight' | 'fight3d')`, `__game`, `__chars`, `__sel`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
 
 ## Known rough edges
 

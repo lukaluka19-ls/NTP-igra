@@ -1,0 +1,59 @@
+/* The 3D mode: its two canvases and the panel shown while it loads. Sizes are in game pixels. */
+
+#view3d,
+#hud3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 720px;
+}
+
+#hud3d { pointer-events: none; }
+
+#load3d {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  font-size: 30px;
+  text-align: center;
+  color: #fff;
+  background: rgba(18,8,6,.88);
+}
+
+#load3d p {
+  max-width: 900px;
+  margin: 0;
+}
+
+#load3d p:empty { display: none; }
+
+#load3dError { color: #ff8a80; }
+
+#load3d button {
+  min-width: 220px;
+  min-height: 64px;
+  font: 30px var(--title-font);
+  letter-spacing: 1px;
+  color: #ffd21f;
+  background: #1b1010;
+  border: 3px solid #b8860b;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#load3d button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 3px;
+}
+
+/* the display rules here and in base.css would otherwise beat the hidden attribute */
+canvas#game[hidden],
+#view3d[hidden],
+#hud3d[hidden],
+#load3d[hidden],
+#load3d [hidden] { display: none; }

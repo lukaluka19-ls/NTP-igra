@@ -12,6 +12,7 @@ import { forgetForms } from './entities/fighters/bodyPainter.js';
 import { SCENES } from './scenes/registry.js';
 import { showOnlineButton } from './entities/overlays/OnlinePanel.js';
 import { showTouchControls } from './engine/TouchControls.js';
+import { resize as resize3d } from './tenkaichi/view/renderer.js';
 
 function showCursor() {
   const cursor = G.hover ? 'pointer' : G.scene === 'fight' ? 'crosshair' : 'default';
@@ -72,6 +73,7 @@ let paintedResolution;
 export function fit() {
   const scale = Math.min(innerWidth / W, innerHeight / H);
   document.getElementById('wrap').style.transform = `translate(-50%,-50%) scale(${scale})`;
+  resize3d();      // before the early return: the 3D view still shrinks below the 2D canvas's smallest size
   const resolution = clamp(scale * (window.devicePixelRatio || 1), 1, 2);
   if (resolution === paintedResolution) return;
   paintedResolution = resolution;
