@@ -5,8 +5,8 @@
 // with daze (ticks) and dazeHits it dazes, and it can leave the things ailments.js lists. One that
 // grazes only costs health. One held stays held, unless the blow releases them: then it dazes or staggers.
 // Three answers are here too: REPLY ALL, to an answerable chase blow, VANISH, out of the way of a melee
-// blow, and what PERSONAL SPACE does to whom it meets. A smash may have a way: 'up', 'down', 'left' or
-// 'right' of the attacker, which is how it sends them.
+// blow, and what PERSONAL SPACE does to whom it meets. A blow sends them the way it came, height included,
+// unless it, or its move, has a way: 'up', 'down', 'left' or 'right' of the attacker.
 
 import { afflict } from './ailments.js';
 import { aheadOf, isInFront, measureReach, rightOf } from './body.js';
@@ -18,7 +18,7 @@ import { STATES } from './states.js';
 import {
   BODY_HEIGHT, CHIP_SHARE, COMBO_DAMAGE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, DEAD_STAGGER, ENERGY_PER_DAMAGE_DEALT,
   ENERGY_COSTS, ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS,
-  REPLY_GAP, REPLY_STUN, SHOVE, SLAM_BOUNCE, SMASH_DOWN_PITCH, SMASH_SIDE_TURN, SMASH_UP_PITCH, SPIN_DAMAGE_TAKEN,
+  REPLY_GAP, REPLY_STUN, SHOVE, SLAM_BOUNCE, SLAM_PITCH, SMASH_DOWN_PITCH, SMASH_SIDE_TURN, SMASH_UP_PITCH, SPIN_DAMAGE_TAKEN,
   STEEPEST_LAUNCH, VANISH,
 } from './tuning.js';
 
@@ -152,56 +152,74 @@ function vanish(match, attacker, defender) {
   report(match, 'vanished', defender, { from });
 }
 
-// level and away from the attacker
-function findWayBack(attacker, defender) {
-  const x = defender.pos.x - attacker.pos.x, z = defender.pos.z - attacker.pos.z;
+// level and away from where the blow came from
+function findWayBack(source, defender) {
+  const x = defender.pos.x - source.pos.x, z = defender.pos.z - source.pos.z;
   const flat = Math.hypot(x, z);
-  return flat > 0 ? { x: x / flat, z: z / flat, flat } : { ...aheadOf(attacker.yaw), flat };
+  return flat > 0 ? { x: x / flat, z: z / flat, flat } : { ...aheadOf(source.yaw), flat };
 }
 
-export function push(attacker, defender, speed) {
-  const away = findWayBack(attacker, defender);
-  Object.assign(defender.vel, { x: away.x * speed, y: 0, z: away.z * speed });
+const tilt = ({ x, z }, pitch) => ({ x: x * Math.cos(pitch), y: Math.sin(pitch), z: z * Math.cos(pitch) });
+const measurePitch = way => Math.asin(Math.min(1, Math.max(-1, way.y)));
+
+// The ways below are unit vectors. The first is the line from where the blow came from to them
+function findWay(source, defender) {
+  const x = defender.pos.x - source.pos.x, y = defender.pos.y - source.pos.y, z = defender.pos.z - source.pos.z;
+  const length = Math.hypot(x, y, z);
+  return length > 0 ? { x: x / length, y: y / length, z: z / length } : { ...aheadOf(source.yaw), y: 0 };
 }
 
-// up or down as the two stand, but not so steeply that they go nowhere, and off the ground if on it
-function fling(attacker, defender, speed) {
-  const away = findWayBack(attacker, defender);
-  const slope = Math.atan2(defender.pos.y - attacker.pos.y, away.flat);
+// up or down as the two stand but never steeply, and off the ground if on it
+function findLowWay(source, defender) {
+  const away = findWayBack(source, defender);
+  const slope = Math.atan2(defender.pos.y - source.pos.y, away.flat);
   const limited = Math.min(Math.max(slope, -STEEPEST_LAUNCH), STEEPEST_LAUNCH);
-  const pitch = defender.pos.y > 0 ? limited : Math.max(limited, GROUND_LIFT);
-  const level = Math.cos(pitch) * speed;
-  Object.assign(defender.vel, { x: away.x * level, y: Math.sin(pitch) * speed, z: away.z * level });
+  return tilt(away, defender.pos.y > 0 ? limited : Math.max(limited, GROUND_LIFT));
 }
 
-// up, or down into the ground, at a set angle whatever the two heights
-function flingSteeply(attacker, defender, speed, pitch) {
-  const away = findWayBack(attacker, defender);
-  const level = Math.cos(pitch) * speed;
-  Object.assign(defender.vel, { x: away.x * level, y: Math.sin(pitch) * speed, z: away.z * level });
-}
+// at a set angle whatever the two heights
+const findSteepWay = pitch => (source, defender) => tilt(findWayBack(source, defender), pitch);
 
-// flung as usual, then turned to the attacker's right (side 1) or left (side -1)
-function flingAside(attacker, defender, speed, side) {
-  const away = findWayBack(attacker, defender);
-  fling(attacker, defender, speed);
-  const level = Math.hypot(defender.vel.x, defender.vel.z);
-  const right = rightOf(attacker.yaw);
+// the low way turned to the attacker's right (side 1) or left (side -1)
+const findSideWay = side => (source, defender) => {
+  const away = findWayBack(source, defender), right = rightOf(source.yaw);
   const keep = Math.cos(SMASH_SIDE_TURN), turn = Math.sin(SMASH_SIDE_TURN) * side;
   const x = away.x * keep + right.x * turn, z = away.z * keep + right.z * turn;
-  const share = level / Math.hypot(x, z);
-  Object.assign(defender.vel, { x: x * share, z: z * share });
-}
+  const flat = Math.hypot(x, z);
+  return tilt({ x: x / flat, z: z / flat }, measurePitch(findLowWay(source, defender)));
+};
 
-// the way a smash was aimed, or as any blow flings
 const AIMED = Object.freeze({
-  up: (attacker, defender, speed) => flingSteeply(attacker, defender, speed, SMASH_UP_PITCH),
-  down: (attacker, defender, speed) => flingSteeply(attacker, defender, speed, -SMASH_DOWN_PITCH),
-  left: (attacker, defender, speed) => flingAside(attacker, defender, speed, -1),
-  right: (attacker, defender, speed) => flingAside(attacker, defender, speed, 1),
+  up: findSteepWay(SMASH_UP_PITCH), down: findSteepWay(-SMASH_DOWN_PITCH), left: findSideWay(-1), right: findSideWay(1),
 });
 
-const flingWay = (attacker, defender, speed, way) => (AIMED[way] ?? fling)(attacker, defender, speed);
+// the way a blow was aimed or falls, else the way it came. One who is held goes no steeper than a throw
+function pickWay(source, defender, way) {
+  if (AIMED[way]) return AIMED[way](source, defender);
+  return defender.state === 'held' ? findLowWay(source, defender) : findWay(source, defender);
+}
+
+const isSlam = way => measurePitch(way) < -SLAM_PITCH;
+
+// a body on the ground is lifted off it, unless it is slammed into it
+const liftOff = (source, defender, way) => (defender.pos.y > 0 || isSlam(way) || measurePitch(way) >= GROUND_LIFT
+  ? way : findLowWay(source, defender));
+
+const sendAt = (defender, way, speed) => Object.assign(defender.vel, { x: way.x * speed, y: way.y * speed, z: way.z * speed });
+
+export function push(source, defender, speed, way) {
+  defender.struckWay = pickWay(source, defender, way);
+  // one who is held is kept level with the holder
+  sendAt(defender, defender.state === 'held' ? { ...findWayBack(source, defender), y: 0 } : defender.struckWay, speed);
+}
+
+// off their feet into `state`, along the way of the blow; a slam has them bounce
+function fling(source, defender, state, speed, way) {
+  defender.struckWay = pickWay(source, defender, way);
+  sendAt(defender, liftOff(source, defender, defender.struckWay), speed);
+  enter(defender, state);
+  if (isSlam(defender.struckWay)) defender.bounce = SLAM_BOUNCE;
+}
 
 function gainEnergy(fighter, amount) {
   fighter.energy = Math.min(MAX_ENERGY, fighter.energy + amount);
@@ -222,7 +240,7 @@ function block(match, blow) {
   const chip = measureDamage(blow) * CHIP_SHARE;
   takeHealth(blow, Math.min(chip, Math.max(0, defender.health - 1)));    // chip never takes the last point
   defender.guard -= move.guardDamage;
-  push(source, defender, move.push);
+  push(source, defender, move.push, pickAim(blow));
   enter(defender, 'block');
   defender.stun = move.blockstun;
   report(match, 'blocked', defender);
@@ -238,23 +256,26 @@ function breakGuard(match, defender) {
 
 const pickLaunch = ({ launch }, power) => (Array.isArray(launch) ? launch[0] + (launch[1] - launch[0]) * power : launch);
 
-function launch(match, { defender, move, power, source, way }) {
-  flingWay(source, defender, pickLaunch(move, power), way);
-  enter(defender, 'launched');
+// up, down, left or right, by the hand of the attacker or as the move always goes; else undefined
+const pickAim = ({ way, move }) => way ?? move.way;
+
+function launch(match, blow) {
+  const { defender, move, power, source } = blow;
+  fling(source, defender, 'launched', pickLaunch(move, power), pickAim(blow));
   defender.isChaseable = Boolean(move.chaseable);
-  if (way === 'down') defender.bounce = SLAM_BOUNCE;
   report(match, 'launched', defender);
 }
 
-function stagger({ defender, move, source }) {
-  push(source, defender, move.push);
+function stagger(blow) {
+  const { defender, move, source } = blow;
+  push(source, defender, move.push, pickAim(blow));
   enter(defender, 'stunned');
   defender.stun = move.stun;
 }
 
-function knockOut(match, { defender, source, way }) {
-  flingWay(source, defender, KO_SPEED, way);
-  enter(defender, 'ko');
+function knockOut(match, blow) {
+  const { defender, source } = blow;
+  fling(source, defender, 'ko', KO_SPEED, pickAim(blow));
   report(match, 'ko', defender);
 }
 
@@ -272,8 +293,7 @@ function hitWhileDazed(match, { defender, move, source }) {
     push(source, defender, move.push);
     return;
   }
-  fling(source, defender, DAZE_END_SPEED);
-  enter(defender, 'launched');
+  fling(source, defender, 'launched', DAZE_END_SPEED);
   defender.isChaseable = false;
   report(match, 'launched', defender);
 }
@@ -353,8 +373,7 @@ export function shoveAway(match, attacker, defender) {
     report(match, 'blocked', defender);
     return;
   }
-  fling(attacker, defender, SHOVE.speed);
-  enter(defender, 'launched');
+  fling(attacker, defender, 'launched', SHOVE.speed);
   defender.isChaseable = false;
   report(match, 'launched', defender);
 }

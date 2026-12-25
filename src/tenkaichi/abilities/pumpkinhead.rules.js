@@ -16,7 +16,7 @@ const SUITS_FROM = 3;                     // metres between the bodies: nearer, 
 const MENACE_WITHIN = 2.5;                // metres across: the computer gets out from under one this near
 
 const BLOW = Object.freeze({
-  damage: ABILITY_DAMAGE.super, stun: 22, reverse: REVERSED_TICKS, reverseKey: 'pumpkinhead', push: perTick(2),
+  damage: ABILITY_DAMAGE.super, stun: 22, reverse: REVERSED_TICKS, reverseKey: 'pumpkinhead', push: perTick(2), way: 'down',
   blockstun: 24, guardDamage: 40,
 });
 

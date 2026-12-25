@@ -36,7 +36,8 @@ export const TUMBLE_TICKS = 30, TUMBLE_DRAG = 0.08, TUMBLE_GRAVITY = 0.006;
 export const DOWN_TICKS = 40, GET_UP_TICKS = 24;
 export const KO_DRAG = 0.04, KO_GRAVITY = 0.006, KO_SPEED = perTick(36);
 export const REST_SPEED = perTick(0.1);    // slower than this on the ground is lying still
-export const STEEPEST_LAUNCH = 0.7, GROUND_LIFT = 0.2;    // radians
+export const STEEPEST_LAUNCH = 0.7, GROUND_LIFT = 0.2;    // radians: of one who was held, and off the ground
+export const SLAM_PITCH = 0.6;    // radians: flung down more steeply than this they come off the ground again
 
 // what a signature or a super costs its target in all, as in the 2D game
 export const ABILITY_DAMAGE = Object.freeze({ signature: 10, super: 20 });

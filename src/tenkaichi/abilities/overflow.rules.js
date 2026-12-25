@@ -14,7 +14,7 @@ const FIRST_SPEED = perTick(14), GRAVITY = 0.005;    // metres a tick, the secon
 const MENACE_WITHIN = 2.2;          // metres across: the computer gets out from under one this near
 
 const BOOKS = Object.freeze({
-  damage: ABILITY_DAMAGE.super / HEAPS, stun: 20, push: perTick(1), blockstun: 10, guardDamage: 10,
+  damage: ABILITY_DAMAGE.super / HEAPS, stun: 20, push: perTick(1), way: 'down', blockstun: 10, guardDamage: 10,
 });
 
 // from: where the caster stood, which is where its blow comes from
