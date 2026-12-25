@@ -4,6 +4,7 @@
 import { app } from '../state/appState.js';
 import { G } from '../state/gameState.js';
 import { holdCode, releaseCode, typeLetter } from './InputHandler.js';
+import { isForcedTouch } from './forcedTouch.js';
 
 const byId = id => document.getElementById(id);
 const panel = byId('touch'), pad = byId('touchPad'), typeButton = byId('touchType'), nameInput = byId('touchName');
@@ -20,8 +21,6 @@ const SPECIAL_GAP_MS = 70;                 // about 4 frames between the clicks 
 const PAD = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const DEAD_ZONE = 0.3, AXIS = 0.38;        // fractions of the pad's radius
 
-// add ?touch to the address to try the on-screen controls with a mouse
-export const isForcedTouch = () => new URLSearchParams(globalThis.location?.search).has('touch');
 export const isTouchDevice = () => Boolean(isForcedTouch() || globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.maxTouchPoints > 0);
 
 function bindButton(id, code) {

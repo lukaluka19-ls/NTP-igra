@@ -2,7 +2,7 @@
 // fight has no touch controls: a phone or tablet has no fine pointer, while a laptop with a touch
 // screen has its mouse or pad as well.
 
-import { isForcedTouch } from '../../engine/TouchControls.js';
+import { isForcedTouch } from '../../engine/forcedTouch.js';
 import { supportsWebGL2 } from '../view/renderer.js';
 
 const hasFinePointer = () => globalThis.matchMedia?.('(any-pointer: fine)').matches ?? true;

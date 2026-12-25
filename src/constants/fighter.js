@@ -53,4 +53,3 @@ export const STEP_PER_PIXEL = Math.PI / 94;   // a foot covers about 94 px per h
 export const BODY_WIDTH = 72;
 // Mirta's pills: he must win the round this soon after taking them, or he drops dead and loses it
 export const PILL_DOOM_FRAMES = 900;
-export const CHAR_DEFAULTS = { signature: 'barbell', superAbility: 'placeholder', skin: '#e0ac80', gloves: '#151515', shorts: '#1e3a8a', trim: '#f5c518', locked: 0 };

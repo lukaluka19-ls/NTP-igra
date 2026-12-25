@@ -20,7 +20,7 @@ import { drawFighter } from '../entities/fighters/fighterRenderer.js';
 import { moveBody } from '../entities/fighters/bodyMotion.js';
 import { drawFaceRect } from '../entities/fighters/portraits.js';
 import { signatureOf } from '../entities/fighters/signatures/registry.js';
-import { LAYERS } from '../entities/stage/layers.js';
+import { stoneBackdrop } from '../entities/stage/stoneBackdrop.js';
 import { updateEmbers, drawEmbers } from '../entities/stage/ambience.js';
 import { mkText, plainText, wrapText } from '../entities/overlays/text.js';
 import { goldFrame, drawButton } from '../entities/overlays/widgets.js';
@@ -315,7 +315,7 @@ const PICK_HINT = 'Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER 
 
 function renderSelect() {
   const choosing = SEL.phase === 'p1';
-  ctx.drawImage(LAYERS.stone, 0, 0, W, H);
+  ctx.drawImage(stoneBackdrop, 0, 0, W, H);
   mkText(SEL.phase === 'arena' ? 'CHOOSE YOUR ARENA' : 'CHOOSE YOUR FIGHTER', W / 2, 70, 66, 'gold');
   mkText(selectStatus(), W / 2, 116, 24, choosing ? 'green' : 'red');
   if (SEL.left) drawPreview(SEL.left, 'L');

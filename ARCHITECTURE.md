@@ -429,7 +429,7 @@ A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` ret
 
 ### Phones: `engine/TouchControls.js`
 
-On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, SUPER taps R L L R, BREAK presses Q, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. `InputHandler.js` cancels `touchend` so quick taps cannot zoom an iPhone; that also drops the tap's `click`, so page buttons that listen for `click` must be inside `#playOnline`, `#titleButtons`, a `dialog`, `#load3d` or `#help` (the `#touch` controls use pointer events). In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap, and again whenever the phone is turned to landscape. Add `?touch` to the address to try the controls with a mouse.
+On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, SUPER taps R L L R, BREAK presses Q, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. `InputHandler.js` cancels `touchend` so quick taps cannot zoom an iPhone; that also drops the tap's `click`, so page buttons that listen for `click` must be inside `#playOnline`, `#titleButtons`, a `dialog`, `#load3d` or `#help` (the `#touch` controls use pointer events). In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap, and again whenever the phone is turned to landscape. Add `?touch` to the address to try the controls with a mouse (`engine/forcedTouch.js`, which the 3D check reads too).
 
 ### Command history: `engine/ControlHistory.js`
 
@@ -445,7 +445,7 @@ Titles use Faster One and body text Carter One, named in `styles/base.css` for t
 
 ### Sprite cache: `utils/cache.js`
 
-Anything expensive and unchanging is painted once and then copied: `cachedSprite`, `textSprite`, `makeLayer`, `drawGlow`. The browser can empty every canvas at any time (a graphics driver reset, a sleeping laptop), so `repaintAfterLoss` in `Game.js` throws all of it away and paints again. A picture kept anywhere other than `SPRITES` or `LAYERS` has to be dropped there too.
+Anything expensive and unchanging is painted once and then copied: `cachedSprite`, `textSprite`, `makeLayer`, `drawGlow`. The browser can empty every canvas at any time (a graphics driver reset, a sleeping laptop), so `repaintAfterLoss` in `Game.js` throws all of it away and paints again, the stone wall behind both select screens included (`entities/stage/stoneBackdrop.js`, on its own so that the 3D select imports no arena painters). A picture kept anywhere other than `SPRITES` or `LAYERS` has to be painted again there too.
 
 ## Online play
 

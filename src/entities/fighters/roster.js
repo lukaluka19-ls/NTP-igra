@@ -1,10 +1,11 @@
 // Builds the roster from src/config/characters.js.
 
 import { CHARACTERS } from '../../config/characters.js';
-import { CHAR_DEFAULTS } from '../../constants/fighter.js';
 import { totalWins } from '../../state/savedState.js';
 
 export const CHARS = [];
+
+const CHAR_DEFAULTS = { signature: 'barbell', superAbility: 'placeholder', skin: '#e0ac80', gloves: '#151515', shorts: '#1e3a8a', trim: '#f5c518', locked: 0 };
 
 function nameFromFile(path) {
   const name = path.split(/[\\/]/).pop().replace(/\.[^.]+$/, '').replace(/\(.*?\)/g, '').replace(/[_-]+/g, ' ').trim();

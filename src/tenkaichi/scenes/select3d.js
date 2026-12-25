@@ -8,7 +8,7 @@ import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { Music, toggleMusic, unlockMusic } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
-import { LAYERS } from '../../entities/stage/layers.js';
+import { stoneBackdrop } from '../../entities/stage/stoneBackdrop.js';
 import { CHARS, playable } from '../../entities/fighters/roster.js';
 import { state3d } from '../state3d.js';
 import { findGamepad } from '../input/readInput.js';
@@ -109,7 +109,7 @@ function enterSelect3d() {
 }
 
 function renderSelect3d() {
-  ctx.drawImage(LAYERS.stone, 0, 0, W, H);
+  ctx.drawImage(stoneBackdrop, 0, 0, W, H);
 }
 
 const isArenaChoice = asked => ARENA_CHOICES.some(({ key }) => key === asked);

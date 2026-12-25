@@ -4,7 +4,7 @@ import { W, H, FLOOR_Y, STAGE_W } from '../../constants/game.js';
 import { SPRITES, makeLayer, cachedSprite } from '../../utils/cache.js';
 import { paintFloorTiles } from './floorTiles.js';
 import { arenaOf } from './arenas/registry.js';
-import { paintStone, paintTitle } from './paintBackdrops.js';
+import { paintTitle } from './paintTitle.js';
 import { paintFloorShadow, paintFog, paintVignette, paintFloorEmblem, paintFlame } from './paintFloor.js';
 
 export const LAYERS = {};
@@ -54,7 +54,6 @@ export const arenaPicture = key => cachedSprite('arena|' + key, () => makeLayer(
 export function buildLayers() {
   SPRITES.clear();
   paintArena();
-  LAYERS.stone = makeLayer(W, H, paintStone);
   LAYERS.title = makeLayer(W, H, paintTitle);
   LAYERS.floorShadow = makeLayer(W + FLOOR_BLEED * 2, FLOOR_BLEED, paintFloorShadow);
   LAYERS.vignette = makeLayer(W, H, paintVignette);
