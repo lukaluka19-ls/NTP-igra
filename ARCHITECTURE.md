@@ -500,6 +500,6 @@ Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' |
 
 ## Known rough edges
 
-- `G` is one mutable global that most modules read and write.
+- `G` is one mutable global that much of the 2D game reads and writes.
 - No type checking.
 - Online play is untested between different browser engines; tiny math differences could stop a match.
