@@ -7,7 +7,7 @@
 import { findDazedLook, findLook } from '../abilities/looks.js';
 import { MOVES, SHOTS } from '../sim/moves.js';
 import { localizeVelocity } from '../sim/movement.js';
-import { GET_UP_TICKS, HEAL_TICKS, SHOVE, perTick } from '../sim/tuning.js';
+import { GET_UP_TICKS, HEAL_TICKS, SHOVE, THROW, perTick } from '../sim/tuning.js';
 
 const SMOOTH = 0.15, SETTLE = 0.1;
 const SNAPPY = 2 / 60;    // blows and hits have to show at once
@@ -25,27 +25,30 @@ const BLOWS = Object.freeze({
   kick: { clip: 'kick', out: [0.24, 0.36] },
   smash: { clip: 'smash', out: [0.14, 0.24] },
   chaseHit: { clip: 'smash', out: [0.14, 0.24] },
+  blast: { clip: 'shoot', out: [0.3, 0.42] },
   smallShot: { clip: 'shoot', out: [0.3, 0.42] },
   bigShot: { clip: 'shoot', out: [0.3, 0.42] },
 });
+// a smash aimed upwards or aside is drawn as the blow that goes that way; downwards it is the smash itself
+const AIMED_BLOWS = Object.freeze({ up: BLOWS.kick, left: BLOWS.hook, right: BLOWS.hook });
 const SHOT_DRAWN = 0.15;    // seconds into the shoot clip with the hands drawn back
 
 // the limb is out exactly while the blow can land, or the shot leaves, so the sim's timing shows
-function followBlow({ attack: { name, tick } }, duration) {
+const followBlow = ([from, to]) => ({ attack: { name, tick } }, duration) => {
   const { startup, active = 0, recovery } = MOVES[name] ?? SHOTS[name];
-  const [from, to] = BLOWS[name].out;
   if (tick < startup) return lerp(0, from, tick / startup);
   if (tick < startup + active) return lerp(from, to, (tick - startup) / active);
   return lerp(to, duration, Math.min(1, (tick - startup - active) / recovery));
-}
+};
 
 const spread = ticks => ({ stateTicks }, duration) => duration * Math.min(1, stateTicks / ticks);
 
 const SHOVING = once('flex', { at: spread(SHOVE.startup + SHOVE.active) });
 const PUSHING = once('shoot', { at: () => 0.36 });    // the hands out, as a shot leaves
 
-const BLOW_CUES = Object.freeze(Object.fromEntries(
-  Object.entries(BLOWS).map(([name, { clip }]) => [name, once(clip, { at: followBlow })])));
+const cueClip = ({ clip, out }) => once(clip, { at: followBlow(out) });
+const nameCues = blows => Object.freeze(Object.fromEntries(Object.entries(blows).map(([name, blow]) => [name, cueClip(blow)])));
+const BLOW_CUES = nameCues(BLOWS), AIMED_CUES = nameCues(AIMED_BLOWS);
 const HIT_CUES = Object.freeze([once('hitHead'), once('hitGut')]);
 const AIMING = once('shoot', { at: () => SHOT_DRAWN });
 const GLIDING = loop('hover');
@@ -59,7 +62,15 @@ const STEPS = Object.freeze({
   right: step('strafeRight', perTick(4.2)),
 });
 
-const cueBlow = ({ attack }) => BLOW_CUES[attack.name];
+const cueBlow = ({ attack }) => AIMED_CUES[attack.way] ?? BLOW_CUES[attack.name];
+
+const REACHING = once('grab', { at: spread(THROW.startup + THROW.active) });
+// the heave runs through the hold and the follow through
+const HEAVING = once('throwOver', {
+  at: ({ attack }, duration) => duration * Math.min(1, (attack.tick - attack.grabbedAt) / (THROW.holdTicks + THROW.follow)),
+});
+// reaching for them, a miss held out as long as it takes to recover, or the throw itself
+const cueThrow = ({ attack }) => (attack?.grabbedAt === undefined ? REACHING : HEAVING);
 
 // hits in a row take turns between the two reactions
 const cueHit = ({ action }) => HIT_CUES[action % HIT_CUES.length];
@@ -148,6 +159,7 @@ const CUES = Object.freeze({
   charge: loop('charge'),
   shotAim: AIMING, shotCharge: AIMING, shoot: cueBlow,
   shove: SHOVING, clash: PUSHING,
+  throw: cueThrow,
   drink: once('drink', { fade: SMOOTH, at: spread(HEAL_TICKS) }),
   signature: cueAbility, super: cueAbility,
   held: ABILITY_CUES.held,

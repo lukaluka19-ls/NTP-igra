@@ -17,6 +17,7 @@ import { copyRocks } from './rocks.js';
 import { moveShots, spawnShots } from './shots.js';
 import { findShoves, landShoves, ringShoves } from './shove.js';
 import { STATES } from './states.js';
+import { advanceThrows, findThrows, landThrows } from './throw.js';
 import { practise } from './training.js';
 import {
   ARENA_RADIUS, CEILING, CHASE_SPEED, DOOM_TICK_EVERY, DOOM_WARNING, GUARD_REFILL, MATCH_TICKS, MAX_GUARD, START_GAP,
@@ -189,11 +190,13 @@ function fight(match, inputs) {
   });
   const felt = fighters.map((fighter, i) => feelInput(fighter, inputs[i]));
   const cutOff = actBoth(match, felt);
+  advanceThrows(match, felt);
   advanceClash(match, felt);
   move(match, felt);
   const shoves = findShoves(fighters);    // before the blows land, so that the two of a tick trade
   landBlows(match, findBlows(fighters, cutOff));
   landShoves(match, shoves);
+  landThrows(match, findThrows(fighters));    // after the blows, so that a blow beats a throw
   ringShoves(match);
   spawnShots(match);
   startClash(match);

@@ -1,8 +1,9 @@
 // One fighter as plain data, and the one way their state changes.
 
-import { MAX_CHASES, MAX_GUARD, MAX_HEALTH, PERFECT_REPEAT } from './tuning.js';
+import { MAX_CHASES, MAX_GUARD, MAX_HEALTH, PERFECT_REPEAT, THROW_PRESS_WINDOW } from './tuning.js';
 
 export const OVERTIME_KEY = 'overtime';    // of the power-up of overtime.js
+const NEVER_PRESSED = -THROW_PRESS_WINDOW - 1;    // a tick too long ago to count towards a throw
 
 // abilities: { signature, super }, the keys of their moves; a missing one gets the stand-in
 export function createFighter(key, z, yaw, abilities = {}) {
@@ -12,7 +13,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
     pos: { x: 0, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, yaw, heading: yaw, passing: false,
     state: 'idle', stateTicks: 0,
     action: 0,           // rises with every new state and blow, so that a view can start its clip again
-    attack: null,        // the blow under way: { name, tick, power, isHeld, hasHit }
+    attack: null,        // the blow under way: { name, tick, power, isHeld, hasHit }; a smash may have a way, see hits.js
     queued: null,        // a melee press waiting for its moment: { isHeld }
     health: MAX_HEALTH, guard: MAX_GUARD, energy: 0,
     healUsed: false,
@@ -29,7 +30,9 @@ export function createFighter(key, z, yaw, abilities = {}) {
     dazeHits: 0,         // hits that a daze from a move still lasts through
     dazeKey: null,       // while dazeHits: the ability whose look marks the daze
     dazeWait: 0,         // ticks of control still needed before a move can daze them again
-    tapTick: -PERFECT_REPEAT, isCleanTap: false,
+    tapTick: -PERFECT_REPEAT, isCleanTap: false, tapSide: 0,    // the side held with that tap: -1, 0 or 1
+    meleeTick: NEVER_PRESSED, shotTick: NEVER_PRESSED,         // when each was last pressed, for a throw
+    bounce: 0,           // how fast one slammed down comes off the ground again
     brimTicks: 0,        // of charge held on with a full bar, towards overtime
     chases: 0, isChaseable: false,
     combo: { hits: 0, damage: 0 },    // landed since the opponent last had control
@@ -39,7 +42,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
 }
 
 export function enter(fighter, state) {
-  Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null, stun: 0, ability: null, dazeHits: 0, brimTicks: 0 });
+  Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null, stun: 0, ability: null, dazeHits: 0, brimTicks: 0, bounce: 0 });
 }
 
 export function startAttack(fighter, state, name, { isHeld = false, power = 0 } = {}) {

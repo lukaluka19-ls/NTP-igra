@@ -8,7 +8,7 @@ import { isBigShot } from '../sim/shots.js';
 // states that are heard as they begin
 const BEGUN = Object.freeze({
   attack: 'whoosh', smash: 'bigwhoosh', smashCharge: 'lock', chase: 'bigwhoosh', dash: 'whoosh',
-  block: 'jump', charge: 'lock', shotAim: 'tick', shotCharge: 'lock', drink: 'slurp', down: 'thud',
+  block: 'jump', charge: 'lock', shotAim: 'tick', shotCharge: 'lock', drink: 'slurp', down: 'thud', throw: 'whoosh',
 });
 
 const playLook = ({ type, ability }) => {
@@ -57,6 +57,11 @@ const PLAYERS = Object.freeze({
   over: playResult,
   shoved: () => { sfx('bigwhoosh'); voice('personal_space', 'Personal space!', 1, 0.5); },
   replied: () => { sfx('clank'); voice('reply_all', 'Reply all!', 1, 0.7); },
+  vanished: () => { sfx('whoosh'); sfx('tick'); },
+  blasted: () => sfx('blast'),
+  grabbed: () => sfx('lock'),
+  throwBroke: () => sfx('clank'),
+  crashed: ({ isSlam }) => { if (isSlam) sfx('crash'); },
   overtime: () => { sfx('heal'); voice('overtime', 'Overtime!', 0.95, 0.4); },
   clash: () => { sfx('lock'); sfx('blast'); },
   clashWon: () => sfx('heavy'),

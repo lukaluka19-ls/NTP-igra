@@ -1,6 +1,10 @@
 // Keys, mouse buttons and gamepad controls of the 3D fight. Edit here to rebind, and in the table of
 // the pause dialog in index.html and in README.md.
-// Four things have no binding of their own (the rules are in sim/):
+// Eight things have no binding of their own (the rules are in sim/):
+//   an aimed smash:              up, down, left or right held as a smash is let go
+//   the point-blank blast:       shot once a blow of a combo has landed
+//   the vanish:                  a fresh tap of block, left or right held, just before a blow
+//   the throw, and its break:    melee and shot together
 //   PERSONAL SPACE, the shove:   melee while block is held
 //   REPLY ALL:                   a fresh tap of block as a chase blow lands on you
 //   overtime:                    charge held on with a full bar

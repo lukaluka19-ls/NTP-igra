@@ -25,10 +25,11 @@ const SIDE_COLOURS = [[0.15, 0.5, 1], [1, 0.3, 0.08]];     // the player's and t
 const SMASH_COLOUR = [1, 0.55, 0.1], HEAL_COLOUR = [0.25, 1, 0.4], STAR_COLOUR = [1, 0.85, 0.15];
 const TRAIL_DOTS = 6, TRAIL_SPACING = 1.2;                  // dots, ticks of flight between two
 const MOTES = 16, STARS = 3, EMBERS = 9;
+const BLAST_ORB = 1.3;    // metres across
 const HAND = { ahead: 0.75, height: 1.35 }, FIST = { ahead: 0.4, height: 1.35 };     // metres from the feet
 const BOOST_FLAMES = 0.6, DRINK_FLAMES = 0.45, SMASH_FLAMES = 0.55;                // of the full strength
-const ON_A_BODY = new Set(['hit', 'blocked', 'perfect', 'launched', 'guardBroken', 'ko', 'replied']);
-const FLOURISHES = new Set(['replied', 'overtime', 'clash']);    // left out with reduced motion
+const ON_A_BODY = new Set(['hit', 'blocked', 'perfect', 'launched', 'guardBroken', 'ko', 'replied', 'blasted', 'throwBroke']);
+const FLOURISHES = new Set(['replied', 'overtime', 'clash', 'vanished', 'throwBroke', 'blasted']);    // left out with reduced motion
 
 // dots back along the way a thing came
 function drawTrail(glows, pos, vel, colour, metres, count) {
@@ -91,6 +92,10 @@ const STATE_GLOWS = Object.freeze({
   chase: (glows, { pos, vel }, colour) => drawTrail(glows, { x: pos.x, y: pos.y + 1, z: pos.z }, vel, colour, 0.6, TRAIL_DOTS),
   stunned: drawStars,
   dazed: drawStars,
+  // the orb of a point-blank blast, in the hands while it comes
+  attack: (glows, fighter, colour) => {
+    if (fighter.attack?.name === 'blast') drawGathering(glows, fighter, HAND, colour, BLAST_ORB);
+  },
 });
 
 // a see-through cap held out in front of a blocking body

@@ -28,10 +28,11 @@ export const STATES = Object.freeze({
   shotCharge: { ...BUSY, control: CHARGE_CONTROL, attacks: true },
   shoot: { ...BUSY, attacks: true },
   shove: { ...BUSY, attacks: true },    // PERSONAL SPACE, see shove.js
+  throw: { ...BUSY, attacks: true },    // reaching for a throw, holding and recovering, see throw.js
   clash: { ...BUSY, untouchable: true },    // locked with the other one over two charged shots, see clash.js
   drink: BUSY,
   signature: CASTING, super: CASTING,
-  held: { control: 0, motion: 'held', helpless: true },    // carried by the other one's move
+  held: { control: 0, motion: 'held', helpless: true },    // carried by the other one's move, or about to be thrown
   stunned: HELPLESS,
   dazed: HELPLESS,
   launched: { ...THROWN, flying: true, breaks: true, drag: LAUNCH_DRAG, gravity: LAUNCH_GRAVITY },

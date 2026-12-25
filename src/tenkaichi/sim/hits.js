@@ -4,11 +4,12 @@
 // a super's: it gives its user no energy and no power-up changes it. A blow without a launch stuns,
 // with daze (ticks) and dazeHits it dazes, and it can leave the things ailments.js lists. One that
 // grazes only costs health. One held stays held, unless the blow releases them: then it dazes or staggers.
-// Two answers are here too: REPLY ALL, to an answerable chase blow, and what PERSONAL SPACE does to whom
-// it meets.
+// Three answers are here too: REPLY ALL, to an answerable chase blow, VANISH, out of the way of a melee
+// blow, and what PERSONAL SPACE does to whom it meets. A smash may have a way: 'up', 'down', 'left' or
+// 'right' of the attacker, which is how it sends them.
 
 import { afflict } from './ailments.js';
-import { aheadOf, isInFront, measureReach } from './body.js';
+import { aheadOf, isInFront, measureReach, rightOf } from './body.js';
 import { countMaxChases, enter, rest } from './fighter.js';
 import { MOVES, isActive } from './moves.js';
 import { carry } from './movement.js';
@@ -17,7 +18,8 @@ import { STATES } from './states.js';
 import {
   BODY_HEIGHT, CHIP_SHARE, COMBO_DAMAGE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, DEAD_STAGGER, ENERGY_PER_DAMAGE_DEALT,
   ENERGY_COSTS, ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS,
-  REPLY_GAP, REPLY_STUN, SHOVE, SPIN_DAMAGE_TAKEN, STEEPEST_LAUNCH,
+  REPLY_GAP, REPLY_STUN, SHOVE, SLAM_BOUNCE, SMASH_DOWN_PITCH, SMASH_SIDE_TURN, SMASH_UP_PITCH, SPIN_DAMAGE_TAKEN,
+  STEEPEST_LAUNCH, VANISH,
 } from './tuning.js';
 
 const SOURCE_BACK = 2;    // metres: a shot hits and throws as a blow from this far back along its path
@@ -66,7 +68,11 @@ function landBlow(match, { attacker, defender, move, attack }) {
     replyAll(match, attacker, defender);
     return;
   }
-  const isParried = strike(match, { attacker, defender, move, power: attack.power, source: attacker });
+  if (canVanish(match.tick, attacker, defender)) {
+    vanish(match, attacker, defender);
+    return;
+  }
+  const isParried = strike(match, { attacker, defender, move, power: attack.power, source: attacker, way: attack.way });
   if (isParried) stunParried(attacker);
 }
 
@@ -99,7 +105,7 @@ export function report(match, type, fighter, details) {
   match.events.push({ type, fighter: match.fighters.indexOf(fighter), pos: { x, y: y + BODY_HEIGHT / 2, z }, ...details });
 }
 
-function stun(fighter, ticks) {
+export function stun(fighter, ticks) {
   enter(fighter, 'stunned');
   fighter.stun = ticks;
 }
@@ -109,20 +115,41 @@ const stunParried = attacker => stun(attacker, PERFECT_STUN);
 const canReply = (tick, defender, move) => Boolean(move.answerable) && Boolean(STATES[defender.state].flying)
   && defender.energy >= ENERGY_COSTS.reply && isFreshTap(tick, defender);
 
+// there at once, out of any rock, facing the attacker and free to act
+function reappear(match, attacker, defender, spot) {
+  carry(defender, spot, match.arena);
+  pushOffRocks(defender.pos, match.arena.rocks);
+  Object.assign(defender.vel, { x: 0, y: 0, z: 0 });
+  defender.yaw = Math.atan2(attacker.pos.x - defender.pos.x, attacker.pos.z - defender.pos.z);
+  Object.assign(defender, { heading: defender.yaw, passing: false });
+  rest(defender);
+}
+
 // REPLY ALL: out of the way of the blow and behind the one who gave chase, who is left stunned
 function replyAll(match, attacker, defender) {
   const ahead = aheadOf(attacker.yaw);
   const behind = { x: attacker.pos.x - ahead.x * REPLY_GAP, y: attacker.pos.y, z: attacker.pos.z - ahead.z * REPLY_GAP };
   const from = { ...defender.pos };
   defender.energy -= ENERGY_COSTS.reply;
-  carry(defender, behind, match.arena);
-  pushOffRocks(defender.pos, match.arena.rocks);
-  Object.assign(defender.vel, { x: 0, y: 0, z: 0 });
-  defender.yaw = Math.atan2(attacker.pos.x - defender.pos.x, attacker.pos.z - defender.pos.z);
-  Object.assign(defender, { heading: defender.yaw, passing: false });
-  rest(defender);
+  reappear(match, attacker, defender, behind);
   stun(attacker, REPLY_STUN);
   report(match, 'replied', defender, { from });
+}
+
+// a perfect block's tap, with a side held and the energy for it
+const canVanish = (tick, attacker, defender) => defender.tapSide !== 0 && defender.energy >= ENERGY_COSTS.vanish
+  && isPerfect(tick, attacker, defender);
+
+// VANISH: beside the attacker, on the side held as seen by the one who vanishes, and the attacker is open
+function vanish(match, attacker, defender) {
+  const aside = rightOf(Math.atan2(attacker.pos.x - defender.pos.x, attacker.pos.z - defender.pos.z));
+  const reach = VANISH.gap * defender.tapSide;
+  const beside = { x: attacker.pos.x + aside.x * reach, y: attacker.pos.y, z: attacker.pos.z + aside.z * reach };
+  const from = { ...defender.pos };
+  defender.energy -= ENERGY_COSTS.vanish;
+  reappear(match, attacker, defender, beside);
+  stun(attacker, VANISH.stun);
+  report(match, 'vanished', defender, { from });
 }
 
 // level and away from the attacker
@@ -132,7 +159,7 @@ function findWayBack(attacker, defender) {
   return flat > 0 ? { x: x / flat, z: z / flat, flat } : { ...aheadOf(attacker.yaw), flat };
 }
 
-function push(attacker, defender, speed) {
+export function push(attacker, defender, speed) {
   const away = findWayBack(attacker, defender);
   Object.assign(defender.vel, { x: away.x * speed, y: 0, z: away.z * speed });
 }
@@ -146,6 +173,35 @@ function fling(attacker, defender, speed) {
   const level = Math.cos(pitch) * speed;
   Object.assign(defender.vel, { x: away.x * level, y: Math.sin(pitch) * speed, z: away.z * level });
 }
+
+// up, or down into the ground, at a set angle whatever the two heights
+function flingSteeply(attacker, defender, speed, pitch) {
+  const away = findWayBack(attacker, defender);
+  const level = Math.cos(pitch) * speed;
+  Object.assign(defender.vel, { x: away.x * level, y: Math.sin(pitch) * speed, z: away.z * level });
+}
+
+// flung as usual, then turned to the attacker's right (side 1) or left (side -1)
+function flingAside(attacker, defender, speed, side) {
+  const away = findWayBack(attacker, defender);
+  fling(attacker, defender, speed);
+  const level = Math.hypot(defender.vel.x, defender.vel.z);
+  const right = rightOf(attacker.yaw);
+  const keep = Math.cos(SMASH_SIDE_TURN), turn = Math.sin(SMASH_SIDE_TURN) * side;
+  const x = away.x * keep + right.x * turn, z = away.z * keep + right.z * turn;
+  const share = level / Math.hypot(x, z);
+  Object.assign(defender.vel, { x: x * share, z: z * share });
+}
+
+// the way a smash was aimed, or as any blow flings
+const AIMED = Object.freeze({
+  up: (attacker, defender, speed) => flingSteeply(attacker, defender, speed, SMASH_UP_PITCH),
+  down: (attacker, defender, speed) => flingSteeply(attacker, defender, speed, -SMASH_DOWN_PITCH),
+  left: (attacker, defender, speed) => flingAside(attacker, defender, speed, -1),
+  right: (attacker, defender, speed) => flingAside(attacker, defender, speed, 1),
+});
+
+const flingWay = (attacker, defender, speed, way) => (AIMED[way] ?? fling)(attacker, defender, speed);
 
 function gainEnergy(fighter, amount) {
   fighter.energy = Math.min(MAX_ENERGY, fighter.energy + amount);
@@ -182,10 +238,11 @@ function breakGuard(match, defender) {
 
 const pickLaunch = ({ launch }, power) => (Array.isArray(launch) ? launch[0] + (launch[1] - launch[0]) * power : launch);
 
-function launch(match, { defender, move, power, source }) {
-  fling(source, defender, pickLaunch(move, power));
+function launch(match, { defender, move, power, source, way }) {
+  flingWay(source, defender, pickLaunch(move, power), way);
   enter(defender, 'launched');
   defender.isChaseable = Boolean(move.chaseable);
+  if (way === 'down') defender.bounce = SLAM_BOUNCE;
   report(match, 'launched', defender);
 }
 
@@ -195,8 +252,8 @@ function stagger({ defender, move, source }) {
   defender.stun = move.stun;
 }
 
-function knockOut(match, { defender, source }) {
-  fling(source, defender, KO_SPEED);
+function knockOut(match, { defender, source, way }) {
+  flingWay(source, defender, KO_SPEED, way);
   enter(defender, 'ko');
   report(match, 'ko', defender);
 }
@@ -269,6 +326,7 @@ function wound(match, blow) {
   // a move that only staggers is a strong opening, so no chase may stretch the combo it begins
   if (move.isAbility && !move.launch) attacker.chases = countMaxChases(attacker);
   report(match, 'hit', defender, { isCounter: isCounter(defender, move) });
+  if (move.event) report(match, move.event, defender);
   if (defender.health <= 0) {
     knockOut(match, blow);
     return;

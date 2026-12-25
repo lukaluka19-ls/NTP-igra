@@ -50,7 +50,7 @@ export const DOOM_TICK_EVERY = TICKS_PER_SECOND;
 
 export const MAX_ENERGY = 100, CHARGE_GAIN = perTick(25);
 export const ENERGY_PER_DAMAGE_DEALT = 0.7, ENERGY_PER_DAMAGE_TAKEN = 1.2;
-export const ENERGY_COSTS = Object.freeze({ smallShot: 8, bigShot: 30, signature: 50, super: 100, shove: 35, reply: 25 });
+export const ENERGY_COSTS = Object.freeze({ smallShot: 8, bigShot: 30, signature: 50, super: 100, shove: 35, reply: 25, blast: 20, vanish: 20 });
 export const SHOT_TAP_TICKS = 10;        // shot held longer than this starts charging the big one
 export const BIG_CHARGE_TICKS = 35;      // and this much longer has it full
 export const CHEST_HEIGHT = 1.2;         // where shots leave from and home on, above the feet
@@ -60,6 +60,24 @@ export const SHOVE = Object.freeze({ startup: 6, active: 2, recovery: 26, reach:
 
 // REPLY ALL: how long it leaves the chaser stunned, and how far behind them one comes out
 export const REPLY_STUN = 30, REPLY_GAP = 1.2;
+
+// a smash aimed by what is held as it is let go. Angles in radians: up and down from level, aside from
+// straight away. SIDE_PUSH: how far a stick has to go to the side to count
+export const SIDE_PUSH = 0.5;
+export const SMASH_UP_PITCH = 1.25, SMASH_DOWN_PITCH = 1.35, SMASH_SIDE_TURN = 1.25;
+export const SLAM_BOUNCE = perTick(7);    // how fast one slammed into the ground comes off it again
+
+// VANISH: how far beside the attacker one comes out, and how long it leaves the attacker open
+export const VANISH = Object.freeze({ gap: 1.4, stun: 24 });
+
+// a throw: melee and shot pressed no more than THROW_PRESS_WINDOW apart, which must stay below the jab's
+// startup. reach: between the two bodies' surfaces. escapeTicks: of the hold, in which it can be broken.
+// follow: ticks after they are thrown before the thrower is free
+export const THROW_PRESS_WINDOW = 3;
+export const THROW = Object.freeze({
+  startup: 6, active: 2, recovery: 30, reach: 0.8, holdTicks: 30, escapeTicks: 14, follow: 16,
+  damage: 8, speed: perTick(22), breakStun: 16, breakSpeed: perTick(11),
+});
 
 // Overtime: charge held on this long with a full bar. chases: how many more a combo may hold
 export const OVERTIME_HOLD_TICKS = TICKS_PER_SECOND;

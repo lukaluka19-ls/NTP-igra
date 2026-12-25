@@ -10,14 +10,19 @@ import { MAX_HEALTH, perTick } from '../sim/tuning.js';
 const CHARGING_EVERY = 20;      // ticks
 const SINKING = perTick(2);     // falling slower than this, a body settles without a mark
 
-const watch = ({ action, health, stateTicks, state, pos, vel }) =>
-  ({ action, health, stateTicks, state, height: pos.y, rise: vel.y });
+const watch = ({ action, health, stateTicks, state, pos, vel, bounce }) =>
+  ({ action, health, stateTicks, state, height: pos.y, rise: vel.y, bounce });
 
 const isFlung = state => STATES[state].motion === 'thrown';
 
+// one slammed down who has just come off the ground: it may have been standing on it, and never fallen
+const hasBounced = ({ pos, bounce }, before) => before.bounce > 0 && bounce === 0 && pos.y === 0;
+
 // 'crashed' for a flung body that comes down, on the ground or on a rock, 'landed' for one that flies
 // down fast enough, 'tookOff' for one that leaves the ground under its own power, or null
-function judgeFooting({ state, pos, vel }, before) {
+function judgeFooting(fighter, before) {
+  const { state, pos, vel } = fighter;
+  if (hasBounced(fighter, before)) return 'crashed';
   const reachedGround = before.height > 0 && pos.y === 0;
   if (isFlung(state) || isFlung(before.state)) {
     const isStopped = before.rise < -SINKING && vel.y === 0;
@@ -32,7 +37,7 @@ function listCues(fighter, index, before) {
   const cue = type => ({ type, fighter: index, state, ability: fighter.ability?.key, pos: chestOf(fighter) });
   const cues = [];
   const footing = judgeFooting(fighter, before);
-  if (footing) cues.push({ ...cue(footing), ground: fighter.pos.y });
+  if (footing) cues.push({ ...cue(footing), ground: fighter.pos.y, isSlam: hasBounced(fighter, before) });
   if (action !== before.action) cues.push(cue('began'));
   // health also comes back by itself in training, which gives the corba back with it
   if (health > before.health && fighter.healUsed) cues.push(cue('healed'));

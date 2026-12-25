@@ -39,7 +39,7 @@ function boost(match, fighter, key) {
 }
 
 // one who is out of reach, spinning or thrown (unless the hold catches the flying) cannot be taken
-function canHold({ state, ability }, catchesFlying) {
+export function canHold({ state, ability }, catchesFlying) {
   const { untouchable, flying } = STATES[state];
   return !untouchable && (!flying || catchesFlying) && !ability?.spins;
 }
@@ -149,16 +149,19 @@ export function lingerThings(match) {
 }
 
 // let go of without a blow: out of any rock they were carried into, then down from the air
-function drop(fighter, { rocks }) {
+export function drop(fighter, { rocks }) {
   pushOffRocks(fighter.pos, rocks);
   if (fighter.pos.y > 0) enter(fighter, 'tumble');
   else rest(fighter);
 }
 
-// a hold lasts no longer than the move that has it, nor than the fight
+// by a move of theirs, or about to throw
+const isHolder = ({ ability, attack }) => Boolean(ability?.isHolding || attack?.isHolding);
+
+// a hold lasts no longer than the move or the throw that has it, nor than the fight
 export function freeHeld(match) {
   match.fighters.forEach((fighter, i) => {
-    const isKept = !match.result && Boolean(match.fighters[1 - i].ability?.isHolding);
+    const isKept = !match.result && isHolder(match.fighters[1 - i]);
     if (fighter.state === 'held' && !isKept) drop(fighter, match.arena);
   });
 }

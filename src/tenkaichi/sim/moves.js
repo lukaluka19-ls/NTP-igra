@@ -4,6 +4,7 @@
 // A blow with a launch speed (or a slowest and a fastest, by how long it was charged) sends them
 // flying; one without stuns them for `stun` ticks and pushes. chaseable: they can be chased.
 // next: the blow a buffered press follows with. smashes: holding melee turns it into a smash.
+// event: what else is reported when it gets through, for the sounds and effects.
 
 import { CHASE_SPEED, perTick } from './tuning.js';
 
@@ -23,6 +24,11 @@ export const MOVES = Object.freeze({
     ...BLOW, startup: 5, active: 4, recovery: 14, damage: 4, reach: 0.6, lunge: 4, lungeSpeed: CHASE_SPEED,
     launch: perTick(33), chaseable: true, catchesFlying: true,
     answerable: true,    // REPLY ALL, see hits.js
+  },
+  // the point-blank blast that ends a combo, on the shot button
+  blast: {
+    ...BLOW, startup: 6, active: 4, recovery: 24, damage: 6, reach: 0.6, lunge: 4, lungeSpeed: CHASE_SPEED,
+    launch: perTick(28), catchesFlying: true, guardDamage: 20, blockstun: 20, event: 'blasted',
   },
 });
 

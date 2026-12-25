@@ -28,6 +28,9 @@ export const RECIPES = Object.freeze({
   launched: { rings: [ring(ORANGE, 0.5, 3.2, 17), ring(WHITE, 0.3, 1.9, 13, 3)], lines: lines(ORANGE, 14, 0.28, 1.4, 14) },
   guardBroken: { rings: [ring(VIOLET, 0.5, 3, 20), ring(WHITE, 0.4, 1.8, 14, 4)], lines: lines(VIOLET, 14, 0.2, 1.1, 16) },
   replied: { rings: [ring(PALE_GREEN, 0.4, 2.4, 16)] },
+  vanished: { rings: [ring(VIOLET, 1.8, 0.3, 12)] },    // closes in, where they were and where they are
+  blasted: { rings: [ring(ORANGE, 0.4, 3, 16), ring(WHITE, 0.3, 2, 12, 3)], lines: lines(GOLD, 12, 0.24, 1.2, 14) },
+  throwBroke: { rings: [ring(WHITE, 0.4, 2.8, 16)], lines: lines(WHITE, 10, 0.2, 1, 12) },
   overtime: { rings: [ring(WHITE, 0.5, 3, 22)] },
   clash: { rings: [ring(WHITE, 0.8, 4.5, 20), ring(GOLD, 0.5, 3, 24, 6)], lines: lines(GOLD, 14, 0.24, 1.3, 16) },
   ko: {

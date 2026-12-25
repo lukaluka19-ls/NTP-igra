@@ -7,11 +7,12 @@ import { chestOf, isInFront, measureFromSpine, measureReach } from './body.js';
 import { canCast } from './casting.js';
 import { countMaxChases } from './fighter.js';
 import { IDLE_INPUT } from './input.js';
+import { MOVES } from './moves.js';
 import { createRandom } from './random.js';
 import { STATES } from './states.js';
 import {
   BIG_CHARGE_TICKS, BODY_RADIUS, CHASE_TICKS, ENERGY_COSTS, HEAL_TICKS, MAX_ENERGY, OVERTIME_HOLD_TICKS, SHOT_TAP_TICKS,
-  SHOVE, SMASH_CHARGE_TICKS, SMASH_HOLD_TICKS,
+  PERFECT_TICKS, SHOVE, SMASH_CHARGE_TICKS, SMASH_HOLD_TICKS, THROW,
 } from './tuning.js';
 
 // what makes it beatable: how late it answers, how often, and how long it dithers
@@ -36,6 +37,10 @@ const KICK_LEAD = 5, KICK_WITHIN = 1;    // it presses when the ball will be thi
 // shot with one, goes after one building overtime, and punishes a shove that met nobody
 const SHOVE_SHARE = 0.45, REPLY_SHARE = 0.4, BAIT_SHARE = 0.3, MIRROR_SHARE = 0.6, INTERRUPT_SHARE = 0.6, PUNISH_SHARE = 0.6;
 const OVERTIME_SHARE = 0.1;                   // of the bars that fill, how many it means to spend on overtime
+// how often it aims a smash, ends a combo with the blast, vanishes from a smash and breaks out of a throw
+const AIM_SHARE = 0.5, BLAST_SHARE = 0.03, VANISH_SHARE = 0.15, BREAK_SHARE = 0.35;
+const BREAK_REACTION = 8;                     // ticks into the hold before it presses
+const AIMS = Object.freeze([{ y: 1 }, { y: -1 }, { x: -1 }, { x: 1 }]);
 const BAIT_TICKS = 16;                        // how long it holds its chase blow back
 const MIRROR_REACTION = 8;                    // ticks a shot has to be charging before it answers
 const MASH_FASTEST = 12, MASH_SLOWEST = 24;   // ticks between its presses in a clash
@@ -73,9 +78,11 @@ const approach = () => plan(90, (into, sight) => headFor(sight), sight => sight.
 
 const punch = count => () => plan(count * TAP_GAP + 16, into => ({ melee: into < count * TAP_GAP && into % TAP_GAP === 0 }));
 
+// the aim is held only as it lets go, so that charging does not carry it off
 function smash({ random }) {
   const held = SMASH_HOLD_TICKS + Math.floor(random() * SMASH_CHARGE_TICKS * 0.7);
-  return plan(held + 24, into => ({ melee: into === 0, meleeHeld: into < held }));
+  const aim = random() < AIM_SHARE ? AIMS[Math.floor(random() * AIMS.length)] : {};
+  return plan(held + 24, into => ({ melee: into === 0, meleeHeld: into < held, ...(into >= held && into <= held + 1 && aim) }));
 }
 
 const pickSide = random => (random() < 0.5 ? -1 : 1);
@@ -102,6 +109,18 @@ function chase({ random }) {
     sight => !STATES[sight.foe.state].flying);
 }
 // the block held, and melee pressed until the ring goes out
+const throwThem = () => plan(14, into => ({ melee: into === 0, shot: into === 0 }));
+const blast = () => ({ ...plan(2, into => ({ shot: into === 0 })), isBlast: true });
+const SMASHING = Object.freeze(['smashCharge', 'smash']);
+// the tap of a block that a smash is vanished from: close enough before it lands to count
+const isDueToVanish = ({ foe }) => foe.state === 'smash' && foe.attack.tick === MOVES.smash.startup - PERFECT_TICKS + 1;
+// guards without a tap, which would spoil the one to come, and taps with a side as the smash comes
+const slip = ({ random }) => {
+  const side = pickSide(random);
+  return plan(SMASH_CHARGE_TICKS + MOVES.smash.startup, (into, sight) =>
+    (isDueToVanish(sight) ? { block: true, blockTap: true, x: side } : { block: true }),
+  sight => !SMASHING.includes(sight.foe.state));
+};
 const shove = () => plan(20, into => ({ block: true, melee: into % TAP_GAP === 0 }), sight => sight.me.state === 'shove');
 const overtime = () => plan(OVERTIME_HOLD_TICKS + 30, () => ({ charge: true }), sight => sight.me.boost !== null);
 // dashes in and punches
@@ -113,6 +132,7 @@ const unstick = ({ random }) => hold(30, { x: pickSide(random), y: 1, z: -1 });
 const perform = slot => () => plan(2, into => ({ [slot]: into === 0 }));
 
 const affords = name => ({ me }) => me.energy >= ENERGY_COSTS[name];
+const canThrow = ({ foe, reach }) => reach <= THROW.reach && !STATES[foe.state].flying;
 const canShoveNow = ({ me, reach }) => me.energy >= ENERGY_COSTS.shove && reach <= SHOVE.reach;
 // the energy is there and the move's own rules find the moment right
 const suits = slot => sight => canCast(sight.me, slot) && findRules(sight.me.abilities[slot], slot).suits(sight);
@@ -163,11 +183,12 @@ const CHOICES = Object.freeze({
   close: [
     [34, punch(4)], [14, punch(2)], [24, smash], [8, guard], [7, backOff], [5, circle],
     [8, SIGNATURE, suits('signature')], [8, ROOM_FOR_SIGNATURE, wantsRoom('signature')], [14, SUPER, suits('super')],
-    [8, ROOM_FOR_SUPER, wantsRoom('super')],
+    [8, ROOM_FOR_SUPER, wantsRoom('super')], [6, throwThem, canThrow],
   ],
   guarded: [    // the opponent holds a block
     [60, smash], [20, punch(3)], [20, circle], [12, SIGNATURE, suits('signature')],
     [12, ROOM_FOR_SIGNATURE, wantsRoom('signature')], [25, SUPER, suits('super')], [12, ROOM_FOR_SUPER, wantsRoom('super')],
+    [30, throwThem, canThrow],
   ],
   middle: [
     [60, approach], [22, smallShot, affords('smallShot')], [10, circle], [8, gather, isLow],
@@ -178,7 +199,7 @@ const CHOICES = Object.freeze({
     [40, approach], [24, gather, isLow], [18, smallShot, affords('smallShot')], [14, bigShot, affords('bigShot')], [4, circle],
     [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
   ],
-  open: [[60, smash], [40, punch(4)], [30, SUPER, suits('super')]],    // the opponent is stunned or dazed
+  open: [[60, smash], [40, punch(4)], [30, SUPER, suits('super')], [10, throwThem, canThrow]],    // the opponent is stunned or dazed
   untouchable: [    // the opponent is down
     [40, approach], [30, gather, isLow], [30, wait], [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
   ],
@@ -297,7 +318,7 @@ const ANSWERS = Object.freeze({
 // block, dodge or nothing: decided once for each threat, a moment after it began
 function answerThreat(mind, sight) {
   mind.threatTicks = sight.threat ? mind.threatTicks + 1 : 0;
-  if (mind.threatTicks !== REACTION) return null;
+  if (mind.threatTicks !== REACTION || mind.isSlipping) return null;    // it has its answer to a smash
   const { block, cover, evades, evade } = ANSWERS[sight.threat];
   const roll = mind.random();
   if (roll < evades) return evade(mind);
@@ -336,9 +357,35 @@ function answerBuild(mind, { foe }) {
   return mind.buildTicks === CHASE_REACTION && mind.random() < INTERRUPT_SHARE ? pounce() : null;
 }
 
-// a shove that met nobody leaves them open for its recovery
+// a combo of its own that has landed is now and then ended with the blast: decided once for each
+function answerCombo(mind, { me, foe, reach }) {
+  const hasLanded = me.state === 'attack' && me.combo.hits > 0 && me.attack.name !== 'blast';
+  const isHad = me.energy >= ENERGY_COSTS.blast && !mind.isSaving && reach <= MOVES.blast.lunge && STATES[foe.state].helpless;
+  const isNew = hasLanded && isHad && !mind.isComboSeen;
+  mind.isComboSeen = me.combo.hits > 0 && (mind.isComboSeen || hasLanded);
+  return isNew && mind.random() < BLAST_SHARE ? blast() : null;
+}
+
+// a smash being charged within reach is now and then vanished from instead: decided once for each
+function answerSmash(mind, { me, foe, reach }) {
+  const isCharging = foe.state === 'smashCharge' && reach <= DANGER_REACH;
+  const isHad = STATES[me.state].canParry && me.energy >= ENERGY_COSTS.vanish && !mind.isSaving;
+  const isNew = isCharging && !mind.isSmashSeen;
+  mind.isSmashSeen = SMASHING.includes(foe.state) && (mind.isSmashSeen || isCharging);
+  mind.isSlipping &&= mind.isSmashSeen;
+  if (!isNew || !isHad || mind.random() >= VANISH_SHARE) return null;
+  mind.isSlipping = true;
+  return slip(mind);
+}
+
+// a shove or a throw that met nobody leaves them open for its recovery
+function isWhiffing({ state, attack }) {
+  if (state === 'shove') return attack.tick >= SHOVE.startup + SHOVE.active;
+  return state === 'throw' && !attack.hasHit && !attack.isHolding && attack.tick >= THROW.startup + THROW.active;
+}
+
 function answerWhiff(mind, { foe, reach }) {
-  const isRecovering = foe.state === 'shove' && foe.attack.tick >= SHOVE.startup + SHOVE.active;
+  const isRecovering = isWhiffing(foe);
   const isNew = isRecovering && !mind.isFoeRecovering;
   mind.isFoeRecovering = isRecovering;
   return isNew && reach <= DASH_FROM && mind.random() < PUNISH_SHARE ? pounce() : null;
@@ -376,7 +423,8 @@ function carryOn(mind, sight) {
 // an answer to what just happened takes the place of the plan
 function decide(mind, sight) {
   const answers = [
-    answerRecovery(mind, sight), answerLaunch(mind, sight), answerThreat(mind, sight), answerTrap(mind, sight),
+    answerRecovery(mind, sight), answerLaunch(mind, sight), answerCombo(mind, sight), answerSmash(mind, sight),
+    answerThreat(mind, sight), answerTrap(mind, sight),
     answerFlood(mind, sight), answerCharge(mind, sight), answerBuild(mind, sight), answerWhiff(mind, sight),
     answerArrival(mind, sight), answerStuck(mind, sight),
   ];
@@ -445,8 +493,17 @@ function drop(mind) {
 function endure(mind, sight) {
   mind.covers ??= mind.random() < WAKE_BLOCK_SHARE;
   const input = drop(mind);
+  if (isBreakNow(mind, sight)) return { ...input, melee: true, shot: true };
   if (isReplyNow(mind, sight)) return { ...input, block: true, blockTap: true };
   return mind.covers && sight.reach <= DANGER_REACH ? { ...input, block: true } : input;
+}
+
+// whether to press out of a throw now: decided once for each hold, as it begins
+function isBreakNow(mind, { me, foe }) {
+  const isThrown = me.state === 'held' && Boolean(foe.attack?.isHolding);
+  mind.heldTicks = isThrown ? mind.heldTicks + 1 : 0;
+  if (mind.heldTicks === 1) mind.willBreak = mind.random() < BREAK_SHARE;
+  return mind.heldTicks === BREAK_REACTION && mind.willBreak;
 }
 
 // whether to tap the block for a chase blow that is coming: decided once for each, as it begins
@@ -466,6 +523,9 @@ function mash(mind, { ticks }) {
 
 // a move of its own that can be steered, as a spin, is taken to the opponent
 const isSteering = ({ me }) => Boolean(STATES[me.state].casts && me.ability.control);
+
+// a shot asked for in the middle of a blow would set off the blast, which it only means to with that plan
+const isStray = (mind, { me }) => !mind.plan.isBlast && (me.state === 'attack' || me.state === 'smash');
 
 // what it asks for in order to get what it wants, once it is used to the swapped controls
 function compensate(mind, input) {
@@ -495,6 +555,7 @@ function think(mind, match, index) {
   decide(mind, sight);
   if (!mind.plan) return drop(mind);
   const input = { ...IDLE_INPUT, ...mind.plan.ask(mind.into, sight) };
+  if (isStray(mind, sight)) input.shot = false;
   mind.into++;
   mind.isMoving = Boolean(input.x || input.y || input.z);
   return compensate(mind, input);
@@ -506,6 +567,7 @@ export function createCpu(seed) {
     random: createRandom(seed), plan: null, into: 0, pause: 0,
     threatTicks: 0, trapTicks: 0, floodTicks: 0, launchTicks: 0, reversedTicks: 0, fullTicks: 0, isSaving: false, wantsOvertime: false, curve: null, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
     chargeTicks: 0, buildTicks: 0, isFoeRecovering: false, isBlowSeen: false, mashEvery: null,
+    isComboSeen: false, isSmashSeen: false, isSlipping: false, heldTicks: 0, willBreak: false,
   };
   return (match, index) => think(mind, match, index);
 }

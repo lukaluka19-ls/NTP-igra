@@ -241,7 +241,7 @@
 @media (min-width: 900px) {
   #pause3d[open] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     grid-template-rows: repeat(5, auto) 1fr;    /* the last takes what the controls stand taller by */
     column-gap: 24px;
     width: min(1200px, 96vw);

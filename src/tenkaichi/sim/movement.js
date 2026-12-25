@@ -193,7 +193,15 @@ export function coast(fighter, match) {
   if (pos.y !== wanted.y) vel.y = 0;
   const isHeldUp = pos.y === 0 || pos.y > wanted.y;
   if (isHeldUp && Math.hypot(vel.x, vel.y, vel.z) < REST_SPEED) vel.x = vel.y = vel.z = 0;
+  if (isHeldUp && fighter.bounce > 0) return bounceOff(fighter);
   return isHeldUp;
+}
+
+// one slammed down comes off the ground once, so it does not yet hold them up
+function bounceOff(fighter) {
+  fighter.vel.y = fighter.bounce;
+  fighter.bounce = 0;
+  return false;
 }
 
 function confine(pos, arena) {

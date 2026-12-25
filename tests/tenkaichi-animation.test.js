@@ -80,7 +80,7 @@ test('every state, attack, part and way of moving has a clip, and every clip is 
 // the limb each blow is thrown with, and the hand a shot leaves from
 const LIMBS = {
   jab: 'Bip01_L_Hand', cross: 'Bip01_R_Hand', hook: 'Bip01_L_Hand', kick: 'Bip01_R_Foot',
-  smash: 'Bip01_R_Hand', chaseHit: 'Bip01_R_Hand', smallShot: 'Bip01_R_Hand', bigShot: 'Bip01_R_Hand',
+  smash: 'Bip01_R_Hand', chaseHit: 'Bip01_R_Hand', blast: 'Bip01_R_Hand', smallShot: 'Bip01_R_Hand', bigShot: 'Bip01_R_Hand',
 };
 
 test('the fist or the foot is out while the blow can land, and not before', () => {

@@ -59,6 +59,7 @@ export function createComboBoard() {
 // what a fighter calls out for the answers any of them has
 const CALLS = Object.freeze({
   shoved: 'PERSONAL SPACE!', replied: 'REPLY ALL!', overtime: 'OVERTIME!', overdose: 'TOO MANY PILLS!',
+  grabbed: 'THROW!', throwBroke: 'BREAK!', vanished: 'VANISH!',
 });
 
 // The call of each fighter's signature or super, for a moment from when it begins.

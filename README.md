@@ -37,6 +37,10 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 | Energy shot; hold for a big one | right click or `K` | Y |
 | Charge energy | hold `E` | LT |
 | Block; tap just in time to parry | `F` | LB |
+| Aim a smash: up, down or a side as you let go | `Space`, `C`, `A` or `D` as you release `J` or left click | A, B or left stick sideways as you release X |
+| Point-blank blast: shot once a blow of a combo has landed (20 energy) | `K` or right click | Y |
+| Vanish: tap block with left or right just before a blow (20 energy) | `A` or `D`, and tap `F` | left stick sideways, and tap LB |
+| Throw, or break out of one: punch and shot together, close up | `J` + `K`, or both mouse buttons | X + Y |
 | Personal space: shove while blocking (35 energy) | `F` + `J` or left click | LB + X |
 | Reply all: answer a chase blow (25 energy) | tap `F` as it lands | tap LB as it lands |
 | Overtime: with full energy, keep charging 1 s | hold `E` | hold LT |
@@ -47,7 +51,14 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 | Pause, with the controls | `P` or `Esc` | Start or Back |
 | Music on or off | `M` | |
 
-Four things any fighter can do:
+Ways to attack, and to get out of one:
+
+- **Aimed smash.** Let a smash go holding up to launch them upwards, down to slam them into the ground (they bounce), or left or right to send them sideways. Every one of them can be chased.
+- **Point-blank blast.** Once a punch of a combo has landed, press shot to end it with a blast. It counts towards the combo's damage limit; without the energy the press does nothing.
+- **Vanish.** Timed like a parry, but with left or right held: you reappear at their side and they are open for a moment. Without a direction it is still a parry.
+- **Throw.** It goes through a guard. It misses anyone flying, lying down or out of reach, and a miss leaves you open. Caught, press punch and shot at once to break out.
+
+Four more things any fighter can do:
 
 - **Personal space.** A ring that knocks a close opponent away, with no damage. It costs its energy even when it meets nobody, and leaves you open for a moment. A guard holds against it.
 - **Reply all.** Chased while flying, tap block just before the blow: you come out behind the chaser, unhurt, and they are stunned. Mashing block does not work.
