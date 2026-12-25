@@ -34,7 +34,7 @@ src/
   assets/fonts/            Faster One (titles) and Carter One (body), inlined by base.css
   styles/                  main.css imports base.css, help.css, title.css, online.css, touch.css and tenkaichi.css
   config/                  what a person edits: characters, move texts, controls, voices, jokes, rivalries, wardrobe
-  constants/               tuning numbers and data: game, fighter, moves, poses
+  constants/               tuning numbers and data: screen, stage (2D), fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
   state/                   appState (app: the screen, sound on, help open, mouse hover), savedState (wins and
                            settings), gameState (G: the fight), selectionState (the 2D select's picks),
@@ -425,7 +425,7 @@ The music knows no fight: it asks the scene on screen. One with `music: 'fight'`
 
 ### Controller: `engine/controllers/`
 
-A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` returns an object shaped like `BLANK` (`config/controls.js`). A person adds `isLocal`, `typed()` and `wantsRematch()`; `humanController.js` builds all of that from one input packet per frame (`sampleFrame()` in `InputHandler.js`), whether it comes from this keyboard or the network. `Fighter` does not know which drives it.
+A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` returns an object shaped like `BLANK` (`config/controls.js`). A person adds `isLocal`, `typed()` and `wantsRematch()`; `humanController.js` builds all of that from one input packet per frame (`sampleFrame()` in `controllers/sampleFrame.js`), whether it comes from this keyboard or the network. `Fighter` does not know which drives it.
 
 ### Phones: `engine/TouchControls.js`
 

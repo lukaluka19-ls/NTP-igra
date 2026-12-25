@@ -1,6 +1,6 @@
 // Fixed-step loop and canvas sizing.
 
-import { W, H, STEP } from './constants/game.js';
+import { W, H, STEP } from './constants/screen.js';
 import { clamp } from './utils/math.js';
 import { cv, mainCtx, ctx, RES, setContext, setResolution } from './utils/context.js';
 import { app } from './state/appState.js';

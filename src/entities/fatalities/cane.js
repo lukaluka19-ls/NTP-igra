@@ -1,7 +1,7 @@
 // Fatality: Mirta hurls a giant walking stick. It spins over the opponent, drops on him tip first and
 // splits him from head to toe; the two halves fall apart on either side of it (fighter.slice).
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';

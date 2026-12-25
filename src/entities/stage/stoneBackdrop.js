@@ -1,6 +1,6 @@
 // The stone wall behind the select screens of both games.
 
-import { W, H } from '../../constants/game.js';
+import { W, H } from '../../constants/screen.js';
 import { seedRandom, seededRange } from '../../utils/math.js';
 import { makeLayer } from '../../utils/cache.js';
 import { linearGradient, radialGradient, fillRectWith } from '../../utils/canvas.js';

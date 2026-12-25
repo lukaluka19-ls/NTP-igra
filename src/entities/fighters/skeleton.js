@@ -1,6 +1,6 @@
 // Forward kinematics: pose angles to joint positions.
 
-import { D2R } from '../../constants/game.js';
+import { D2R } from '../../constants/screen.js';
 import { L } from '../../constants/poses.js';
 import { dir, add } from '../../utils/math.js';
 

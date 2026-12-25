@@ -1,7 +1,7 @@
 // Kumara's signature: whistles, and a tiger runs in from behind him, pounces on the opponent once and runs away.
 // The tiger keeps going after the move ends (fighter.tiger, run by linger), so Kumara is free again at once.
 
-import { GROUND, STAGE_W } from '../../../constants/game.js';
+import { GROUND, STAGE_W } from '../../../constants/stage.js';
 import { TIGER } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';

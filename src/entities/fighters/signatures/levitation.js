@@ -1,7 +1,7 @@
 // Kosmajac's super: a long wind-up, then the opponent is lifted and smashed into both sides.
 // Blocking at the end of the wind-up stops it.
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { SLAM_BLOCKED, SLAM_WALL, SLAM_DROP } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';

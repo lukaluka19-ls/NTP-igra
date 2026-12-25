@@ -1,6 +1,6 @@
 // Fatality: Rajs plays a round of foosball, then flips the table over onto the opponent.
 
-import { GROUND, STAGE_W } from '../../constants/game.js';
+import { GROUND, STAGE_W } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { rnd, clamp } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';

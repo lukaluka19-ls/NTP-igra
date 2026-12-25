@@ -1,6 +1,6 @@
 // The title screen's background.
 
-import { TAU } from '../../constants/game.js';
+import { TAU } from '../../constants/screen.js';
 import {
   linearGradient,
   radialGradient,

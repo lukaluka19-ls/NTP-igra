@@ -1,7 +1,7 @@
 // What the HUD paints in the manner of a comic: speech bubbles, the card of a super and the dimming
 // behind it. Painted on whatever context is set, as the 2D game's helpers do.
 
-import { W, H } from '../../constants/game.js';
+import { W, H } from '../../constants/screen.js';
 import { cachedSprite, makeLayer } from '../../utils/cache.js';
 import { ctx } from '../../utils/context.js';
 import { roundedBox } from '../../utils/canvas.js';

@@ -6,7 +6,7 @@
 // also written out, so none depends on colour, and sits on a dark plate, so it can be read against
 // any sky. It is drawn with the helpers of the 2D game, which paint on whatever context is set.
 
-import { W, H } from '../../constants/game.js';
+import { W, H } from '../../constants/screen.js';
 import { RES, ctx, mainCtx, setContext } from '../../utils/context.js';
 import { roundedBox } from '../../utils/canvas.js';
 import { mkText, plainText } from '../../entities/overlays/text.js';

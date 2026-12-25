@@ -1,6 +1,6 @@
 // Animated props and whatever a fighter is holding.
 
-import { TAU } from '../../constants/game.js';
+import { TAU } from '../../constants/screen.js';
 import { ctx } from '../../utils/context.js';
 import { cachedSprite, textSprite, drawTextSprite, drawGlow } from '../../utils/cache.js';
 import { outline, verticalGradient, beginProp } from '../../utils/canvas.js';

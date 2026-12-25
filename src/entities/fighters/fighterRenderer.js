@@ -1,6 +1,7 @@
 // Puts the body parts together, plus shadows, glow and after-images.
 
-import { GROUND, D2R, TAU } from '../../constants/game.js';
+import { D2R, TAU } from '../../constants/screen.js';
+import { GROUND } from '../../constants/stage.js';
 import { FLIP_FRAMES, BOOSTS } from '../../constants/fighter.js';
 import { L } from '../../constants/poses.js';
 import { ctx } from '../../utils/context.js';

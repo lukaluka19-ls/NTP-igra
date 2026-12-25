@@ -1,6 +1,6 @@
 // Props that never change shape: painted once, then copied.
 
-import { TAU } from '../../constants/game.js';
+import { TAU } from '../../constants/screen.js';
 import { ctx, RES, setContext } from '../../utils/context.js';
 import { makeLayer, cachedSprite } from '../../utils/cache.js';
 import { circlePath, seg, outline, roundedBox, verticalGradient, beginProp } from '../../utils/canvas.js';

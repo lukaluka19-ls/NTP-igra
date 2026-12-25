@@ -1,7 +1,8 @@
 // Gari's super: a penalty. Holding down as the ball is struck sends it low, otherwise high;
 // the other one has to block the right way.
 
-import { GROUND, W, H } from '../../../constants/game.js';
+import { W, H } from '../../../constants/screen.js';
+import { GROUND } from '../../../constants/stage.js';
 import { PENALTY } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { ctx } from '../../../utils/context.js';

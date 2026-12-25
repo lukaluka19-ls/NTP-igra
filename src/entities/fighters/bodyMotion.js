@@ -3,7 +3,7 @@
 // Drawing only: it reads the fighter and writes nothing but fighter.motion and fighter.look.
 // Hit boxes, reach and every rule of the fight use fighter.sk, so the fight must never read these two.
 
-import { D2R, TAU } from '../../constants/game.js';
+import { D2R, TAU } from '../../constants/screen.js';
 import { L, POSES, PKEYS } from '../../constants/poses.js';
 import { STANCES, DEFAULT_STANCE } from '../../constants/stances.js';
 import { STEP_PER_PIXEL } from '../../constants/fighter.js';

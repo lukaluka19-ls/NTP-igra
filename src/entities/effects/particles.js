@@ -1,6 +1,7 @@
 // Particle factories and motion.
 
-import { GROUND, TAU } from '../../constants/game.js';
+import { TAU } from '../../constants/screen.js';
+import { GROUND } from '../../constants/stage.js';
 import { rnd, pickRandom } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';
 

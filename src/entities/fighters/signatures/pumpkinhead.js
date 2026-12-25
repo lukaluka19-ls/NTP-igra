@@ -1,6 +1,6 @@
 // Ludaja's super: a pumpkin drops onto the opponent's head and swaps their left and right.
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { POSES } from '../../../constants/poses.js';
 import { sfx } from '../../../engine/soundHandler.js';
 import { registerSignature } from './registry.js';

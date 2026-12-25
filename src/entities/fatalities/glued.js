@@ -1,7 +1,8 @@
 // Fatality: Mare squeezes his GLUE tube at the loser, who stands frozen while the glue rises over him
 // head to toe, until he runs out of breath and the glue sets.
 
-import { GROUND, TAU } from '../../constants/game.js';
+import { TAU } from '../../constants/screen.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { ctx } from '../../utils/context.js';
 import { G } from '../../state/gameState.js';

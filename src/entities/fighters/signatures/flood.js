@@ -1,6 +1,7 @@
 // Dragan's super: beer floods the floor. It slows and drains whoever stands in it; Dragan wades faster.
 
-import { GROUND, STAGE_W, TAU } from '../../../constants/game.js';
+import { TAU } from '../../../constants/screen.js';
+import { GROUND, STAGE_W } from '../../../constants/stage.js';
 import { FLOOD } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { ctx } from '../../../utils/context.js';

@@ -1,7 +1,7 @@
 // Sky, moon and mountains.
 
-import { MOON } from '../../constants/game.js';
-import { TAU } from '../../constants/game.js';
+import { MOON } from '../../constants/stage.js';
+import { TAU } from '../../constants/screen.js';
 import { seedRandom, seededRange } from '../../utils/math.js';
 import { linearGradient, radialGradient, fillRectWith, fillCircleWith } from '../../utils/canvas.js';
 

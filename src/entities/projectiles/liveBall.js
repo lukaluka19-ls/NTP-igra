@@ -1,6 +1,6 @@
 // Kare's ball stays in play: it bounces about, hurts whom it was sent at, and any punch or kick sends it back.
 
-import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
+import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/stage.js';
 import { HIT_RADIUS, BALL } from '../../constants/moves.js';
 import { capsulesTouch } from '../../utils/collisions.js';
 import { G } from '../../state/gameState.js';

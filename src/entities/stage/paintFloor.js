@@ -1,6 +1,7 @@
 // Floor, fog, vignette, emblem and flame sprites.
 
-import { H, FLOOR_Y } from '../../constants/game.js';
+import { H } from '../../constants/screen.js';
+import { FLOOR_Y } from '../../constants/stage.js';
 import { linearGradient, radialGradient, fillRectWith, strokeCircle } from '../../utils/canvas.js';
 import { paintLetters } from './paintWall.js';
 

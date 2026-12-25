@@ -1,6 +1,6 @@
 // A super that has hold of the opponent: taking them, hurting them while held and letting go.
 
-import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
+import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/stage.js';
 import { clamp } from '../../utils/math.js';
 import { hitReact } from '../../engine/combat.js';
 

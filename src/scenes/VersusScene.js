@@ -1,6 +1,6 @@
 // VS screen before a match.
 
-import { W, H } from '../constants/game.js';
+import { W, H } from '../constants/screen.js';
 import { rnd, pickRandom } from '../utils/math.js';
 import { ctx } from '../utils/context.js';
 import { circlePath, outline, fillDot, roundedBox } from '../utils/canvas.js';

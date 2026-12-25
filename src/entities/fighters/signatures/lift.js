@@ -1,7 +1,7 @@
 // Rajs's super: he lifts his end of the arena for 4 s. The opponent slides down to the low end,
 // slams into the edge and stays pinned there until the floor drops back. The tilt is drawn by BattleScene.
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { TILT_FRAMES, TILT_SLIDE, TILT_SLAM } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';

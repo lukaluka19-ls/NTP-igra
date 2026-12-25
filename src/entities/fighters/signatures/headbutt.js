@@ -1,6 +1,6 @@
 // Signature move: Zoki's headbutt ("Ne bih ja iz korneraaa!").
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { HEADBUTT } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';

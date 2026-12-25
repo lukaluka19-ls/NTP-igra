@@ -1,7 +1,8 @@
 // Fatality: Kumara phones Thailand, and 30 friends come running from both sides and jump on the loser,
 // one dogpile that splats him flat.
 
-import { GROUND, TAU } from '../../constants/game.js';
+import { TAU } from '../../constants/screen.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { ctx } from '../../utils/context.js';
 import { G } from '../../state/gameState.js';

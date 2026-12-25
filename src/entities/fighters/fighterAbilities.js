@@ -1,6 +1,6 @@
 // CORBA, the signature move and lasting effects.
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND } from '../../constants/stage.js';
 import { MAX_HP, CORBA_TIME, CORBA_HEAL, BURST_COST, BURST_RANGE } from '../../constants/fighter.js';
 import { BURN_PER_FRAME, BURST } from '../../constants/moves.js';
 import { G } from '../../state/gameState.js';

@@ -1,7 +1,7 @@
 // What a fighter has on his hands (the wardrobe's hands slot): gloves, bare fists, knuckles or a weapon.
 // Drawing only: reach and hit boxes stay those of the fist, whatever is held.
 
-import { D2R, TAU } from '../../constants/game.js';
+import { D2R, TAU } from '../../constants/screen.js';
 import { ctx, RES } from '../../utils/context.js';
 import { shade, makeLayer, cachedSprite } from '../../utils/cache.js';
 import { glove, OUT } from './bodyParts.js';

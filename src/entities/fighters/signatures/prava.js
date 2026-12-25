@@ -1,6 +1,6 @@
 // Kofi's super: PRAVA VISINA. He shrinks to half his size but hits 50% harder for 8 s (BOOSTS.prava).
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { BOOSTS } from '../../../constants/fighter.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';

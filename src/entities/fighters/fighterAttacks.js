@@ -1,6 +1,6 @@
 // Turning buffered clicks into attacks and throws.
 
-import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
+import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/stage.js';
 import { CLICK_BUFFER, SIGNATURE_COST, SUPER_COST } from '../../constants/fighter.js';
 import { ATTACKS, THROW, HIT_RADIUS } from '../../constants/moves.js';
 import { clamp } from '../../utils/math.js';

@@ -1,7 +1,7 @@
 // The wardrobe on the select screen: one row per slot (head, face, top, hands, bottom, feet, stance) with
 // arrows for the item and a swatch for its colour, plus RANDOM and READY.
 
-import { W } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
 import { KEYMAP } from '../../config/controls.js';
 import { PALETTE, SLOTS } from '../../config/wardrobe.js';
 import { roundedBox, outline } from '../../utils/canvas.js';

@@ -1,6 +1,6 @@
 // The arena picker on the select screen: a big picture of the arena under the cursor and a row of small ones.
 
-import { W } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
 import { KEYMAP } from '../../config/controls.js';
 import { roundedBox } from '../../utils/canvas.js';
 import { ctx } from '../../utils/context.js';

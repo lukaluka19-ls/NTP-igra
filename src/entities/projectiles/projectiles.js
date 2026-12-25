@@ -1,6 +1,6 @@
 // Spawning and moving thrown things.
 
-import { GROUND, STAGE_W } from '../../constants/game.js';
+import { GROUND, STAGE_W } from '../../constants/stage.js';
 import { PROJ, SWARM_HEIGHT, TWO_HANDED, LAUNCH_POINT, BALL } from '../../constants/moves.js';
 import { rnd, pickRandom } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';

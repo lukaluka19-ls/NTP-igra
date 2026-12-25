@@ -4,7 +4,7 @@
 
 import { makeLayer } from '../../utils/cache.js';
 import { clamp, seedRandom, seededRandom } from '../../utils/math.js';
-import { D2R } from '../../constants/game.js';
+import { D2R } from '../../constants/screen.js';
 import { PARTS, widthsAt } from './bodyShape.js';
 
 const SHARP = 3;                          // picture pixels per game pixel

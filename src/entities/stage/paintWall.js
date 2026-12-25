@@ -1,6 +1,6 @@
 // Temple wall, gate, banners and pillars.
 
-import { FLOOR_Y } from '../../constants/game.js';
+import { FLOOR_Y } from '../../constants/stage.js';
 import { seedRandom, seededRandom, seededRange } from '../../utils/math.js';
 import {
   linearGradient,

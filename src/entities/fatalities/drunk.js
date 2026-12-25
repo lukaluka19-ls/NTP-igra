@@ -1,6 +1,6 @@
 // Fatality: Dragan drinks one too many and passes out.
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';

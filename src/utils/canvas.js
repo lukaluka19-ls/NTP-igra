@@ -1,6 +1,6 @@
 // Small drawing primitives with no game knowledge.
 
-import { TAU } from '../constants/game.js';
+import { TAU } from '../constants/screen.js';
 import { ctx } from './context.js';
 
 export function circlePath(x, y, radius) {

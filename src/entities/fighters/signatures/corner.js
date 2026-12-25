@@ -1,6 +1,6 @@
 // Zoki's super: the corner comes in, Zoki dives and heads it at the opponent.
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
 import { sfx } from '../../../engine/soundHandler.js';

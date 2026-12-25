@@ -1,7 +1,7 @@
 // One fighter: its data and its frame loop. Behaviour is split into the fighter*.js files beside this one,
 // and what each state does is wired in src/state/fighterState.js.
 
-import { GROUND, STAGE_W } from '../../constants/game.js';
+import { GROUND, STAGE_W } from '../../constants/stage.js';
 import { MAX_HP, GUARD_MAX, GUARD_REGEN, BOOSTS } from '../../constants/fighter.js';
 import { MAX_JUGGLES } from '../../constants/moves.js';
 import { POSES, PKEYS } from '../../constants/poses.js';

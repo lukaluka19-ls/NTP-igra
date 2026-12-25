@@ -1,6 +1,7 @@
 // Fatality: Djox says one very long German word, and it lands on the opponent.
 
-import { W, GROUND } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';

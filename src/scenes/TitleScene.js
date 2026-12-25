@@ -1,7 +1,7 @@
 // Title screen.
 
 import { version } from '../../package.json';
-import { W, H } from '../constants/game.js';
+import { W, H } from '../constants/screen.js';
 import { ctx, setContext } from '../utils/context.js';
 import { makeLayer } from '../utils/cache.js';
 import { app } from '../state/appState.js';

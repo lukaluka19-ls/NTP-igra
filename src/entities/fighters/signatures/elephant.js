@@ -1,7 +1,8 @@
 // Kumara's super: calls his elephant, rides it across the screen and runs right over the opponent,
 // who is left behind it seeing stars for 3 s (TRAMPLED_FRAMES). Jump over it or block it.
 
-import { GROUND, TAU } from '../../../constants/game.js';
+import { TAU } from '../../../constants/screen.js';
+import { GROUND } from '../../../constants/stage.js';
 import { TRAMPLE } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { ctx } from '../../../utils/context.js';

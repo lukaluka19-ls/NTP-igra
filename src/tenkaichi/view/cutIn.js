@@ -1,7 +1,7 @@
 // The card that slides in as a super begins, and the moment the arena is dimmed for it. A card goes
 // where it covers neither fighter nor any reading, and moves when one of them comes its way.
 
-import { W, H } from '../../constants/game.js';
+import { W, H } from '../../constants/screen.js';
 
 export const CARD_WIDTH = 360, CARD_HEIGHT = 124;
 const CARD_TICKS = 84, SLIDE_TICKS = 9;

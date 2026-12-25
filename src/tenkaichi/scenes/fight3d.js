@@ -7,7 +7,7 @@
 // in the address the minute is flown and fought by script and measured.
 
 import * as THREE from 'three';
-import { W, H } from '../../constants/game.js';
+import { W, H } from '../../constants/screen.js';
 import { app } from '../../state/appState.js';
 import { keys, pressed } from '../../engine/InputHandler.js';
 import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';

@@ -1,6 +1,6 @@
 // Neven's super: goes big and red in the face and body for 6 s (bigger only to look at): harder hits, and he takes less (BOOSTS.rage).
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { BOOSTS } from '../../../constants/fighter.js';
 import { G } from '../../../state/gameState.js';
 import { sfx } from '../../../engine/soundHandler.js';

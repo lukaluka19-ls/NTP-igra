@@ -1,6 +1,7 @@
 // Slavko's super: a table rod drops through the opponent, spins them like a foosball man and flings them off.
 
-import { GROUND, TAU } from '../../../constants/game.js';
+import { TAU } from '../../../constants/screen.js';
+import { GROUND } from '../../../constants/stage.js';
 import { SKEWER_BLOCKED, SKEWER_SPIN, SKEWER_FLING } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { ctx } from '../../../utils/context.js';

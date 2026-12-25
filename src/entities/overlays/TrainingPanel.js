@@ -1,6 +1,6 @@
 // Training mode's read-out: dummy mode, the clicks being read, and the last combo.
 
-import { W } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
 import { G } from '../../state/gameState.js';
 import { DUMMY_MODES } from '../../engine/controllers/dummyController.js';
 import { roundedBox } from '../../utils/canvas.js';

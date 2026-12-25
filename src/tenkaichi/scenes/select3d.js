@@ -1,7 +1,7 @@
 // The select screen of the 3D fight: who you are, who you face and where, chosen in a dialog over the
 // 2D canvas. It loads no models, so moving through the fighters never stutters.
 
-import { W, H } from '../../constants/game.js';
+import { W, H } from '../../constants/screen.js';
 import { ctx } from '../../utils/context.js';
 import { app } from '../../state/appState.js';
 import { sfx } from '../../engine/soundHandler.js';

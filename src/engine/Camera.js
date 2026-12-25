@@ -1,6 +1,7 @@
 // Follows the fighters, zooms in when they are close, and shakes the view. Drawing only.
 
-import { W, STAGE_W } from '../constants/game.js';
+import { W } from '../constants/screen.js';
+import { STAGE_W } from '../constants/stage.js';
 import { rnd, clamp } from '../utils/math.js';
 import { ctx } from '../utils/context.js';
 import { G } from '../state/gameState.js';

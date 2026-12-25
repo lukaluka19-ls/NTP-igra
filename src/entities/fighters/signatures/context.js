@@ -1,7 +1,7 @@
 // Luka's super: a context window closes around where the opponent stands. Whoever is still inside
 // when it shuts is locked in while tokens rain down.
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { RAIN_DROP, RAIN_END } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { ctx } from '../../../utils/context.js';

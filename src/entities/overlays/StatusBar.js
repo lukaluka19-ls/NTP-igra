@@ -1,7 +1,7 @@
 // Health, guard, meter, timer and combo counters.
 
 import { SEL } from '../../state/selectionState.js';
-import { W } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
 import { MAX_HP, METER_MAX, GUARD_MAX, SIGNATURE_COST, SUPER_COST, BURST_COST, BOOSTS } from '../../constants/fighter.js';
 import { clamp } from '../../utils/math.js';
 import { ctx } from '../../utils/context.js';

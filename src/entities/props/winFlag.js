@@ -1,7 +1,7 @@
 // A winner with a flag (flag in config/characters.js) gets a big one dropped from the top of the screen when he wins
 // the match, over the health bars and under the WINS banner. Screen space, drawing only.
 
-import { W } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
 import { G } from '../../state/gameState.js';
 import { ctx } from '../../utils/context.js';
 

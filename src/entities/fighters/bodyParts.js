@@ -1,6 +1,6 @@
 // Gloves, heads and the capsule shapes of after-images.
 
-import { D2R, TAU } from '../../constants/game.js';
+import { D2R, TAU } from '../../constants/screen.js';
 import { L } from '../../constants/poses.js';
 import { ctx, RES } from '../../utils/context.js';
 import { shade, makeLayer, cachedSprite } from '../../utils/cache.js';

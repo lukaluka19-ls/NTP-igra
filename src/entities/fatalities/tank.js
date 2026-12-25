@@ -1,6 +1,6 @@
 // Fatality: Zoki climbs into a tank and fires one shell.
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';

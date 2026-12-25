@@ -1,6 +1,6 @@
 // The type-the-name panel.
 
-import { W } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
 import { ctx } from '../../utils/context.js';
 import { roundedBox } from '../../utils/canvas.js';
 import { G } from '../../state/gameState.js';

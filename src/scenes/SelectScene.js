@@ -1,6 +1,6 @@
 // Fighter select (MK3 style grid).
 
-import { W, H } from '../constants/game.js';
+import { W, H } from '../constants/screen.js';
 import { KEYMAP } from '../config/controls.js';
 import { clamp, pickRandom } from '../utils/math.js';
 import { ctx } from '../utils/context.js';

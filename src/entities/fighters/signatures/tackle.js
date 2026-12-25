@@ -1,6 +1,6 @@
 // Kare's super: a sliding tackle across the screen into a juggle of kicks. A miss leaves Kare wide open.
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { TACKLE, TACKLE_KICK, TACKLE_END } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';

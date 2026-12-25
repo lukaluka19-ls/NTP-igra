@@ -1,6 +1,6 @@
 // Rounds, match phases and the fight update.
 
-import { STAGE_W } from '../constants/game.js';
+import { STAGE_W } from '../constants/stage.js';
 import { MAX_HP } from '../constants/fighter.js';
 import { BLANK } from '../config/controls.js';
 import { store } from '../utils/storage.js';

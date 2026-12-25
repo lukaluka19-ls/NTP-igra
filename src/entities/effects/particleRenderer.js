@@ -1,6 +1,6 @@
 // Draws each particle type.
 
-import { W } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
 import { clamp } from '../../utils/math.js';
 import { ctx } from '../../utils/context.js';
 import { circlePath, outline, fillDot } from '../../utils/canvas.js';

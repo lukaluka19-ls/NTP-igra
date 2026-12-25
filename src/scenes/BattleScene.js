@@ -1,6 +1,7 @@
 // Draws the fight.
 
-import { W, H, GROUND } from '../constants/game.js';
+import { W, H } from '../constants/screen.js';
+import { GROUND } from '../constants/stage.js';
 import { ctx } from '../utils/context.js';
 import { G } from '../state/gameState.js';
 import { shakeScreen, zoomView } from '../engine/Camera.js';

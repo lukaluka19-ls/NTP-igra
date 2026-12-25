@@ -2,7 +2,7 @@
 // plants on every floor, wooden slats behind the sign, the entrance, and old houses on the right.
 // The tower goes above y = 220, which is allowed here only because it stays left of the moon at every camera position.
 
-import { FLOOR_Y } from '../../../constants/game.js';
+import { FLOOR_Y } from '../../../constants/stage.js';
 import { seedRandom, seededRandom, seededRange } from '../../../utils/math.js';
 import { linearGradient, fillRectWith, fillCircleWith, fillPolygon } from '../../../utils/canvas.js';
 import { registerArena } from './registry.js';

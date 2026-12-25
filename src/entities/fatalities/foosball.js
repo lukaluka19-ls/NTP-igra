@@ -1,6 +1,6 @@
 // Fatality: a giant foosball shot.
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { drawGlow } from '../../utils/cache.js';
 import { G } from '../../state/gameState.js';

@@ -1,6 +1,6 @@
 // Debris when a projectile lands.
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND } from '../../constants/stage.js';
 import { rnd, pickRandom } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';

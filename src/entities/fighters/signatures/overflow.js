@@ -1,6 +1,6 @@
 // Saki's super: history books fall out of the sky, each one at where the opponent is now.
 
-import { GROUND } from '../../../constants/game.js';
+import { GROUND } from '../../../constants/stage.js';
 import { POSES } from '../../../constants/poses.js';
 import { sfx } from '../../../engine/soundHandler.js';
 import { registerSignature } from './registry.js';

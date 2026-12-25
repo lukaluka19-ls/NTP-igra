@@ -1,6 +1,6 @@
 // Numbers, vectors and random.
 
-import { D2R } from '../constants/game.js';
+import { D2R } from '../constants/screen.js';
 
 // ---------- math ----------
 export const rnd = (min, max) => min + Math.random() * (max - min);

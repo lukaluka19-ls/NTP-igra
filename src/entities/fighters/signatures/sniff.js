@@ -1,7 +1,8 @@
 // Mare's signature: snorts the glue from his big GLUE tube and fights 15% stronger and faster for 2 s
 // (BOOSTS.glue in constants/fighter.js).
 
-import { GROUND, TAU } from '../../../constants/game.js';
+import { TAU } from '../../../constants/screen.js';
+import { GROUND } from '../../../constants/stage.js';
 import { BOOSTS } from '../../../constants/fighter.js';
 import { POSES } from '../../../constants/poses.js';
 import { ctx } from '../../../utils/context.js';

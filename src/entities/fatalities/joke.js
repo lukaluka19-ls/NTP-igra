@@ -1,7 +1,7 @@
 // Fatality: Saki tells a joke and the opponent's head pops.
 
 import { JOKES } from '../../config/jokes.js';
-import { W } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
 import { POSES } from '../../constants/poses.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { G } from '../../state/gameState.js';

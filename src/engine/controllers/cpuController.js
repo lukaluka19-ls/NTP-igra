@@ -1,6 +1,6 @@
 // CPU opponent: produces the same input object a player does.
 
-import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/game.js';
+import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/stage.js';
 import { SIGNATURE_COST, SUPER_COST, BURST_COST } from '../../constants/fighter.js';
 import { BLANK } from '../../config/controls.js';
 import { G } from '../../state/gameState.js';

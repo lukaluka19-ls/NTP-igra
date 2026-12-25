@@ -1,6 +1,6 @@
 // Fatality: Kofi drops a piano on the opponent.
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { rnd } from '../../utils/math.js';
 import { G } from '../../state/gameState.js';

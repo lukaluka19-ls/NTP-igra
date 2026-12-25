@@ -1,6 +1,7 @@
 // Painting shared by the arenas. The sky always holds the moon at the same spot: Gari's fatality breaks it.
 
-import { H, FLOOR_Y, MOON } from '../../../constants/game.js';
+import { H } from '../../../constants/screen.js';
+import { FLOOR_Y, MOON } from '../../../constants/stage.js';
 import { seedRandom, seededRandom, seededRange } from '../../../utils/math.js';
 import { linearGradient, fillRectWith, fillCircleWith } from '../../../utils/canvas.js';
 import { paintStars, paintMoon } from '../paintSky.js';

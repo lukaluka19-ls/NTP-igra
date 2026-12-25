@@ -1,6 +1,6 @@
 // Fatality: Vladimir's giant 5000 dinar bill falls from the sky and flattens the loser.
 
-import { GROUND } from '../../constants/game.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { G } from '../../state/gameState.js';
 import { sfx } from '../../engine/soundHandler.js';

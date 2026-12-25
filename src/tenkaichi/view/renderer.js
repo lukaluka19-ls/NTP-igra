@@ -2,7 +2,7 @@
 // and the 2D game never needs it.
 
 import * as THREE from 'three';
-import { W, H } from '../../constants/game.js';
+import { W, H } from '../../constants/screen.js';
 import { clamp } from '../../utils/math.js';
 
 const LEAST_SHARPNESS = 0.25;

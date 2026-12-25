@@ -1,6 +1,6 @@
 // Hits, blocks, damage and keeping bodies apart.
 
-import { GROUND, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../constants/game.js';
+import { GROUND, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../constants/stage.js';
 import { BODY_WIDTH } from '../constants/fighter.js';
 import { METER_MAX, METER_PER_DAMAGE_DEALT, METER_PER_DAMAGE_TAKEN, BOOSTS } from '../constants/fighter.js';
 import { GUARD_MAX, GUARD_PER_DAMAGE, GUARD_REGEN_DELAY, GUARD_BREAK_STUN, GUARD_BREAK_HITS } from '../constants/fighter.js';

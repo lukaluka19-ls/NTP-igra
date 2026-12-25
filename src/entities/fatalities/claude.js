@@ -1,6 +1,7 @@
 // Fatality: Luka turns into Claude and takes over the screen.
 
-import { W, H, GROUND, TAU } from '../../constants/game.js';
+import { W, H, TAU } from '../../constants/screen.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';

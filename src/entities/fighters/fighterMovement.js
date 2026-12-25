@@ -1,6 +1,7 @@
 // Walking, dashing, jumping, landing and physics.
 
-import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN, MAX_SEPARATION, TAU } from '../../constants/game.js';
+import { TAU } from '../../constants/screen.js';
+import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../../constants/stage.js';
 import {
   STEER_FRAMES,
   LANDING_FRAMES,

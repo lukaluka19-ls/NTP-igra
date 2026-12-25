@@ -1,7 +1,7 @@
 // Big announcements.
 
 import { SEL } from '../../state/selectionState.js';
-import { W, H } from '../../constants/game.js';
+import { W, H } from '../../constants/screen.js';
 import { rnd, seedRandom, seededRange } from '../../utils/math.js';
 import { ctx } from '../../utils/context.js';
 import { fillDot } from '../../utils/canvas.js';

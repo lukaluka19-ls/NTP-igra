@@ -1,6 +1,6 @@
 // Attack and projectile data.
 
-import { GROUND } from './game.js';
+import { GROUND } from './stage.js';
 
 // ============================================================
 //  MOVE DATA  (frames are 1/60 s)

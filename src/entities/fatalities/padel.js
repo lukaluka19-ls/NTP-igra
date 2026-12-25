@@ -1,6 +1,7 @@
 // Fatality: Neven's padel serve, so hard it cuts the opponent in half (fighter.slice, drawn by fighterRenderer).
 
-import { GROUND, TAU } from '../../constants/game.js';
+import { TAU } from '../../constants/screen.js';
+import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { ctx } from '../../utils/context.js';
 import { G } from '../../state/gameState.js';

@@ -1,6 +1,7 @@
 // Fatality: Gari kicks the opponent into the moon, which does not survive.
 
-import { W, GROUND, MOON } from '../../constants/game.js';
+import { W } from '../../constants/screen.js';
+import { GROUND, MOON } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';

@@ -1,6 +1,6 @@
 // Signature move: barbell whirlwind.
 
-import { TAU } from '../../../constants/game.js';
+import { TAU } from '../../../constants/screen.js';
 import { SPIN, SPIN_HIT } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { ctx } from '../../../utils/context.js';

@@ -1,6 +1,6 @@
 // What changes during a fight.
 
-import { STAGE_W } from '../constants/game.js';
+import { STAGE_W } from '../constants/stage.js';
 
 export const G = {
   phase: 'intro', phaseT: 0, frame: 0, round: 1, wins: [0, 0], time: 0,

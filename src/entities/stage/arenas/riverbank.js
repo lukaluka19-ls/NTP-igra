@@ -1,6 +1,7 @@
 // A raft bar on the river at sunset.
 
-import { FLOOR_Y, H } from '../../../constants/game.js';
+import { H } from '../../../constants/screen.js';
+import { FLOOR_Y } from '../../../constants/stage.js';
 import { seedRandom, seededRange } from '../../../utils/math.js';
 import { linearGradient, radialGradient, fillRectWith, fillCircleWith, fillPolygon } from '../../../utils/canvas.js';
 import { registerArena } from './registry.js';
