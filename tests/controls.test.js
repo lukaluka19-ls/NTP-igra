@@ -122,6 +122,17 @@ test('fight music speeds up in the deciding round', () => {
   assertStep(game, 144 * 1.15);
 });
 
+test('only a round being fought speeds the music up', () => {
+  const game = startFight();
+  game.tap('KeyZ');    // unlocks sound, so that the title screen starts its own music
+  game.G.wins = [1, 1];
+  game.G.phase = 'ko';
+  assertStep(game, 144);
+  game.G.phase = 'fight';
+  game.sandbox.__go('title');
+  assertStep(game, 92 / 2);    // the title music's closest notes are two steps apart
+});
+
 test('jump can be pressed once more in the air, and only once', () => {
   const { player, tap, step, stepUntil } = startFight();
   const rise = () => { const before = player.y; step(2); return player.y < before; };

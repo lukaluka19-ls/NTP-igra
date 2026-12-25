@@ -18,7 +18,7 @@ import { drawTrainingPanel } from '../entities/overlays/TrainingPanel.js';
 import { currentArena } from '../entities/stage/layers.js';
 import { drawBanner } from '../entities/overlays/Banner.js';
 import { drawFinishUI } from '../entities/overlays/FinishHimPanel.js';
-import { startMatch, updateFight } from '../state/matchState.js';
+import { startMatch, updateFight, isTense } from '../state/matchState.js';
 import { fingerprint } from '../state/fingerprint.js';
 import { SEL } from '../state/selectionState.js';
 import { pressed } from '../engine/InputHandler.js';
@@ -124,4 +124,4 @@ function battleStep() {
   if (match) match.check(fingerprint());
   updateEmbers(currentArena().embers);
 }
-registerScene('fight', { enter: enterBattle, update: battleStep, render: renderFight });
+registerScene('fight', { enter: enterBattle, update: battleStep, render: renderFight, music: 'fight', isTense });

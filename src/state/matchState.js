@@ -1,6 +1,7 @@
 // Rounds, match phases and the fight update.
 
 import { STAGE_W } from '../constants/game.js';
+import { MAX_HP } from '../constants/fighter.js';
 import { BLANK } from '../config/controls.js';
 import { store } from '../utils/storage.js';
 import { app } from './appState.js';
@@ -27,6 +28,8 @@ import { arenaOf, pickArena } from '../entities/stage/arenas/registry.js';
 import { showArena } from '../entities/stage/layers.js';
 import { createDummyController } from '../engine/controllers/dummyController.js';
 import { resetTraining, updateTraining } from './trainingState.js';
+
+const LOW_HEALTH = MAX_HP * 0.25;
 
 // SEL.online is set when two people play over the network; otherwise the opponent is the CPU
 function createControllers() {
@@ -255,6 +258,13 @@ function toggleHelp(typing) {
   if (!pressed.KeyP || typing) return false;
   openHelp();
   return true;
+}
+
+// for the music: a round being fought that is the deciding one, or has someone low
+export function isTense() {
+  if (G.phase !== 'fight' && G.phase !== 'finish') return false;
+  const decidingRound = G.wins[0] === 1 && G.wins[1] === 1;
+  return decidingRound || G.fighters.some(fighter => fighter.hp <= LOW_HEALTH);
 }
 
 function leaveFight() {

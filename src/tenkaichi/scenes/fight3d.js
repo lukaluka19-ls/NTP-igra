@@ -9,7 +9,6 @@
 import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
 import { app } from '../../state/appState.js';
-import { G } from '../../state/gameState.js';
 import { keys, pressed } from '../../engine/InputHandler.js';
 import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
@@ -68,6 +67,7 @@ const ARROW_BOX = Object.freeze({ left: 50, right: W - 50, top: 250, bottom: H -
 const SCREEN = Object.freeze({ width: W, height: H });
 const ARROW_ROOM = Object.freeze({ across: 110, upright: 62 });    // about the arrow and its label
 const WIN_LINE_AFTER = 90;    // ticks after the result, when the camera is nearly in
+const LOW_HEALTH_SHARE = 0.25;    // the music speeds up while the worse off has no more than this left
 const REPLAY_WORDS = 'Replay of the ending, at half speed. Press any button to skip.';
 const TRAINING_TIPS = Object.freeze([
   'L+J shove · hold I overtime', 'Tap L to reply to a chase', 'J+K throw · A or D+tap L vanish',
@@ -348,7 +348,7 @@ function advance(pad, isSkipAsked) {
     pilotFlight(stage.flight, () => own, isStalled, { rivalInput: rival });
     if (hasEnded(stage.flight)) restartFlight(stage.flight);    // the script fights to the end of the minute
   } else pilotFlight(stage.flight, () => stage.readInput(keys, pressed, pad), isStalled, { isSkipAsked });
-  G.lowestShare3d = measureLowestShare(stage.flight.match);    // for the music
+  state3d.lowestShare = measureLowestShare(stage.flight.match);    // for the music
   stage.updateMs += performance.now() - start;
 }
 
@@ -602,4 +602,7 @@ function renderFight3d() {
 retryButton.addEventListener('click', retry);
 backButton.addEventListener('click', pressBack);
 addEventListener('blur', () => { if (app.scene === 'fight3d') screens.pause(); });
-registerScene('fight3d', { enter: enterFight3d, update: updateFight3d, render: renderFight3d, leave: leaveFight3d });
+registerScene('fight3d', {
+  enter: enterFight3d, update: updateFight3d, render: renderFight3d, leave: leaveFight3d,
+  music: 'fight', isTense: () => state3d.lowestShare <= LOW_HEALTH_SHARE,
+});

@@ -157,10 +157,10 @@ test('the 3D fight music speeds up while someone is low, and every tick notes ho
     const times = [...new Set(music.noteTimes)].sort((a, b) => a - b);
     return Math.min(...times.slice(1).map((time, i) => time - times[i]));
   };
-  sandbox.__game.lowestShare3d = 0.25;
+  sandbox.__state3d.lowestShare = 0.25;
   assert.ok(Math.abs(measureStep() - 60 / (144 * 1.15) / 4) < 1e-6);
   sandbox.__step(1);    // the match is fresh, so both are at full health
-  assert.strictEqual(sandbox.__game.lowestShare3d, 1);
+  assert.strictEqual(sandbox.__state3d.lowestShare, 1);
   assert.ok(Math.abs(measureStep() - 60 / 144 / 4) < 1e-6);
 });
 
