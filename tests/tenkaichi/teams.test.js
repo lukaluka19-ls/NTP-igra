@@ -5,6 +5,7 @@ import assert from 'node:assert';
 import { createCpu } from '../../src/tenkaichi/sim/cpu.js';
 import { enter, startAttack } from '../../src/tenkaichi/sim/fighter.js';
 import { takeFingerprint } from '../../src/tenkaichi/sim/fingerprint.js';
+import { strike } from '../../src/tenkaichi/sim/hits.js';
 import { IDLE_INPUT } from '../../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../../src/tenkaichi/sim/match.js';
 import { MOVES, SHOTS } from '../../src/tenkaichi/sim/moves.js';
@@ -361,4 +362,37 @@ test('a computer turns to one who comes at it from the side', () => {
   tick(match, { 0: cpu(match, 0), 3: press({ meleeHeld: true }) });
   tick(match, { 0: cpu(match, 0), 3: press({ meleeHeld: true }) });
   assert.strictEqual(match.fighters[0].target, 3);
+});
+
+// `first` takes hold of `second` on the very tick that one takes hold of `third`
+function chainGrabs([first, second, third]) {
+  const grab = { signature: 'none', super: 'bench' };
+  const match = startTeams(2, { arena: { rocks: [] }, abilities: Array(4).fill(grab) });
+  const [taker, taken, last] = [first, second, third].map(i => match.fighters[i]);
+  put(match, Array.from({ length: 4 }, () => [0, FAR_OFF]));
+  Object.assign(taken.pos, { x: 0, z: 0 });
+  Object.assign(taker.pos, { x: 1.2, z: 1.1 });
+  Object.assign(last.pos, { x: -1.2, z: 1.1 });
+  Object.assign(taker, { target: second, energy: MAX_ENERGY });
+  Object.assign(taken, { target: third, energy: MAX_ENERGY });
+  [[taker, taken], [taken, last]].forEach(([from, to]) => {
+    from.yaw = from.heading = Math.atan2(to.pos.x - from.pos.x, to.pos.z - from.pos.z);
+  });
+  tick(match, { [first]: press({ super: true }), [second]: press({ super: true }) });
+  for (let i = 0; i < 40 && taken.state !== 'held'; i++) tick(match);
+  return [taker, taken, last].map(({ state }) => state === 'held');
+}
+
+test('one taken hold of on the tick they take hold of somebody takes nobody, whoever comes first', () => {
+  for (const chain of [[0, 2, 1], [1, 2, 0], [2, 0, 3], [3, 0, 2]]) {
+    assert.deepStrictEqual(chainGrabs(chain), [false, true, false], `${chain}`);
+  }
+});
+
+test('a combo remembers who struck last, also when that one was in it before', () => {
+  const match = startTeams(2);
+  const [first, second, victim] = match.fighters;
+  put(match, [[-TOUCH, 0], [TOUCH, 0], [0, 0], [0, FAR_OFF]]);
+  for (const attacker of [first, second, first]) strike(match, { attacker, defender: victim, move: MOVES.jab, power: 0, source: attacker });
+  assert.deepStrictEqual(victim.juggle.by, [1, 0]);
 });

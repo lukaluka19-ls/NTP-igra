@@ -404,6 +404,7 @@ const forPair = list => pickPair().map(i => list[i]);
 function advance(pad, isSkipAsked) {
   const start = performance.now();
   const isWaiting = Boolean(stage.flight.link?.listLoading().length);
+  if (isWaiting && stage.phase !== 'error') stage.flight.link.awaitLoads();
   const isStalled = stage.phase !== 'ready' || isContextLost() || isWaiting;
   if (stage.bench) {
     const [own, rival] = scriptInputs(stage.flight.tick);

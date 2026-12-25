@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const MOST_ON_A_SIDE = 3;    // fighters, each of whom may have the same move
+export const MOST_ON_A_SIDE = 3;    // fighters, each of whom may have the same move
 
 function paint(geometry, colour) {
   const count = geometry.attributes.position.count;

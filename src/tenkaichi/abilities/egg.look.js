@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { aheadOf } from '../sim/body.js';
 import { createCardTexture } from '../view/fighter/mask.js';
 import { THROW_AT } from './egg.rules.js';
-import { createPart, createPropPool } from './shapes.look.js';
+import { MOST_ON_A_SIDE, createPart, createPropPool } from './shapes.look.js';
 
 const SHELL = '#f6e7c8';
 const RADIUS = 0.42, TALL = 1.3;                 // metres, and how much taller than wide
@@ -24,7 +24,7 @@ function createFaces(picture) {
   const texture = createCardTexture(picture);
   const material = new THREE.SpriteMaterial({ map: texture, alphaTest: 0.5, toneMapped: false });
   const object = new THREE.Group();
-  const cards = Array.from({ length: POOL }, () => {
+  const cards = Array.from({ length: POOL * MOST_ON_A_SIDE }, () => {
     const card = new THREE.Sprite(material);
     card.scale.set(FACE_HEIGHT * texture.image.width / texture.image.height, FACE_HEIGHT, 1);
     card.visible = false;

@@ -7,6 +7,7 @@ import { IDLE_FRAME, decodeInput, encodeInput, mergeFrames, readFrames } from '.
 
 const CHECK_EVERY = 60;                   // ticks between comparing the copies
 const ASK_AFTER = 600, ASK_EVERY = 60;    // steps spent waiting before the server is asked about whoever is missing
+const LOADING_EVERY = 120;                // ticks between saying that you are still loading
 const TELL_AFTER = 30;                    // and before the player is told
 
 // start: { round, drivers, delay, ... } as the host sent it to everyone; seat: your own
@@ -19,17 +20,30 @@ export function createMatchLink(start, seat, { send, drifted }) {
   const lockstep = createLockstep({
     seats, seat, delay, idle: IDLE_FRAME, merge: mergeFrames, send: frames => say({ type: 'input', frames }),
   });
-  let stalled = 0;
+  let stalled = 0, awaited = 0;
 
   const listPresent = () => seats.filter(each => !gone.has(each));
+  const listLoading = () => listPresent().filter(each => !loaded.has(each));
   const frameOf = driver => (driver === null ? null : lockstep.frame(seats.indexOf(driver)));
+
+  // seats: whom the match waits for; the server drops those of them it has not heard from either
+  function askAbout(seats, waited) {
+    if (waited >= ASK_AFTER && waited % ASK_EVERY === 0) send({ type: 'silent', seats });
+  }
+
+  // on every tick while somebody is still loading, unless your own loading has failed: then you go quiet
+  function awaitLoads() {
+    if (!loaded.has(seat) && awaited % LOADING_EVERY === 0) say({ type: 'loading' });
+    awaited++;
+    askAbout(listLoading().filter(each => each !== seat), awaited);
+  }
 
   // the inputs of every fighter for the next tick, null for one the computer drives, or null while someone's
   // has not arrived
   function exchange(input) {
     if (!lockstep.advance(encodeInput(input))) {
       stalled++;
-      if (stalled >= ASK_AFTER && stalled % ASK_EVERY === 0) send({ type: 'silent' });
+      askAbout(lockstep.listMissing(), stalled);
       return null;
     }
     stalled = 0;
@@ -86,10 +100,9 @@ export function createMatchLink(start, seat, { send, drifted }) {
   }
 
   return {
-    start, own: drivers.indexOf(seat), exchange, check, receive, sayLoaded, askAgain, drop,
+    start, own: drivers.indexOf(seat), exchange, check, receive, awaitLoads, sayLoaded, askAgain, drop,
     hasAsked: () => wantAgain.has(seat),
-    listPresent,
-    listLoading: () => listPresent().filter(each => !loaded.has(each)),
+    listPresent, listLoading,
     // the seats that have not asked for another match
     listUndecided: () => listPresent().filter(each => !wantAgain.has(each)),
     // the seats the match has been waiting for long enough to say so

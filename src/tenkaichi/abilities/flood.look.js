@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import { createRandom } from '../sim/random.js';
 import { createBarrels } from './beer.look.js';
 import { POUR_AT, LAST_TICK, measureLevel } from './flood.rules.js';
-import { createPart, createPropPool, groupPools } from './shapes.look.js';
+import { MOST_ON_A_SIDE, createPart, createPropPool, groupPools } from './shapes.look.js';
 
 const BEER = '#e29a17', FOAM = '#fff3d6';
 const BUBBLE = Object.freeze([1, 0.82, 0.4]);
 const REACH = 300;                  // metres from the middle that the surface covers, out into the hills
-const POOL = 2;                     // one for each fighter
+const POOL = 2;                     // one for each of two; a pool of props makes room for whole sides by itself
 const PATCHES = 70, PATCH_REACH = 55;
 const CLUMPS = 6, PATCH_SPREAD = 1.6;    // blobs to a patch, metres it spreads over
 const BOB = 0.05, BOB_HEIGHT = 0.12;    // radians a tick, metres
@@ -41,7 +41,7 @@ function createSurface() {
     transparent: true, opacity: 0.66, depthWrite: false, side: THREE.DoubleSide,
   });
   const object = new THREE.Group();
-  const meshes = Array.from({ length: POOL }, () => new THREE.Mesh(geometry, material));
+  const meshes = Array.from({ length: POOL * MOST_ON_A_SIDE }, () => new THREE.Mesh(geometry, material));
   object.add(...meshes);
 
   // levels: the height of each surface there is

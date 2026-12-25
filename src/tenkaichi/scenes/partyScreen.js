@@ -3,6 +3,7 @@
 // what is asked.
 
 import { createMenuReader, readScroll } from '../input/readInput.js';
+import { isPlaying } from '../online/lobby.js';
 
 const SCROLL_STEP = 16;    // pixels a tick with the stick all the way over
 const PRESSING_KEYS = Object.freeze(['Space', 'Enter', 'NumpadEnter']);
@@ -64,7 +65,7 @@ export function createPartyScreen(elements, actions) {
 
   function describeWait() {
     const { lobby, isHost, canStart, unready } = shown;
-    if (lobby.isPlaying) return 'A match is on. You can join once it is over.';
+    if (isPlaying(lobby)) return 'A match is on. You can join once it is over.';
     if (!isSeated() && lobby.players.length > 1) return 'There is no room in this match for you yet.';
     if (lobby.players.length < 2) return 'Send the code or the link to whoever you want to fight.';
     if (!isHost) return shown.mine.isReady ? 'Waiting for the host to start.' : 'Press Ready once you have chosen.';
@@ -88,7 +89,7 @@ export function createPartyScreen(elements, actions) {
     writeText(ready, mine.isReady ? 'Ready ✓' : 'Ready');
     start.hidden = !isHost;
     // still to be reached, so that the line above can be read for why it does nothing
-    start.setAttribute('aria-disabled', String(!party.canStart || lobby.isPlaying));
+    start.setAttribute('aria-disabled', String(!party.canStart || isPlaying(lobby)));
     // a control that has just gone must not take the keyboard with it
     if (focused?.hidden) (isHost ? start : ready).focus();
   }

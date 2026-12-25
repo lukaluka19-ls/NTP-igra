@@ -8,7 +8,7 @@ import { createRandom } from '../../src/tenkaichi/sim/random.js';
 import { decodeInput, encodeInput, mergeFrames, readFrames } from '../../src/tenkaichi/online/wire.js';
 import { createMatchLink } from '../../src/tenkaichi/online/matchLink.js';
 import {
-  canStart, changePlayer, createLobby, lineUp, listTeam, listUnready, removePlayer, resize, seatPlayer, switchTeam,
+  beginPlaying, canStart, changePlayer, createLobby, isLobby, isPlaying, lineUp, listTeam, listUnready, removePlayer, resize, seatPlayer, switchTeam,
 } from '../../src/tenkaichi/online/lobby.js';
 import { createFlight, pilotFlight, watchEnding } from '../../src/tenkaichi/scenes/flight.js';
 
@@ -71,6 +71,23 @@ test('in a smaller match the last to come wait, and a larger one takes them in a
   assert.deepStrictEqual(small.players.map(({ team }) => team), [0, 1, null, null]);
   assert.ok(resize(small, 2).players.every(({ team }) => team !== null));
   assert.deepStrictEqual(listUnready(small, 0), [1], 'nobody waits for those who wait');
+});
+
+test('a match is on for as long as one who plays in it is there', () => {
+  const playing = beginPlaying(fill('djox', 'rajs', 'mare'), [0, null, 1, null]);
+  assert.ok(isPlaying(playing));
+  const oneLeft = seatPlayer(removePlayer(playing, 1), { seat: 1, fighter: 'gari' });
+  assert.ok(isPlaying(oneLeft));
+  assert.ok(!isPlaying(removePlayer(oneLeft, 0)), 'a newcomer in the seat of one who left does not play');
+});
+
+test('a lobby from another machine is taken only when it is one', () => {
+  const isFighter = key => ['djox', 'rajs'].includes(key);
+  const lobby = fill('djox', 'rajs');
+  assert.ok(isLobby(lobby, isFighter));
+  const broken = [undefined, null, {}, { ...lobby, size: 9 }, { ...lobby, players: null }, { ...lobby, players: [null] },
+    { ...lobby, playing: 1 }, { ...lobby, arena: {} }, changePlayer(lobby, 0, { fighter: 'nobody' }), changePlayer(lobby, 0, { team: 7 })];
+  broken.forEach((each, i) => assert.ok(!isLobby(each, isFighter), `${i}`));
 });
 
 test('friends may stand on one side, and the computer takes every place nobody plays', () => {
@@ -200,7 +217,19 @@ test('a machine that waits says whom it waits for, and asks the server about the
   assert.deepStrictEqual(link.listLate(), [2]);
   assert.ok(!sent.some(({ type }) => type === 'silent'));
   wait(600);
-  assert.ok(sent.some(({ type }) => type === 'silent'));
+  assert.deepStrictEqual(sent.find(({ type }) => type === 'silent'), { type: 'silent', seats: [2] });
+});
+
+test('a machine whose match cannot begin asks about whoever is still loading, and one that loads says so', () => {
+  const sent = [];
+  const link = createMatchLink(START, 4, { send: message => sent.push(message), drifted: () => {} });
+  const wait = ticks => { for (let i = 0; i < ticks; i++) link.awaitLoads(); };
+  wait(300);
+  assert.deepStrictEqual([...new Set(sent.map(({ type }) => type))], ['loading']);
+  link.sayLoaded();
+  sent.length = 0;
+  wait(700);
+  assert.deepStrictEqual(sent[0], { type: 'silent', seats: [2] });
 });
 
 test('messages of another match, or of somebody who is not in this one, change nothing', () => {

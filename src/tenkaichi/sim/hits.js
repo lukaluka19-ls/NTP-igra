@@ -360,7 +360,7 @@ function noteJuggle(match, { attacker, defender: { juggle } }, damage) {
   const by = match.fighters.indexOf(attacker);
   juggle.hits++;
   juggle.damage += damage;
-  if (!juggle.by.includes(by)) juggle.by.push(by);
+  juggle.by = [...juggle.by.filter(each => each !== by), by];    // whoever struck last comes last
 }
 
 function wound(match, blow) {

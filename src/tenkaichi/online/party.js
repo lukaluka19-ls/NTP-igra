@@ -8,10 +8,10 @@ import { changeScene } from '../../shared/scenes/registry.js';
 import { DEFAULT_DELAY, clampDelay, connectRoom, delayFor } from '../../shared/engine/online/connection.js';
 import { createRoomName, describeInvite } from '../../shared/engine/online/roomCodes.js';
 import { hidePanel, showJoining, showMenu, showNotice } from '../../shared/overlays/OnlinePanel.js';
-import { pickArena } from '../view/arenas/arenaTable.js';
+import { ARENAS, pickArena } from '../view/arenas/arenaTable.js';
 import { state3d } from '../state3d.js';
 import {
-  SIZES, canStart, changePlayer, createLobby, lineUp, listUnready, removePlayer, resize, seatPlayer, switchTeam,
+  SIZES, beginPlaying, canStart, changePlayer, createLobby, endPlaying, isLobby, isPlaying, lineUp, listUnready, removePlayer, resize, seatPlayer, switchTeam,
 } from './lobby.js';
 import { createMatchLink } from './matchLink.js';
 
@@ -78,8 +78,12 @@ function publish(lobby) {
   hear();
 }
 
-// everyone in the room has a place in the lobby, also one whose first word went to a host who has just left
-const seatAll = lobby => party.seats.reduce((seated, seat) => seatPlayer(seated, { seat, fighter: CHARS.find(playable).key }), lobby);
+// Everyone in the room has a place in the lobby and nobody else. The hosts before may have left without a word about
+// whoever came or went just then
+function matchRoom(lobby) {
+  const kept = lobby.players.filter(({ seat }) => !party.seats.includes(seat)).reduce((left, { seat }) => removePlayer(left, seat), lobby);
+  return party.seats.reduce((seated, seat) => seatPlayer(seated, { seat, fighter: CHARS.find(playable).key }), kept);
+}
 
 function applyChange(lobby, seat, { fighter, isReady, isSwitching }) {
   const change = { ...(isFighter(fighter) && { fighter }), ...(typeof isReady === 'boolean' && { isReady }) };
@@ -125,27 +129,29 @@ function announceMatch(match) {
   const start = {
     type: 'start', round: party.round + 1, seed: Math.floor(Math.random() * SEED_LIMIT), delay: measureDelay(), ...match,
   };
-  publish({ ...party.lobby, isPlaying: true });
+  publish(beginPlaying(party.lobby, match.drivers));
   say(start);
   beginMatch(start);
 }
 
 export function startMatch() {
   const { lobby } = party;
-  if (!isHost() || lobby.isPlaying || !canStart(lobby, party.seat)) return;
+  if (!isHost() || isPlaying(lobby) || !canStart(lobby, party.seat)) return;
   const roster = CHARS.filter(playable).map(({ key }) => key);
   announceMatch({ size: lobby.size, arena: pickArena(lobby.arena), hasEntrance: true, ...lineUp(lobby, roster, Math.random) });
 }
 
-// the same fighters again, the computer for whoever has left
-function repeatMatch({ start }) {
-  const drivers = start.drivers.map(driver => (party.seats.includes(driver) ? driver : null));
+// the same fighters again, the computer for whoever has left, also when somebody new has their seat
+function repeatMatch({ start, listPresent }) {
+  const drivers = start.drivers.map(driver => (listPresent().includes(driver) ? driver : null));
   announceMatch({ size: start.size, arena: start.arena, hasEntrance: false, keys: start.keys, drivers });
 }
 
-const isStart = ({ round, seed, delay, size, keys, drivers }) => [round, seed, delay].every(Number.isInteger)
-  && SIZES.includes(size) && Array.isArray(keys) && keys.length === size * 2 && keys.every(isFighter)
-  && Array.isArray(drivers) && drivers.length === keys.length;
+const isDriver = driver => driver === null || Number.isInteger(driver);
+
+const isStart = ({ round, seed, delay, size, arena, keys, drivers }) => [round, seed, delay].every(Number.isInteger)
+  && SIZES.includes(size) && Object.hasOwn(ARENAS, arena) && Array.isArray(keys) && keys.length === size * 2 && keys.every(isFighter)
+  && Array.isArray(drivers) && drivers.length === keys.length && drivers.every(isDriver);
 
 function beginMatch(start) {
   if (!isStart(start)) return;
@@ -153,7 +159,7 @@ function beginMatch(start) {
   if (!start.drivers.includes(party.seat)) return;    // no place in this one: they wait on the party screen
   party.link = createMatchLink({ ...start, delay: clampDelay(start.delay) }, party.seat, {
     send: message => room?.send(message),
-    drifted: () => goBack('The games drifted apart, so the match was stopped.'),
+    drifted: () => endForAll('The games drifted apart, so the match was stopped.'),
   });
   // someone may have left before they were told of the start
   start.drivers.filter(driver => driver !== null && !party.seats.includes(driver)).forEach(party.link.drop);
@@ -162,25 +168,25 @@ function beginMatch(start) {
   changeScene('fight3d');
 }
 
-// from the match to the party screen, for everyone: each of them comes to this by themselves
+// from the match to the party screen
 function goBack(notice = '') {
   if (!party) return;
   Object.assign(party, { link: null, notice });
   party.mine.isReady = false;
   state3d.online = null;
-  if (isHost()) {
-    const players = party.lobby.players.map(player => ({ ...player, isReady: false }));
-    publish({ ...party.lobby, players, isPlaying: false });
-  }
+  if (isHost()) publish(endPlaying(party.lobby));
   if (app.scene === 'fight3d') changeScene('party3d');
   hear();
 }
 
-// asked for by one, for everyone
-export function returnToParty() {
+// for everyone, the host of a match they do not play in included
+function endForAll(notice) {
+  if (!party) return;
   say({ type: 'back', round: party.round });
-  goBack();
+  goBack(notice);
 }
+
+export const returnToParty = () => endForAll();
 
 function repeatOnceAllAsked() {
   const { link } = party;
@@ -223,8 +229,8 @@ function letGo({ seat }) {
   party.seats = party.seats.filter(each => each !== seat);
   party.notice = `${namePlayer(seat)} left.`;
   const wasPlaying = Boolean(link?.drop(seat));
-  if (isHost()) publish(seatAll(removePlayer(party.lobby, seat)));
-  if (wasPlaying && endsDuel(link)) goBack(party.notice);
+  if (isHost()) publish(matchRoom(removePlayer(party.lobby, seat)));
+  if (wasPlaying && endsDuel(link)) endForAll(party.notice);
   else if (link) repeatOnceAllAsked();
   hear();
 }
@@ -243,14 +249,20 @@ const RECEIVERS = {
     publish(applyChange(party.lobby, seat, change));
     sendPing();
   },
-  lobby: ({ lobby }) => {
+  lobby: ({ seat, lobby }) => {
+    if (seat !== findHost() || !isLobby(lobby, isFighter)) return;
     party.lobby = lobby;
+    party.mine.isReady = lobby.players.find(player => player.seat === party.seat)?.isReady ?? party.mine.isReady;
     hear();
   },
   ping: ({ seat, sent }) => say({ type: 'pong', to: seat, sent }),
   pong: ({ seat, to, sent }) => { if (to === party.seat) party.trips.set(seat, performance.now() - sent); },
-  start: beginMatch,
-  back: ({ round }) => { if (party.link && round === party.round) goBack(); },
+  start: start => { if (start.seat === findHost()) beginMatch(start); },
+  back: ({ round }) => {
+    if (round !== party.round) return;
+    if (party.link) goBack();
+    else if (isHost()) publish(endPlaying(party.lobby));
+  },
 };
 
 function receive(message) {

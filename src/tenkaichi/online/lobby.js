@@ -4,8 +4,17 @@
 export const SIZES = Object.freeze([1, 2, 3]);    // fighters on a side
 const LARGEST = SIZES.at(-1);
 
+// playing: the seats of those the match under way has, none while there is none
 // players: [{ seat, fighter, team, isReady }] in the order they came; team is null for one there is no room for
-export const createLobby = (arena = 'river') => ({ size: 1, arena, isPlaying: false, players: [] });
+export const createLobby = (arena = 'river') => ({ size: 1, arena, playing: [], players: [] });
+
+export const isPlaying = ({ playing }) => playing.length > 0;
+
+// drivers: who plays each fighter, null for the computer
+export const beginPlaying = (lobby, drivers) => ({ ...lobby, playing: drivers.filter(driver => driver !== null) });
+
+export const endPlaying = lobby =>
+  ({ ...lobby, playing: [], players: lobby.players.map(player => ({ ...player, isReady: false })) });
 
 const countTeam = (players, team) => players.filter(player => player.team === team).length;
 const findPlayer = ({ players }, seat) => players.find(player => player.seat === seat);
@@ -40,7 +49,8 @@ export function seatPlayer(lobby, { seat, fighter }) {
 }
 
 export function removePlayer(lobby, seat) {
-  return { ...lobby, players: seatEveryone(lobby.players.filter(player => player.seat !== seat), lobby.size) };
+  const playing = lobby.playing.filter(each => each !== seat);
+  return { ...lobby, playing, players: seatEveryone(lobby.players.filter(player => player.seat !== seat), lobby.size) };
 }
 
 export function changePlayer(lobby, seat, change) {
@@ -66,6 +76,16 @@ export const listUnready = ({ players }, hostSeat) =>
 
 export const canStart = (lobby, hostSeat) =>
   lobby.players.filter(({ team }) => team !== null).length > 1 && listUnready(lobby, hostSeat).length === 0;
+
+const isObject = value => typeof value === 'object' && value !== null;
+
+const isPlayer = (player, isFighter) => isObject(player) && Number.isInteger(player.seat) && isFighter(player.fighter)
+  && [0, 1, null].includes(player.team) && typeof player.isReady === 'boolean';
+
+// whether what another machine sent as the lobby is one
+export const isLobby = (lobby, isFighter) => isObject(lobby) && SIZES.includes(lobby.size) && typeof lobby.arena === 'string'
+  && Array.isArray(lobby.playing) && lobby.playing.every(Number.isInteger)
+  && Array.isArray(lobby.players) && lobby.players.every(player => isPlayer(player, isFighter));
 
 // someone for each place nobody plays, not one already in the match while there are others
 function drawFighters(count, taken, roster, random) {

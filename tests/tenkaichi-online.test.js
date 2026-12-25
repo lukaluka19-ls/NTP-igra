@@ -72,6 +72,51 @@ test('when one leaves a match of two, the other is back in the party and told so
   await runUntil([guest, newcomer], () => newcomer.app.scene === 'party3d' && status(guest).includes('Player 1 to be ready'), 500);
 });
 
+// `count` pages in one party, all in the same match
+async function startTogether(room, count) {
+  const games = [];
+  for (let i = 0; i < count; i++) {
+    games.push(open(room));
+    await runUntil(games, () => games[i].app.scene === 'party3d' && (i === 0 || status(games[0]).includes(`Player ${i + 1}`)));
+  }
+  games.slice(1).forEach(game => game.fire('party3dReady', 'click'));
+  await runUntil(games, () => status(games[0]).includes('Everyone is ready'));
+  games[0].fire('party3dStart', 'click');
+  await runUntil(games, () => games.every(({ app }) => app.scene === 'fight3d'));
+  return games;
+}
+
+async function joinLate(room, games) {
+  const newcomer = open(room);
+  await runUntil([...games, newcomer], () => newcomer.app.scene === 'party3d' && status(newcomer).includes('A match is on'));
+  return newcomer;
+}
+
+test('one who takes the seat of somebody who left is not pulled into the rematch', async () => {
+  const [host, leaver, third] = await startTogether('3drematch', 3);
+  leaver.fire('pause3dQuit', 'click');
+  await runUntil([host, third], () => host.state3d.online.listPresent().length === 2);
+  const newcomer = await joinLate('3drematch', [host, third]);
+  [host, third].forEach(game => game.fire('end3dRematch', 'click'));
+  await runUntil([host, third, newcomer], () => [host, third].every(({ state3d }) => state3d.online.start.round === 2));
+  for (let i = 0; i < 20; i++) { newcomer.step(); await pause(); }
+  assert.strictEqual(newcomer.app.scene, 'party3d');
+  assert.ok(!host.state3d.online.start.drivers.includes(1));
+});
+
+test('once all who play have left, whoever waited can start a match', async () => {
+  const players = await startTogether('3dheirs', 3);
+  const heir = await joinLate('3dheirs', players);
+  players.forEach(player => player.fire('pause3dQuit', 'click'));
+  await runUntil([heir], () => !status(heir).includes('A match is on'));
+  const friend = open('3dheirs');
+  await runUntil([heir, friend], () => friend.app.scene === 'party3d' && status(heir).includes('to be ready'));
+  friend.fire('party3dReady', 'click');
+  await runUntil([heir, friend], () => status(heir).includes('Everyone is ready'));
+  heir.fire('party3dStart', 'click');
+  await runUntil([heir, friend], () => [heir, friend].every(({ app }) => app.scene === 'fight3d'));
+});
+
 test('a 3D party is not joined where the 3D game cannot run, and says why', () => {
   const game = open('3dnowhere', { webgl2: false });
   assert.strictEqual(game.app.scene, 'title');

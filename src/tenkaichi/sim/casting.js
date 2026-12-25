@@ -72,6 +72,23 @@ export const createPending = () => ({ blows: [], grabs: [] });
 
 const isAtEachOther = (grab, other) => grab.victim === other.fighter && other.victim === grab.fighter;
 
+// One who is taken hold of takes nobody, whichever of the two comes first; where each of them is after the next, all
+// of them cancel out
+function settleChain(match, grabs) {
+  if (!grabs.length) return;
+  const isWanted = ({ fighter }) => grabs.some(({ victim }) => victim === fighter);
+  const safe = grabs.filter(grab => !isWanted(grab));
+  if (!safe.length) {
+    grabs.forEach(grab => grab.then('clashed'));
+    return;
+  }
+  safe.forEach(grab => settleGrab(match, grab));
+  const rest = grabs.filter(grab => !safe.includes(grab));
+  const isTaken = ({ fighter }) => fighter.state === 'held';
+  rest.filter(isTaken).forEach(grab => grab.then('missed'));
+  settleChain(match, rest.filter(grab => !isTaken(grab)));
+}
+
 // Grabs are settled together, so that neither fighter goes first: each is judged on how the two stand
 // after all have acted, and two at each other that would connect cancel each other. Returns, by fighter, the blow
 // under way that being held has cut off, which is still to have its tick
@@ -81,7 +98,7 @@ export function settleGrabs(match, grabs) {
   grabs.filter(grab => !connecting.includes(grab)).forEach(grab => grab.then('missed'));
   const clashing = connecting.filter(grab => connecting.some(other => isAtEachOther(grab, other)));
   clashing.forEach(grab => grab.then('clashed'));
-  connecting.filter(grab => !clashing.includes(grab)).forEach(grab => settleGrab(match, grab));
+  settleChain(match, connecting.filter(grab => !clashing.includes(grab)));
   return match.fighters.map((fighter, i) => (fighter.state === 'held' ? cutOff[i] : null));
 }
 

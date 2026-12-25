@@ -60,9 +60,9 @@ test('a message reaches the other player and nobody else', async () => {
   const { first, second } = await pair('relay');
   const other = await pair('elsewhere');
   first.send({ type: 'input', tick: 1 });
-  assert.deepStrictEqual(await second.next(), { type: 'input', tick: 1 });
+  assert.deepStrictEqual(await second.next(), { type: 'input', tick: 1, seat: 0 });
   second.send({ type: 'input', tick: 2 });
-  assert.deepStrictEqual(await first.next(), { type: 'input', tick: 2 });
+  assert.deepStrictEqual(await first.next(), { type: 'input', tick: 2, seat: 1 });
   assert.deepStrictEqual([other.first.inbox, other.second.inbox], [[], []]);
   [first, second, other.first, other.second].forEach(player => player.socket.close());
 });
@@ -109,7 +109,7 @@ test('a room whose name starts with 3d seats six, who are told of each other by 
   players[2].socket.close();
   // everybody else hears the last of them, and then that they are gone
   for (const other of players.filter((_, i) => i !== 2)) {
-    assert.deepStrictEqual([await other.next(), await other.next()], [{ type: 'input', tick: 1 }, { type: 'left', seat: 2 }]);
+    assert.deepStrictEqual([await other.next(), await other.next()], [{ type: 'input', tick: 1, seat: 2 }, { type: 'left', seat: 2 }]);
   }
   players.forEach(player => player.socket.close());
 });
@@ -125,4 +125,38 @@ test('one not heard from is dropped once somebody asks, and one just heard from 
   first.send({ type: 'silent' });
   assert.deepStrictEqual(await first.next(), { type: 'left', seat: 1 });
   first.socket.close();
+});
+
+async function gather(room, count) {
+  const players = [];
+  for (let seat = 0; seat < count; seat++) {
+    const player = join(room);
+    await player.next();
+    for (const other of players) await other.next();
+    players.push(player);
+  }
+  return players;
+}
+
+test('only those somebody waits for are dropped, however quiet the rest of the party is', async () => {
+  const [asker, missing, watcher] = await gather('3dquiet', 3);
+  const ask = () => asker.send({ type: 'silent', seats: [1] });
+  ask();
+  await new Promise(resolve => setTimeout(resolve, SILENCE + 200));
+  ask();
+  assert.deepStrictEqual([await asker.next(), await watcher.next()], [{ type: 'left', seat: 1 }, { type: 'left', seat: 1 }]);
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.deepStrictEqual([asker.inbox, watcher.inbox], [[], []]);
+  [asker, missing, watcher].forEach(({ socket }) => socket.close());
+});
+
+test('in a party nobody speaks for another, or for the server', async () => {
+  const [first, second] = await gather('3dforged', 2);
+  for (const type of ['left', 'full', 'welcome', 'joined']) first.send({ type, seat: 1 });
+  first.socket.send('no message at all');
+  first.socket.send('null');
+  first.send({ type: 'ask', seat: 1, isReady: true });
+  assert.deepStrictEqual(await second.next(), { type: 'ask', seat: 0, isReady: true });
+  assert.deepStrictEqual(second.inbox, []);
+  [first, second].forEach(({ socket }) => socket.close());
 });
