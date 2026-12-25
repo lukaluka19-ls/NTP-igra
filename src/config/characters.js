@@ -3,7 +3,7 @@
 // Add  name: "..."  to override it. FATALITY = type the opponent's name during FINISH HIM.
 //
 // enabled   : false = shown as "COMING SOON" on the select screen (all fighters are enabled now)
-// signature : the fighter's own ability (mouse combo LEFT, RIGHT, RIGHT, LEFT)
+// signature : the fighter's own ability (in the 2D game the mouse combo LEFT, RIGHT, RIGHT, LEFT)
 //             "chair"    - throws a (big) Herman Miller chair      -> chair fatality
 //             "foosball" - a footballer pops up under the opponent -> foosball fatality
 //             "barbell", "probaj", "tokens", "book", "beer"        (Djox, Gari, Luka, Saki, Dragan)
@@ -15,7 +15,7 @@
 //             "guitar"   - a riff that swaps left and right           (Kofi) -> piano fatality
 //             "egg"      - an egg with his face on it                 (Rajs) -> tableflip fatality
 //             "trovanje" - spits poison that drains health         (Vladimir) -> bill fatality
-// superAbility : the full-meter move (RIGHT, LEFT, LEFT, RIGHT). Left out = the stand-in "placeholder"
+// superAbility : the full-meter move (in the 2D game RIGHT, LEFT, LEFT, RIGHT). Left out = the stand-in "placeholder"
 //             "centaur", "skewer", "bench", "penalty", "context", "overflow", "flood",
 //             "pumpkinhead", "corner", "levitation", "tackle", "superglue", "elephant",
 //             "rage", "pills", "prava", "lift", "timesheet"  (in the order below)

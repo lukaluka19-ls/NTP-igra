@@ -1,14 +1,10 @@
 // Keyboard and mouse. keys = held, pressed = went down since the last step.
+// Mouse0 is the left button, Mouse2 the right one.
 
 import { W, H } from '../constants/screen.js';
 import { cv } from '../utils/context.js';
 import { app } from '../state/appState.js';
 
-// ============================================================
-//  INPUT  (mouse: left = left punch, right = right punch)
-//  keys    = currently held
-//  pressed = went down since the last simulation step
-// ============================================================
 export const keys = {}, pressed = {}, mouse = { x: -1, y: -1, moved: false };
 export let typedQ = [];
 export function typeLetters(text) { typedQ = text.split(''); }
