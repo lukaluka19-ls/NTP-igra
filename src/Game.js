@@ -6,12 +6,12 @@ import { cv, mainCtx, ctx, RES, setContext, setResolution } from './shared/utils
 import { app } from './shared/state/appState.js';
 import { pressed, clearPressed } from './shared/engine/InputHandler.js';
 import { unlockMusic } from './shared/engine/musicHandler.js';
-import { buildLayers } from './entities/stage/layers.js';
+import { buildLayers } from './classic/entities/stage/layers.js';
 import { repaintStoneBackdrop } from './shared/utils/stoneBackdrop.js';
-import { forgetForms } from './entities/fighters/bodyPainter.js';
+import { forgetForms } from './classic/entities/fighters/bodyPainter.js';
 import { SCENES } from './shared/scenes/registry.js';
-import { showOnlineButton } from './entities/overlays/OnlinePanel.js';
-import { showTouchControls } from './engine/TouchControls.js';
+import { showOnlineButton } from './classic/entities/overlays/OnlinePanel.js';
+import { showTouchControls } from './classic/engine/TouchControls.js';
 import { resize as resize3d } from './tenkaichi/view/renderer.js';
 
 function showCursor() {

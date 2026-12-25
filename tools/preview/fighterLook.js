@@ -1,13 +1,13 @@
 // The fighter body on show, drawn by the game's own code. Dev only: /fighter-look.html
 
 import { cv, mainCtx, setResolution } from '../../src/shared/utils/context.js';
-import { G } from '../../src/state/gameState.js';
-import { POSES } from '../../src/constants/poses.js';
+import { G } from '../../src/classic/state/gameState.js';
+import { POSES } from '../../src/classic/constants/poses.js';
 import { CHARS } from '../../src/shared/state/roster.js';
-import { Fighter } from '../../src/entities/fighters/Fighter.js';
-import { drawFighter } from '../../src/entities/fighters/fighterRenderer.js';
-import { moveBody } from '../../src/entities/fighters/bodyMotion.js';
-import { localController } from '../../src/engine/controllers/localController.js';
+import { Fighter } from '../../src/classic/entities/fighters/Fighter.js';
+import { drawFighter } from '../../src/classic/entities/fighters/fighterRenderer.js';
+import { moveBody } from '../../src/classic/entities/fighters/bodyMotion.js';
+import { localController } from '../../src/classic/engine/controllers/localController.js';
 
 const WIDTH = 1600, HEIGHT = 2275, SHARP = 2, ROW = 365, TOP = 70, GAP = 300;
 const NONE = { item: 'none', color: 0 };

@@ -28,7 +28,7 @@
 // looks     : "left" when the face in the head photo is turned to the left, so it is mirrored to look where the fighter faces
 // face      : where the face is in the picture, in pixels:
 //             x, y = centre of the face, h = height from top of hair to chin
-// flag      : a flag dropped from the top of the screen when he wins the match ("thai"; FLAGS in entities/props/winFlag.js)
+// flag      : a flag dropped from the top of the screen when he wins the match ("thai"; FLAGS in classic/entities/props/winFlag.js)
 // locked    : number of fights you must win to unlock the fighter
 // Colours   : skin, shorts, trim (waistband and stripes of the trunks), gloves
 

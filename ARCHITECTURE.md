@@ -14,7 +14,7 @@ npm run deploy    # see README.md before the first one
 
 To share the game, send the whole `dist/` folder. Opening the root `index.html` from disk does **not** work: browsers block modules on `file://`.
 
-The folder layout and file naming follow [iuritorres/street-fighter-2-javascript](https://github.com/iuritorres/street-fighter-2-javascript) (`config / constants / engine / entities / scenes / state / utils`). Only the layout was borrowed, no code.
+The folder layout of the 2D game (in `src/classic/`) and the file naming follow [iuritorres/street-fighter-2-javascript](https://github.com/iuritorres/street-fighter-2-javascript) (`config / constants / engine / entities / scenes / state / utils`). Only the layout was borrowed, no code.
 
 ## Layout
 
@@ -33,25 +33,26 @@ src/
   Game.js                  fixed 60 Hz loop, canvas sizing
   assets/fonts/            Faster One (titles) and Carter One (body), inlined by base.css
   styles/                  main.css imports base.css, help.css, title.css, online.css, touch.css and tenkaichi.css
-  config/                  what a person edits for the 2D game: controls, jokes, wardrobe
-  constants/               tuning numbers and data: stage, fighter, moves, poses
-  utils/                   collisions
-  state/                   gameState (G: the fight), selectionState (the 2D select's picks), fighterState (state
+  classic/                 the 2D game
+    config/                what a person edits for the 2D game: controls, jokes, wardrobe
+    constants/             tuning numbers and data: stage, fighter, moves, poses
+    utils/                 collisions
+    state/                 gameState (G: the fight), selectionState (the 2D select's picks), fighterState (state
                            table), roundState (how a round ends), matchState (round phases), outfitState, fingerprint
-  engine/                  touch controls, control history, combat, camera
-    controllers/           who drives a fighter: a person or the CPU
-    online/                session (room and messages), lockstep (ticks)
-  scenes/                  Title, Select, Versus, Battle
-  entities/
-    fighters/              Fighter and its fighter*.js behaviour files, skeleton, rendering, clothes
-      signatures/          one file per signature move
-    fatalities/            one file per fatality
-    projectiles/           motion, impacts, rendering
-    effects/               particles and their rendering
-    props/                 static (cached) and live props, Mare's glue, the winner's flag, Kumara's tiger
-    stage/                 background painting and ambience
-      arenas/              one file per place to fight in
-    overlays/              HUD, banners, help, online dialog, wardrobe, arena picker
+    engine/                touch controls, control history, combat, camera
+      controllers/         who drives a fighter: a person or the CPU
+      online/              session (room and messages), lockstep (ticks)
+    scenes/                Title, Select, Versus, Battle
+    entities/
+      fighters/            Fighter and its fighter*.js behaviour files, skeleton, rendering, clothes
+        signatures/        one file per signature move
+      fatalities/          one file per fatality
+      projectiles/         motion, impacts, rendering
+      effects/             particles and their rendering
+      props/               static (cached) and live props, Mare's glue, the winner's flag, Kumara's tiger
+      stage/               background painting and ambience
+        arenas/            one file per place to fight in
+      overlays/            HUD, banners, help, online dialog, wardrobe, arena picker
   shared/                  what both games use; it imports nothing outside this folder
     config/                what a person edits: characters, move texts, voices, rivalries
     constants/             screen size, time step, angles
@@ -83,7 +84,7 @@ Every file is an ES module that imports what it uses.
 
 - **Signatures, fatalities and scenes register themselves.** `index.js` loads those folders with `import.meta.glob`, so a new file there is loaded without being listed anywhere.
 - **Imported variables are read-only.** To reassign one, call a setter in the file that owns it (`setContext`, `setResolution`, `seedRandom`, `countWin`, `typeLetters`).
-- **No import loops.** `tests/architecture.test.js` fails on one. If two files need each other, move the shared part into a third, as `state/roundState.js` does for `combat.js` and `matchState.js`.
+- **No import loops.** `tests/architecture.test.js` fails on one. If two files need each other, move the shared part into a third, as `classic/state/roundState.js` does for `combat.js` and `matchState.js`.
 
 ## A fighter
 
@@ -103,13 +104,13 @@ Every file is an ES module that imports what it uses.
 
 ## Bodies
 
-All fighters share one body, sculpted in code; faces and colours make them different. `entities/fighters/bodyShape.js` is the data: each part (torso, upper arm, forearm, thigh, shin, foot) has a width profile along its bone, muscles, grooves and the ends that fade into the next part. `bodyPainter.js` turns a part into a height map and lights it pixel by pixel. That is slow, so it is split: `formOf` (shape and light) is shared by every fighter in the same cut of clothes, and `paintPart` only puts the colours on. `paintedBody.js` caches the pictures (`cachedSprite`) and hangs them between two skeleton joints, with a second picture laid over for the light from above, so a limb is lit from the right side whichever way it points. `bodyParts.js` draws the boxing gloves (also cached) and the head: the photo cut out along the hair, ears and jaw (`head` in `shared/config/characters.js`, no background and no circle), raised a little so the neck shows, with a faint dark edge. The whole fighter is mirrored when he faces left, so a photo whose face is turned left is marked `looks: "left"` and mirrored once more: the face always turns where the fighter faces. It is drawn smaller than its hit box so the fighter reads as a man, not a bobblehead; hats and face pieces move up with it (`headLift`). A fighter without a cut-out wears the photo in an oval. Each fighter's `skin` is matched to the face photo. To see the body on its own, open `/fighter-look.html` while `npm run dev` runs.
+All fighters share one body, sculpted in code; faces and colours make them different. `classic/entities/fighters/bodyShape.js` is the data: each part (torso, upper arm, forearm, thigh, shin, foot) has a width profile along its bone, muscles, grooves and the ends that fade into the next part. `bodyPainter.js` turns a part into a height map and lights it pixel by pixel. That is slow, so it is split: `formOf` (shape and light) is shared by every fighter in the same cut of clothes, and `paintPart` only puts the colours on. `paintedBody.js` caches the pictures (`cachedSprite`) and hangs them between two skeleton joints, with a second picture laid over for the light from above, so a limb is lit from the right side whichever way it points. `bodyParts.js` draws the boxing gloves (also cached) and the head: the photo cut out along the hair, ears and jaw (`head` in `shared/config/characters.js`, no background and no circle), raised a little so the neck shows, with a faint dark edge. The whole fighter is mirrored when he faces left, so a photo whose face is turned left is marked `looks: "left"` and mirrored once more: the face always turns where the fighter faces. It is drawn smaller than its hit box so the fighter reads as a man, not a bobblehead; hats and face pieces move up with it (`headLift`). A fighter without a cut-out wears the photo in an oval. Each fighter's `skin` is matched to the face photo. To see the body on its own, open `/fighter-look.html` while `npm run dev` runs.
 
 ### Clothes
 
-Fighters are shown with nothing on while the player chooses; after picking one, the player dresses him from nothing in the wardrobe (`entities/overlays/WardrobePanel.js`, phase `dress` on the select screen). The items are in `config/wardrobe.js`, six slots (head, face, top, hands, bottom, feet) with a colour each, plus the stance; cloth can carry a `pattern` (stripes, hoops, tartan, dots). `state/outfitState.js` cleans and cycles outfits; `SEL.outfits` holds one per side and `startMatch` copies it to `fighter.outfit`. The CPU gets a random one. Online, the outfit travels with the `pick` message and the `start` message carries both.
+Fighters are shown with nothing on while the player chooses; after picking one, the player dresses him from nothing in the wardrobe (`classic/entities/overlays/WardrobePanel.js`, phase `dress` on the select screen). The items are in `classic/config/wardrobe.js`, six slots (head, face, top, hands, bottom, feet) with a colour each, plus the stance; cloth can carry a `pattern` (stripes, hoops, tartan, dots). `classic/state/outfitState.js` cleans and cycles outfits; `SEL.outfits` holds one per side and `startMatch` copies it to `fighter.outfit`. The CPU gets a random one. Online, the outfit travels with the `pick` message and the `start` message carries both.
 
-Clothes that hug the body (shirts, trousers, socks, shoes) are painted over the part as cloth, slightly wider than the skin, on the stretch of the bone listed in `covers` (`paintedBody.js`). A top that reaches the shoulders ends at the torso's `neckline`, high at the back and lower in front, so the back runs smoothly up to the neck. Shapes on top (hats, face pieces, hood, skirt, belt, suit, collar, zip, cape) are drawn by `entities/fighters/clothes.js`. Hats and face pieces are drawn for a standard head and fitted onto each fighter's own: face pieces onto his eyes and mouth, hats onto the top of his hair and the width of his forehead (`eyes`, `mouth` and `crown` in `shared/config/characters.js`, measured on the head photo; `faceFrame` and `crownFrame` in `bodyParts.js`). The hoodie's hood is down, behind the neck, so it fits any head. The hands slot swaps the gloves for MMA gloves, taped or brass knuckles, a bat or a sword (`entities/fighters/hands.js`, a weapon in the front hand); reach and hit boxes stay those of the fist. Clothes only change drawing: never read `outfit` in the fight.
+Clothes that hug the body (shirts, trousers, socks, shoes) are painted over the part as cloth, slightly wider than the skin, on the stretch of the bone listed in `covers` (`paintedBody.js`). A top that reaches the shoulders ends at the torso's `neckline`, high at the back and lower in front, so the back runs smoothly up to the neck. Shapes on top (hats, face pieces, hood, skirt, belt, suit, collar, zip, cape) are drawn by `classic/entities/fighters/clothes.js`. Hats and face pieces are drawn for a standard head and fitted onto each fighter's own: face pieces onto his eyes and mouth, hats onto the top of his hair and the width of his forehead (`eyes`, `mouth` and `crown` in `shared/config/characters.js`, measured on the head photo; `faceFrame` and `crownFrame` in `bodyParts.js`). The hoodie's hood is down, behind the neck, so it fits any head. The hands slot swaps the gloves for MMA gloves, taped or brass knuckles, a bat or a sword (`classic/entities/fighters/hands.js`, a weapon in the front hand); reach and hit boxes stay those of the fist. Clothes only change drawing: never read `outfit` in the fight.
 
 The pictures do not affect hit boxes; those come from the skeleton.
 
@@ -128,7 +129,7 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and clips
 
 ## 3D mode
 
-**Which game the title opens** (`scenes/TitleScene.js`). On a web address, with WebGL2 and a fine pointer, PLAY and TRAINING open the 3D select; from disk, without WebGL2 and where there is only a finger (a phone or tablet, or `?touch`) they open the 2D select, since the 3D fight has no touch controls. A laptop with a touch screen has a fine pointer too and gets 3D. `canPlay3d` (`scenes/canPlay3d.js`) says so for the title and for a `?3d` address alike; `isTouchDevice` only decides the 2D touch controls. PLAY, TRAINING and the switch are real buttons in `#titleButtons`, clear ones over the painted ones, placed from the same boxes (`TB`); A and Start on a gamepad press PLAY. Enter and Space on a focused button are left to it, and every other key still reaches the game (`ACTIVATION_KEYS` in `InputHandler.js`). The switch's state is in `#titleEditionState`, which describes it and is announced when it changes. Where both can run, 2D CLASSIC (key 2) turns the two buttons to the 2D game, and reads 3D GAME to turn them back; the choice lasts as long as the page. Online play is always 2D: the room starts its own scenes. `tests/tenkaichi-routing.test.js` covers each case.
+**Which game the title opens** (`classic/scenes/TitleScene.js`). On a web address, with WebGL2 and a fine pointer, PLAY and TRAINING open the 3D select; from disk, without WebGL2 and where there is only a finger (a phone or tablet, or `?touch`) they open the 2D select, since the 3D fight has no touch controls. A laptop with a touch screen has a fine pointer too and gets 3D. `canPlay3d` (`scenes/canPlay3d.js`) says so for the title and for a `?3d` address alike; `isTouchDevice` only decides the 2D touch controls. PLAY, TRAINING and the switch are real buttons in `#titleButtons`, clear ones over the painted ones, placed from the same boxes (`TB`); A and Start on a gamepad press PLAY. Enter and Space on a focused button are left to it, and every other key still reaches the game (`ACTIVATION_KEYS` in `InputHandler.js`). The switch's state is in `#titleEditionState`, which describes it and is announced when it changes. Where both can run, 2D CLASSIC (key 2) turns the two buttons to the 2D game, and reads 3D GAME to turn them back; the choice lasts as long as the page. Online play is always 2D: the room starts its own scenes. `tests/tenkaichi-routing.test.js` covers each case.
 
 A `?3d` address opens the fighter select directly. `?3d=<fighter key>` picks who you are and goes straight into the fight against rajs, and so does `&bench` (djox unless named). A device that cannot play 3D (see above) gets the 2D game, and a 3D address joins no online room. An `&arena=` that is not known is ignored. You fight the computer in the arena chosen on the select, among its cover; the river unless another was chosen, and `&arena=river`, `rooftop` or `random` in a `?3d` address chooses too; `&training` in the address, or the box on the pause screen, turns it into training. Choose fighters on either screen goes back to the select, training or not. Quit on the pause screen, Title on the end screen and Escape on the select return to the title; so does Escape or the gamepad's Back while there is no fight to pause (loading, an error, the benchmark's report).
 
@@ -312,47 +313,47 @@ The computer weighs `signature` and `super` among its plans (`CHOICES` in `cpu.j
 
 1. `loop()` in `Game.js` collects elapsed time and runs `step()` once per 1/60 s.
 2. `step()` calls the current scene's `update()`, then `clearPressed()`.
-3. In a fight, `updateFight()` (`state/matchState.js`) runs the phase, the fighters, projectiles, effects and camera.
+3. In a fight, `updateFight()` (`classic/state/matchState.js`) runs the phase, the fighters, projectiles, effects and camera.
 4. Each fighter gets an input object from its controller, records it, and runs its current state.
 5. If at least one step ran, the scene's `render()` draws once.
 
 Timing is counted in **frames**, never milliseconds.
 
-Hit stun is capped: in `launchOrStun` (`engine/combat.js`) the `COMBO_LIMIT`th hit in a row knocks down with no juggle follow-up. `endStun` sets the guard again, so a held block works on the first free frame.
+Hit stun is capped: in `launchOrStun` (`classic/engine/combat.js`) the `COMBO_LIMIT`th hit in a row knocks down with no juggle follow-up. `endStun` sets the guard again, so a held block works on the first free frame.
 
 ### Wall jump
 
-In a jump, a fresh jump press within `WALL_TOUCH` of a stage wall, or of the screen edge that `limitSeparation` (`engine/combat.js`) stops a fighter at, kicks off it instead of the double jump (`wallKick` and `startWallJump` in `fighterMovement.js`). Once per jump; the double jump is still there afterwards. While `isVaulting()`, `separate` does not push bodies apart, so the jumper sails over the opponent and the sides switch on landing. Numbers are in `constants/fighter.js`.
+In a jump, a fresh jump press within `WALL_TOUCH` of a stage wall, or of the screen edge that `limitSeparation` (`classic/engine/combat.js`) stops a fighter at, kicks off it instead of the double jump (`wallKick` and `startWallJump` in `fighterMovement.js`). Once per jump; the double jump is still there afterwards. While `isVaulting()`, `separate` does not push bodies apart, so the jumper sails over the opponent and the sides switch on landing. Numbers are in `classic/constants/fighter.js`.
 
 ### Guard
 
-`blockHit` in `engine/combat.js` drains `fighter.guardMeter`; at zero the guard breaks into `dazed`. `isPerfect` (`fighterReactions.js`) reads the command history: a fresh tap of back just before the blow is a perfect block. Numbers are in `constants/fighter.js`.
+`blockHit` in `classic/engine/combat.js` drains `fighter.guardMeter`; at zero the guard breaks into `dazed`. `isPerfect` (`fighterReactions.js`) reads the command history: a fresh tap of back just before the blow is a perfect block. Numbers are in `classic/constants/fighter.js`.
 
 ### Hit boxes
 
-A fighter is hit on capsules along the bones (`BODY_PARTS` in `fighterGeometry.js`), and an attack is a capsule along the forearm or foot; `capsulesTouch` in `utils/collisions.js` compares them. `hurtbox()` is only the surrounding rectangle, for effects and props.
+A fighter is hit on capsules along the bones (`BODY_PARTS` in `fighterGeometry.js`), and an attack is a capsule along the forearm or foot; `capsulesTouch` in `classic/utils/collisions.js` compares them. `hurtbox()` is only the surrounding rectangle, for effects and props.
 
 ### Camera
 
-`engine/Camera.js` follows the middle and zooms in when the fighters are close. It only changes drawing (`G.cam`, `G.zoom`), so nothing in the fight may read it.
+`classic/engine/Camera.js` follows the middle and zooms in when the fighters are close. It only changes drawing (`G.cam`, `G.zoom`), so nothing in the fight may read it.
 
 ### Training
 
-The title screen sets `SEL.training` when it opens the 2D game (the 3D one has `state3d.isTraining`), and it becomes `G.training` when the match starts (never online). `state/trainingState.js` holds the rules, `engine/controllers/dummyController.js` the dummy's modes (add one to `DUMMY_MODES`) and `entities/overlays/TrainingPanel.js` the read-out.
+The title screen sets `SEL.training` when it opens the 2D game (the 3D one has `state3d.isTraining`), and it becomes `G.training` when the match starts (never online). `classic/state/trainingState.js` holds the rules, `classic/engine/controllers/dummyController.js` the dummy's modes (add one to `DUMMY_MODES`) and `classic/entities/overlays/TrainingPanel.js` the read-out.
 
 ### Impact
 
-Each move in `ATTACKS` sets `hitstop`, `blockstop` and `blockstun`; other hits use the defaults in `engine/combat.js`. Those change the fight. The camera punch (`G.punch`), the victim's flash and shake and the limb swipe only change the drawing.
+Each move in `ATTACKS` sets `hitstop`, `blockstop` and `blockstun`; other hits use the defaults in `classic/engine/combat.js`. Those change the fight. The camera punch (`G.punch`), the victim's flash and shake and the limb swipe only change the drawing.
 
 ### Lasting effects
 
-A move can leave something behind: `burn: frames` drains health (`burnKind` picks what rises from the victim, a row of `BURN_BITS` in `fighterAbilities.js`; drawing only), `heavyHead: frames` (the pumpkin) stops jumping and crouching by dropping those buttons in `recordInput` (`fighterInput.js`). `reverse: frames` (Ludaja's super) swaps left and right in `setInput`. All three are set in `dealDamage`, so a blocked hit leaves nothing. Mare's super glues the opponent: a `daze` that sets `fighter.stuck`, so he stands frozen in the `stuck` pose instead of swaying (`superglue.js`; the glue is painted by `entities/props/glue.js`). A super can leave something too: `linger` runs for the signature and the super every frame, as for Dragan's flood. A signature can power up its user: `buff` frames of the kind `boost`, a row of `BOOSTS` in `constants/fighter.js` (damage, walking speed, size, glow, HUD label; optionally `armor`, the share of damage he still takes, `skin` / `flush` to colour his body and face, and `looksOnly` when the size is only drawn: `hitScale()` in `fighterGeometry.js` then keeps hit boxes and reach normal, as for Neven's rage), as Dragan's beer, Mare's glue rush, Neven's rage, Mirta's pills and Kofi's PRAVA VISINA do. Mirta's pills also set `doom`: `tickDoom` (`fighterAbilities.js`) counts it down in the fight and, at zero, he drops dead and the round goes to the opponent. A `reverse` move sets `reverseMark` too, which says what is drawn over the head (the pumpkin, or Kofi's notes).
+A move can leave something behind: `burn: frames` drains health (`burnKind` picks what rises from the victim, a row of `BURN_BITS` in `fighterAbilities.js`; drawing only), `heavyHead: frames` (the pumpkin) stops jumping and crouching by dropping those buttons in `recordInput` (`fighterInput.js`). `reverse: frames` (Ludaja's super) swaps left and right in `setInput`. All three are set in `dealDamage`, so a blocked hit leaves nothing. Mare's super glues the opponent: a `daze` that sets `fighter.stuck`, so he stands frozen in the `stuck` pose instead of swaying (`superglue.js`; the glue is painted by `classic/entities/props/glue.js`). A super can leave something too: `linger` runs for the signature and the super every frame, as for Dragan's flood. A signature can power up its user: `buff` frames of the kind `boost`, a row of `BOOSTS` in `classic/constants/fighter.js` (damage, walking speed, size, glow, HUD label; optionally `armor`, the share of damage he still takes, `skin` / `flush` to colour his body and face, and `looksOnly` when the size is only drawn: `hitScale()` in `fighterGeometry.js` then keeps hit boxes and reach normal, as for Neven's rage), as Dragan's beer, Mare's glue rush, Neven's rage, Mirta's pills and Kofi's PRAVA VISINA do. Mirta's pills also set `doom`: `tickDoom` (`fighterAbilities.js`) counts it down in the fight and, at zero, he drops dead and the round goes to the opponent. A `reverse` move sets `reverseMark` too, which says what is drawn over the head (the pumpkin, or Kofi's notes).
 
 ### Ability meter
 
-`fighter.meter` is filled by `chargeMeters` in `engine/combat.js` and reset only in `newMatch()`. Moves marked `special` in `constants/moves.js` do not charge their user. The signature (`char.signature`) costs half a bar and the super (`char.superAbility`) a full one; both are entries in the signature registry, and `abilityOf(fighter)` is the one being performed. Numbers are in `constants/fighter.js`.
+`fighter.meter` is filled by `chargeMeters` in `classic/engine/combat.js` and reset only in `newMatch()`. Moves marked `special` in `classic/constants/moves.js` do not charge their user. The signature (`char.signature`) costs half a bar and the super (`char.superAbility`) a full one; both are entries in the signature registry, and `abilityOf(fighter)` is the one being performed. Numbers are in `classic/constants/fighter.js`.
 
-Every signature that hits does `SIGNATURE_DAMAGE` in all and every super `SUPER_DAMAGE` (`constants/moves.js`), burns and drains included; a move with several hits shares it out. `attackScale` in `combat.js` leaves `special` moves alone, so combos, counters and boosts never change it; only the defender's armour and Djox's spin do. `tests/abilityDamage.test.js` checks every fighter.
+Every signature that hits does `SIGNATURE_DAMAGE` in all and every super `SUPER_DAMAGE` (`classic/constants/moves.js`), burns and drains included; a move with several hits shares it out. `attackScale` in `combat.js` leaves `special` moves alone, so combos, counters and boosts never change it; only the defender's armour and Djox's spin do. `tests/abilityDamage.test.js` checks every fighter.
 
 ### Attack animation
 
@@ -360,17 +361,17 @@ Every signature that hits does `SIGNATURE_DAMAGE` in all and every super `SUPER_
 
 ### Body motion
 
-Each fighter has two skeletons. `fighter.sk` comes straight from the pose and decides hit boxes and reach. `fighter.look` is what gets drawn: `moveBody` in `entities/fighters/bodyMotion.js` starts from the same pose and adds weight. Planted feet keep their place on the stage and step after the body (two-bone leg solving), walking and running have their own stride, `DRIVE` says how far hips and shoulders go into each blow, and a hit or block knocks the body out of place on a damped spring. The stance picked in the wardrobe (`constants/stances.js`), getting up, the ends of a jump and falling have poses that are only drawn, so `POSES.idle` still decides the hit boxes of a standing fighter.
+Each fighter has two skeletons. `fighter.sk` comes straight from the pose and decides hit boxes and reach. `fighter.look` is what gets drawn: `moveBody` in `classic/entities/fighters/bodyMotion.js` starts from the same pose and adds weight. Planted feet keep their place on the stage and step after the body (two-bone leg solving), walking and running have their own stride, `DRIVE` says how far hips and shoulders go into each blow, and a hit or block knocks the body out of place on a damped spring. The stance picked in the wardrobe (`classic/constants/stances.js`), getting up, the ends of a jump and falling have poses that are only drawn, so `POSES.idle` still decides the hit boxes of a standing fighter.
 
 The fight must never read `fighter.look` or `fighter.motion`; `tests/bodyMotion.test.js` checks that. States in `EXACT` (signatures, fatalities, throws) are drawn as posed, because their props are placed on `fighter.sk`. A new attack pose gets a row in `DRIVE`.
 
 ## Patterns
 
-### State: `state/fighterState.js`
+### State: `classic/state/fighterState.js`
 
 `FIGHTER_STATES` has one entry per fighter state: `update`, `pose` and flags (`free`, `stunned`, `untouchable`, `passable`, `busy`, `winReady`, `stars`, `trails`).
 
-`dazed` is the long stun (stars over the head): a move or projectile with `daze: frames` in `constants/moves.js` puts the opponent in it, and hits that do not knock down keep them in it. `dizzy` is only for FINISH HIM. Code asks `fighter.is('free')` and never keeps its own list of state names.
+`dazed` is the long stun (stars over the head): a move or projectile with `daze: frames` in `classic/constants/moves.js` puts the opponent in it, and hits that do not knock down keep them in it. `dizzy` is only for FINISH HIM. Code asks `fighter.is('free')` and never keeps its own list of state names.
 
 *Add a state:* add an entry, then call `setState('name')`.
 
@@ -412,11 +413,11 @@ A move's `name`, `shout`, `voice`, `voiceRate` and `voicePitch` are not in its f
 
 The loser of a fatality is dead: once `ko` is set he stays in `victim` and holds his last pose (no swaying, no breathing), or lies in `down`. A fatality may cut him in half by setting `fighter.slice`: a cut through a point at any angle, and a turn and shift for each half (across in `padel.js`, head to toe in `cane.js`); `fighterRenderer.js` then draws the body twice, clipped on either side of the cut.
 
-*Add a super:* register it the same way, give it its texts in `shared/config/moveTexts.js`, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`. One that takes hold of the opponent uses `seize`, `carry`, `strikeHeld` and `letGo` from `entities/fighters/holding.js`; its numbers go under "supers" in `constants/moves.js`. A `shape(fighter)` hook draws another body under the head and returns where the head goes, as the horse does.
+*Add a super:* register it the same way, give it its texts in `shared/config/moveTexts.js`, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`. One that takes hold of the opponent uses `seize`, `carry`, `strikeHeld` and `letGo` from `classic/entities/fighters/holding.js`; its numbers go under "supers" in `classic/constants/moves.js`. A `shape(fighter)` hook draws another body under the head and returns where the head goes, as the horse does.
 
-*Add an arena:* a new file in `entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality, or set `roof: true` and the fatality breaks a hole in the ceiling first (`lounge.js`). `tile(column, row)` gives a floor of coloured squares that scrolls with the camera (`stage/floorTiles.js`). Arenas only change drawing. The picker (`entities/overlays/ArenaPanel.js`, phase `arena` on the select screen) lists every registered arena by itself, with a picture from `arenaPicture` in `stage/layers.js`. `SEL.arena` holds the pick, null for a random one. Online, each `pick` message carries the player's arena and seat 0 draws one of the two into `start`.
+*Add an arena:* a new file in `classic/entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality, or set `roof: true` and the fatality breaks a hole in the ceiling first (`lounge.js`). `tile(column, row)` gives a floor of coloured squares that scrolls with the camera (`stage/floorTiles.js`). Arenas only change drawing. The picker (`classic/entities/overlays/ArenaPanel.js`, phase `arena` on the select screen) lists every registered arena by itself, with a picture from `arenaPicture` in `stage/layers.js`. `SEL.arena` holds the pick, null for a random one. Online, each `pick` message carries the player's arena and seat 0 draws one of the two into `start`.
 
-*Add a signature:* new file in `entities/fighters/signatures/` that imports `registerSignature`, its texts in `shared/config/moveTexts.js`, then `signature: 'key'` in `shared/config/characters.js`. An unknown key silently falls back to `barbell`.
+*Add a signature:* new file in `classic/entities/fighters/signatures/` that imports `registerSignature`, its texts in `shared/config/moveTexts.js`, then `signature: 'key'` in `shared/config/characters.js`. An unknown key silently falls back to `barbell`.
 
 ### Scene: `shared/scenes/registry.js`
 
@@ -427,17 +428,17 @@ changeScene('title');
 
 Switch scenes only with `changeScene`; never assign `app.scene`. A scene that must put something away when it is left, however that happens, registers a `leave` too.
 
-The music knows no fight: it asks the scene on screen. One with `music: 'fight'` gets the fight music, any other the title music; while its `isTense()` is true the music speeds up. The 2D rule is `isTense` in `state/matchState.js`.
+The music knows no fight: it asks the scene on screen. One with `music: 'fight'` gets the fight music, any other the title music; while its `isTense()` is true the music speeds up. The 2D rule is `isTense` in `classic/state/matchState.js`.
 
-### Controller: `engine/controllers/`
+### Controller: `classic/engine/controllers/`
 
-A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` returns an object shaped like `BLANK` (`config/controls.js`). A person adds `isLocal`, `typed()` and `wantsRematch()`; `humanController.js` builds all of that from one input packet per frame (`sampleFrame()` in `controllers/sampleFrame.js`), whether it comes from this keyboard or the network. `Fighter` does not know which drives it.
+A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` returns an object shaped like `BLANK` (`classic/config/controls.js`). A person adds `isLocal`, `typed()` and `wantsRematch()`; `humanController.js` builds all of that from one input packet per frame (`sampleFrame()` in `controllers/sampleFrame.js`), whether it comes from this keyboard or the network. `Fighter` does not know which drives it.
 
-### Phones: `engine/TouchControls.js`
+### Phones: `classic/engine/TouchControls.js`
 
 On a touch screen the fight shows a joystick and buttons (`#touch` in `index.html`, styled in `touch.css` in game pixels, so they scale with the canvas). They only press the codes a keyboard and mouse would (`holdCode` / `releaseCode` in `InputHandler.js`): L and R are `Mouse0` and `Mouse2`, SPECIAL taps L R R L, SUPER taps R L L R, BREAK presses Q, and during FINISH HIM a button opens the phone keyboard for the name. So combos and online play need nothing extra. `InputHandler.js` cancels `touchend` so quick taps cannot zoom an iPhone; that also drops the tap's `click`, so page buttons that listen for `click` must be inside `#playOnline`, `#titleButtons`, a `dialog`, `#load3d` or `#help` (the `#touch` controls use pointer events). In portrait, `#rotate` asks for landscape; Android also goes fullscreen and locks landscape on the first tap, and again whenever the phone is turned to landscape. Add `?touch` to the address to try the controls with a mouse (`shared/engine/forcedTouch.js`, which the 3D check reads too).
 
-### Command history: `engine/ControlHistory.js`
+### Command history: `classic/engine/ControlHistory.js`
 
 Stores recent taps and clicks with the fighter's own clock. The clock stops during hit-stop, so buffered input does not expire while the game is frozen.
 
@@ -478,16 +479,16 @@ Both browsers run the whole fight. Only inputs cross the network.
 | Add a 3D signature or super | `tenkaichi/abilities/<key>.rules.js` and `<key>.look.js`, both tables, texts in `shared/config/moveTexts.js`, a line in `descriptions.js` (see "3D abilities") |
 | Change what a move is called or calls out | `shared/config/moveTexts.js` (`shoutSize` and `shoutStyle` are in the signature file) |
 | Add or change a 3D model or clip | `tools/models/` (`roster.json` for models; `LIBRARIES` in `build.py` for library clips, `FLOATS` in `float_clips.py` for the floating ones, `fight_poses.py` for the key-posed ones, `GAITS` in `step_clips.py` for the steps), a row in `view/clips.js` for a new one, rebuild, `public/tenkaichi/LICENSES.md` |
-| Change the body look | `PARTS` (widths, muscles, grooves) in `entities/fighters/bodyShape.js`; light and skin in `bodyPainter.js`; check it on `/fighter-look.html` |
-| Add a piece of clothing | an entry in `config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `entities/fighters/clothes.js` |
-| Add a stance | an entry in `constants/stances.js` and its name in `config/wardrobe.js` |
+| Change the body look | `PARTS` (widths, muscles, grooves) in `classic/entities/fighters/bodyShape.js`; light and skin in `bodyPainter.js`; check it on `/fighter-look.html` |
+| Add a piece of clothing | an entry in `classic/config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `classic/entities/fighters/clothes.js` |
+| Add a stance | an entry in `classic/constants/stances.js` and its name in `classic/config/wardrobe.js` |
 | Change what fighters say before a match | `shared/config/rivalries.js` (picked by `shared/state/banter.js`, shown by `VersusScene.js`) |
-| Rebind keys | `config/controls.js` |
-| Change damage or speed | `constants/moves.js` |
-| Change movement or input feel | `constants/fighter.js` |
-| Add an attack | `constants/moves.js`, a pose in `constants/poses.js` (plus optional `<pose>Wind` and `<pose>Follow`), a row in `DRIVE` (`bodyMotion.js`), `chooseGroundMove` in `fighterAttacks.js` |
-| Tune hit boxes and timing | press `F2` in a fight (`entities/overlays/BoxOverlay.js`) |
-| Add a fatality | new file in `entities/fatalities/`, then `fatality` and `fatal` in the signature file |
+| Rebind keys | `classic/config/controls.js` |
+| Change damage or speed | `classic/constants/moves.js` |
+| Change movement or input feel | `classic/constants/fighter.js` |
+| Add an attack | `classic/constants/moves.js`, a pose in `classic/constants/poses.js` (plus optional `<pose>Wind` and `<pose>Follow`), a row in `DRIVE` (`bodyMotion.js`), `chooseGroundMove` in `fighterAttacks.js` |
+| Tune hit boxes and timing | press `F2` in a fight (`classic/entities/overlays/BoxOverlay.js`) |
+| Add a fatality | new file in `classic/entities/fatalities/`, then `fatality` and `fatal` in the signature file |
 | Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS`; one marked `live` is run by `projectiles/liveBall.js` |
 | Add voice or music | files in `public/sounds/`, list them in `shared/config/voices.js` |
 

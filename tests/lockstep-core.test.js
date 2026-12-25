@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { createLockstep } from '../src/engine/online/lockstep.js';
+import { createLockstep } from '../src/classic/engine/online/lockstep.js';
 
 const DELAY = 4;
 const nothing = () => ({ left: false, lp: false, typed: '' });

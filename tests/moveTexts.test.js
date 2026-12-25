@@ -5,7 +5,7 @@ import path from 'node:path';
 import { MOVE_TEXTS, signatureTextsOf, superTextsOf } from '../src/shared/config/moveTexts.js';
 import { CHARACTERS } from '../src/shared/config/characters.js';
 
-const MOVES = path.join(import.meta.dirname, '..', 'src', 'entities', 'fighters', 'signatures');
+const MOVES = path.join(import.meta.dirname, '..', 'src', 'classic', 'entities', 'fighters', 'signatures');
 const REGISTRATION = /registerSignature\('([^']+)'/g;
 
 function readRegisteredKeys(file) {

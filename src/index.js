@@ -1,7 +1,7 @@
 // Starts the game. Loaded last.
 
 import { app } from './shared/state/appState.js';
-import { G } from './state/gameState.js';
+import { G } from './classic/state/gameState.js';
 import { keys, pressed, typeLetters } from './shared/engine/InputHandler.js';
 import { CHARS } from './shared/state/roster.js';
 import { changeScene } from './shared/scenes/registry.js';
@@ -11,19 +11,19 @@ import { loadFonts } from './shared/utils/text.js';
 
 // each file in these folders registers itself when loaded
 import.meta.glob([
-  './entities/fighters/signatures/*.js',
-  './entities/fatalities/*.js',
-  './entities/stage/arenas/*.js',
-  './scenes/*.js',
+  './classic/entities/fighters/signatures/*.js',
+  './classic/entities/fatalities/*.js',
+  './classic/entities/stage/arenas/*.js',
+  './classic/scenes/*.js',
   './tenkaichi/scenes/*.js',
 ], { eager: true });
 import { canPlay3d } from './tenkaichi/scenes/canPlay3d.js';
 import { openAddress3d } from './tenkaichi/scenes/select3d.js';
 import { state3d } from './tenkaichi/state3d.js';
-import { SEL } from './state/selectionState.js';
-import { online, hostRoom, joinRoom, joinParty, quitOnline, ROOM_NAME } from './engine/online/session.js';
-import { setUpOnlinePanel } from './entities/overlays/OnlinePanel.js';
-import { setUpTouchControls } from './engine/TouchControls.js';
+import { SEL } from './classic/state/selectionState.js';
+import { online, hostRoom, joinRoom, joinParty, quitOnline, ROOM_NAME } from './classic/engine/online/session.js';
+import { setUpOnlinePanel } from './classic/entities/overlays/OnlinePanel.js';
+import { setUpTouchControls } from './classic/engine/TouchControls.js';
 
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 250));   // some phones report the new size late

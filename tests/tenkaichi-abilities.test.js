@@ -26,7 +26,7 @@ import {
   ABILITY_DAMAGE, DAZE_AGAIN_TICKS, ENERGY_COSTS, ENERGY_PER_DAMAGE_TAKEN, MAX_CHASES, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
 import { createCpu } from '../src/tenkaichi/sim/cpu.js';
-import { BOOSTS } from '../src/constants/fighter.js';
+import { BOOSTS } from '../src/classic/constants/fighter.js';
 import { listBadges } from '../src/tenkaichi/view/hudReadouts.js';
 import { createInputReader } from '../src/tenkaichi/input/readInput.js';
 import { CHARACTERS } from '../src/shared/config/characters.js';
