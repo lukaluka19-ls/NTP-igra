@@ -10,6 +10,7 @@ Read @ARCHITECTURE.md before changing code: layout, load order, patterns, recipe
 
 - `npm run build` must give a `dist/index.html` whose 2D game opens from disk: no `fetch` of local files, no dynamic `import()`, asset URLs stay relative. The 3D mode loads files, so it needs a web address.
 - No dependencies without asking. three.js is the only runtime one.
+- `src/classic/` (2D) and `src/tenkaichi/` (3D) import only their own folder and `src/shared/`, which imports only itself (packages aside, and the 3D game reads `tools/models/roster.json`). Only `index.js`, `Game.js` and `TitleScene.js`, the only files at the top of `src/`, know both games. `tests/architecture.test.js` checks it.
 - `src/tenkaichi/` is split into `sim/`, `view/`, `input/`, `scenes/` and `abilities/`. `sim/` is pure: no three.js, no DOM, seeded random. See "3D mode" in ARCHITECTURE.md.
 - ES modules with explicit imports, and no import loops.
 - Put new code where ARCHITECTURE.md says it goes, and extend the existing registry or table.

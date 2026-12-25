@@ -14,7 +14,7 @@ npm run deploy    # see README.md before the first one
 
 To share the game, send the whole `dist/` folder. Opening the root `index.html` from disk does **not** work: browsers block modules on `file://`.
 
-The folder layout of the 2D game (in `src/classic/`) and the file naming follow [iuritorres/street-fighter-2-javascript](https://github.com/iuritorres/street-fighter-2-javascript) (`config / constants / engine / entities / scenes / state / utils`). Only the layout was borrowed, no code.
+`src/` holds the two games, `classic/` (2D) and `tenkaichi/` (3D), and `shared/`, what both use. The folder layout inside `classic/` and `shared/` and the file naming follow [iuritorres/street-fighter-2-javascript](https://github.com/iuritorres/street-fighter-2-javascript) (`config / constants / engine / entities / scenes / state / utils`). Only the layout was borrowed, no code.
 
 ## Layout
 
@@ -36,7 +36,7 @@ src/
   styles/                  main.css imports base.css, help.css, title.css, online.css, touch.css and tenkaichi.css
   classic/                 the 2D game
     config/                what a person edits for the 2D game: controls, jokes, wardrobe
-    constants/             tuning numbers and data: stage, fighter, moves, poses
+    constants/             tuning numbers and data: stage, fighter, moves, poses, stances
     utils/                 collisions
     state/                 gameState (G: the fight), selectionState (the 2D select's picks), fighterState (state
                            table), roundState (how a round ends), matchState (round phases), outfitState, fingerprint
@@ -83,13 +83,14 @@ tests/                     harness.js plus tests that drive the built game
 
 Every file is an ES module that imports what it uses.
 
-- **Signatures, fatalities and scenes register themselves.** `index.js` loads those folders with `import.meta.glob`, so a new file there is loaded without being listed anywhere. The title screen stands above both games, in no such folder, and `index.js` imports it by name.
+- **The two games keep apart.** A file in `shared/` imports only from `shared/`, one in `classic/` only from `classic/` and `shared/`, one in `tenkaichi/` only from `tenkaichi/`, `shared/` and `tools/models/roster.json`; all three may import the `dependencies` of `package.json`. Only `index.js`, `Game.js` and `TitleScene.js` may know both games, and no other file stands at the top of `src/`. New code goes into the folder of the game it is for, and into `shared/` only when both use it. `tests/architecture.test.js` checks all this, re-exports, `import()` and `import.meta.glob` patterns included; who may import what is its `BORDERS` table.
+- **Signatures, fatalities, arenas and scenes register themselves.** `index.js` loads those folders with `import.meta.glob`, so a new file there is loaded without being listed anywhere. The title screen stands above both games, in no such folder, and `index.js` imports it by name.
 - **Imported variables are read-only.** To reassign one, call a setter in the file that owns it (`setContext`, `setResolution`, `seedRandom`, `countWin`, `typeLetters`).
 - **No import loops.** `tests/architecture.test.js` fails on one. If two files need each other, move the shared part into a third, as `classic/state/roundState.js` does for `combat.js` and `matchState.js`.
 
 ## A fighter
 
-`Fighter.js` holds the data and the frame loop. Behaviour lives in files beside it, each exporting a plain object of methods that `Object.assign` puts on `Fighter.prototype`:
+In the 2D game, `classic/entities/fighters/Fighter.js` holds the data and the frame loop. Behaviour lives in files beside it, each exporting a plain object of methods that `Object.assign` puts on `Fighter.prototype`:
 
 | File | Methods for |
 |---|---|
@@ -105,7 +106,7 @@ Every file is an ES module that imports what it uses.
 
 ## Bodies
 
-All fighters share one body, sculpted in code; faces and colours make them different. `classic/entities/fighters/bodyShape.js` is the data: each part (torso, upper arm, forearm, thigh, shin, foot) has a width profile along its bone, muscles, grooves and the ends that fade into the next part. `bodyPainter.js` turns a part into a height map and lights it pixel by pixel. That is slow, so it is split: `formOf` (shape and light) is shared by every fighter in the same cut of clothes, and `paintPart` only puts the colours on. `paintedBody.js` caches the pictures (`cachedSprite`) and hangs them between two skeleton joints, with a second picture laid over for the light from above, so a limb is lit from the right side whichever way it points. `bodyParts.js` draws the boxing gloves (also cached) and the head: the photo cut out along the hair, ears and jaw (`head` in `shared/config/characters.js`, no background and no circle), raised a little so the neck shows, with a faint dark edge. The whole fighter is mirrored when he faces left, so a photo whose face is turned left is marked `looks: "left"` and mirrored once more: the face always turns where the fighter faces. It is drawn smaller than its hit box so the fighter reads as a man, not a bobblehead; hats and face pieces move up with it (`headLift`). A fighter without a cut-out wears the photo in an oval. Each fighter's `skin` is matched to the face photo. To see the body on its own, open `/fighter-look.html` while `npm run dev` runs.
+In the 2D game all fighters share one body, sculpted in code; faces and colours make them different. `classic/entities/fighters/bodyShape.js` is the data: each part (torso, upper arm, forearm, thigh, shin, foot) has a width profile along its bone, muscles, grooves and the ends that fade into the next part. `bodyPainter.js` turns a part into a height map and lights it pixel by pixel. That is slow, so it is split: `formOf` (shape and light) is shared by every fighter in the same cut of clothes, and `paintPart` only puts the colours on. `paintedBody.js` caches the pictures (`cachedSprite`) and hangs them between two skeleton joints, with a second picture laid over for the light from above, so a limb is lit from the right side whichever way it points. `bodyParts.js` draws the boxing gloves (also cached) and the head: the photo cut out along the hair, ears and jaw (`head` in `shared/config/characters.js`, no background and no circle), raised a little so the neck shows, with a faint dark edge. The whole fighter is mirrored when he faces left, so a photo whose face is turned left is marked `looks: "left"` and mirrored once more: the face always turns where the fighter faces. It is drawn smaller than its hit box so the fighter reads as a man, not a bobblehead; hats and face pieces move up with it (`headLift`). A fighter without a cut-out wears the photo in an oval. Each fighter's `skin` is matched to the face photo. To see the body on its own, open `/fighter-look.html` while `npm run dev` runs.
 
 ### Clothes
 
@@ -506,7 +507,7 @@ Both browsers run the whole fight. Only inputs cross the network.
 npm test
 ```
 
-`tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. `tests/roomServer.js` runs the Worker in the local Cloudflare runtime. The tests cover controls, music tempo, fatalities, import loops and online play. The `tenkaichi-*.test.js` files import the 3D modules straight into Node where they can. How things look and sound still needs a browser check.
+`tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. `tests/roomServer.js` runs the Worker in the local Cloudflare runtime. The tests cover controls, music tempo, fatalities, online play, import loops and the borders between the two games. The `tenkaichi-*.test.js` files import the 3D modules straight into Node where they can. How things look and sound still needs a browser check.
 
 Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight' | 'select3d' | 'fight3d')`, `__game`, `__app`, `__chars`, `__sel`, `__state3d`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
 
