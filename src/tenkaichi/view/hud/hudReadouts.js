@@ -167,6 +167,7 @@ export function createTrainingBoard() {
       `Dummy ${DUMMY_WORDS[dummy]} · P to change`,
       `Last combo: ${last.hits} ${last.hits === 1 ? 'hit' : 'hits'}, ${last.damage} damage`,
       `Best combo: ${best} damage`,
+      '3 punches, kick: up · punch and kick twice: aside · 4 kicks: down',
     ];
   }
   const clear = () => {

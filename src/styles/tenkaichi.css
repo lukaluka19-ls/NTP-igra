@@ -250,7 +250,8 @@
   #pause3d .choices { grid-column: 1 / -1; }
   #pause3dMoves,
   #pause3d .practice { grid-column: 1; }
-  #pause3d table { grid-area: 3 / 2 / -1; align-self: start; }
+  #pause3dControls { grid-area: 3 / 2 / -1; align-self: start; }
+  #pause3dCombos { grid-column: 1; align-self: start; }
 }
 
 #select3dFighters {

@@ -112,7 +112,7 @@
     <label><input id="pause3dAttack" type="radio" name="dummy3d" value="attack"> Attacks</label>
     <label><input id="pause3dFight" type="radio" name="dummy3d" value="fight"> Fights back</label>
   </fieldset>
-  <table>
+  <table id="pause3dControls">
     <caption>Controls</caption>
     <thead>
       <tr><th scope="col">Action</th><th scope="col">Keyboard and mouse</th><th scope="col">Gamepad</th></tr>
@@ -139,6 +139,18 @@
       <tr><th scope="row">Corba: heal once a match</th><td>H</td><td>D-pad up</td></tr>
       <tr><th scope="row">Pause and resume</th><td>P or Esc</td><td>Start or Back</td></tr>
       <tr><th scope="row">Music on or off</th><td>M</td><td>None</td></tr>
+    </tbody>
+  </table>
+  <table id="pause3dCombos">
+    <caption>Combos: four blows, each pressed as the one before lands</caption>
+    <thead><tr><th scope="col">Press</th><th scope="col">The last one sends them</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Punch, punch, punch, punch</th><td>Pushes gently away</td></tr>
+      <tr><th scope="row">Punch, punch, punch, kick</th><td>Up, can be chased</td></tr>
+      <tr><th scope="row">Punch, kick, punch, kick</th><td>Aside</td></tr>
+      <tr><th scope="row">Kick, kick, kick, kick</th><td>Slams down</td></tr>
+      <tr><th scope="row">Any other, ending in a punch</th><td>Hard, the way it came</td></tr>
+      <tr><th scope="row">Any other, ending in a kick</th><td>Hard, the way it came</td></tr>
     </tbody>
   </table>
 </dialog>

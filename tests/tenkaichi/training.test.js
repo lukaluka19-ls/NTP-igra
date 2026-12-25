@@ -143,7 +143,7 @@ test('the music is told how low the worse off is, and nothing once it is over', 
 
 test('the training read-out keeps the last combo and the best', () => {
   const board = createTrainingBoard();
-  const show = (hits, damage) => board.show('block', { combo: { hits, damage } }).slice(1);
+  const show = (hits, damage) => board.show('block', { combo: { hits, damage } }).slice(1, 3);
   show(3, 6);
   assert.deepStrictEqual(show(0, 0), ['Last combo: 3 hits, 6 damage', 'Best combo: 6 damage']);
   assert.deepStrictEqual(show(1, 2), ['Last combo: 1 hit, 2 damage', 'Best combo: 6 damage']);
@@ -168,5 +168,5 @@ test('the training read-out catches a sweep of the barbell, which no combo outli
     step(match, [{ ...IDLE_INPUT, signature: i === 0 }, IDLE_INPUT]);
     lines = board.show('stand', player);
   }
-  assert.deepStrictEqual(lines.slice(1), ['Last combo: 1 hit, 1.4 damage', 'Best combo: 1.4 damage']);
+  assert.deepStrictEqual(lines.slice(1, 3), ['Last combo: 1 hit, 1.4 damage', 'Best combo: 1.4 damage']);
 });

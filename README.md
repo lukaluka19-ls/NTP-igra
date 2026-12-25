@@ -52,6 +52,17 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 | Pause, with the controls | `P` or `Esc` | Start or Back |
 | Music on or off | `M` | |
 
+Combos are four punches and kicks in any order, each pressed as the one before lands. The last one says where they go:
+
+| Press | The last one sends them |
+|---|---|
+| Punch, punch, punch, punch | pushes gently away |
+| Punch, punch, punch, kick | up, can be chased |
+| Punch, kick, punch, kick | aside |
+| Kick, kick, kick, kick | slams down |
+| Any other, ending in a punch | hard, the way it came |
+| Any other, ending in a kick | hard, the way it came |
+
 Ways to attack, and to get out of one:
 
 - **Aimed smash.** Let a smash go holding up to launch them upwards, down to slam them into the ground (they bounce), or left or right to send them sideways. Every one of them can be chased.
