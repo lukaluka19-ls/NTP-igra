@@ -18,6 +18,8 @@ To share the game, send the whole `dist/` folder. Opening the root `index.html` 
 
 ## Layout
 
+Paths in this file start at `src/`, those in `tools/`, `tests/`, `public/` and `server/` at the root. In "3D models", "3D mode" and "3D abilities", `sim/`, `view/`, `input/`, `scenes/` and `abilities/` are the folders of `src/tenkaichi/`.
+
 ```
 index.html                 page markup, one stylesheet, one script
 vite.config.js             builds a classic script so dist/ opens from disk
@@ -480,7 +482,7 @@ Both browsers run the whole fight. Only inputs cross the network.
 | Add a fighter | picture in `public/images/fighters/`, entry in `shared/config/characters.js`, lines in `shared/config/rivalries.js`, cut the head with `tools/heads/` (an entry in its `heads.js`), a model in `tools/models/roster.json`, check the select screen layout |
 | Add a 3D signature or super | `tenkaichi/abilities/<key>.rules.js` and `<key>.look.js`, both tables, texts in `shared/config/moveTexts.js`, a line in `descriptions.js` (see "3D abilities") |
 | Change what a move is called or calls out | `shared/config/moveTexts.js` (`shoutSize` and `shoutStyle` are in the signature file) |
-| Add or change a 3D model or clip | `tools/models/` (`roster.json` for models; `LIBRARIES` in `build.py` for library clips, `FLOATS` in `float_clips.py` for the floating ones, `fight_poses.py` for the key-posed ones, `GAITS` in `step_clips.py` for the steps), a row in `view/clips.js` for a new one, rebuild, `public/tenkaichi/LICENSES.md` |
+| Add or change a 3D model or clip | `tools/models/` (`roster.json` for models; `LIBRARIES` in `build.py` for library clips, `FLOATS` in `float_clips.py` for the floating ones, `fight_poses.py` for the key-posed ones, `GAITS` in `step_clips.py` for the steps), a row in `tenkaichi/view/clips.js` for a new one, rebuild, `public/tenkaichi/LICENSES.md` |
 | Change the body look | `PARTS` (widths, muscles, grooves) in `classic/entities/fighters/bodyShape.js`; light and skin in `bodyPainter.js`; check it on `/fighter-look.html` |
 | Add a piece of clothing | an entry in `classic/config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `classic/entities/fighters/clothes.js` |
 | Add a stance | an entry in `classic/constants/stances.js` and its name in `classic/config/wardrobe.js` |

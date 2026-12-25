@@ -63,8 +63,9 @@ function findLoop(graph) {
 }
 
 // every specifier, also from re-exports, bare imports and import()
+// what follows the closing quote tells them from a string that ends in the word "from"
 function readSpecifiers(source) {
-  const matches = source.matchAll(/(?:\bfrom|\bimport\s*\(?)\s*['"`]([^'"`]+)['"`]/g);
+  const matches = source.matchAll(/(?:\bfrom|\bimport\s*\(?)\s*['"`]([^'"`]+)['"`](?=\s*(?:with\b|[;),/]|$))/gm);
   return [...matches].map(([, specifier]) => specifier);
 }
 
