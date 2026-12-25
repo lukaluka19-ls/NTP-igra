@@ -42,10 +42,11 @@ function measurePitch(from, to) {
   return Math.atan2(to.y - from.y, flat);
 }
 
-// as near to `wanted` as it can be while everything from `lowest` to `highest` stays within `half`
-function aimWithin(wanted, lowest, highest, half) {
-  if (highest - lowest > 2 * half) return (lowest + highest) / 2;
-  return THREE.MathUtils.clamp(wanted, highest - half, lowest + half);
+// as near to `wanted` as it can be while everything from `lowest` to `highest` stays within `below` under it and
+// `above` over it
+function aimWithin(wanted, lowest, highest, below, above = below) {
+  const least = highest - above, most = lowest + below;
+  return least > most ? (least + most) / 2 : THREE.MathUtils.clamp(wanted, least, most);
 }
 
 function pickShoulder(gap) {
@@ -58,8 +59,9 @@ function isRushing({ state }) {
   return motion === 'thrown' || motion === 'chase';
 }
 
-// floorAt(x, z): the height of the ground there
-export function createChaseCamera(camera, floorAt = () => 0) {
+// floorAt(x, z): the height of the ground there; ceiling: the share of the upper half of the picture that is clear
+// for the fighters, as there are readings across the top in a team fight
+export function createChaseCamera(camera, floorAt = () => 0, ceiling = 1) {
   let rig = null;     // yaw and pitch of the line back from the fighter, how far along it and how far beside it
   let jolt = 0, joltAge = 0, punch = 0;
   let turning = 0;    // ticks left of coming round to a new opponent
@@ -79,7 +81,8 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     const measureYaw = point => turnBetween(yaw, Math.atan2(point.x - eye.x, point.z - eye.z));
     const yaws = points.map(measureYaw), pitches = points.map(point => measurePitch(eye, point));
     const turn = aimWithin(measureYaw(target), Math.min(...yaws), Math.max(...yaws), Math.atan(halfHeight * camera.aspect));
-    const tip = aimWithin(measurePitch(eye, target), Math.min(...pitches), Math.max(...pitches), Math.atan(halfHeight));
+    const tip = aimWithin(measurePitch(eye, target), Math.min(...pitches), Math.max(...pitches), Math.atan(halfHeight),
+      Math.atan(halfHeight * ceiling));
     camera.lookAt(eye.clone().add(pointAlong(yaw + turn, tip)));
     camera.updateMatrixWorld();
   }
@@ -88,7 +91,7 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     const seen = point.clone().applyMatrix4(camera.matrixWorldInverse);
     if (seen.z > -camera.near) return false;
     seen.applyMatrix4(camera.projectionMatrix);
-    return Math.abs(seen.x) <= margin && Math.abs(seen.y) <= margin;
+    return Math.abs(seen.x) <= margin && seen.y >= -margin && seen.y <= margin * ceiling;
   }
 
   function frame(anchor, swing, distance, target, points, margin = FRAME_MARGIN) {

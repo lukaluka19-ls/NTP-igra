@@ -7,6 +7,7 @@ import { ctx } from '../../../shared/utils/context.js';
 import { roundedBox } from '../../../shared/utils/canvas.js';
 import { inkFont, inkText, mkText, wrapLines } from '../../../shared/utils/text.js';
 import { CARD_HEIGHT, CARD_WIDTH } from './cutIn.js';
+import { pickBubbleWay } from './hudReadouts.js';
 
 const PAPER = '#fff6e0', INK = '#1a0a05', BURST = '#e01b00';
 const OUTLINE = 5;
@@ -14,20 +15,22 @@ const OUTLINE = 5;
 const BUBBLE_WIDTH = 380, BUBBLE_SIZE = 25, BUBBLE_LINE = 31, BUBBLE_PADDING = 22;
 const BUBBLE_CLEAR = 92;    // across from the middle of the head, so that the face stays clear
 const BUBBLE_TOP = 196;     // below the plates
+const BUBBLE_RISE = 48;     // above the middle of a head
 const TAIL_TIP = 40, TAIL_DROP = 12, TAIL_HALF = 16, POP_TICKS = 8;    // the tip is by the mouth
 
 const FACE_BOX = 112, FACE_INSET = 6, BURST_RAYS = 14;
 const TAG_SIZE = 32, CALL_SIZE = 30, CALL_LINE = 33;
 
 // Where a bubble goes for a head at this point of the picture: to the left of the player's and the
-// right of the opponent's. head: { x, y }
-export function placeBubble(text, head, side) {
+// right of the opponent's, or to the other side of a head too near the edge for that. head: { x, y };
+// isRaised: above the heads, as others stand beside this one
+export function placeBubble(text, head, side, isRaised = false) {
   const lines = wrapLines(text, BUBBLE_WIDTH - 2 * BUBBLE_PADDING, BUBBLE_SIZE, inkFont(BUBBLE_SIZE));
   const height = lines.length * BUBBLE_LINE + BUBBLE_PADDING;
-  const way = side === 0 ? -1 : 1;
+  const way = pickBubbleWay(head.x, side, BUBBLE_CLEAR + BUBBLE_WIDTH + 12);
   const wanted = way < 0 ? head.x - BUBBLE_CLEAR - BUBBLE_WIDTH : head.x + BUBBLE_CLEAR;
   const x = Math.min(Math.max(wanted, 12), W - 12 - BUBBLE_WIDTH);
-  const y = Math.min(Math.max(head.y - height / 2, BUBBLE_TOP), H - 160 - height);
+  const y = isRaised ? Math.max(head.y - height - BUBBLE_RISE, 12) : Math.min(Math.max(head.y - height / 2, BUBBLE_TOP), H - 160 - height);
   const edge = way < 0 ? x + BUBBLE_WIDTH : x;
   return { lines, x, y, width: BUBBLE_WIDTH, height, edge, tip: { x: head.x + way * TAIL_TIP, y: head.y + TAIL_DROP } };
 }

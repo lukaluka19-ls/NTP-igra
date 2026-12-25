@@ -20,7 +20,7 @@ import { createHitStop } from '../../src/tenkaichi/view/effects/hitStop.js';
 import { pickPart } from '../../src/tenkaichi/view/fighter/restAfterResult.js';
 import { LINES, createAnnouncer } from '../../src/tenkaichi/view/hud/announcer.js';
 import { createCutInBoard } from '../../src/tenkaichi/view/hud/cutIn.js';
-import { describeClash, readClash } from '../../src/tenkaichi/view/hud/hudReadouts.js';
+import { describeClash, pickBubbleWay, readClash } from '../../src/tenkaichi/view/hud/hudReadouts.js';
 
 const SIX = Object.freeze(['djox', 'gari', 'mare', 'rajs', 'kofi', 'neven']);
 const NAMES = Object.freeze(['Djox', 'Gari', 'Mare', 'Rajs', 'Kofi', 'Neven']);
@@ -150,6 +150,22 @@ test('the camera comes round to a new opponent smoothly, with your fighter in th
   }
   assert.ok(farthest < 3, `it hopped ${farthest.toFixed(1)} m`);
   assert.ok(isSeen(after));
+});
+
+test('in a team fight an opponent high up is kept under the readings across the top', () => {
+  const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 1500), ceiling = 0.55;
+  const chase = createChaseCamera(camera, () => 0, ceiling);
+  const stand = pos => ({ pos, vel: at(0, 0, 0), yaw: 0, state: 'idle' });
+  for (const height of [0, 6, 14, 24]) {
+    chase.follow(stand(at(0, 0, 0)), stand(at(0, height, 9)), 1, true);
+    const top = new THREE.Vector3(0, height + 1.85, 9).project(camera).y;
+    assert.ok(top <= ceiling, `${height} m: ${top}`);
+  }
+});
+
+test('a bubble goes to the other side of a head too near the edge for its own', () => {
+  const ways = [150, 640, 1130].map(x => [0, 1].map(side => pickBubbleWay(x, side, 480)));
+  assert.deepStrictEqual(ways, [[1, 1], [-1, 1], [-1, -1]]);
 });
 
 test('the entrance has all of a side in the picture', () => {

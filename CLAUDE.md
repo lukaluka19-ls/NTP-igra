@@ -2,7 +2,7 @@
 
 A browser fighting game whose main mode is 3D (three.js, in `src/tenkaichi/`), with the vanilla JavaScript + Canvas 2D classic game beside it. The Angular rules in the parent folder's `CLAUDE.md` do **not** apply here.
 
-The 3D game: `npm run dev`, then PLAY or TRAINING on the title screen, or `?3d`, `?3d=<fighter key>`, `?3d&training` or `?3d&bench` in the address. Its controls are in README.md ("Play the 3D game"), bound in `src/tenkaichi/input/bindings.js` and listed again in the pause dialog in `index.html`: keep the three in step.
+The 3D game: `npm run dev`, then PLAY or TRAINING on the title screen, or `?3d`, `?3d=<fighter key>`, `?3d&training`, `?3d&size=3` or `?3d&bench` in the address. Its controls are in README.md ("Play the 3D game"), bound in `src/tenkaichi/input/bindings.js` and listed again in the pause dialog in `index.html`: keep the three in step.
 
 Read @ARCHITECTURE.md before changing code: layout, load order, patterns, recipes and naming.
 

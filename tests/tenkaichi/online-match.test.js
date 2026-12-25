@@ -8,7 +8,7 @@ import { createRandom } from '../../src/tenkaichi/sim/random.js';
 import { decodeInput, encodeInput, mergeFrames, readFrames } from '../../src/tenkaichi/online/wire.js';
 import { createMatchLink } from '../../src/tenkaichi/online/matchLink.js';
 import {
-  canStart, changePlayer, createLobby, lineUp, listUnready, removePlayer, seatPlayer, switchTeam,
+  canStart, changePlayer, createLobby, lineUp, listTeam, listUnready, removePlayer, resize, seatPlayer, switchTeam,
 } from '../../src/tenkaichi/online/lobby.js';
 import { createFlight, pilotFlight, watchEnding } from '../../src/tenkaichi/scenes/flight.js';
 
@@ -57,6 +57,30 @@ test('the first side fights before the second, whatever the seats', () => {
   assert.deepStrictEqual(lineUp(lobby, ['djox', 'rajs'], () => 0), { keys: ['rajs', 'djox'], drivers: [1, 0] });
 });
 
+test('the match grows with the party, two and then three a side', () => {
+  const six = ['djox', 'rajs', 'mare', 'gari', 'kofi', 'neven'];
+  const sizes = six.map((_, i) => fill(...six.slice(0, i + 1)).size);
+  assert.deepStrictEqual(sizes, [1, 1, 2, 2, 3, 3]);
+  const full = fill(...six);
+  assert.deepStrictEqual([0, 1].map(team => listTeam(full, team).length), [3, 3]);
+});
+
+test('in a smaller match the last to come wait, and a larger one takes them in again', () => {
+  const four = fill('djox', 'rajs', 'mare', 'gari');
+  const small = resize(four, 1);
+  assert.deepStrictEqual(small.players.map(({ team }) => team), [0, 1, null, null]);
+  assert.ok(resize(small, 2).players.every(({ team }) => team !== null));
+  assert.deepStrictEqual(listUnready(small, 0), [1], 'nobody waits for those who wait');
+});
+
+test('friends may stand on one side, and the computer takes every place nobody plays', () => {
+  const lobby = switchTeam(resize(fill('djox', 'rajs'), 3), 1);
+  assert.deepStrictEqual(lobby.players.map(({ team }) => team), [0, 0]);
+  const { keys, drivers } = lineUp(lobby, ['djox', 'rajs', 'mare', 'gari', 'kofi', 'neven'], () => 0);
+  assert.deepStrictEqual(drivers, [0, 1, null, null, null, null]);
+  assert.strictEqual(new Set(keys).size, 6);
+});
+
 const START = Object.freeze({ round: 1, seed: 77, size: 1, delay: 4, keys: ['djox', 'rajs'], drivers: [4, 2] });
 
 // machines on a server that passes everything on in one order, each message `lag` turns late
@@ -71,14 +95,21 @@ function connect(start, seats, { lag = 3 } = {}) {
     const flight = createFlight(start.keys, () => start.seed, { link });
     machines.push({ seat, link, flight, drifts });
   });
+  function pass({ from, message }) {
+    const { type, ...rest } = JSON.parse(message);
+    machines.filter(({ seat }) => seat !== from)
+      .forEach(({ link }) => (type === 'left' ? link.drop(from) : link.receive({ type, ...rest })));
+  }
   function deliver() {
-    while (line.length && line[0].at <= turn) {
-      const { from, message } = line.shift();
-      machines.filter(({ seat }) => seat !== from).forEach(({ link }) => link.receive(JSON.parse(message)));
-    }
+    while (line.length && line[0].at <= turn) pass(line.shift());
     turn++;
   }
-  return { machines, deliver };
+  // gone, which the server tells the others after all they have sent
+  function leave(seat) {
+    machines.splice(machines.findIndex(machine => machine.seat === seat), 1);
+    line.push({ from: seat, message: JSON.stringify({ type: 'left' }), at: turn + lag });
+  }
+  return { machines, deliver, leave };
 }
 
 function createMasher(seed) {
@@ -86,7 +117,7 @@ function createMasher(seed) {
   let held = IDLE_INPUT;
   return () => {
     if (random() < 0.1) held = press({ x: Math.round(random() - 0.5), z: 1, dash: random() < 0.3, block: random() < 0.2 });
-    return { ...held, melee: random() < 0.08, kick: random() < 0.05 };
+    return { ...held, melee: random() < 0.08, kick: random() < 0.05, nextTarget: random() < 0.01 };
   };
 }
 
@@ -113,6 +144,31 @@ test('two machines fight the same fight over an uneven line, each with a fighter
   shared.forEach(tick => assert.strictEqual(first.get(tick), second.get(tick), `tick ${tick}`));
   const { fighters } = party.machines[0].flight.match;
   assert.ok(fighters.some(({ health }) => health < 150), 'somebody was hit');
+  assert.deepStrictEqual(party.machines.flatMap(({ drifts }) => drifts), []);
+});
+
+// ticks both have seen, after checking that they saw the same on each
+function compareSeen([first, ...others]) {
+  return others.map(other => {
+    const shared = [...first.keys()].filter(tick => other.has(tick));
+    shared.forEach(tick => assert.strictEqual(first.get(tick), other.get(tick), `tick ${tick}`));
+    return shared.length;
+  });
+}
+
+test('four play three a side with two computers, and when one leaves the computer goes on for them alike everywhere', () => {
+  const start = {
+    round: 1, seed: 31, size: 3, delay: 4, keys: ['djox', 'gari', 'mare', 'rajs', 'kofi', 'neven'], drivers: [0, 3, null, 1, 5, null],
+  };
+  const party = connect(start, [0, 1, 3, 5]);
+  assert.deepStrictEqual(party.machines.map(({ flight }) => flight.own), [0, 3, 1, 4]);
+  const before = play(party, 500, (i, turn) => i === 2 && turn < 100 && turn % 2 === 0);
+  assert.ok(compareSeen(before).every(ticks => ticks > 350));
+  party.leave(3);
+  const [{ flight }] = party.machines, action = flight.match.fighters[1].action;
+  const after = play(party, 700);
+  assert.ok(compareSeen(after).every(ticks => ticks > 500));
+  assert.ok(flight.match.fighters[1].action > action + 5, 'their fighter goes on fighting');
   assert.deepStrictEqual(party.machines.flatMap(({ drifts }) => drifts), []);
 });
 

@@ -68,6 +68,7 @@ const BENCH_SEED = 1;
 const CHEST = 1.2;                                    // metres above the feet, where the arrow points
 const TAG_RISE = 0.45;                                // and above the head bone, where a name stands
 const ARROW_BOX = Object.freeze({ left: 50, right: W - 50, top: 250, bottom: H - 70 });    // clear of the readings
+const TEAM_CEILING = 0.55;    // of the upper half of the picture: under the small plates and with room for a name
 const SCREEN = Object.freeze({ width: W, height: H });
 const ARROW_ROOM = Object.freeze({ across: 110, upright: 62 });    // about the arrow and its label
 const WIN_LINE_AFTER = 90;    // ticks after the result, when the camera is nearly in
@@ -222,7 +223,7 @@ function buildStage(files) {
   const abilityViews = createAbilityViews(abilityKeys, key => findPortrait(files, key));
   stage.effects = createEffects(cover(files), abilityViews, { dust, count: stage.characters.length });
   stage.arena.scene.add(...stage.views.map(fighterView => fighterView.object), stage.effects.object);
-  stage.chase = createChaseCamera(camera, stage.arena.floorAt);
+  stage.chase = createChaseCamera(camera, stage.arena.floorAt, isTeamFight() ? TEAM_CEILING : 1);
   stage.staged = createStagedCamera(camera, stage.arena.floorAt);
   if (stage.bench) {
     stage.benchEffect = createBenchEffect();
@@ -602,9 +603,9 @@ const describeWatching = () => (stage.watched === stage.flight.own ? null
   : `You are out. Watching ${stage.names[stage.watched]}.`);
 
 // { bubble, age } of a line, or null when the head of the fighter who says it is not to be seen
-function voiceBubble({ text, side, fighter }, age) {
+function voiceBubble({ text, side, fighter }, age, isRaised = false) {
   const head = locatePoint(stage.views[fighter].head, camera, SCREEN);
-  return head ? { bubble: placeBubble(text, head, side), age } : null;
+  return head ? { bubble: placeBubble(text, head, side, isRaised), age } : null;
 }
 
 // the winner's words, once the camera has come round to them
@@ -658,7 +659,7 @@ function drawHud(drawn) {
     hud.drawEntrance({
       names: entrance.entrants.map(i => names[i]), isOwn: isAlly(entrance.index), notes: listNotes(), still,
       canSkip: !stage.flight.link,
-      said: entrance.line ? voiceBubble(entrance.line, age) : null,
+      said: entrance.line ? voiceBubble(entrance.line, age, isTeamFight()) : null,
     });
     return;
   }
@@ -668,6 +669,7 @@ function drawHud(drawn) {
   hud.draw({
     names: forPair(names),
     vitals: forPair(match.fighters).map(readVitals),
+    healKey: stage.watched === stage.flight.own ? ' · H' : '',
     clock: formatClock(match.timeLeft),
     training: listTraining(match),
     ...listShouts(match, drawn),

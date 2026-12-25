@@ -193,6 +193,14 @@ export function boxTrainingPanel(lineCount) {
   return { top: TRAINING_TOP, bottom: TRAINING_TOP + height, firstLine: TRAINING_TOP + TRAINING_PADDING, height };
 }
 
+// -1 for a speech bubble to the left of a head at x, 1 for one to the right: on their own side, unless it has only
+// room on the other. reach: how far across it goes from the middle of the head
+export function pickBubbleWay(x, side, reach) {
+  const hasRoom = way => (way < 0 ? x : W - x) >= reach;
+  const usual = side === 0 ? -1 : 1;
+  return hasRoom(usual) || !hasRoom(-usual) ? usual : -usual;
+}
+
 const ANNOUNCE_Y = 224, ANNOUNCE_ROOM = 54;    // half the height of the line as it comes in, and a little air
 
 // the middle of the announcer's line: lower when the training read-out reaches down to it

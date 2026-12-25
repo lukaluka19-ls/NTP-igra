@@ -24,8 +24,8 @@ To give the game to someone without Node, send them the whole `dist\` folder. Op
 
 Run `npm run dev` and open the address it prints (or open the online game), then press **PLAY** (`Enter`, or A or Start on a gamepad) to fight the computer, or **TRAINING** (`T`) to practise. It needs a browser with WebGL2 and a keyboard and mouse or a gamepad.
 
-1. Choose your fighter and then your opponent, or leave the opponent to chance with **Random**. Click, or move with the arrows or `W` `A` `S` `D` and press `Enter` or `Space`. On a gamepad: D-pad or stick to move, A to pick, B to step back, Back to leave.
-2. Under the fighters, choose the arena: the **River**, the **Rooftop city** at dusk, or **Random** (`Tab` reaches it, or `Y` on a gamepad).
+1. Under the fighters, choose how many fight on a side: **1 v 1**, **2 v 2** or **3 v 3** (`Tab` reaches it, or `X` on a gamepad). Then choose your fighter, the computer fighters on your side and the opponents, or leave any but yours to chance with **Random**. Click, or move with the arrows or `W` `A` `S` `D` and press `Enter` or `Space`. On a gamepad: D-pad or stick to move, A to pick, B to step back, Back to leave.
+2. Beside that, choose the arena: the **River**, the **Rooftop city** at dusk, or **Random** (`Tab` reaches it, or `Y` on a gamepad).
 3. Fight. You always face your opponent: forward flies at them, left and right circle them.
 
 | Action | Keyboard and mouse | Gamepad |
@@ -78,7 +78,11 @@ Four more things any fighter can do:
 - **Overtime.** The whole bar for 8 s of faster flight and one more chase in a combo. No extra damage, no signature or super while it lasts, and not while another power-up runs.
 - **Clash.** When your big shot meets theirs, you both lock for 2 s. Whoever presses punch more sends the other one the shot; a tie cancels both. About six presses a second is the most that counts.
 
-A match lasts three minutes, or until someone runs out of health. The pause and end screens offer **Choose fighters** again.
+A match lasts three minutes, or until someone runs out of health.
+
+In a **team fight** you are locked on to one opponent at a time, the one under the yellow arrow; `Tab` and `Q` (D-pad right and left) go round the ones still standing. Names in blue are on your side, and nothing you do hurts them. A side has lost when all of it is out, or when it has less health in all as the time ends. If you are out before that, you watch a teammate, and the same keys change whom.
+
+The pause and end screens offer **Choose fighters** again.
 
 The two trade a line as they step up, and the winner has one too. The end screen's **Watch the ending** shows the last few seconds again at half speed. Any button skips the entrance and the replay.
 
@@ -109,7 +113,7 @@ In training there is no clock and nobody drops; health and energy refill. The pa
 | Rajs | **Face egg.** Throws a heavy egg that wears their guard down. | **Arena lift.** Tips the arena: they slide, slam and see stars. Cannot be blocked. |
 | Vladimir | **Trovanje.** Spits poison: most of its damage drains them over 2.5 s. | **Timesheet penalties.** A fast 5000 dinar bill that sends them flying. Rise, dash or block. |
 
-The address can skip the choosing: `?3d` opens the fighter select, `?3d=neven` puts you in as Neven against Rajs, and `&training` or `&arena=rooftop` can be added to either.
+The address can skip the choosing: `?3d` opens the fighter select, `?3d=neven` puts you in as Neven against Rajs, and `&training`, `&arena=rooftop` or `&size=3` (three a side) can be added to either. Training is always one against one.
 
 A laptop with a touchscreen gets the 3D game. On a phone or tablet, in a browser without WebGL2 and from disk, **PLAY** and **TRAINING** open the 2D classic game.
 
@@ -196,7 +200,7 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 
 Press **Play online** on the title screen and create a party, then send the party code or the link to the others. They press **Play online**, type the code and press **Join party**. The code tells which game it is for.
 
-**3D party** (the code starts with `3d`): everyone picks a fighter on the party screen and presses **Ready**; whoever has been in the party longest is the host, picks the arena and presses **Start**. `P` opens the menu without stopping the match. A rematch starts once everyone has asked for it, and **Choose fighters** takes everyone back to the party screen. If your opponent leaves, you are back there too. It needs what the 3D game needs.
+**3D party** (the code starts with `3d`): everyone picks a fighter on the party screen and presses **Ready**; whoever has been in the party longest is the host, picks the arena and how many fight on a side, and presses **Start**. Up to six can play, three a side. **Change side** moves you to the other side, and the computer plays every place nobody has taken. `P` opens the menu without stopping the match. A rematch starts once everyone has asked for it, and **Choose fighters** takes everyone back to the party screen. If someone leaves in the middle of a team fight, the computer plays on for them; in a fight of two, you are back in the party. It needs what the 3D game needs.
 
 **2D classic party**: each of you picks a fighter. `Esc` leaves the match, `P` shows help without pausing, and a rematch starts once both ask.
 

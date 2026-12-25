@@ -286,13 +286,13 @@ export function createHud(canvas) {
   }
 
   function paintFight({
-    names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash, announced, still,
+    names, vitals, healKey, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash, announced, still,
     cutIn, portraits, lit, said, isReplay, clash, waiting, rest = [[], []], tags = [], watching = null,
   }) {
     if (cutIn.dim > 0) paintDim(cutIn.dim, lit);
     if (flash) paintFlash(flash);
     tags.forEach(paintTag);    // under the plates
-    paintFighter(SIDES[0], names[0], vitals[0], watching ? '' : ' · H');
+    paintFighter(SIDES[0], names[0], vitals[0], healKey);
     paintFighter(SIDES[1], names[1], vitals[1], '');
     if (training) paintTraining(training);
     else paintClock(clock);
@@ -325,7 +325,8 @@ export function createHud(canvas) {
   }
 
   // names, vitals ({ health, energy, guard, healUsed, badges }), combos ({ hits, damage } or null) and calls (words
-  // or null): of the player, or the teammate they are watching, and of the one that one is locked on to; clock: the time left as text; training: the lines shown instead of it, or null;
+  // or null): of the player, or the teammate they are watching, and of the one that one is locked on to; healKey: how the player
+  // drinks, as words to go after the reading, or none; clock: the time left as text; training: the lines shown instead of it, or null;
   // banner: a word on how it ended, or null; isCloseUp: the winner fills the middle;
   // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner;
   // flash ({ colour, opacity }) over the whole screen, or null; announced ({ line, age, left }): the
