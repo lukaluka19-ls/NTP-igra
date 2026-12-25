@@ -11,7 +11,9 @@ import { RES, ctx, mainCtx, setContext } from '../../utils/context.js';
 import { roundedBox } from '../../utils/canvas.js';
 import { mkText, plainText } from '../../entities/overlays/text.js';
 import { MAX_ENERGY, MAX_GUARD } from '../sim/tuning.js';
-import { HEALTH_SEGMENTS, fillSegments } from './hudReadouts.js';
+import {
+  HEALTH_SEGMENTS, TRAINING_LINE_GAP, boxTrainingPanel, fillSegments, placeAnnouncement,
+} from './hudReadouts.js';
 import { paintBubble, paintCard, paintDim } from './comic.js';
 
 const PLATE = 'rgba(12,7,6,0.8)', TRACK = '#1c1212', FRAME = '#9a8a7a';
@@ -30,7 +32,7 @@ const LOW_HEALTH = 50, LOW_GUARD = 35;
 
 const CLOCK_Y = 45, CLOCK_SIZE = 40, CLOCK_WIDTH = 132;
 const TRAINING_SIZE = 30, TRAINING_WIDTH = 190;
-const LINES_Y = 80, LINE_GAP = 23, LINE_SIZE = 18, LINES_WIDTH = 318;
+const LINE_SIZE = 18, LINES_WIDTH = 318;
 const BADGE_Y = 176, BADGE_WIDTH = 240;    // one badge; more of them share the width of the plate
 const COMBO_Y = 220, COMBO_SIZE = 38;
 const DAMAGE_Y = 255, DAMAGE_SIZE = 26;
@@ -41,7 +43,7 @@ const ENTRANT_Y = H - 112, ENTRANT_SIZE = 64;
 const HINT_Y = H - 48, HINT_SIZE = 22, HINT_WIDTH = 320;
 const NOTE_SIZE = 16, NOTE_GAP = 20, NOTE_WIDTH = 270;
 const ARROW_SIZE = 22, ARROW_LABEL_GAP = 52, ARROW_LABEL_SIZE = 20;
-const LINE_Y = 224, ANNOUNCE_SIZE = 56;
+const ANNOUNCE_SIZE = 56;
 const CLASH_BAR_WIDTH = 340, CLASH_BAR_HEIGHT = 18, KNOB_WIDTH = 10;
 const CLASH_TITLE_SIZE = 26, CLASH_COUNT_SIZE = 22, CLASH_WORD_SIZE = 18;
 // down from the top of the clash meter
@@ -132,8 +134,9 @@ function paintClock(clock, size = CLOCK_SIZE, width = CLOCK_WIDTH) {
 // training has no time to show, but lines on the dummy and the combos under its name
 function paintTraining(lines) {
   paintClock('TRAINING', TRAINING_SIZE, TRAINING_WIDTH);
-  roundedBox((W - LINES_WIDTH) / 2, LINES_Y, LINES_WIDTH, lines.length * LINE_GAP + 8, 8, PLATE);
-  lines.forEach((line, i) => plainText(line, W / 2, LINES_Y + 4 + LINE_GAP * (i + 0.5), LINE_SIZE, TEXT));
+  const { top, height, firstLine } = boxTrainingPanel(lines.length);
+  roundedBox((W - LINES_WIDTH) / 2, top, LINES_WIDTH, height, 8, PLATE);
+  lines.forEach((line, i) => plainText(line, W / 2, firstLine + TRAINING_LINE_GAP * (i + 0.5), LINE_SIZE, TEXT));
 }
 
 function paintCombo(side, combo) {
@@ -147,12 +150,12 @@ function paintCall(side, call) {
 }
 
 // still: reduced motion is asked for, so it neither shrinks into place nor grows
-function paintAnnouncement({ line, age, left }, still) {
+function paintAnnouncement({ line, age, left }, y, still) {
   const early = still ? 0 : Math.max(0, 1 - age / POP_TICKS);
   const scale = 1 + (POP_FROM - 1) * early * early;
   ctx.save();
   ctx.globalAlpha = Math.min(1, left / FADE_TICKS);
-  ctx.translate(W / 2, LINE_Y);
+  ctx.translate(W / 2, y);
   ctx.scale(scale, scale);
   mkText(line.text, 0, 0, ANNOUNCE_SIZE, 'gold');
   ctx.restore();
@@ -257,7 +260,7 @@ export function createHud(canvas) {
     combos.forEach((hits, i) => paintCombo(SIDES[i], hits));
     calls.forEach((call, i) => paintCall(SIDES[i], call));
     if (arrow) paintArrow(arrow);
-    if (announced && !isCloseUp) paintAnnouncement(announced, still);
+    if (announced && !isCloseUp) paintAnnouncement(announced, placeAnnouncement(training?.length ?? 0), still);
     cutIn.cards.forEach(card => paintCard(card, portraits[card.fighter]));
     paintSaid(said, still);
     if (clash) paintClash(clash, names);

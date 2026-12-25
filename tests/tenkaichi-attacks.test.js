@@ -12,7 +12,7 @@ import { createRandom } from '../src/tenkaichi/sim/random.js';
 import { spawnShot } from '../src/tenkaichi/sim/shots.js';
 import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import {
-  BODY_RADIUS, COMBO_DAMAGE, ENERGY_COSTS, MAX_ENERGY, MAX_HEALTH, PERFECT_REPEAT, PERFECT_TICKS, SHOVE,
+  BODY_RADIUS, COMBO_DAMAGE, ENERGY_COSTS, GET_UP_TICKS, MAX_ENERGY, MAX_HEALTH, PERFECT_REPEAT, PERFECT_TICKS, SHOVE,
   SMASH_HOLD_TICKS, THROW, THROW_PRESS_WINDOW, VANISH,
 } from '../src/tenkaichi/sim/tuning.js';
 import { createReplay, createSeededMatch, createTape, recordTape, stepFromTape } from '../src/tenkaichi/scenes/replay.js';
@@ -223,6 +223,76 @@ test('a blast is not had on one who is too far off for it', () => {
   assert.deepStrictEqual([a.attack.name, a.energy > ENERGY_COSTS.blast], ['jab', true]);
 });
 
+// a combo under way on a second fighter who cannot do anything about it
+function holdHelpless(match, ticks = 120) {
+  const [a, b] = match.fighters;
+  enter(b, 'stunned');
+  b.stun = ticks;
+  a.combo = { hits: 1, damage: 2 };
+}
+
+test('the shot button in a blow that has not landed yet does nothing, though the combo has', () => {
+  const match = duel();
+  const [a] = match.fighters;
+  landJab(match);
+  tick(match, PUNCH);
+  until(match, () => a.attack.name === 'cross');
+  const { energy } = a;
+  tick(match, SHOT);
+  assert.deepStrictEqual([a.attack.name, a.energy], ['cross', energy]);
+});
+
+test('a combo has one blast, and the next combo has its own', () => {
+  const match = duel();
+  const [a, b] = match.fighters;
+  landJab(match);
+  tick(match, SHOT);
+  until(match, () => a.attack?.name === 'blast' && a.attack.hasHit);
+  enter(b, 'stunned');
+  b.stun = 120;
+  until(match, () => a.state === 'idle');
+  b.pos = { ...a.pos, z: a.pos.z + TOUCH };
+  landJab(match);
+  const { energy } = a;
+  tick(match, SHOT);
+  assert.deepStrictEqual([a.attack.name, a.energy], ['jab', energy]);
+
+  until(match, () => a.state === 'idle' && b.state === 'idle');
+  b.pos = { ...a.pos, z: a.pos.z + TOUCH };
+  landJab(match);
+  tick(match, SHOT);
+  assert.strictEqual(a.attack.name, 'blast');
+});
+
+test('a chase blow that has not landed cannot be turned into a blast, so it can still be replied to', () => {
+  const match = duel({ height: 5 });
+  const [a, b] = match.fighters;
+  enter(b, 'tumble');
+  a.combo = { hits: 1, damage: 2 };
+  startAttack(a, 'attack', 'chaseHit');
+  tick(match, SHOT);
+  assert.strictEqual(a.attack.name, 'chaseHit');
+  hold(match, MOVES.chaseHit.startup - 3);
+  const events = [...tick(match, IDLE_INPUT, TAP_BLOCK), ...hold(match, 3)];
+  assert.ok(listTypes(events).includes('replied'));
+});
+
+test('a blast on the tick they get up or land does not depend on which fighter asks', () => {
+  for (const attacker of [0, 1]) {
+    for (const [state, ticks, expected] of [['getUp', GET_UP_TICKS - 1, 'jab'], ['tumble', 5, 'blast']]) {
+      const match = duel();
+      const me = match.fighters[attacker], foe = match.fighters[1 - attacker];
+      startAttack(me, 'attack', 'jab');
+      Object.assign(me.attack, { hasHit: true, tick: 8 });
+      me.combo = { hits: 1, damage: 2 };
+      enter(foe, state);
+      foe.stateTicks = ticks;
+      step(match, attacker === 0 ? [SHOT, IDLE_INPUT] : [IDLE_INPUT, SHOT]);
+      assert.strictEqual(me.attack?.name, expected, `${state}, fighter ${attacker}`);
+    }
+  }
+});
+
 test('a blast does no more than the combo has room for', () => {
   const match = duel();
   const [a, b] = match.fighters;
@@ -374,6 +444,58 @@ test('pressed further apart, they are a jab or a shot as before', () => {
   hold(shot, THROW_PRESS_WINDOW, press({ shotHeld: true }));
   tick(shot, press({ melee: true, shotHeld: true }));
   assert.strictEqual(shot.fighters[0].state, 'shotAim');
+});
+
+test('inside a combo, with the jab not yet landed, either order of the two is a throw', () => {
+  for (let apart = 1; apart <= THROW_PRESS_WINDOW; apart++) {
+    for (const [first, second] of [[PUNCH, SHOT], [SHOT, PUNCH]]) {
+      const match = duel();
+      holdHelpless(match);
+      const events = [...tick(match, first), ...hold(match, apart - 1)];
+      events.push(...tick(match, second), ...hold(match, THROW.startup + 2));
+      const what = `${apart} apart, punch ${first.melee ? 'first' : 'second'}`;
+      assert.ok(listTypes(events).includes('grabbed') && !listTypes(events).includes('blasted'), what);
+    }
+  }
+});
+
+test('punch first, a throw reaches no further than with both at once', () => {
+  for (let apart = 0; apart <= THROW_PRESS_WINDOW; apart++) {
+    for (const [reach, isGrabbed] of [[THROW.reach - 0.05, true], [THROW.reach + 0.1, false]]) {
+      const match = duel({ gap: MIN_GAP + reach });
+      const events = apart === 0 ? [...tick(match, BOTH)] : [...tick(match, PUNCH), ...hold(match, apart - 1), ...tick(match, SHOT)];
+      events.push(...hold(match, THROW.startup + 2));
+      assert.strictEqual(listTypes(events).includes('grabbed'), isGrabbed, `${apart} apart at ${reach} m`);
+    }
+  }
+});
+
+test('a jab still closes in from as far as it lunges', () => {
+  const match = duel({ gap: MIN_GAP + MOVES.jab.lunge - 0.01 });
+  tick(match, PUNCH);
+  hold(match, MOVES.jab.startup + MOVES.jab.active);
+  assert.strictEqual(match.fighters[1].health, MAX_HEALTH - MOVES.jab.damage);
+});
+
+test('the small shot that is paid back does not fill the bar past full', () => {
+  const match = duel({ gap: RANGE });
+  const [a] = match.fighters;
+  tick(match, press({ shot: true }));
+  tick(match);
+  assert.strictEqual(a.attack.name, 'smallShot');
+  a.energy = MAX_ENERGY;
+  tick(match, PUNCH);
+  assert.deepStrictEqual([a.state, a.energy], ['throw', MAX_ENERGY]);
+});
+
+test('a combo that a broken throw ends is still the last one', () => {
+  const match = duel();
+  const [a] = match.fighters;
+  holdHelpless(match);
+  a.combo = { hits: 3, damage: 6 };
+  grab(match);
+  tick(match, IDLE_INPUT, BOTH);
+  assert.deepStrictEqual([a.combo.hits, a.lastCombo], [0, { hits: 3, damage: 6 }]);
 });
 
 test('a throw beats a guard, held or freshly tapped', () => {

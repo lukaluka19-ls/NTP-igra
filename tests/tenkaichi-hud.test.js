@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
-import { createComboBoard, createShoutBoard, fillSegments, formatClock, locateArrow } from '../src/tenkaichi/view/hudReadouts.js';
+import {
+  boxTrainingPanel, createComboBoard, createShoutBoard, fillSegments, formatClock, locateArrow, placeAnnouncement,
+} from '../src/tenkaichi/view/hudReadouts.js';
 
 test('health fills three segments of 50, the first one last to empty', () => {
   assert.deepStrictEqual(fillSegments(150), [1, 1, 1]);
@@ -33,6 +35,16 @@ test('a move that reports it came off calls out its words over its own side, if 
   const cheer = (fighter, ability) => board.show([{ type: 'cheer', fighter, ability }], [], 1);
   assert.deepStrictEqual(cheer(1, 'chair'), [null, null]);
   assert.deepStrictEqual(cheer(1, 'probaj'), [null, 'SIUUUU!']);
+});
+
+const TALLEST_LINE = 100;    // the announcer's line as it comes in, at its largest
+
+test('the announcer stays clear of the training panel, however many lines it has', () => {
+  for (const lines of [3, 6]) {
+    const top = placeAnnouncement(lines) - TALLEST_LINE / 2;
+    assert.ok(top >= boxTrainingPanel(lines).bottom, `${lines} lines: the line reaches up to ${top}`);
+  }
+  assert.strictEqual(placeAnnouncement(0), 224);
 });
 
 const SCREEN = { width: 1280, height: 720 };

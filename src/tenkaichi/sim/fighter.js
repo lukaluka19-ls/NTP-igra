@@ -38,6 +38,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
     combo: { hits: 0, damage: 0 },    // landed since the opponent last had control
     lastCombo: null,                  // the one before that, for the training read-out
     comboDrain: 0,                    // what the burns of the combo take on top of that
+    hasBlasted: false,                // the one blast of the combo is spent
   };
 }
 
@@ -48,6 +49,12 @@ export function enter(fighter, state) {
 export function startAttack(fighter, state, name, { isHeld = false, power = 0 } = {}) {
   enter(fighter, state);
   fighter.attack = { name, tick: 0, power, isHeld, hasHit: false };
+}
+
+// the combo, with what goes by it, is over
+export function endCombo(fighter) {
+  if (fighter.combo.hits > 0) fighter.lastCombo = fighter.combo;
+  Object.assign(fighter, { combo: { hits: 0, damage: 0 }, comboDrain: 0, chases: 0, hasBlasted: false });
 }
 
 // standing on the ground or hanging in the air; the movement names it better afterwards

@@ -12,7 +12,7 @@ const BLOW = { reach: 0.3, lunge: 2, lungeSpeed: perTick(30), push: perTick(6), 
 const STRING_BLOW = { ...BLOW, smashes: true };
 
 export const MOVES = Object.freeze({
-  jab:   { ...STRING_BLOW, startup: 4, active: 3, recovery: 14, damage: 2, stun: 18, next: 'cross' },
+  jab:   { ...STRING_BLOW, lungeSpeed: CHASE_SPEED, startup: 4, active: 3, recovery: 14, damage: 2, stun: 18, next: 'cross' },
   cross: { ...STRING_BLOW, startup: 5, active: 3, recovery: 15, damage: 2, stun: 18, next: 'hook' },
   hook:  { ...STRING_BLOW, startup: 5, active: 4, recovery: 16, damage: 2, stun: 20, guardDamage: 10, next: 'kick' },
   kick:  { ...BLOW, startup: 7, active: 4, recovery: 18, damage: 3, launch: perTick(15), guardDamage: 14, blockstun: 16 },

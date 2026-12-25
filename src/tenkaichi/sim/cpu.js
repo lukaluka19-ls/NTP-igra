@@ -359,7 +359,7 @@ function answerBuild(mind, { foe }) {
 
 // a combo of its own that has landed is now and then ended with the blast: decided once for each
 function answerCombo(mind, { me, foe, reach }) {
-  const hasLanded = me.state === 'attack' && me.combo.hits > 0 && me.attack.name !== 'blast';
+  const hasLanded = me.state === 'attack' && me.attack.hasHit && me.combo.hits > 0 && !me.hasBlasted;
   const isHad = me.energy >= ENERGY_COSTS.blast && !mind.isSaving && reach <= MOVES.blast.lunge && STATES[foe.state].helpless;
   const isNew = hasLanded && isHad && !mind.isComboSeen;
   mind.isComboSeen = me.combo.hits > 0 && (mind.isComboSeen || hasLanded);

@@ -89,10 +89,9 @@ function countSupers(seed, abilities) {
 }
 
 test('the computer gets every fighter\'s super off, at least twice in five matches', () => {
-  const seeds = SEEDS.slice(0, 6);
   for (const { signature, superAbility } of CHARACTERS) {
-    const casts = seeds.reduce((sum, seed) => sum + countSupers(seed, { signature, super: superAbility }), 0);
-    const share = casts / (2 * seeds.length);    // for each fighter in each match
+    const casts = MANY_SEEDS.reduce((sum, seed) => sum + countSupers(seed, { signature, super: superAbility }), 0);
+    const share = casts / (2 * MANY_SEEDS.length);    // for each fighter in each match
     assert.ok(share >= 0.4, `${superAbility}: ${share.toFixed(2)} a match`);
   }
 });

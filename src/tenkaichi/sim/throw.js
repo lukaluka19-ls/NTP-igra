@@ -6,7 +6,7 @@
 
 import { aheadOf, isInFront, measureReach, MIN_GAP } from './body.js';
 import { canHold, drop } from './casting.js';
-import { enter, startAttack } from './fighter.js';
+import { endCombo, enter, startAttack } from './fighter.js';
 import { push, report, strike, stun } from './hits.js';
 import { lengthOf } from './moves.js';
 import { carry } from './movement.js';
@@ -74,7 +74,7 @@ function breakApart(match, first, second, breaker) {
   [first, second].forEach(fighter => {
     if (fighter.state === 'held') drop(fighter, match.arena);
     stun(fighter, THROW.breakStun);
-    Object.assign(fighter, { combo: { hits: 0, damage: 0 }, comboDrain: 0, chases: 0 });
+    endCombo(fighter);
     pushOffRocks(fighter.pos, match.arena.rocks);
   });
   push(first, second, THROW.breakSpeed);

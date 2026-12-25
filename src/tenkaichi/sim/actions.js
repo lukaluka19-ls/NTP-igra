@@ -43,9 +43,10 @@ const ACTIONS = Object.freeze({
   ko: () => {},
 });
 
-// pending: where the blows and grabs of a move are left, to be settled when both have acted
-export function act(match, fighter, opponent, input, pending) {
-  ACTIONS[fighter.state](fighter, opponent, input, match, pending);
+// pending: where the blows and grabs of a move are left, to be settled when both have acted.
+// foeBefore: { state }, the opponent's as it was before either acted
+export function act(match, fighter, opponent, input, pending, foeBefore) {
+  ACTIONS[fighter.state](fighter, opponent, input, match, pending, foeBefore);
 }
 
 // what has to be remembered of the buttons in every state
@@ -112,25 +113,27 @@ function recoverThrow(fighter, opponent, input, match) {
   if (isThrowOver(fighter.attack)) release(fighter, opponent, input, match);
 }
 
-// a jab begun a moment ago by the first of the two presses, outside a combo, is still a throw
-const isJabJustBegun = ({ attack, combo }) => attack.name === 'jab' && attack.tick <= THROW_PRESS_WINDOW && combo.hits === 0;
+// a jab begun a moment ago by the first of the two presses is still a throw: it cannot have landed yet
+const isJabJustBegun = ({ attack }) => attack.name === 'jab' && attack.tick <= THROW_PRESS_WINDOW;
 
 const tryThrowFromJab = (fighter, input, match) => isJabJustBegun(fighter) && tryThrow(match.tick, fighter, input);
 
-// The point-blank blast: the shot button once a blow of the combo has landed, on one still near enough
-function tryBlast(fighter, opponent, input) {
+// The point-blank blast: the shot button in a blow of a combo that has landed, on one still near enough.
+// A combo has one
+function tryBlast(fighter, opponent, input, foeBefore) {
   const blast = MOVES.blast;
-  const isAsked = input.shot && fighter.combo.hits > 0 && fighter.attack.name !== 'blast';
+  const isAsked = input.shot && fighter.attack.hasHit && fighter.combo.hits > 0 && !fighter.hasBlasted;
   if (!isAsked || fighter.energy < ENERGY_COSTS.blast) return false;
-  const isThere = canBeHit(opponent, blast) && measureReach(fighter, opponent) <= blast.lunge && isInFront(fighter, opponent);
+  const isThere = canBeHit(foeBefore, blast) && measureReach(fighter, opponent) <= blast.lunge && isInFront(fighter, opponent);
   if (!isThere) return false;
   fighter.energy -= ENERGY_COSTS.blast;
+  fighter.hasBlasted = true;
   startAttack(fighter, 'attack', 'blast');
   return true;
 }
 
-function followUp(fighter, opponent, input, match) {
-  if (tryThrowFromJab(fighter, input, match) || tryBlast(fighter, opponent, input)) return;
+function followUp(fighter, opponent, input, match, pending, foeBefore) {
+  if (tryThrowFromJab(fighter, input, match) || tryBlast(fighter, opponent, input, foeBefore)) return;
   if (tryChaseAfterHit(fighter, opponent, input)) return;
   const { name, tick, isHeld } = fighter.attack;
   const move = MOVES[name];
@@ -158,8 +161,8 @@ function chargeSmash(fighter, opponent, input) {
   if (way) fighter.attack.way = way;
 }
 
-function finishSmash(fighter, opponent, input, match) {
-  if (tryBlast(fighter, opponent, input) || tryChaseAfterHit(fighter, opponent, input)) return;
+function finishSmash(fighter, opponent, input, match, pending, foeBefore) {
+  if (tryBlast(fighter, opponent, input, foeBefore) || tryChaseAfterHit(fighter, opponent, input)) return;
   if (fighter.attack.tick >= lengthOf(MOVES.smash)) release(fighter, opponent, input, match);
 }
 
@@ -204,7 +207,7 @@ function chargeShot(fighter, opponent, input) {
 function tryThrowFromShot(fighter, input, match) {
   const { name, tick } = fighter.attack;
   if (name !== 'smallShot' || tick > THROW_PRESS_WINDOW || !tryThrow(match.tick, fighter, input)) return false;
-  fighter.energy += ENERGY_COSTS.smallShot;
+  fighter.energy = Math.min(MAX_ENERGY, fighter.energy + ENERGY_COSTS.smallShot);
   return true;
 }
 

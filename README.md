@@ -54,7 +54,7 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 Ways to attack, and to get out of one:
 
 - **Aimed smash.** Let a smash go holding up to launch them upwards, down to slam them into the ground (they bounce), or left or right to send them sideways. Every one of them can be chased.
-- **Point-blank blast.** Once a punch of a combo has landed, press shot to end it with a blast. It counts towards the combo's damage limit; without the energy the press does nothing.
+- **Point-blank blast.** As a punch or kick of a combo lands, press shot to end it with a blast, once a combo. It counts towards the combo's damage limit; without the energy the press does nothing.
 - **Vanish.** Timed like a parry, but with left or right held: you reappear at their side and they are open for a moment. Without a direction it is still a parry.
 - **Throw.** It goes through a guard. It misses anyone flying, lying down or out of reach, and a miss leaves you open. Caught, press punch and shot at once to break out.
 

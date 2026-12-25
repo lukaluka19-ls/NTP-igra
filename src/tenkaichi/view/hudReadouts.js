@@ -176,6 +176,21 @@ export function createTrainingBoard() {
   return { show, clear };
 }
 
+const TRAINING_TOP = 80, TRAINING_PADDING = 4;
+export const TRAINING_LINE_GAP = 23;
+
+// where the lines of the training read-out stand, under its name
+export function boxTrainingPanel(lineCount) {
+  const height = lineCount * TRAINING_LINE_GAP + TRAINING_PADDING * 2;
+  return { top: TRAINING_TOP, bottom: TRAINING_TOP + height, firstLine: TRAINING_TOP + TRAINING_PADDING, height };
+}
+
+const ANNOUNCE_Y = 224, ANNOUNCE_ROOM = 54;    // half the height of the line as it comes in, and a little air
+
+// the middle of the announcer's line: lower when the training read-out reaches down to it
+export const placeAnnouncement = lineCount => (lineCount === 0 ? ANNOUNCE_Y
+  : Math.max(ANNOUNCE_Y, boxTrainingPanel(lineCount).bottom + ANNOUNCE_ROOM));
+
 // how far along (x, y) from the middle of the picture the edge of the box is
 function reachEdge(x, y, { left, right, top, bottom }, { width, height }) {
   const across = x > 0 ? (right - width / 2) / x : (left - width / 2) / x;

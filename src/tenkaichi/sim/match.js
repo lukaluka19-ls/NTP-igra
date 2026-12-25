@@ -8,7 +8,7 @@ import { cure, feelInput, wearAilments } from './ailments.js';
 import { isInFront, measureReach } from './body.js';
 import { advanceClash, endClash, startClash } from './clash.js';
 import { createPending, freeHeld, lingerThings, settleGrabs, wadeAll } from './casting.js';
-import { createFighter, enter } from './fighter.js';
+import { createFighter, endCombo, enter } from './fighter.js';
 import { canBeHit, dropDead, findBlows, landBlows, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { accelerate, coast, face, fly, home, keepHeading, rush, separate, steer, storeVelocity } from './movement.js';
@@ -21,6 +21,7 @@ import { advanceThrows, findThrows, landThrows } from './throw.js';
 import { practise } from './training.js';
 import {
   ARENA_RADIUS, CEILING, CHASE_SPEED, DOOM_TICK_EVERY, DOOM_WARNING, GUARD_REFILL, MATCH_TICKS, MAX_GUARD, START_GAP,
+  THROW_PRESS_WINDOW,
 } from './tuning.js';
 
 // abilities: for each fighter { signature, super }, the keys of their moves, as the caller's roster has them
@@ -59,11 +60,7 @@ function wearOff(fighter, tick) {
 
 // a combo, and the chases in it, are over once the other one has control again
 function forgetCombo([fighter, opponent]) {
-  if (STATES[opponent.state].helpless) return;
-  if (fighter.combo.hits > 0) fighter.lastCombo = fighter.combo;
-  fighter.combo = { hits: 0, damage: 0 };
-  fighter.comboDrain = 0;
-  fighter.chases = 0;
+  if (!STATES[opponent.state].helpless) endCombo(fighter);
 }
 
 // The grabs and blows of the moves are settled once both have acted, so that two on the same tick trade,
@@ -71,7 +68,8 @@ function forgetCombo([fighter, opponent]) {
 // grabs go first: a blow of the one who is taken lands all the same. Returns what settleGrabs does
 function actBoth(match, inputs) {
   const pairs = pairUp(match.fighters), pending = createPending();
-  pairs.forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i], pending));
+  const before = match.fighters.map(({ state }) => ({ state }));    // for what must not depend on who acts first
+  pairs.forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i], pending, before[1 - i]));
   pairs.forEach(forgetCombo);
   const cutOff = settleGrabs(match, pending.grabs);
   pending.blows.forEach(blow => strikeBody(match, ...blow));
@@ -85,11 +83,14 @@ function limitInput(fighter, input) {
   return { ...IDLE_INPUT, x: input.x * control, y: input.y * control, z: input.z * control };
 }
 
+// while a jab can still turn into a throw it stays put, or the throw would reach further than it should
+const mayBecomeThrow = ({ name, tick }) => name === 'jab' && tick < THROW_PRESS_WINDOW;
+
 // a blow that is still to land closes in on a body in front and near enough
 function canLunge(fighter, opponent) {
   const { attack } = fighter;
   const blow = MOVES[attack.name];
-  const isComing = !attack.hasHit && attack.tick < blow.startup + blow.active;
+  const isComing = !attack.hasHit && !mayBecomeThrow(attack) && attack.tick < blow.startup + blow.active;
   const isNear = measureReach(fighter, opponent) <= blow.lunge;
   return isComing && isNear && canBeHit(opponent, blow) && isInFront(fighter, opponent);
 }

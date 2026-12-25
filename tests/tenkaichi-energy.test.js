@@ -626,6 +626,7 @@ test('the same seed and inputs give an identical fight, clear of each other and 
       assert.ok(Math.hypot(b.pos.x - a.pos.x, rise, b.pos.z - a.pos.z) >= MIN_GAP - 0.05, `overlap, seed ${seed}`);
       for (const fighter of match.fighters) {
         assert.ok(Object.values(fighter.pos).every(Number.isFinite) && fighter.energy >= 0 && fighter.energy <= MAX_ENERGY);
+        if (fighter.state === 'held') continue;    // rocks do not stop one held; they are put out on release
         for (const rock of match.arena.rocks.filter(found => found.health > 0)) {
           assert.ok(measureClearance(fighter, rock) >= -0.05, `in a rock, seed ${seed}, tick ${match.tick}`);
         }
