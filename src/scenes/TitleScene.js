@@ -17,11 +17,18 @@ import { SEL } from '../state/selectionState.js';
 import { supportsWebGL2 } from '../tenkaichi/view/renderer.js';
 import { registerScene, changeScene } from './registry.js';
 
-const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 }, training: { x: W / 2 - 360, y: 599, w: 200, h: 52 }, fight3d: { x: W / 2 - 580, y: 599, w: 200, h: 52 } };
+const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 }, training: { x: W / 2 - 360, y: 599, w: 200, h: 52 }, edition: { x: W / 2 - 580, y: 599, w: 200, h: 52 } };
 
-// the 3D mode loads files, so it needs a web address; it has no touch controls yet
+// the 3D game loads files, so it needs a web address; it has no touch controls yet
 let offers3d = null;
 const can3d = () => (offers3d ??= location.protocol !== 'file:' && !isTouchDevice() && supportsWebGL2());
+
+// where both can run, the 2D classic game is a switch away, and stays chosen while the page is open
+let prefersClassic = false;
+const opens3d = () => can3d() && !prefersClassic;
+const nameOtherEdition = () => (prefersClassic ? '3D GAME' : '2D CLASSIC');
+
+const HELP_BESIDE_3D = 'These are the controls of the 2D classic game. The 3D game lists its own on its pause screen: press P or Esc during a fight.';
 
 // drawn once into a cached image (redrawn only when the layers are), so it costs nothing per frame
 const TITLE = { img: null, backdrop: null };
@@ -29,8 +36,8 @@ const TITLE = { img: null, backdrop: null };
 // the title-screen keys that have no button; phones have no keys to press
 function paintOptionKeys() {
   if (isTouchDevice()) return;
-  const fight3d = can3d() ? '3  3D fight   ·   ' : '';
-  plainText(`${fight3d}P  Help and controls   ·   M  Music on / off   ·   V  Voice on / off`, W / 2, 692, 20, '#fff');
+  const edition = can3d() ? `2  ${prefersClassic ? '3D game' : '2D classic'}   ·   ` : '';
+  plainText(`${edition}P  Help and controls   ·   M  Music on / off   ·   V  Voice on / off`, W / 2, 692, 20, '#fff');
 }
 
 function paintTitleImage() {
@@ -44,6 +51,7 @@ function paintTitleImage() {
     mkText('NTP', W / 2, 262, 200, 'gold');
     ctx.restore();
     mkText('FIGHTING CHAMPIONSHIP', W / 2, 395, 70, 'red');
+    if (prefersClassic) mkText('2D CLASSIC', W / 2, 555, 34, 'gold');
     paintOptionKeys();
     plainText(`v${version}`, W - 16, 692, 16, '#fff', 'right');
     setContext(previous);
@@ -63,13 +71,13 @@ function toggleVoice() {
 function openSelect(training) {
   SEL.training = training;
   sfx('gong');
-  changeScene('select');
+  changeScene(opens3d() ? 'select3d' : 'select');
 }
 
-function open3dSelect() {
-  SEL.training = false;
-  sfx('gong');
-  changeScene('select3d');
+function switchEdition() {
+  prefersClassic = !prefersClassic;
+  TITLE.img = null;
+  sfx('tick');
 }
 
 function titleStep() {
@@ -77,9 +85,9 @@ function titleStep() {
   if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   if (pressed.Enter || pressed.Space || clicked(TB.play)) { openSelect(false); return; }
   if (pressed.KeyT || clicked(TB.training)) { openSelect(true); return; }
-  if (can3d() && (pressed.Digit3 || clicked(TB.fight3d))) { open3dSelect(); return; }
+  if (can3d() && (pressed.Digit2 || clicked(TB.edition))) { switchEdition(); return; }
   // no buttons for these, so paintOptionKeys() lists them
-  if (pressed.KeyP) openHelp();
+  if (pressed.KeyP) openHelp(opens3d() ? HELP_BESIDE_3D : '');
   if (pressed.KeyM) toggleMusic();
   if (pressed.KeyV) toggleVoice();
 }
@@ -92,7 +100,7 @@ function renderTitle() {
   ctx.drawImage(TITLE.img, 0, 0, W, H);
   drawButton(TB.play, 'PLAY', 52, true);
   drawButton(TB.training, 'TRAINING', 30);
-  if (can3d()) drawButton(TB.fight3d, '3D FIGHT', 30);
+  if (can3d()) drawButton(TB.edition, nameOtherEdition(), 26);
 }
 
 registerScene('title', { enter: enterTitle, update: titleStep, render: renderTitle });

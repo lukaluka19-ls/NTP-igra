@@ -311,8 +311,8 @@ const webAddress = search => ({ protocol: 'https:', host: 'ntp.example', search,
 const quiet = { console: { ...console, error: () => {} } };
 
 // the select screen builds its buttons when first opened, so they are caught as it appends them
-function press3d(game) {
-  game.emit('keydown', { code: 'Digit3', key: '3' });
+function pressPlay(game) {
+  game.emit('keydown', { code: 'Enter', key: 'Enter' });
   game.sandbox.__step(1);
 }
 
@@ -326,7 +326,7 @@ function openSelect(search = '', browser = {}) {
     if (tag === 'input') radios.push(element);
     return element;
   };
-  if (game.sandbox.__game.scene === 'title') press3d(game);
+  if (game.sandbox.__game.scene === 'title') pressPlay(game);
   const choose = index => options[index].handlers.click({ detail: 1 });
   return { ...game, options, choose, radios };
 }
@@ -426,18 +426,10 @@ test('the benchmark asked for by the address is run once, not on the fights afte
   assert.deepStrictEqual({ ...game.sandbox.__bench }, { done: false });
   game.sandbox.__bench = null;
   game.fire('pause3dQuit', 'click');
-  press3d(game);
+  pressPlay(game);
   game.choose(indexOf(game, 'gari'));
   game.choose(indexOf(game, 'kofi'));
   assert.deepStrictEqual([scene(game), game.sandbox.__bench], ['fight3d', null]);
-});
-
-test('the title screen offers 3D without the training that 2D was last played with', () => {
-  const game = loadGame({ address: webAddress(''), globals: quiet });
-  game.sandbox.__sel.training = true;
-  game.emit('keydown', { code: 'Digit3', key: '3' });
-  game.sandbox.__step(1);
-  assert.deepStrictEqual([scene(game), game.sandbox.__sel.training], ['select3d', false]);
 });
 
 test('Escape on the select leaves for the title, and leaving any scene runs its leave', () => {

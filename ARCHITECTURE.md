@@ -1,6 +1,6 @@
 # Architecture
 
-A browser fighting game in plain JavaScript and Canvas 2D. ES modules bundled by Vite. Online play runs on Cloudflare Workers. A 3D mode is being built beside the 2D game (see "3D mode"); it draws with three.js, the only runtime dependency.
+A browser fighting game in plain JavaScript. The game PLAY and TRAINING open is in 3D (see "3D mode") and draws with three.js, the only runtime dependency. The 2D classic game beside it draws on a Canvas 2D and is what phones, disk and online play get. ES modules bundled by Vite. Online play runs on Cloudflare Workers.
 
 ```powershell
 npm install       # once
@@ -116,7 +116,9 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and clips
 
 ## 3D mode
 
-Open the game with `?3d` in the address, or use 3D FIGHT (key 3) on the title screen, which is offered on a web address with WebGL2 and no touch screen: both open the fighter select. `?3d=<fighter key>` picks who you are and goes straight into the fight against rajs, and so does `&bench` (djox unless named). A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. You fight the computer in the arena chosen on the select, among its cover; the river unless another was chosen, and `&arena=river`, `rooftop` or `random` in a `?3d` address chooses too; `&training` in the address, or the box on the pause screen, turns it into training. Choose fighters on either screen goes back to the select, training or not. Quit on the pause screen, Title on the end screen and Escape on the select return to the title; so does Escape or the gamepad's Back while there is no fight to pause (loading, an error, the benchmark's report).
+**Which game the title opens** (`scenes/TitleScene.js`). On a web address with WebGL2 and no touch screen, PLAY and TRAINING open the 3D select; from disk, on a touch screen and without WebGL2 they open the 2D select. Where both can run, 2D CLASSIC (key 2) turns the two buttons to the 2D game, and reads 3D GAME to turn them back; the choice lasts as long as the page. Online play is always 2D: the room starts its own scenes. `tests/tenkaichi-routing.test.js` covers each case.
+
+A `?3d` address opens the fighter select directly. `?3d=<fighter key>` picks who you are and goes straight into the fight against rajs, and so does `&bench` (djox unless named). A browser without WebGL2 gets the 2D game, and a 3D address joins no online room. You fight the computer in the arena chosen on the select, among its cover; the river unless another was chosen, and `&arena=river`, `rooftop` or `random` in a `?3d` address chooses too; `&training` in the address, or the box on the pause screen, turns it into training. Choose fighters on either screen goes back to the select, training or not. Quit on the pause screen, Title on the end screen and Escape on the select return to the title; so does Escape or the gamepad's Back while there is no fight to pause (loading, an error, the benchmark's report).
 
 Movement is locked on to the opponent. With no up or down, forward (and a dash) follows the line to them, height included, and ends level with them, a body short. Holding up or down as well takes you over or under: once near and clear of their body, you carry on past (`heading` holds while forward is held, also with up or down let go). Running into them stops you without pushing them, and a fighter never turns faster than `MAX_TURN`.
 

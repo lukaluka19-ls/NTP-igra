@@ -96,8 +96,9 @@ function fighterCard(character, i) {
     <span class="sg">★ ${signature.name}</span><br><span class="ds">${signature.desc}<br><i>Super:</i> ${superOf(character).name}<br><i>Fatality:</i> ${signature.fatal}</span></div></div>`;
 }
 
-function buildHelp() {
+function buildHelp(note) {
   helpBody.innerHTML = `
+    ${note ? `<p>${note}</p>` : ''}
     <div class="hcols">
       <div class="hcard"><h3>CONTROLS</h3>${movementTable()}<h3 style="margin-top:10px">GAME KEYS</h3>${systemTable()}</div>
       <div class="hcard"><h3>MOUSE COMBOS</h3>${comboTable()}</div>
@@ -111,8 +112,9 @@ function buildHelp() {
   helpBody.querySelectorAll('.fi').forEach(element => iconStyle(element, CHARS[Number(element.dataset.i)], 48, 56));
 }
 
-export function openHelp() {
-  buildHelp();
+// note: what to say above the tables, if anything
+export function openHelp(note = '') {
+  buildHelp(note);
   G.helpOpen = true;
   helpEl.classList.add('open');
   if (window.speechSynthesis) speechSynthesis.cancel();
