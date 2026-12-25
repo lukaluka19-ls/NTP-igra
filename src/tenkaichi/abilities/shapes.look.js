@@ -1,5 +1,5 @@
-// What the looks build their props from: plain solids in one colour each, joined into one mesh so
-// that a prop costs one draw call.
+// What the looks build their props from: plain solids in one colour each, joined into one mesh and
+// drawn as instances of it, so that all the copies of a prop cost one draw call.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -64,36 +64,42 @@ export function createPropPool(parts, count, finish = {}) {
   const geometry = mergeGeometries(parts);
   parts.forEach(part => part.dispose());
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, ...finish });
+  const copies = new THREE.InstancedMesh(geometry, material, count);
+  copies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  copies.castShadow = true;
+  copies.frustumCulled = false;     // they move about
+  copies.count = 0;
+  copies.visible = false;
   const object = new THREE.Group();
-  const meshes = Array.from({ length: count }, () => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.castShadow = true;
-    mesh.visible = false;
-    mesh.rotation.order = 'YXZ';
-    return mesh;
-  });
-  object.add(...meshes);
+  object.add(copies);
+  const pose = new THREE.Object3D();
+  pose.rotation.order = 'YXZ';
   let used = 0;
 
   function begin() { used = 0; }
 
   // left out when all are in use
   function place(x, y, z, pitch = 0, yaw = 0, roll = 0, size = 1) {
-    if (used === meshes.length) return;
-    meshes[used].position.set(x, y, z);
-    meshes[used].rotation.set(pitch, yaw, roll);
-    meshes[used].scale.setScalar(size);
+    if (used === count) return;
+    pose.position.set(x, y, z);
+    pose.rotation.set(pitch, yaw, roll);
+    pose.scale.setScalar(size);
+    pose.updateMatrix();
+    copies.setMatrixAt(used, pose.matrix);
     used++;
   }
 
   function end() {
-    meshes.forEach((mesh, i) => { mesh.visible = i < used; });
+    copies.count = used;
+    copies.visible = used > 0;
+    copies.instanceMatrix.needsUpdate = true;
   }
 
   function dispose() {
     object.removeFromParent();
     geometry.dispose();
     material.dispose();
+    copies.dispose();
   }
   return { object, begin, place, end, dispose };
 }

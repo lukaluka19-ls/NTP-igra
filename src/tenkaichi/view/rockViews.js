@@ -30,6 +30,8 @@ export function isHiding(eye, fighter, { pos, radius }) {
   });
 }
 
+const isHidingAny = (eye, fighters, rock) => fighters.some(fighter => isHiding(eye, fighter, rock));
+
 // the flying pieces of broken rocks, the oldest making room for the newest
 function createPieces(mesh, random) {
   const pieces = Array.from({ length: PIECES }, () => ({
@@ -116,7 +118,7 @@ export function createRockViews({ shape, pieceShape, stone, pieceStone, textures
   // one mesh shows the rock and the other has it shrunk to nothing; a broken one is in neither
   function placeRock(rock, i, eye, fighters) {
     const size = rock.health > 0 ? rock.radius : 0;
-    const isHidden = fighters.some(fighter => isHiding(eye, fighter, rock));
+    const isHidden = isHidingAny(eye, fighters, rock);
     place(solid, i, rock, isHidden ? 0 : size);
     place(ghost, i, rock, isHidden ? size : 0);
   }
@@ -128,6 +130,7 @@ export function createRockViews({ shape, pieceShape, stone, pieceStone, textures
       mesh.count = rocks.length;
       mesh.instanceMatrix.needsUpdate = true;
     }
+    ghost.visible = rocks.some(rock => isHidingAny(eye, fighters, rock));
     flying.update(ticks);
   }
 

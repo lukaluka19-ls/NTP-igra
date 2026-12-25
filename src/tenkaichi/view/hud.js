@@ -23,12 +23,12 @@ const NAME_Y = 36, NAME_SIZE = 34;
 const HEALTH_Y = 58, HEALTH_HEIGHT = 20;
 const ENERGY_Y = 90, ENERGY_HEIGHT = 14, ENERGY_MARKS = [50, 100], MARK_Y = 116;
 const STATUS_Y = 140, GUARD_BAR_X = BAR_X + 100, GUARD_BAR_WIDTH = 90, HEAL_X = BAR_X + 204;
-const VALUE_SIZE = 22, STATUS_SIZE = 19, MARK_SIZE = 14;
+const VALUE_SIZE = 22, STATUS_SIZE = 20, MARK_SIZE = 16;
 const LOW_HEALTH = 50, LOW_GUARD = 35;
 
 const CLOCK_Y = 45, CLOCK_SIZE = 40, CLOCK_WIDTH = 132;
 const TRAINING_SIZE = 30, TRAINING_WIDTH = 190;
-const LINES_Y = 80, LINE_GAP = 22, LINE_SIZE = 16, LINES_WIDTH = 290;
+const LINES_Y = 80, LINE_GAP = 23, LINE_SIZE = 18, LINES_WIDTH = 318;
 const BADGE_Y = 176, BADGE_WIDTH = 240;    // one badge; more of them share the width of the plate
 const COMBO_Y = 220, COMBO_SIZE = 38;
 const CALL_Y = 262, CALL_SIZE = 30;
@@ -36,8 +36,10 @@ const CALL_Y = 262, CALL_SIZE = 30;
 const BANNER_Y = 220, CLOSE_UP_BANNER_Y = 135, BANNER_SIZE = 90;
 const ENTRANT_Y = H - 112, ENTRANT_SIZE = 64;
 const HINT_Y = H - 48, HINT_SIZE = 22, HINT_WIDTH = 320;
-const NOTE_SIZE = 15, NOTE_GAP = 20, NOTE_WIDTH = 270;
+const NOTE_SIZE = 16, NOTE_GAP = 20, NOTE_WIDTH = 270;
 const ARROW_SIZE = 22, ARROW_LABEL_GAP = 52, ARROW_LABEL_SIZE = 20;
+const LINE_Y = 224, ANNOUNCE_SIZE = 56;
+const POP_TICKS = 9, POP_FROM = 1.8, FADE_TICKS = 16;    // the announcer's line comes in large and fades out
 
 // where things go on one side of the screen
 function createSide(isRight) {
@@ -135,6 +137,18 @@ function paintCall(side, call) {
   if (call) mkText(call, side.at(BAR_X), CALL_Y, CALL_SIZE, 'gold', side.align);
 }
 
+// still: reduced motion is asked for, so it neither shrinks into place nor grows
+function paintAnnouncement({ line, age, left }, still) {
+  const early = still ? 0 : Math.max(0, 1 - age / POP_TICKS);
+  const scale = 1 + (POP_FROM - 1) * early * early;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, left / FADE_TICKS);
+  ctx.translate(W / 2, LINE_Y);
+  ctx.scale(scale, scale);
+  mkText(line.text, 0, 0, ANNOUNCE_SIZE, 'gold');
+  ctx.restore();
+}
+
 function paintArrow({ x, y, angle, label }) {
   ctx.save();
   ctx.translate(x, y);
@@ -186,7 +200,7 @@ export function createHud(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  function paintFight({ names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash }) {
+  function paintFight({ names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash, announced, still }) {
     if (flash) paintFlash(flash);
     paintFighter(SIDES[0], names[0], vitals[0], ' · H');
     paintFighter(SIDES[1], names[1], vitals[1], '');
@@ -195,6 +209,7 @@ export function createHud(canvas) {
     combos.forEach((hits, i) => paintCombo(SIDES[i], hits));
     calls.forEach((call, i) => paintCall(SIDES[i], call));
     if (arrow) paintArrow(arrow);
+    if (announced && !isCloseUp) paintAnnouncement(announced, still);
     if (banner) mkText(banner, W / 2, isCloseUp ? CLOSE_UP_BANNER_Y : BANNER_Y, BANNER_SIZE, 'gold');
     paintNotes(notes);
   }
@@ -216,7 +231,8 @@ export function createHud(canvas) {
   // or null): the player's and the opponent's; clock: the time left as text; training: the lines shown instead of it, or null;
   // banner: a word on how it ended, or null; isCloseUp: the winner fills the middle;
   // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner;
-  // flash ({ colour, opacity }) over the whole screen, or null
+  // flash ({ colour, opacity }) over the whole screen, or null; announced ({ line, age, left }): the
+  // announcer's, or null; still: reduced motion is asked for
   const draw = shown => paintAfresh(paintFight, shown);
   // name: of who has stepped up; isOwn: whether that is the player
   const drawEntrance = shown => paintAfresh(paintEntrance, shown);

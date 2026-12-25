@@ -65,6 +65,10 @@ export function createStagedCamera(camera, floorAt = () => 0) {
     const eye = locateEye(pos, shot);
     eye.y = Math.max(eye.y, floorAt(eye.x, eye.z) + GROUND_CLEARANCE);
     camera.position.copy(eye);
+    if (camera.zoom !== 1) {    // a punch-in of the chase camera, caught half way
+      camera.zoom = 1;
+      camera.updateProjectionMatrix();
+    }
     camera.lookAt(shot.aim.clone().add(pos));
     camera.updateMatrixWorld();
   }

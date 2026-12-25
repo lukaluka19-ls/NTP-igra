@@ -30,6 +30,8 @@ import { pickPart, restAfterResult } from '../view/restAfterResult.js';
 import { findMount, findTilt } from '../view/clips.js';
 import { createAbilityViews } from '../view/abilityViews.js';
 import { createEffects } from '../view/effects.js';
+import { createHitStop } from '../view/hitStop.js';
+import { createAnnouncer } from '../view/announcer.js';
 import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
 import { createFrameClock } from '../view/frameClock.js';
 import { createHud } from '../view/hud.js';
@@ -43,7 +45,7 @@ import {
   hasEnded, listAbilities, measureLowestShare, openFlight, pickFighters, pilotFlight, readEntrance, restartFlight,
 } from './flight.js';
 import { createMatchScreens } from './matchScreens.js';
-import { announceWinner, playCues } from './soundCues.js';
+import { announceWinner, playCues, speakLine } from './soundCues.js';
 
 const byId = id => document.getElementById(id);
 const flatCanvas = byId('game'), view = byId('view3d'), hudCanvas = byId('hud3d');
@@ -60,6 +62,8 @@ const comboBoard = createComboBoard();
 const shoutBoard = createShoutBoard(ability => findLook(ability).cheer?.words);
 const trainingBoard = createTrainingBoard();
 const flashBoard = createFlashBoard(ability => findLook(ability).flash);
+const hitStop = createHitStop();
+const announcer = createAnnouncer();
 const hud = createHud(hudCanvas);
 const clock = createFrameClock();
 
@@ -164,12 +168,13 @@ function findPortrait(files, key) {
 }
 
 function buildStage(files) {
-  const { label, build, cover } = ARENAS[stage.arenaKey];
+  const { label, build, cover, dust } = ARENAS[stage.arenaKey];
   stage.arena = build(files);
   view.setAttribute('aria-label', `3D fight: ${label}`);
   stage.views = stage.characters.map(character => createFighterView(files, character));
   const abilityKeys = listAbilities(stage.characters).flatMap(({ signature, super: full }) => [signature, full]);
-  stage.effects = createEffects(cover(files), createAbilityViews(abilityKeys, key => findPortrait(files, key)));
+  const abilityViews = createAbilityViews(abilityKeys, key => findPortrait(files, key));
+  stage.effects = createEffects(cover(files), abilityViews, { dust });
   stage.arena.scene.add(...stage.views.map(fighterView => fighterView.object), stage.effects.object);
   stage.chase = createChaseCamera(camera, stage.arena.floorAt);
   stage.staged = createStagedCamera(camera, stage.arena.floorAt);
@@ -277,6 +282,7 @@ function clearBoards() {
   shoutBoard.clear();
   trainingBoard.clear();
   flashBoard.clear();
+  hitStop.clear();
 }
 
 function enterFight3d() {
@@ -336,7 +342,7 @@ function showFighters(entrance, ticks, still) {
   const { fighters, result } = stage.flight.match;
   const roles = { entrant: entrance?.index ?? null, result };
   stage.views.forEach((fighterView, i) =>
-    fighterView.show(fighters[i], ticks, result, pickPart(i, roles), fighters[1 - i], still));
+    fighterView.show(fighters[i], ticks, result, pickPart(i, roles), fighters[1 - i], still, hitStop.take(i, ticks, still)));
 }
 
 // what was drawn, for the HUD: the sim ticks since the last time, the entrance and whether close up
@@ -348,6 +354,9 @@ function drawFight() {
   const news = cues.take();
   stage.drawnTick = time;
   playCues(news, stage.characters, stage.calls);
+  news.forEach(cue => hitStop.note(cue, match.fighters));
+  const { shown: announced, spoken } = announcer.follow(match, news, ticks);
+  if (spoken) speakLine(spoken);
   showFighters(entrance, ticks, still);
   stage.benchEffect?.show(player.pos, opponent.pos, match.tick, isEffectOn(match.tick));
   news.forEach(stage.chase.react);
@@ -357,7 +366,7 @@ function drawFight() {
   stage.arena.follow(focus.copy((shown ?? player).pos));    // shadows are sharp around whoever is looked at
   drawView(stage.arena.scene, camera);
   if (news.some(cue => cue.type === 'newMatch')) clearBoards();
-  return { news, ticks, entrance, isCloseUp: Boolean(shown), flash: flashBoard.show(news, ticks, still) };
+  return { news, ticks, entrance, announced, still, isCloseUp: Boolean(shown), flash: flashBoard.show(news, ticks, still) };
 }
 
 function listNotes() {
@@ -403,7 +412,7 @@ const listTraining = ({ isTraining, fighters }) =>
 
 // during the entrance there is only the name of who has stepped up
 function drawHud(drawn) {
-  const { entrance, isCloseUp, flash } = drawn;
+  const { entrance, isCloseUp, flash, announced, still } = drawn;
   const { match } = stage.flight;
   const names = stage.characters.map(character => character.name);
   if (entrance) {
@@ -418,6 +427,8 @@ function drawHud(drawn) {
     ...listShouts(match, drawn),
     isCloseUp,
     flash,
+    announced,
+    still,
     arrow: isCloseUp ? null : findArrow(...match.fighters),
     notes: listNotes(),
   });

@@ -113,8 +113,9 @@ const WIDEST_ROCK = 1.7;                       // times its size: the widest a r
 const ROCK_LINE = 2.5;                         // higher up, rocks without shadows seem to float
 export const MOORING = { x: -16, clearance: 14 };
 
-const isInRiver = (x, z) => Math.abs(z - RIVER.z) < RIVER.halfWidth;
-const isAtMooring = (x, z) => Math.abs(x - MOORING.x) < MOORING.clearance && Math.abs(z - RIVER.z) < VALLEY / 2;
+// margin: metres of bank kept clear as well
+export const isInRiver = (x, z, margin = 0) => Math.abs(z - RIVER.z) < RIVER.halfWidth + margin;
+export const isAtMooring = (x, z) => Math.abs(x - MOORING.x) < MOORING.clearance && Math.abs(z - RIVER.z) < VALLEY / 2;
 
 // where the rocks lie: a broken ring of small ones around the fighting ground, larger ones further out
 export function placeRocks(random = createRandom(7)) {

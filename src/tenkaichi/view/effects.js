@@ -1,6 +1,6 @@
-// What the fight shows besides the bodies and the arena: shots, sparks, auras, shields and rocks.
-// What the signatures and supers draw comes from their looks. It reads the sim's match and the cues of
-// what happened since the last drawing.
+// What the fight shows besides the bodies and the arena: shots, sparks, shock rings, dust, trails,
+// auras, shields and rocks. What the signatures and supers draw comes from their looks. It reads the
+// sim's match and the cues of what happened since the last drawing.
 
 import * as THREE from 'three';
 import { findLook } from '../abilities/looks.js';
@@ -9,16 +9,22 @@ import { findShot } from '../sim/shots.js';
 import { STATES } from '../sim/states.js';
 import { BIG_CHARGE_TICKS, BODY_RADIUS, SMASH_CHARGE_TICKS } from '../sim/tuning.js';
 import { createAbilityViews } from './abilityViews.js';
+import { drawAuraFlames } from './aura.js';
+import { createBillboards } from './billboards.js';
 import { createGlows } from './glows.js';
+import { createImpacts } from './impacts.js';
 import { createSparks, pickBurst } from './sparks.js';
 import { createRockViews } from './rockViews.js';
 import { restAfterResult } from './restAfterResult.js';
+import { createTrails } from './trails.js';
+import { createWake } from './wake.js';
 
 const SIDE_COLOURS = [[0.15, 0.5, 1], [1, 0.3, 0.08]];     // the player's and the opponent's
 const SMASH_COLOUR = [1, 0.55, 0.1], HEAL_COLOUR = [0.25, 1, 0.4], STAR_COLOUR = [1, 0.85, 0.15];
 const TRAIL_DOTS = 6, TRAIL_SPACING = 1.2;                  // dots, ticks of flight between two
 const MOTES = 16, STARS = 3, EMBERS = 9;
 const HAND = { ahead: 0.75, height: 1.35 }, FIST = { ahead: 0.4, height: 1.35 };     // metres from the feet
+const BOOST_FLAMES = 0.6, DRINK_FLAMES = 0.45, SMASH_FLAMES = 0.55;                // of the full strength
 const ON_A_BODY = new Set(['hit', 'blocked', 'perfect', 'launched', 'guardBroken', 'ko']);
 
 // dots back along the way a thing came
@@ -103,39 +109,70 @@ function createShield() {
   return { mesh, follow, dispose };
 }
 
-// cover: how the arena's rocks look; abilities: the views of the two fighters' moves
-export function createEffects(cover, abilities = createAbilityViews()) {
+// the flames of each state: (fighter, colour of its side) to their colour and strength
+const STATE_FLAMES = Object.freeze({
+  charge: (fighter, colour) => [colour, 1],
+  drink: () => [HEAL_COLOUR, DRINK_FLAMES],
+  smashCharge: fighter => [SMASH_COLOUR, SMASH_FLAMES * share(fighter.stateTicks, SMASH_CHARGE_TICKS)],
+});
+
+// cover: how the arena's rocks look; abilities: the views of the two fighters' moves; ground: { dust },
+// the colour of what the arena's ground throws up
+export function createEffects(cover, abilities = createAbilityViews(), ground = {}) {
   const glows = createGlows(), sparks = createSparks(), rocks = createRockViews(cover);
+  const quads = createBillboards(), trails = createTrails();
+  const impacts = createImpacts(ground), wake = createWake(impacts);
   const shields = [createShield(), createShield()];
-  const object = new THREE.Group();
-  object.add(rocks.object, ...shields.map(shield => shield.mesh), abilities.object, glows.object);
+  const object = new THREE.Group(), flats = new THREE.Group();
+  flats.add(quads.object, trails.object);
+  object.add(rocks.object, ...shields.map(shield => shield.mesh), abilities.object, glows.object, flats);
   const spot = new THREE.Vector3(), towardsEye = new THREE.Vector3();
 
-  // a burst on a body is moved to the near side of it, where the camera sees it
+  // what happens on a body is moved to the near side of it, where the camera sees it
   function burstFor(cue, eye) {
-    // an arena's cover may burst in its own colours
-    const style = (cue.type === 'rockBroken' && cover.burst) || pickBurst(cue);
-    if (!style) return;
+    if (!cue.pos) return;    // how the match ended happens nowhere in particular
     spot.copy(cue.pos);
     if (ON_A_BODY.has(cue.type)) spot.addScaledVector(towardsEye.copy(eye).sub(spot).normalize(), BODY_RADIUS + 0.15);
-    sparks.burstAt(spot, style);
+    // an arena's cover may burst in its own colours
+    const style = (cue.type === 'rockBroken' && cover.burst) || pickBurst(cue);
+    if (style) sparks.burstAt(spot, style);
+    impacts.react(cue, spot);
   }
 
   function startAfresh() {
     sparks.clear();
     rocks.clear();
+    impacts.clear();
+    trails.clear();
   }
 
   function react(cue, match, eye) {
-    if (cue.type === 'newMatch') startAfresh();
-    if (cue.type === 'rockBroken') rocks.burst(match.arena.rocks[cue.rock]);
+    if (cue.type === 'newMatch') {
+      startAfresh();
+      return;
+    }
+    if (cue.type === 'rockBroken') {
+      const rock = match.arena.rocks[cue.rock];
+      rocks.burst(rock);
+      impacts.shatter(rock);
+    }
     burstFor(cue, eye);
   }
 
-  function showFighter(fighter, i, time) {
+  // the flames of what they are doing, and of a power-up on top of that
+  function showFlames(fighter, i, eye, time, still) {
+    const [colour, strength] = STATE_FLAMES[fighter.state]?.(fighter, SIDE_COLOURS[i]) ?? [null, 0];
+    if (colour) drawAuraFlames(quads, fighter, colour, strength, eye, time, still);
+    if (fighter.boost) drawAuraFlames(quads, fighter, findLook(fighter.boost.key).glow, BOOST_FLAMES, eye, time, still);
+  }
+
+  function showFighter(fighter, i, { time, ticks, eye, still }) {
     STATE_GLOWS[fighter.state]?.(glows, fighter, SIDE_COLOURS[i], time);
     if (fighter.boost) drawAura(glows, fighter, findLook(fighter.boost.key).glow, time);
     if (fighter.burn) drawEmbers(glows, fighter, findLook(fighter.burn.key).burnColour, time);
+    showFlames(fighter, i, eye, time, still);
+    wake.stir(fighter, time, ticks, still);
+    trails.follow(i, fighter, SIDE_COLOURS[i], ticks, eye);
     shields[i].follow(fighter);
   }
 
@@ -144,18 +181,22 @@ export function createEffects(cover, abilities = createAbilityViews()) {
   function show({ match, cues, ticks, time, camera, heads, still }) {
     cues.forEach(cue => react(cue, match, camera.position));
     glows.begin();
+    quads.begin(still ? 0 : time / 60);
     match.shots.forEach(shot => drawShot(glows, shot, abilities.shapes.has(shot.name)));
     const fighters = match.fighters.map(fighter => restAfterResult(fighter, match.result));
-    fighters.forEach((fighter, i) => showFighter(fighter, i, time));
+    const scene = { time, ticks, eye: camera.position, still };
+    fighters.forEach((fighter, i) => showFighter(fighter, i, scene));
     abilities.show({ match, fighters, heads, glows, camera, time, still });
     sparks.draw(glows, ticks);
+    impacts.draw(quads, ticks);
     glows.end();
+    quads.end();
     rocks.show(match.arena.rocks, camera.position, match.fighters, ticks);
   }
 
   function dispose() {
     object.removeFromParent();
-    [glows, rocks, abilities, ...shields].forEach(owned => owned.dispose());
+    [glows, quads, trails, rocks, abilities, ...shields].forEach(owned => owned.dispose());
   }
   return { object, show, dispose };
 }

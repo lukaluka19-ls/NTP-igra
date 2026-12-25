@@ -153,8 +153,7 @@ export function createBoards() {
 }
 
 // a bright band round the top of some buildings, and round the tower itself some floors down
-export function createCrowns(buildings) {
-  const sheet = createSheet();
+export function addCrowns(sheet, buildings) {
   for (const { x, z, width, depth, top, crown } of buildings.filter(building => building.crown)) {
     const halfX = width / 2 + 0.1, halfZ = depth / 2 + 0.1;
     const corners = [[x - halfX, z + halfZ], [x + halfX, z + halfZ], [x + halfX, z - halfZ], [x - halfX, z - halfZ]];
@@ -164,7 +163,6 @@ export function createCrowns(buildings) {
     });
   }
   for (const [y, colour] of [[-3, CROWNS[1]], [-31, CROWNS[0]]]) addBand(sheet, ROOF_RADIUS + 0.15, y, colour);
-  return new THREE.Mesh(sheet.build(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
 }
 
 function addBand(sheet, radius, y, colour) {
@@ -267,18 +265,20 @@ export function createBeams() {
   const material = new THREE.MeshBasicMaterial({
     vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
-  const meshes = BEAM_FOOTS.map(({ bearing, radius, y }) => {
-    const beam = new THREE.Mesh(geometry, material);
-    const { x, z } = onBearing(bearing, radius);
-    beam.position.set(x, y, z);
-    return beam;
-  });
+  const mesh = new THREE.InstancedMesh(geometry, material, BEAM_FOOTS.length);    // both in one draw call
+  mesh.frustumCulled = false;       // they sweep, and its bounds would be those of where they first stood
+  const beam = new THREE.Object3D();
 
   function sweep(seconds) {
-    meshes.forEach((beam, i) => {
+    BEAM_FOOTS.forEach(({ bearing, radius, y }, i) => {
+      const { x, z } = onBearing(bearing, radius);
+      beam.position.set(x, y, z);
       beam.rotation.set(0.22 * Math.sin(seconds * 0.17 + i * 2), 0, 0.42 * Math.sin(seconds * 0.23 + i * 4));
+      beam.updateMatrix();
+      mesh.setMatrixAt(i, beam.matrix);
     });
+    mesh.instanceMatrix.needsUpdate = true;
   }
   sweep(0);
-  return { meshes, sweep };
+  return { mesh, sweep };
 }

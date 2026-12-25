@@ -205,8 +205,7 @@ export function createRoofPlant() {
 const STUDS = 72, POSTS = 24;
 
 // a line of light round the fighting ground, studs beyond it and a neon rail along the parapet
-export function createRoofLights() {
-  const sheet = createSheet();
+export function addRoofLights(sheet) {
   paintRing(sheet, { inner: ARENA_RADIUS + 0.25, outer: ARENA_RADIUS + 0.55, colours: [CYAN], pieces: SEGMENTS, y: LAMP_Y });
   paintRing(sheet, { inner: PARAPET.inner + 0.5, outer: PARAPET.inner + 0.8, colours: [PINK], pieces: SEGMENTS, y: PARAPET.height + 0.02 });
   for (let i = 0; i < STUDS; i++) {
@@ -218,5 +217,4 @@ export function createRoofLights() {
     sheet.quad([locateRound(face, from, 0.25), locateRound(face, to, 0.25), locateRound(face, to, 0.85), locateRound(face, from, 0.85)],
       { colour: i % 2 ? AMBER : CYAN });
   }
-  return new THREE.Mesh(sheet.build(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
 }

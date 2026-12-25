@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { createGround, createRocks, heightAt, LAND_REACH, RIVER } from './riverLand.js';
+import { createTrees } from './riverTrees.js';
 import { createSplav } from './splav.js';
 import { createSun } from './sunlight.js';
 
@@ -107,7 +108,7 @@ export function buildRiver(files) {
   const sun = createSun(SUN_IN_SKY_FILE.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), SKY_TURN));
   const water = createWater();
   const ripples = water.material.normalMap;
-  scene.add(sun.light, sun.light.target, createGround(files), water, createRocks(files), createSplav());
+  scene.add(sun.light, sun.light.target, createGround(files), water, createRocks(files), createTrees(), createSplav());
 
   function setDetail({ shadowMap, anisotropy }) {
     sun.resizeShadow(shadowMap);

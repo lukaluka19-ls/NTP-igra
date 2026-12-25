@@ -121,10 +121,11 @@ function createPivot(body) {
 
   let size = 1;
   // carried: how one held is turned and tipped, which is not eased, as it may go round and round
-  function place({ pos, yaw, boost }, { pitch, roll }, spin, carried, lift, seconds) {
+  function place({ pos, yaw, boost }, { pitch, roll }, spin, carried, lift, seconds, shudder) {
     size = THREE.MathUtils.damp(size, boost?.size ?? 1, GROWING, seconds);
     pivot.scale.setScalar(size);
-    pivot.position.set(pos.x, pos.y + HIP_HEIGHT * size + lift, pos.z);    // the feet stay where they are
+    // the feet stay where they are, but for a shudder from side to side on a blow
+    pivot.position.set(pos.x + Math.cos(yaw) * shudder, pos.y + HIP_HEIGHT * size + lift, pos.z - Math.sin(yaw) * shudder);
     pivot.rotation.set(pitch + carried.pitch, yaw + spin + carried.yaw, roll);
   }
   return { pivot, place };
@@ -153,15 +154,19 @@ export function createFighterView(files, character) {
 
   // fighter: its sim data; ticks: how many sim ticks passed since the last call; result: the match's;
   // part: theirs outside the fight, as pickPart names it; other: the other fighter, who may have hold of them;
-  // still: reduced motion is asked for
-  function show(fighter, ticks, result = null, part = null, other = null, still = false) {
+  // still: reduced motion is asked for; impact: what a blow just now has the body do, as hitStop.js has
+  // it: ticks its animation moves on, metres of shudder and the light it flashes
+  function show(fighter, ticks, result = null, part = null, other = null, still = false, impact = null) {
     const seen = restAfterResult(fighter, result, part);
     const seconds = ticks / TICKS_PER_SECOND;
     const turn = findTurn(seen, still);
     const { lift, isLegless } = findMount(seen);
-    place(seen, easeLean(seen, seconds, isLeaning(seen), turn.pitch), turn.yaw, findCarry(seen, other), lift, seconds);
-    animator.animate(seen, seconds);
-    tint.show(findTint(seen));
+    const poseTicks = impact?.ticks ?? ticks;
+    const lean = easeLean(seen, seconds, isLeaning(seen), turn.pitch);
+    place(seen, lean, turn.yaw, findCarry(seen, other), lift, seconds, impact?.shudder ?? 0);
+    const isHeld = impact !== null && poseTicks === 0 && ticks > 0;
+    if (!isHeld) animator.animate(seen, poseTicks / TICKS_PER_SECOND);
+    tint.show(impact?.light ?? findTint(seen));
     thighs.forEach(thigh => thigh.scale.setScalar(isLegless ? SHRUNK : 1));
     headBone.getWorldPosition(head);
     shadow.follow(seen.pos);

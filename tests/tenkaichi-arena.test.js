@@ -80,10 +80,10 @@ const measureNearest = mesh => listPlacements(mesh).reduce((nearest, placement) 
   return nearest;
 }, Infinity);
 
-test('the river\'s rocks and splav stand wholly outside the fighting circle, also under the ground', () => {
+test('the river\'s rocks, trees and splav stand wholly outside the fighting circle, also under the ground', () => {
   const { meshes, ground } = arenas.river;
   const scenery = meshes.filter(mesh => mesh !== ground && mesh.geometry.type !== 'PlaneGeometry');
-  assert.strictEqual(scenery.length, 2);
+  assert.strictEqual(scenery.length, 3);
   for (const mesh of scenery) assert.ok(measureNearest(mesh) > ARENA_RADIUS);
 });
 

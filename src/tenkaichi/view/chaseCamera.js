@@ -1,6 +1,6 @@
 // The camera behind and above your fighter, aimed along the line to the opponent. It swings round
-// smoothly, moves back as far as it must to keep both in frame, never goes underground and is
-// jolted by heavy blows.
+// smoothly, moves back as far as it must to keep both in frame, never goes underground, and heavy
+// blows jolt it and punch it in for a moment.
 
 import * as THREE from 'three';
 import { STATES } from '../sim/states.js';
@@ -17,8 +17,11 @@ const SWING_SPEED = 3.5 / 60;                            // radians a tick: the 
 const OVERHEAD = 0.75;                                   // metres apart on the ground, under which one is over the other
 const EDGE_MARGIN = 1;                                   // the share of the half picture no one may leave
 // metres the camera shakes by when something heavy happens
-const JOLTS = Object.freeze({ hit: 0.03, stomped: 0.04, launched: 0.12, guardBroken: 0.1, rockBroken: 0.1, ko: 0.2 });
+const JOLTS = Object.freeze({ hit: 0.03, stomped: 0.04, launched: 0.12, guardBroken: 0.1, rockBroken: 0.1, crashed: 0.09, ko: 0.2 });
 const JOLT_FADE = 0.85, LEAST_JOLT = 0.005;              // share left after each tick
+// shares of the picture it zooms in by; small, so that whoever was in the frame stays in it
+const PUNCHES = Object.freeze({ perfect: 0.035, launched: 0.05, guardBroken: 0.045, crashed: 0.025, ko: 0.07 });
+const PUNCH_FADE = 0.87, LEAST_PUNCH = 0.002;
 const ROLL = 0.12;                                       // share of the way to a roll covered each tick
 const GROUND_CLEARANCE = 0.5;
 const AIM_MARGIN = 0.85, FRAME_MARGIN = 0.92;            // shares of the half picture
@@ -57,7 +60,7 @@ function isRushing({ state }) {
 // floorAt(x, z): the height of the ground there
 export function createChaseCamera(camera, floorAt = () => 0) {
   let rig = null;     // yaw and pitch of the line back from the fighter, how far along it and how far beside it
-  let jolt = 0, joltAge = 0;
+  let jolt = 0, joltAge = 0, punch = 0;
 
   function placeEye(anchor, { yaw, pitch, shoulder }, distance) {
     const right = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
@@ -146,13 +149,26 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     camera.updateMatrixWorld();
   }
 
+  function zoom(amount) {
+    if (camera.zoom === 1 + amount) return;
+    camera.zoom = 1 + amount;
+    camera.updateProjectionMatrix();
+  }
+
+  function punchIn(ticks) {
+    punch *= PUNCH_FADE ** ticks;
+    if (punch < LEAST_PUNCH) punch = 0;
+    zoom(punch);
+  }
+
   // cue: one of those the scene takes from the fight; a new match starts the camera afresh
   function react({ type }) {
     if (type === 'newMatch') {
       rig = null;
-      jolt = 0;
+      jolt = punch = 0;
     }
     jolt = Math.max(jolt, JOLTS[type] ?? 0);
+    punch = Math.max(punch, PUNCHES[type] ?? 0);
   }
 
   // the view eases over to the roll asked for, and back
@@ -164,8 +180,9 @@ export function createChaseCamera(camera, floorAt = () => 0) {
   }
 
   // me, them: sim fighters; lift: metres one who rides is drawn above their feet. still: the player asked
-  // for reduced motion, so nothing lags, swings, shakes or tilts. tilt: radians the view is to be rolled
+  // for reduced motion, so nothing lags, swings, shakes, zooms or tilts. tilt: radians the view is to be rolled
   function follow(me, them, ticks, still, tilt = 0) {
+    zoom(0);    // the framing is worked out on the lens as it is
     const anchor = raise(me.pos, ANCHOR_HEIGHT + (me.lift ?? 0)), target = raise(them.pos, ANCHOR_HEIGHT + (them.lift ?? 0));
     const points = [me, them].flatMap(({ pos, lift = 0 }) => [raise(pos, 0), raise(pos, STANDING_HEIGHT + lift)]);
     const tipped = THREE.MathUtils.clamp(measurePitch(anchor, target) * PITCH_SHARE, -STEEPEST, STEEPEST);
@@ -178,7 +195,9 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     const roll = still ? 0 : easeRoll(tilt, ticks);
     rig = { ...swing, distance, roll };
     rollView(roll);
-    if (!still) shake(ticks);
+    if (still) return;
+    shake(ticks);
+    punchIn(ticks);
   }
   return { follow, react };
 }

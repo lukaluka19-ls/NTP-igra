@@ -1,19 +1,38 @@
 // What happened since the last drawing, for the sounds and effects: the sim's events of every tick,
 // and cues for what it keeps no event of (a state or blow begun, a drink that healed, charging that
-// goes on, the match getting its result). The sim may run several ticks for one drawing, so they
+// goes on, a body leaving or meeting the ground, the match getting its result). The sim may run several ticks for one drawing, so they
 // wait here until taken.
 
 import { chestOf } from '../sim/body.js';
-import { MAX_HEALTH } from '../sim/tuning.js';
+import { STATES } from '../sim/states.js';
+import { MAX_HEALTH, perTick } from '../sim/tuning.js';
 
 const CHARGING_EVERY = 20;      // ticks
+const SINKING = perTick(2);     // falling slower than this, a body settles without a mark
 
-const watch = ({ action, health, stateTicks }) => ({ action, health, stateTicks });
+const watch = ({ action, health, stateTicks, state, pos, vel }) =>
+  ({ action, health, stateTicks, state, height: pos.y, rise: vel.y });
+
+const isFlung = state => STATES[state].motion === 'thrown';
+
+// 'crashed' for a flung body that comes down, on the ground or on a rock, 'landed' for one that flies
+// down fast enough, 'tookOff' for one that leaves the ground under its own power, or null
+function judgeFooting({ state, pos, vel }, before) {
+  const reachedGround = before.height > 0 && pos.y === 0;
+  if (isFlung(state) || isFlung(before.state)) {
+    const isStopped = before.rise < -SINKING && vel.y === 0;
+    return reachedGround || isStopped ? 'crashed' : null;
+  }
+  if (reachedGround) return before.rise < -SINKING ? 'landed' : null;
+  return before.height === 0 && pos.y > 0 && STATES[state].free ? 'tookOff' : null;
+}
 
 function listCues(fighter, index, before) {
   const { state, stateTicks, action, health } = fighter;
   const cue = type => ({ type, fighter: index, state, ability: fighter.ability?.key, pos: chestOf(fighter) });
   const cues = [];
+  const footing = judgeFooting(fighter, before);
+  if (footing) cues.push({ ...cue(footing), ground: fighter.pos.y });
   if (action !== before.action) cues.push(cue('began'));
   // health also comes back by itself in training, which gives the corba back with it
   if (health > before.health && fighter.healUsed) cues.push(cue('healed'));

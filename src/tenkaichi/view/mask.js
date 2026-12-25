@@ -38,7 +38,6 @@ function createCard(texture) {
   const shape = new THREE.PlaneGeometry(CARD_HEIGHT * texture.image.width / texture.image.height, CARD_HEIGHT);
   const front = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, color: FRONT_TINT, toneMapped: false }));
   const back = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ map: texture, alphaTest: 0.5, color: BACK_TINT, side: THREE.BackSide, roughness: 1 }));
-  front.castShadow = true;
   front.position.z = back.position.z = CARD_AHEAD;
   return [front, back];
 }

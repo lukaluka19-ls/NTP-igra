@@ -22,6 +22,7 @@ import {
 import { advanceFlight, createFlight } from '../src/tenkaichi/scenes/flight.js';
 import { createAbilityViews } from '../src/tenkaichi/view/abilityViews.js';
 import { findCarry, pickCue } from '../src/tenkaichi/view/clips.js';
+import { listCopies } from './drawnCopies.js';
 
 const SECOND = 60;
 const SLACK = 1e-9;
@@ -489,7 +490,7 @@ test('the levitation\'s ring closes in on them as the mind gathers', () => {
   const heads = [new THREE.Vector3(), new THREE.Vector3()];
   const measureRing = () => {
     view.show({ match, casters: [match.fighters[0]], heads, glows: { add() {} }, time: match.tick });
-    return view.object.children.find(mesh => mesh.visible).scale.x;
+    return listCopies(view.object.children.find(mesh => mesh.visible))[0].scale.x;
   };
   tick(match, SUPER);
   const wide = measureRing();

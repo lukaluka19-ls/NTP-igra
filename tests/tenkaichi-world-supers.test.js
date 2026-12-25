@@ -20,6 +20,7 @@ import { createChaseCamera } from '../src/tenkaichi/view/chaseCamera.js';
 import { findTilt } from '../src/tenkaichi/view/clips.js';
 import { listBadges } from '../src/tenkaichi/view/hudReadouts.js';
 import { CHARACTERS } from '../src/config/characters.js';
+import { listCopies } from './drawnCopies.js';
 
 const SECOND = 60;
 const SLACK = 1e-9;
@@ -458,7 +459,7 @@ const NO_GLOWS = Object.freeze({ add() {} });
 
 function listShown(object) {
   const shown = [];
-  object.traverseVisible(node => { if (node.isMesh) shown.push(node); });
+  object.traverseVisible(node => { if (node.isMesh) shown.push(...listCopies(node)); });
   return shown;
 }
 

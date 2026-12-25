@@ -15,6 +15,7 @@ import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import {
   ABILITY_DAMAGE, ARENA_RADIUS, BODY_HEIGHT, BODY_RADIUS, CHIP_SHARE, COMBO_DAMAGE, ENERGY_COSTS, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
+import { listCopies } from './drawnCopies.js';
 
 const SECOND = 60;
 const SLACK = 1e-9;
@@ -274,7 +275,7 @@ const HEADS = Object.freeze([new THREE.Vector3(100, 2, 0), new THREE.Vector3(200
 
 function listShown(object) {
   const shown = [];
-  object.traverse(node => { if (node.isMesh && node.visible) shown.push(node); });
+  object.traverse(node => { if (node.isMesh && node.visible) shown.push(...listCopies(node)); });
   return shown;
 }
 

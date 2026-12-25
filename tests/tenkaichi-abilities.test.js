@@ -32,6 +32,7 @@ import { createInputReader } from '../src/tenkaichi/input/readInput.js';
 import { CHARACTERS } from '../src/config/characters.js';
 import { findTurn } from '../src/tenkaichi/view/clips.js';
 import * as THREE from 'three';
+import { listCopies } from './drawnCopies.js';
 
 const SECOND = 60;
 const COMBO_CEILING = 25;
@@ -1657,7 +1658,7 @@ const SHOT_LOOKS = Object.freeze({
 
 function listShown(object) {
   const shown = [];
-  object.traverse(node => { if (node.isMesh && node.visible) shown.push(node.position); });
+  object.traverse(node => { if (node.isMesh && node.visible) shown.push(...listCopies(node).map(copy => copy.position)); });
   return shown;
 }
 

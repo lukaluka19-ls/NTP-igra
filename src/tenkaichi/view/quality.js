@@ -7,6 +7,7 @@ export const QUALITY_LEVELS = Object.freeze([
   { height: 720, shadowMap: 1024, anisotropy: 4 },
   { height: 900, shadowMap: 1024, anisotropy: 8 },
   { height: 1080, shadowMap: 2048, anisotropy: 8 },
+  { height: 1440, shadowMap: 4096, anisotropy: 16 },     // for a strong graphics card
 ]);
 
 const START_LEVEL = 1;

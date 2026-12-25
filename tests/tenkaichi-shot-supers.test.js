@@ -23,6 +23,7 @@ import { pickCue } from '../src/tenkaichi/view/clips.js';
 import { createFighterView } from '../src/tenkaichi/view/fighterView.js';
 import { createFlashBoard, listBadges } from '../src/tenkaichi/view/hudReadouts.js';
 import MODEL_BY_FIGHTER from '../tools/models/roster.json' with { type: 'json' };
+import { listCopies } from './drawnCopies.js';
 
 const SECOND = 60;
 const SLACK = 1e-9;
@@ -463,7 +464,7 @@ const HEADS = Object.freeze([new THREE.Vector3(100, 2, 0), new THREE.Vector3(200
 
 function listShown(object) {
   const shown = [];
-  object.traverse(node => { if (node.isMesh && node.visible) shown.push(node.position); });
+  object.traverse(node => { if (node.isMesh && node.visible) shown.push(...listCopies(node).map(copy => copy.position)); });
   return shown;
 }
 

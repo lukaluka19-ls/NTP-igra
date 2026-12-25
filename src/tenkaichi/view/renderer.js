@@ -76,8 +76,13 @@ export function setDrawHeight(height) {
 
 export function drawView(scene, camera) { renderer.render(scene, camera); }
 
-// builds the shaders of everything in the scene, also what is hidden, so that none is built mid-fight
-export function compileView(scene, camera) { renderer.compile(scene, camera); }
+// Builds the shaders of everything in the scene, also what is hidden, so that none is built mid-fight.
+// Asking for the uniforms waits for each to be linked: the browser goes on asking after one that was
+// never waited for, and complains if the fight is left and it is gone by then.
+export function compileView(scene, camera) {
+  renderer.compile(scene, camera);
+  renderer.info.programs.forEach(program => program.getUniforms());
+}
 
 // of the last frame drawn, shadows included
 export const readDrawStats = () => ({

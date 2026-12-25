@@ -36,7 +36,7 @@ test('the quality starts at 720p', () => {
 
 for (const hertz of Object.keys(PATTERNS)) {
   test(`an unloaded ${hertz} Hz screen keeps its level and rises to the top`, () => {
-    assert.deepStrictEqual(run(createQuality(), 60, createScreen(hertz)), [2, 3]);
+    assert.deepStrictEqual(run(createQuality(), 60, createScreen(hertz)), [2, 3, 4]);
   });
 
   test(`a machine on a ${hertz} Hz screen that holds 720p but not 900p settles at 720p`, () => {
@@ -95,7 +95,7 @@ test('a one-off stall and the time before a rest do not count', () => {
 
 test('?quality fixes the level, and anything but a level is ignored', () => {
   assert.deepStrictEqual(['0', '3'].map(readFixedLevel), [0, 3]);
-  assert.deepStrictEqual([null, '', '4', '-1', '1.5', 'high'].map(readFixedLevel), [null, null, null, null, null, null]);
+  assert.deepStrictEqual([null, '', '5', '-1', '1.5', 'high'].map(readFixedLevel), [null, null, null, null, null, null]);
   const quality = createQuality(3);
   assert.deepStrictEqual(run(quality, 5, () => SLOW), []);
   assert.strictEqual(quality.level(), 3);

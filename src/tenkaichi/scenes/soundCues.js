@@ -93,6 +93,9 @@ const PLAYERS = Object.freeze({
   rockBroken: () => sfx('crash'),
 });
 
+// the announcer's word, as announcer.js has it
+export const speakLine = ({ voice: key, words }) => voice(key, words, 0.85, 0.2);
+
 // with the end screen; a draw has been told by the word on how it ended
 export function announceWinner(winner) {
   if (winner) voiceWins(winner);
