@@ -51,7 +51,7 @@ function drawFoam(depth) {
 }
 
 registerSignature('flood', {
-  name: 'BEER FLOOD', shout: 'BEER FLOOD!', voice: 'Beer flood!', desc: 'Floods the floor for 6 s. Wading in it is slow and drains health; jumping keeps you dry.',
+  desc: 'Floods the floor for 6 s. Wading in it is slow and drains health; jumping keeps you dry.',
   ranged: true,
   update,
   linger,

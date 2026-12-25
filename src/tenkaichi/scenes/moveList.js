@@ -1,12 +1,12 @@
 // A fighter's signature and super as the select and pause screens say them.
 
-import { signatureOf, superOf } from '../../entities/fighters/signatures/registry.js';
+import { signatureTextsOf, superTextsOf } from '../../config/moveTexts.js';
 import { ABILITY_LINES } from '../abilities/descriptions.js';
 
 function listMoves(character) {
   const { signature, superAbility } = character;
-  const own = { slot: 'Signature', name: signatureOf(character).name, line: ABILITY_LINES[signature] };
-  const full = { slot: 'Super', name: superOf(character).name, line: ABILITY_LINES[superAbility] };
+  const own = { slot: 'Signature', name: signatureTextsOf(character).name, line: ABILITY_LINES[signature] };
+  const full = { slot: 'Super', name: superTextsOf(character).name, line: ABILITY_LINES[superAbility] };
   return signature === superAbility ? [{ ...own, slot: 'Signature and super' }] : [own, full];
 }
 

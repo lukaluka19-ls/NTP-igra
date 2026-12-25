@@ -20,7 +20,6 @@ function blowUp(fighter) {
 }
 
 registerSignature('rage', {
-  name: 'SPRINT RAGE', shout: 'WHO BROKE THE BUILD?!', voice: 'Who broke the build?',
   desc: 'Goes big and red for 6 s: hits 25% harder and takes 40% less.',
   ranged: false, boosts: true,
   update(fighter) {

@@ -9,7 +9,7 @@ const RELEASE = 18;
 
 registerSignature('pumpkin', {
   fatality: 'pumpkin',
-  name: 'PUMPKIN THROW', shout: 'PUMPKIN!', voice: 'Pumpkin!', fatal: 'A giant pumpkin. You are the pie now.', desc: 'Throws a pumpkin that sticks: no jumping or ducking.',
+  fatal: 'A giant pumpkin. You are the pie now.', desc: 'Throws a pumpkin that sticks: no jumping or ducking.',
   ranged: true,
   update(fighter, opponent) {
     if (throwAt(fighter, RELEASE, 'pumpkin', opponent)) sfx('whoosh');

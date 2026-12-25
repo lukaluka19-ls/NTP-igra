@@ -72,7 +72,7 @@ const STAGE_POSES = [
 ];
 
 registerSignature('tackle', {
-  name: 'SLIDING TACKLE', shout: 'TACKLE!', voice: 'Tackle!', desc: 'Slides across the screen into a juggle of kicks. Jump it or block low.',
+  desc: 'Slides across the screen into a juggle of kicks. Jump it or block low.',
   ranged: false, reach: [160, 600],
   update,
   braces: fighter => fighter.pj !== OPEN,

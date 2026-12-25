@@ -60,7 +60,7 @@ function drawRunningTiger(fighter) {
 
 registerSignature('tiger', {
   fatality: 'party',
-  name: 'TIGER', shout: 'GET HIM!', voice: 'Go, tiger!', fatal: 'Calls 30 friends from Thailand, and they jump on you.',
+  fatal: 'Calls 30 friends from Thailand, and they jump on you.',
   desc: 'Whistles for his tiger: it runs in, pounces once and runs away.',
   ranged: true,
   update,

@@ -50,7 +50,6 @@ function drawPills(x, y, count) {
 
 const pills = {
   fatality: 'cane', fatal: 'Throws a giant walking stick that splits you in half.',
-  name: '4 RED PILLS', shout: 'FOUR RED PILLS!', voice: 'Four red pills.',
   desc: 'Swallows 4 red pills: hits 50% harder, but must win the round within 15 s or he drops dead.',
   ranged: false, boosts: true,
   update,

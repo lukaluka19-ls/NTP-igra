@@ -43,7 +43,7 @@ function drawCross(fighter) {
 }
 
 registerSignature('corner', {
-  name: 'CORNER KICK', shout: 'KORNER!', voice: 'Korner!', desc: 'Meets a corner with a diving header. Block it or duck.',
+  desc: 'Meets a corner with a diving header. Block it or duck.',
   ranged: true,
   update,
   braces: fighter => fighter.t < HEAD,

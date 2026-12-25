@@ -23,7 +23,7 @@ function update(fighter, opponent) {
 
 registerSignature('guitar', {
   fatality: 'piano',
-  name: 'DIZZY RIFF', shout: 'ONE, TWO, THREE, FOUR!', voice: 'One, two, three, four!', fatal: 'A piano falls on you. Grand finale.',
+  fatal: 'A piano falls on you. Grand finale.',
   desc: 'Plays a riff that makes you dizzy: left and right swapped for 4 s.',
   ranged: true,
   update,

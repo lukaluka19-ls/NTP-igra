@@ -21,7 +21,6 @@ function shrink(fighter) {
 }
 
 registerSignature('prava', {
-  name: 'PRAVA VISINA', shout: 'PRAVA VISINA!', voice: 'Prava visina!',
   desc: 'Shrinks to half his size but hits 50% harder for 8 s.',
   ranged: false, boosts: true,
   update(fighter) {

@@ -42,7 +42,7 @@ function drawFumes(from, to, t) {
 
 registerSignature('sniff', {
   fatality: 'glued',
-  name: 'GLUE RUSH', shout: 'SNIIIFF!', voice: 'Ahh, that is the good stuff.', fatal: 'Glues you up head to toe until you run out of breath.',
+  fatal: 'Glues you up head to toe until you run out of breath.',
   desc: 'Snorts his glue: hits 15% harder and walks 15% faster for 2 s.',
   ranged: false, boosts: true,
   update,

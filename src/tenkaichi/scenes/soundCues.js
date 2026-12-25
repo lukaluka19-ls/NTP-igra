@@ -21,7 +21,7 @@ function playCheer({ ability }) {
   if (cheer) voice(`${ability}_cheer`, cheer.voice, cheer.rate, cheer.pitch);
 }
 
-// call: the signature or super as the 2D game has it, for its shout
+// call: the texts of the signature or super, for its shout
 function shout({ key }, call) {
   voice(`${key}_special`, call.voice, call.voiceRate || 0.95, call.voicePitch || 0.6);
   sfx('bigwhoosh');

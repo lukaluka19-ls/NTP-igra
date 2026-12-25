@@ -148,7 +148,7 @@ function ride(fighter) {
 }
 
 registerSignature('elephant', {
-  name: 'ELEPHANT RIDE', shout: 'ELEPHANT!', voice: 'Make way!', desc: 'Rides his elephant across the screen: tramples you and leaves you seeing stars for 3 seconds.',
+  desc: 'Rides his elephant across the screen: tramples you and leaves you seeing stars for 3 seconds.',
   ranged: false, reach: [120, 650],
   update,
   braces: fighter => fighter.t < HALT,

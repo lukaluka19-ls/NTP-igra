@@ -16,7 +16,7 @@ function focus(fighter) {
 
 registerSignature('psychic', {
   fatality: 'stomp',
-  name: 'PSYCHIC BLAST', shout: 'MIND CONTROL!', voice: 'Look into my eyes.', fatal: 'Grows ten metres tall and steps on you.', desc: 'A psychic wave from his head. Stuns you for 3 seconds or three hits.',
+  fatal: 'Grows ten metres tall and steps on you.', desc: 'A psychic wave from his head. Stuns you for 3 seconds or three hits.',
   ranged: true, shoutStyle: 'red',
   update(fighter, opponent) {
     if (fighter.t < RELEASE) focus(fighter);

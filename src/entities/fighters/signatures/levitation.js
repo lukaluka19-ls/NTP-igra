@@ -64,7 +64,7 @@ function update(fighter, opponent) {
 }
 
 registerSignature('levitation', {
-  name: 'LEVITATION SLAM', shout: 'LEVITATE!', voice: 'Levitate.', desc: 'Winds up, lifts you and smashes you into both sides. Block as the wind-up ends.',
+  desc: 'Winds up, lifts you and smashes you into both sides. Block as the wind-up ends.',
   ranged: true, shoutStyle: 'red',
   update,
   braces: () => true,

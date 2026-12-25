@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
+import { MOVE_TEXTS } from '../src/config/moveTexts.js';
 
 const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara', 'Neven', 'Mirta', 'Kofi', 'Rajs', 'Vladimir'];
 
@@ -355,4 +356,13 @@ test("Rajs's lift slides the opponent into the edge and holds him for the 4 seco
   assert.strictEqual(opponent.state, 'dazed');
   stepUntil(() => player.state !== 'sig', 300);
   assert.notStrictEqual(opponent.state, 'dazed', 'free once the floor drops');
+});
+
+test('a move calls out its own words, in its own voice', () => {
+  const { player, spoken, step } = startFight({ p1: ROSTER.indexOf('Gari') });
+  spoken.length = 0;
+  player.startSig();
+  step();
+  const { voice, voiceRate, voicePitch } = MOVE_TEXTS.probaj;
+  assert.deepStrictEqual(spoken.map(({ text, rate, pitch }) => [text, rate, pitch]), [[voice, voiceRate, voicePitch]]);
 });

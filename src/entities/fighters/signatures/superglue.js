@@ -57,7 +57,6 @@ function drawLegs(fighter) {
 }
 
 registerSignature('superglue', {
-  name: 'SUPERGLUE', shout: 'SUPERGLUE!', voice: 'Superglue!',
   desc: 'One big blob of glue: hits hard and glues you to the floor for 2 seconds.',
   ranged: true,
   update,

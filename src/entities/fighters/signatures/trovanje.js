@@ -10,7 +10,7 @@ const LEAN_BACK = { ...POSES.idle, tA: -18 }, LEAN_IN = { ...POSES.idle, tA: 26 
 
 registerSignature('trovanje', {
   fatality: 'bill',
-  name: 'TROVANJE', shout: 'TROVANJE!', voice: 'Trovanje!', fatal: 'A giant 5000 dinar bill flattens you.',
+  fatal: 'A giant 5000 dinar bill flattens you.',
   desc: 'Spits toxic fluid at you. The poison drains health for 2.5 s. Block it to stay clean.',
   ranged: true, shoutStyle: 'green',
   update(fighter, opponent) {

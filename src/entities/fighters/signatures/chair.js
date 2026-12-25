@@ -7,7 +7,7 @@ import { drawChair } from '../../props/staticProps.js';
 
 registerSignature('chair', {
   fatality: 'chair',
-  name: 'HERMAN MILLER CHAIR', shout: 'HERMAN MILLER!', voice: 'Herman Miller!', fatal: 'A giant Herman Miller chair falls from the sky',
+  fatal: 'A giant Herman Miller chair falls from the sky',
   desc: 'Lifts a GIANT Herman Miller chair over his head and hurls it. Huge hit, knocks down.',
   ranged: true,
   update(fighter, opponent) {

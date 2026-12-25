@@ -19,7 +19,7 @@ function slam(fighter, opponent) {
 }
 
 registerSignature('placeholder', {
-  name: 'GROUND SLAM', shout: 'GROUND SLAM!', voice: 'Ground slam!', desc: 'Stand-in super: stomps and hits everything close.',
+  desc: 'Stand-in super: stomps and hits everything close.',
   ranged: false, reach: [0, 240],
   update(fighter, opponent) {
     if (fighter.t === IMPACT) slam(fighter, opponent);

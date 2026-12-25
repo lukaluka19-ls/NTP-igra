@@ -13,7 +13,7 @@ import { keys, pressed } from '../../engine/InputHandler.js';
 import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
 import { CHARS, playable } from '../../entities/fighters/roster.js';
-import { signatureOf, superOf } from '../../entities/fighters/signatures/registry.js';
+import { signatureTextsOf, superTextsOf } from '../../config/moveTexts.js';
 import { state3d } from '../state3d.js';
 import {
   createFreshPress, createInputReader, createSkipPress, findGamepad, hasReplaySkipPress, hasSkipPress, wantsToLeave,
@@ -294,7 +294,7 @@ function prepareFlight() {
     arenaKey,
     bench: isBench ? { log: createBenchLog(), report: null } : null,
     characters,
-    calls: characters.map(character => ({ signature: signatureOf(character), super: superOf(character) })),
+    calls: characters.map(character => ({ signature: signatureTextsOf(character), super: superTextsOf(character) })),
     files: { ...ARENAS[arenaKey].files, ...listFighterFiles(characters) },
     flight: openFlight(characters.map(character => character.key), createSeedPicker(isBench),
       { isTraining: state3d.isTraining && !isBench, isBench, abilities: listAbilities(characters) }),

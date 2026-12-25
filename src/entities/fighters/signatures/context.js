@@ -66,7 +66,7 @@ function drawRain(x, frame) {
 }
 
 registerSignature('context', {
-  name: 'CONTEXT WINDOW', shout: 'CONTEXT WINDOW!', voice: 'Context window!', desc: 'A window closes around you and tokens rain inside. Walk out before it shuts.',
+  desc: 'A window closes around you and tokens rain inside. Walk out before it shuts.',
   ranged: true, shoutStyle: 'red',
   update,
   braces: () => true,

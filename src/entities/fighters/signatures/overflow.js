@@ -21,7 +21,7 @@ function update(fighter, opponent) {
 }
 
 registerSignature('overflow', {
-  name: 'STACK OVERFLOW', shout: 'STACK OVERFLOW!', voice: 'Stack overflow!', desc: 'Books fall where you stand, one after another. Keep moving.',
+  desc: 'Books fall where you stand, one after another. Keep moving.',
   ranged: true,
   update,
   pose: () => POSES.liftUp,

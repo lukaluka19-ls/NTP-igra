@@ -1,12 +1,14 @@
 // Signature (L R R L) and super (R L L R) moves. Each file in this folder registers one.
 
+import { MOVE_TEXTS } from '../../../config/moveTexts.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
 import { spawnProj } from '../../projectiles/projectiles.js';
 
-// { name, shout, voice, fatal, desc, ranged, update(fighter, opponent) -> done, pose(fighter), drawProp(fighter, hands), fatality?, spins?, braces?(fighter), linger?(fighter, opponent), drawLingering?(fighter) under the fighters, drawOver?(fighter) over them }
+// { fatal, desc, ranged, update(fighter, opponent) -> done, pose(fighter), drawProp(fighter, hands), fatality?, spins?, braces?(fighter), linger?(fighter, opponent), drawLingering?(fighter) under the fighters, drawOver?(fighter) over them }
+// name, shout, voice, voiceRate and voicePitch are added from MOVE_TEXTS
 const SIGNATURES = {};
-export function registerSignature(key, signature) { SIGNATURES[key] = signature; }
+export function registerSignature(key, signature) { SIGNATURES[key] = { ...signature, ...MOVE_TEXTS[key] }; }
 export const signatureOf = character => SIGNATURES[character.signature] || SIGNATURES.barbell;
 export const superOf = character => SIGNATURES[character.superAbility] || SIGNATURES.placeholder;
 // the one a fighter is performing right now

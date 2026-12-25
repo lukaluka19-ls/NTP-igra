@@ -10,7 +10,7 @@ const RELEASE = 18;
 
 registerSignature('egg', {
   fatality: 'tableflip',
-  name: 'FACE EGG', shout: 'EGGSELLENT!', voice: 'Eggsellent!', fatal: 'Flips the foosball table on you.',
+  fatal: 'Flips the foosball table on you.',
   desc: 'Throws an egg with his own face on it.',
   ranged: true,
   update(fighter, opponent) {

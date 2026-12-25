@@ -10,7 +10,6 @@ import { drawBill } from '../../props/staticProps.js';
 const FIRE = 28, LAST_FRAME = 48;
 
 registerSignature('timesheet', {
-  name: 'TIMESHEET PENALTIES', shout: 'TIMESHEET PENALTIES!', voice: 'Timesheet penalties!',
   desc: 'Shoots a 5000 dinar bill at you. Huge hit, knocks down. Jump it or block it.',
   ranged: true, shoutSize: 38,
   update(fighter, opponent) {

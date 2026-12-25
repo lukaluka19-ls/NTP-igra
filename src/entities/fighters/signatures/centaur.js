@@ -117,7 +117,7 @@ function drawHorse(fighter) {
 }
 
 registerSignature('centaur', {
-  name: 'CENTAUR CHARGE', shout: 'CENTAUR!', voice: 'Centaur!', desc: 'Turns into a horse, all but the head, and charges across the screen. Jump over or block.',
+  desc: 'Turns into a horse, all but the head, and charges across the screen. Jump over or block.',
   ranged: false, reach: [120, 600],
   update,
   braces: fighter => fighter.t < HALT,

@@ -11,7 +11,7 @@ const STRIKE = 16;
 
 registerSignature('football', {
   fatality: 'bicycle',
-  name: 'FOOTBALL SHOT', shout: 'GOLAZO!', voice: 'Golazo!', fatal: 'Bicycle kick. The ball goes through your head.', desc: 'A ball that stays in play for 5 s and bounces about. Any punch or kick sends it back at the other one.',
+  fatal: 'Bicycle kick. The ball goes through your head.', desc: 'A ball that stays in play for 5 s and bounces about. Any punch or kick sends it back at the other one.',
   ranged: true,
   update(fighter, opponent) {
     if (throwAt(fighter, STRIKE, 'football', opponent)) sfx('kickball');

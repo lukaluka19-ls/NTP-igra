@@ -23,7 +23,7 @@ function drinkBeer(fighter) {
 
 registerSignature('beer', {
   fatality: 'drunk',
-  name: 'BARREL OF BEER', shout: 'GLUG GLUG GLUG', voice: 'Cheers!', fatal: 'Falls down drunk. That is the whole fatality.', desc: 'Drinks a barrel of beer: bigger and stronger for 6 s.',
+  fatal: 'Falls down drunk. That is the whole fatality.', desc: 'Drinks a barrel of beer: bigger and stronger for 6 s.',
   ranged: false, boosts: true,
   update: drinkBeer,
   pose: fighter => fighter.t < 75 ? POSES.drink : POSES.flex,

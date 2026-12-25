@@ -54,7 +54,7 @@ const STAGE_POSES = [() => POSES.flex, chargePose, () => POSES.headbutt, () => P
 
 registerSignature('headbutt', {
   fatality: 'tank',
-  name: 'KORNER HEADBUTT', shout: 'NE BIH JA IZ KORNERAAA!', voice: 'Ne bih ja iz korneraaa!', fatal: 'Climbs into a tank and fires.',
+  fatal: 'Climbs into a tank and fires.',
   desc: 'Yells, charges and headbutts. Stuns you for 2.5 seconds.',
   ranged: false, reach: [160, 400],
   update: updateHeadbutt,

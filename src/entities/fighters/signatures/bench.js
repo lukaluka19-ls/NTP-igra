@@ -37,7 +37,7 @@ function update(fighter, opponent) {
 }
 
 registerSignature('bench', {
-  name: 'BENCH PRESS', shout: 'BENCH PRESS!', voice: 'Bench press!', desc: 'Grabs you and presses you three times. Cannot be blocked, but the reach is short.',
+  desc: 'Grabs you and presses you three times. Cannot be blocked, but the reach is short.',
   ranged: false, reach: [0, 230],
   update,
   braces: () => true,

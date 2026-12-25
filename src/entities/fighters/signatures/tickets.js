@@ -24,7 +24,7 @@ const left = fighter => THROWS.filter(([frame]) => frame > fighter.t).length;
 
 registerSignature('tickets', {
   fatality: 'padel',
-  name: 'TICKET STORM', shout: 'ASSIGNED TO YOU!', voice: 'Assigned to you!', fatal: 'A padel serve so hard it cuts you in half.',
+  fatal: 'A padel serve so hard it cuts you in half.',
   desc: 'Throws three Azure DevOps tickets in a fan.',
   ranged: true,
   update,

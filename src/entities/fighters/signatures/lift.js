@@ -61,7 +61,6 @@ function dropArena() {
 }
 
 registerSignature('lift', {
-  name: 'ARENA LIFT', shout: 'EVERYTHING SLIDES TO YOUR SIDE!', voice: 'Hup!',
   desc: 'Lifts his end of the arena for 4 s: you slide down and slam into the edge.',
   ranged: true,
   braces: () => true,

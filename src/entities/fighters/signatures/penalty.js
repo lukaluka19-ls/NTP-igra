@@ -50,7 +50,7 @@ function flyingBall(fighter) {
 }
 
 registerSignature('penalty', {
-  name: 'PENALTY', shout: 'PENALTY!', voice: 'Penalty!', desc: 'A penalty, high or low. Block high standing, low crouching. Gari holds down to aim low.',
+  desc: 'A penalty, high or low. Block high standing, low crouching. Gari holds down to aim low.',
   ranged: true,
   update,
   braces: () => true,

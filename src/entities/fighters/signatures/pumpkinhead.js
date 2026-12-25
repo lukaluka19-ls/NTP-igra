@@ -19,7 +19,7 @@ function update(fighter, opponent) {
 }
 
 registerSignature('pumpkinhead', {
-  name: 'PUMPKIN HEAD', shout: 'PUMPKIN HEAD!', voice: 'Pumpkin head!', desc: 'A pumpkin drops on your head. Left and right are swapped for 6 s.',
+  desc: 'A pumpkin drops on your head. Left and right are swapped for 6 s.',
   ranged: true,
   update,
   pose: fighter => fighter.t < RELEASE ? POSES.liftUp : POSES.throwOver,

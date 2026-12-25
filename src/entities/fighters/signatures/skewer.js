@@ -58,7 +58,7 @@ function drawRod(x, tip) {
 }
 
 registerSignature('skewer', {
-  name: 'HUMAN FOOSBALL', shout: 'HUMAN FOOSBALL!', voice: 'Human foosball!', desc: 'A rod drops through you, spins you like a table footballer and flings you off. Move off the mark or block.',
+  desc: 'A rod drops through you, spins you like a table footballer and flings you off. Move off the mark or block.',
   ranged: true,
   update,
   braces: () => true,

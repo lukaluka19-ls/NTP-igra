@@ -78,7 +78,7 @@ function drawFigure(x, frame, facing) {
 
 registerSignature('foosball', {
   fatality: 'foosball',
-  name: 'FOOSBALL TRAP', shout: 'FOOSBALL!', voice: 'Foosball!', fatal: 'A giant foosball shot - GOOOAL!',
+  fatal: 'A giant foosball shot - GOOOAL!',
   desc: 'Leaves traps where you stand until the round ends. Step on it and a table footballer launches you. Jump over it.',
   ranged: true,
   update,
