@@ -9,7 +9,7 @@ import { createFighter, enter, startAttack } from '../../src/tenkaichi/sim/fight
 import { MOVES, SHOTS } from '../../src/tenkaichi/sim/moves.js';
 import { STATES } from '../../src/tenkaichi/sim/states.js';
 import { GET_UP_TICKS } from '../../src/tenkaichi/sim/tuning.js';
-import { ABILITY_CUES, pickCue } from '../../src/tenkaichi/view/fighter/clips.js';
+import { ABILITY_CUES, findTurn, pickCue } from '../../src/tenkaichi/view/fighter/clips.js';
 import { createFighterView } from '../../src/tenkaichi/view/fighter/fighterView.js';
 
 const ATTACKS = { ...MOVES, ...SHOTS };
@@ -89,7 +89,7 @@ test('every state, attack, part and way of moving has a clip, and every clip is 
 const LIMBS = {
   jab: 'Bip01_L_Hand', cross: 'Bip01_R_Hand', hook: 'Bip01_L_Hand',
   straight: 'Bip01_R_Hand', haymaker: 'Bip01_R_Hand', roundhouse: 'Bip01_R_Foot',
-  lowKick: 'Bip01_R_Foot', midKick: 'Bip01_R_Foot', highKick: 'Bip01_R_Foot',
+  lowKick: 'Bip01_R_Foot', midKick: 'Bip01_L_Foot', highKick: 'Bip01_R_Foot',
   risingKick: 'Bip01_R_Foot', spinKick: 'Bip01_R_Foot', axeKick: 'Bip01_R_Foot',
   smash: 'Bip01_R_Hand', chaseHit: 'Bip01_R_Hand', blast: 'Bip01_R_Hand', smallShot: 'Bip01_R_Hand', bigShot: 'Bip01_R_Hand',
 };
@@ -106,6 +106,33 @@ test('the fist or the foot is out while the blow can land, and not before', () =
       assert.ok(reachOn(tick) > furthest * 0.8, `${name} tick ${tick}: ${reachOn(tick)} of ${furthest}`);
     }
   }
+});
+
+// of the ankle, a hand's breadth under where the foot meets them
+test('each kick goes where its name says: to the shin, the belly, the head, up, or down from above', () => {
+  const heightOn = (name, tick) => {
+    const { clip, at } = pickCue(attacking(name, 0));
+    return locate(clip, at(attacking(name, tick), findClip(clip).duration), LIMBS[name]).y;
+  };
+  const seen = name => {
+    const { startup, active } = MOVES[name];
+    return { first: heightOn(name, startup), last: heightOn(name, startup + active - 1) };
+  };
+  const heights = Object.fromEntries(['lowKick', 'midKick', 'highKick', 'risingKick', 'axeKick'].map(name => [name, seen(name)]));
+  const told = JSON.stringify(heights);
+  assert.ok(heights.lowKick.first < 0.6, told);
+  assert.ok(heights.midKick.first > 0.8 && heights.midKick.first < 1.25, told);
+  assert.ok(heights.highKick.first > 1.3, told);
+  assert.ok(heights.risingKick.last > heights.risingKick.first && heights.risingKick.last > 1.4, told);
+  assert.ok(heights.axeKick.first > 1.35 && heights.axeKick.last < heights.axeKick.first - 0.5, told);
+});
+
+test('the spinning kick goes once round before it lands, and not with reduced motion', () => {
+  const turnOn = (tick, still) => findTurn(attacking('spinKick', tick), still).yaw;
+  const { startup } = MOVES.spinKick;
+  assert.ok(near(turnOn(0), 0) && near(Math.abs(turnOn(startup)), 2 * Math.PI) && near(turnOn(startup + 3), turnOn(startup)));
+  assert.strictEqual(turnOn(startup / 2, true), 0);
+  assert.strictEqual(findTurn(attacking('jab', 3)).yaw, 0);
 });
 
 test('a launched, a fallen and a knocked out body are on their backs', () => {

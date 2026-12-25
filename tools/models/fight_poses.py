@@ -61,6 +61,69 @@ KICK_OUT = Pose(
            'R UpperArm': (0.7, -0.4, -0.6), 'R Forearm': (0.4, -0.2, -0.8)},
 )
 
+# the kicks of a string. The right leg sweeps at the shin, the left one is thrust out, the right one
+# goes for the head
+BALANCING = {'R UpperArm': (0.7, -0.4, -0.6), 'R Forearm': (0.4, -0.2, -0.8)}
+LOW_CHAMBER = Pose(
+    drop=0.06, turn=15, bend=6,
+    limbs={'R Thigh': (0.45, 0.1, -0.9), 'R Calf': (0.3, -0.75, -0.6), 'R Foot': (0.2, -0.3, -1)},
+)
+LOW_OUT = Pose(
+    drop=0.1, turn=45, twist=-15, bend=14, lean=6,
+    limbs={'R Thigh': (0.75, 0.5, -0.62), 'R Calf': (0.72, 0.6, -0.55), 'R Foot': (0.55, 0.8, -0.3), **BALANCING},
+)
+THRUST_CHAMBER = Pose(
+    turn=-8, lean=4,
+    limbs={'L Thigh': (0.1, 0.9, 0.35), 'L Calf': (0.05, -0.1, -1), 'L Foot': (0.05, 0.9, 0.1)},
+)
+THRUST_OUT = Pose(
+    shift=0.1, turn=-12, lean=-20, nod=-14,
+    limbs={'L Thigh': (0.12, 1, 0.04), 'L Calf': (0.08, 1, 0.08), 'L Foot': (0.05, 0.35, 0.95),
+           'L UpperArm': (0.6, -0.3, -0.7), 'L Forearm': (0.3, 0.3, -0.8)},
+)
+HIGH_CHAMBER = Pose(
+    turn=45, bend=24, lean=-6,
+    limbs={'R Thigh': (0.85, 0.5, 0.25), 'R Calf': (0.2, -0.75, -0.3), 'R Foot': (0.2, -0.5, -0.8)},
+)
+HIGH_OUT = Pose(
+    drop=-0.03, turn=62, twist=-20, bend=48, lean=-14,
+    limbs={'R Thigh': (0.82, 0.42, 0.76), 'R Calf': (0.78, 0.52, 0.86), 'R Foot': (0.6, 0.8, 0.3), **BALANCING},
+)
+# those that end one: up through the chin, round with the heel, and down from above the head
+RISING_LOW = Pose(
+    drop=0.16, lean=16,
+    limbs={'R Thigh': (0.08, 0.1, -1), 'R Calf': (0.05, -0.8, -0.6), 'R Foot': (0.05, 0, -1)},
+)
+RISING_OUT = Pose(
+    drop=-0.03, shift=0.08, lean=-20, nod=-10, open_hands=True,
+    limbs={'R Thigh': (0.06, 0.78, 0.64), 'R Calf': (0.04, 0.72, 0.72), 'R Foot': (0, 0.5, 0.9),
+           **mirror({'UpperArm': (0.8, -0.35, -0.4), 'Forearm': (0.6, 0.1, -0.5)})},
+)
+RISING_THROUGH = Pose(
+    drop=-0.06, shift=0.14, lean=-30, nod=-20, open_hands=True,
+    limbs={'R Thigh': (0.06, 0.7, 0.74), 'R Calf': (0.04, 0.65, 0.79), 'R Foot': (0, 0.2, 1),
+           **mirror({'UpperArm': (0.85, -0.3, -0.2), 'Forearm': (0.7, 0.1, -0.3)})},
+)
+HEEL_CHAMBER = Pose(
+    drop=0.04, turn=40, bend=20,
+    limbs={'R Thigh': (0.7, 0.5, 0.1), 'R Calf': (-0.2, -0.7, -0.5), 'R Foot': (0.1, 0.2, -1)},
+)
+HEEL_OUT = Pose(
+    turn=80, twist=-35, bend=42, lean=0,
+    limbs={'R Thigh': (1, 0.12, 0.32), 'R Calf': (1, 0.12, 0.36), 'R Foot': (0.2, 1, 0.1),
+           'L UpperArm': (0.4, 0.6, -0.5), 'L Forearm': (-0.2, 0.8, 0.4), **BALANCING},
+)
+AXE_RAISED = Pose(
+    drop=-0.05, shift=0.18, lean=-20, nod=-6,
+    limbs={'R Thigh': (0.1, 0.76, 0.68), 'R Calf': (0.05, 0.72, 0.72), 'R Foot': (0, 0.2, 1),
+           **mirror({'UpperArm': (0.7, 0.2, -0.5), 'Forearm': (0.4, 0.6, 0.5)})},
+)
+AXE_DROPPED = Pose(
+    drop=0.05, shift=0.08, lean=14, nod=8,
+    limbs={'R Thigh': (0.1, 0.92, -0.38), 'R Calf': (0.05, 0.92, -0.42), 'R Foot': (0, 0.7, 0.7),
+           **mirror({'UpperArm': (0.6, -0.5, -0.6), 'Forearm': (0.4, 0.1, -0.8)})},
+)
+
 # the arms follow the chest, so they point against it where it is turned far
 SMASH_COCKED = Pose(
     drop=0.14, turn=-25, twist=-35, lean=-4, bend=-8,
@@ -400,6 +463,17 @@ CLIPS = {
     'hook': [Key(0, GUARD), Key(0.1, HOOK_WIND), Key(0.2, HOOK_OUT), Key(0.3, HOOK_THROUGH), Key(0.6, GUARD)],
     'kick': [Key(0, GUARD), Key(0.12, KICK_CHAMBER), Key(0.24, KICK_OUT), Key(0.36, KICK_OUT),
              Key(0.5, KICK_CHAMBER), Key(0.66, GUARD)],
+    'lowKick': [Key(0, GUARD), Key(0.1, LOW_CHAMBER), Key(0.2, LOW_OUT), Key(0.32, LOW_OUT), Key(0.58, GUARD)],
+    'midKick': [Key(0, GUARD), Key(0.12, THRUST_CHAMBER), Key(0.22, THRUST_OUT), Key(0.34, THRUST_OUT),
+                Key(0.46, THRUST_CHAMBER), Key(0.62, GUARD)],
+    'highKick': [Key(0, GUARD), Key(0.13, HIGH_CHAMBER), Key(0.25, HIGH_OUT), Key(0.37, HIGH_OUT),
+                 Key(0.5, HIGH_CHAMBER), Key(0.68, GUARD)],
+    'risingKick': [Key(0, GUARD), Key(0.14, RISING_LOW), Key(0.26, RISING_OUT), Key(0.38, RISING_THROUGH),
+                   Key(0.55, RISING_THROUGH), Key(0.8, GUARD)],
+    'spinKick': [Key(0, GUARD), Key(0.16, HEEL_CHAMBER), Key(0.28, HEEL_OUT), Key(0.42, HEEL_OUT),
+                 Key(0.58, HEEL_CHAMBER), Key(0.76, GUARD)],
+    'axeKick': [Key(0, GUARD), Key(0.14, KICK_CHAMBER), Key(0.28, AXE_RAISED), Key(0.4, AXE_DROPPED),
+                Key(0.52, AXE_DROPPED), Key(0.74, GUARD)],
     'smashCharge': [Key(0, GUARD), Key(0.2, SMASH_COCKED)],
     'smash': [Key(0, SMASH_COCKED), Key(0.14, SMASH_OUT), Key(0.24, SMASH_THROUGH), Key(0.4, SMASH_THROUGH),
               Key(0.7, GUARD)],

@@ -23,8 +23,13 @@ const BLOWS = Object.freeze({
   jab: { clip: 'jab', out: [0.2, 0.33] },
   cross: { clip: 'cross', out: [0.27, 0.46] },
   hook: { clip: 'hook', out: [0.2, 0.3] },
-  lowKick: KICKING, midKick: KICKING, highKick: KICKING,
-  risingKick: KICKING, spinKick: KICKING, axeKick: KICKING, roundhouse: KICKING,
+  lowKick: { clip: 'lowKick', out: [0.2, 0.32] },
+  midKick: { clip: 'midKick', out: [0.22, 0.34] },
+  highKick: { clip: 'highKick', out: [0.25, 0.37] },
+  risingKick: { clip: 'risingKick', out: [0.26, 0.38] },
+  spinKick: { clip: 'spinKick', out: [0.28, 0.42] },
+  axeKick: { clip: 'axeKick', out: [0.28, 0.4] },
+  roundhouse: KICKING,
   straight: { clip: 'smash', out: [0.14, 0.24] },
   haymaker: { clip: 'smash', out: [0.14, 0.24] },
   smash: { clip: 'smash', out: [0.14, 0.24] },
@@ -142,8 +147,15 @@ const ON_FOOT = Object.freeze({ lift: 0, isLegless: false });
 // the light a power-up has the body give off, or null
 export const findTint = ({ boost }) => (boost && findLook(boost.key).tint) || null;
 
-// how a move turns and tips the drawn body on top of its own way
+// the spinning kick goes once round, over its startup, so that the heel comes in facing them
+function findSpin({ attack: { name, tick } }) {
+  if (name !== 'spinKick') return LEVEL;
+  return { yaw: -2 * Math.PI * Math.min(1, tick / MOVES.spinKick.startup), pitch: 0 };
+}
+
+// how a blow or a move turns and tips the drawn body on top of its own way
 export function findTurn(fighter, still = false) {
+  if (fighter.state === 'attack') return still ? LEVEL : findSpin(fighter);
   if (fighter.state !== 'signature' && fighter.state !== 'super') return LEVEL;
   return findLook(fighter.ability.key).turn?.(fighter, still) ?? LEVEL;
 }
