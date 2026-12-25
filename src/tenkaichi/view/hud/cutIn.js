@@ -1,5 +1,5 @@
 // The card that slides in as a super begins, and the moment the arena is dimmed for it. A card goes
-// where it covers neither fighter nor any reading, and moves when one of them comes its way.
+// where it covers no fighter and no reading, and moves when one of them comes its way.
 
 import { W, H } from '../../../shared/constants/screen.js';
 
@@ -34,7 +34,7 @@ function slideFrom({ x, y, from }, age) {
 const measureDim = age => DIM * Math.max(0, Math.min(1, age / DIM_IN, (DIM_HOLD + DIM_OUT - age) / DIM_OUT));
 
 export function createCutInBoard() {
-  let cards = [null, null];
+  let cards = [];    // one for each fighter, or none
 
   function start({ fighter }, calls) {
     cards[fighter] = { fighter, words: calls[fighter].super.shout, age: 0, shownFor: 0, spot: null };
@@ -52,7 +52,7 @@ export function createCutInBoard() {
   }
 
   function pass(cues, ticks, calls) {
-    cards = cards.map(card => (card && card.age + ticks < CARD_TICKS ? { ...card, age: card.age + ticks } : null));
+    cards = Array.from(cards, card => (card && card.age + ticks < CARD_TICKS ? { ...card, age: card.age + ticks } : null));
     cues.filter(({ type, state }) => type === 'began' && state === 'super').forEach(cue => start(cue, calls));
   }
 
@@ -74,6 +74,6 @@ export function createCutInBoard() {
     const dim = still ? 0 : Math.max(0, ...running.map(card => measureDim(card.age)));
     return { cards: shown, dim };
   }
-  const clear = () => { cards = [null, null]; };
+  const clear = () => { cards = []; };
   return { show, clear };
 }

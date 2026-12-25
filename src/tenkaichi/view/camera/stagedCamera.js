@@ -1,5 +1,5 @@
-// The camera outside the fight: on each fighter as they step up before it, closing in on the
-// winner after it, and side on to both while the ending is seen again. Nothing here shakes, and with
+// The camera outside the fight: on each side as it steps up before it, closing in on the
+// winner after it, and side on to the two it ended between while the ending is seen again. Nothing here shakes, and with
 // reduced motion it cuts instead of moving.
 
 import * as THREE from 'three';
@@ -13,6 +13,7 @@ const degrees = THREE.MathUtils.degToRad;
 const ENTRANCE_FROM = Object.freeze({ angle: degrees(22), distance: 3.9, height: 1.5, aim: 0.9 });
 const ENTRANCE_TO = Object.freeze({ angle: degrees(6), distance: 3.4, height: 1.5, aim: 0.9 });
 const ENTRANCE_STILL = Object.freeze({ angle: degrees(14), distance: 3.7, height: 1.5, aim: 0.9 });
+const ROOM_FOR_ANOTHER = 2;       // metres further off for each more who steps up with the first
 // the winner ends between the readings above and the end screen below
 const CLOSING = Object.freeze({ distance: 5.2, height: 1.45, aim: 0.83 });
 // the first with a clear view; the wider ones show the mask off the face, so only then
@@ -53,10 +54,10 @@ function isHidden(eye, point, balls) {
   });
 }
 
-// what can stand in the way of the winner: the rocks not yet broken and the other body
-const listBlockers = ({ pos }, rocks) => [
+// what can stand in the way of the winner: the rocks not yet broken and the other bodies
+const listBlockers = (others, rocks) => [
   ...rocks.filter(rock => rock.health > 0),
-  { pos: { x: pos.x, y: pos.y + BODY_MIDDLE, z: pos.z }, radius: BODY_SPAN },
+  ...others.map(({ pos }) => ({ pos: { x: pos.x, y: pos.y + BODY_MIDDLE, z: pos.z }, radius: BODY_SPAN })),
 ];
 
 function pickClosingShot({ pos, yaw }, blockers) {
@@ -70,8 +71,8 @@ const measureApart = (first, second) => ({
   flat: Math.hypot(second.pos.x - first.pos.x, second.pos.z - first.pos.z),
 });
 
-const findMiddle = (first, second) =>
-  new THREE.Vector3().addVectors(first.pos, second.pos).multiplyScalar(0.5);
+const findMiddle = (...fighters) =>
+  fighters.reduce((sum, { pos }) => sum.add(pos), new THREE.Vector3()).divideScalar(fighters.length);
 
 // far enough off to hold both, across and upright
 function measureExchange({ flat, rise }, { fov, aspect }) {
@@ -136,21 +137,22 @@ export function createStagedCamera(camera, floorAt = () => 0) {
     };
   }
 
-  // fighter: the sim's; share: how far through their turn, from 0 to 1
-  function showEntrance({ pos, yaw }, share, still) {
+  // entrants: the sim's, side by side; share: how far through their turn, from 0 to 1
+  function showEntrance(entrants, share, still) {
+    const [{ yaw }] = entrants, further = ROOM_FOR_ANOTHER * (entrants.length - 1);
     const shot = still ? faceShot(ENTRANCE_STILL, yaw)
       : mixShots(faceShot(ENTRANCE_FROM, yaw), faceShot(ENTRANCE_TO, yaw), share);
-    place(pos, shot);
+    place(findMiddle(...entrants), { ...shot, distance: shot.distance + further });
   }
 
-  // winner, loser: the sim's; overTicks: since the match had its result. false while the last blow is
+  // winner, others: the sim's, others being all the rest; overTicks: since the match had its result. false while the last blow is
   // still to be seen out, and the camera is left to whoever has it
-  function closeIn(winner, { loser, rocks, overTicks, still }) {
+  function closeIn(winner, { others, rocks, overTicks, still }) {
     if (overTicks < HOLD_TICKS) {
       closing = null;
       return false;
     }
-    closing ??= { from: readShot(winner.pos), to: pickClosingShot(winner, listBlockers(loser, rocks)) };
+    closing ??= { from: readShot(winner.pos), to: pickClosingShot(winner, listBlockers(others, rocks)) };
     const share = still ? 1 : THREE.MathUtils.smoothstep(overTicks, HOLD_TICKS, HOLD_TICKS + CLOSE_TICKS);
     place(winner.pos, mixShots(closing.from, closing.to, share));
     return true;
@@ -202,20 +204,19 @@ export function createStagedCamera(camera, floorAt = () => 0) {
     return { pos: exchange.middle };
   }
 
-  // entrance: whose turn it is, or null; result: the match's; isReplay: the ending is being seen again,
-  // ticks of it since the last call. Returns what the camera was taken for, as { pos }, or null when it
+  // entrance: whose turn it is, or null; result: the match's; champion: the index of who stands for the
+  // winners, or null; isReplay: the ending of the two in finale, their indexes, is being seen again, ticks of it since the last call. Returns what the camera was taken for, as { pos }, or null when it
   // is left to whoever has it
-  function takeShot({ fighters, entrance, result, rocks, overTicks, still, isReplay = false, ticks = 0 }) {
-    if (isReplay) return showExchange(fighters, { rocks, ticks, still });
+  function takeShot({ fighters, entrance, champion, rocks, overTicks, still, isReplay = false, finale = [0, 1], ticks = 0 }) {
+    if (isReplay) return showExchange(finale.map(i => fighters[i]), { rocks, ticks, still });
     exchange = null;
     if (entrance) {
-      const entrant = fighters[entrance.index];
-      showEntrance(entrant, entrance.share, still);
-      return entrant;
+      showEntrance(entrance.entrants.map(i => fighters[i]), entrance.share, still);
+      return fighters[entrance.index];
     }
-    if (!result || result.winner === null) return null;
-    const winner = fighters[result.winner], loser = fighters[1 - result.winner];
-    return closeIn(winner, { loser, rocks, overTicks, still }) ? winner : null;
+    if (champion === null) return null;
+    const winner = fighters[champion], others = fighters.filter(fighter => fighter !== winner);
+    return closeIn(winner, { others, rocks, overTicks, still }) ? winner : null;
   }
   return { showEntrance, closeIn, showExchange, takeShot };
 }

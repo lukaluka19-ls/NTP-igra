@@ -48,7 +48,7 @@ export function startClash(match) {
   const between = [mine.owner, theirs.owner];
   match.clash = { ticks: 0, pos, between, presses: [0, 0], countedAt };
   between.forEach(index => lock(match.fighters[index]));
-  match.events.push({ type: 'clash', pos: { ...pos } });
+  match.events.push({ type: 'clash', between: [...between], pos: { ...pos } });
 }
 
 export function endClash(match) {

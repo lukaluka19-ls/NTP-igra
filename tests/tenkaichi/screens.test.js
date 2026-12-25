@@ -57,7 +57,8 @@ function openScreens({ blocked = false, link = null } = {}) {
     chooseFighters: () => heard.choices++,
     toggleMusic: () => heard.music++,
     useUpKeys: () => heard.usedUp++,
-    announce: winner => heard.winners.push(winner),
+    announce: match => heard.winners.push(match.result.winner),
+    showMoves: () => {},
     askRematch: () => heard.rematches++,
     describeRematch: () => 'Someone wants a rematch.',
   });

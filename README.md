@@ -32,6 +32,7 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 |---|---|---|
 | Move towards, away from and round the opponent | `W` `A` `S` `D` or arrows | left stick |
 | Fly up / down | `Space` / `C` | A / B |
+| Next / last opponent to lock on to, in a team fight | `Tab` / `Q` | D-pad right / left |
 | Dash, chase a launched opponent | `Shift`, or tap a direction twice | RB |
 | Punch; hold to smash | left click or `J` | X |
 | Kick | right click or `K` | Y |

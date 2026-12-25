@@ -153,7 +153,7 @@ export function createFighterView(files, character) {
   object.add(pivot, shadow.mesh);
 
   // fighter: its sim data; ticks: how many sim ticks passed since the last call; result: the match's;
-  // part: theirs outside the fight, as pickPart names it; other: the other fighter, who may have hold of them;
+  // part: theirs outside the fight, as pickPart names it; other: who has hold of them, or null;
   // still: reduced motion is asked for; impact: what a blow just now has the body do, as hitStop.js has
   // it: ticks its animation moves on, metres of shudder and the light it flashes
   function show(fighter, ticks, result = null, part = null, other = null, still = false, impact = null) {

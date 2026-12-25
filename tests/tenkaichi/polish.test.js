@@ -101,7 +101,7 @@ test('a trail is left by a dash and a flung body, not by one standing', () => {
   assert.strictEqual(measureTrail(moving('idle', 0)), 0);
 });
 
-const standing = apart => [{ pos: at(0, 0, 0) }, { pos: at(0, 0, apart) }];
+const standing = apart => [{ team: 0, target: 1, pos: at(0, 0, 0) }, { team: 1, target: 0, pos: at(0, 0, apart) }];
 
 // ticks each fighter's animation moves on over so many drawings of one tick each
 const animate = (hitStop, drawings, still = false) => Array.from({ length: drawings },
@@ -153,7 +153,7 @@ test('the effects take the end of a match, which happens nowhere', () => {
 
 const createFight = changes => ({
   tick: 1, result: null, timeLeft: MATCH_TICKS, isTraining: false,
-  fighters: [0, 1].map(() => ({ health: MAX_HEALTH, combo: { hits: 0 } })), ...changes,
+  fighters: [0, 1].map(team => ({ team, health: MAX_HEALTH, combo: { hits: 0 } })), ...changes,
 });
 
 // an announcer that has already opened the fight

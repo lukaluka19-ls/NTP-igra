@@ -14,18 +14,19 @@ export const KEYS = Object.freeze({
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   up: ['Space'], down: ['KeyC'], dash: ['ShiftLeft', 'ShiftRight'],
   melee: ['Mouse0', 'KeyJ'], kick: ['Mouse2', 'KeyK'], shot: ['KeyE'], charge: ['KeyI'], block: ['KeyL'], heal: ['KeyH'],
-  signature: ['KeyU'], super: ['KeyO'],
+  signature: ['KeyU'], super: ['KeyO'], nextTarget: ['Tab'], prevTarget: ['KeyQ'],
   pause: ['KeyP', 'Escape'],
 });
 
 export const TAP_DIRECTIONS = Object.freeze(['forward', 'back', 'left', 'right']);
 export const DOUBLE_TAP_TICKS = 14;
 
-// button numbers of the standard gamepad layout: A, B, RB, X, Y, LT, LB, D-pad up, RT, Back and Start, and R3,
-// the right stick pressed in.
+// button numbers of the standard gamepad layout: A, B, RB, X, Y, LT, LB, D-pad up, left and right, RT, Back and
+// Start, and R3, the right stick pressed in.
 // super: both of LT and RT, which asks for the signature too, for when there is too little energy
 export const PAD_BUTTONS = Object.freeze({
   up: 0, down: 1, dash: 5, melee: 2, kick: 3, shot: 11, charge: 6, block: 4, heal: 12, signature: 7, super: Object.freeze([6, 7]),
+  prevTarget: 14, nextTarget: 15,
   leave: 8, pause: [8, 9],     // leave: while there is no fight to pause
 });
 // on the title screen: A and Start press PLAY
@@ -38,10 +39,10 @@ export const KEPT_KEYS = Object.freeze([...KEYS.pause, 'KeyM']);
 export const REPLAY_KEPT_KEYS = Object.freeze(['KeyM']);
 // nor do those of the browser and the system: Alt, Ctrl, Meta, Tab, the F-keys and the media keys
 export const SYSTEM_KEYS = /^((Alt|Control|Meta|OS)(Left|Right)|Tab|F\d+|(Audio)?Volume\w+|(Media|Browser|Launch)\w+)$/;
-// on the select screen: A picks, B steps back, Y changes the arena, Back leaves, and the D-pad moves
+// on the select screen: A picks, B steps back, X changes how many fight, Y the arena, Back leaves, and the D-pad moves
 // through the grid
 export const GRID_BUTTONS = Object.freeze({
-  confirm: [0], back: [1], arena: [3], leave: [8], up: [12], down: [13], left: [14], right: [15],
+  confirm: [0], back: [1], size: [2], arena: [3], leave: [8], up: [12], down: [13], left: [14], right: [15],
 });
 export const MENU_SCROLL_AXIS = 3;    // the right stick, up and down, scrolls a dialog that does not fit
 export const MENU_STICK_PUSH = 0.6;    // how far the left stick has to go to move in a menu or the grid

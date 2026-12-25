@@ -14,6 +14,7 @@ const CLOSE_GAP = 2, OPEN_GAP = 6;                       // metres apart under w
 const PITCH_SHARE = 0.8, STEEPEST = 0.95;                // of the way the camera tips towards the opponent
 const SWING = 0.15, CLOSE_IN = 0.08, PULL_BACK = 0.1;    // shares of the way covered each tick
 const SWING_SPEED = 3.5 / 60;                            // radians a tick: the fastest it swings round
+const TURN_ROUND = 0.14, TURN_TICKS = 40;                // the share of the way to a new opponent covered each tick, and for how long
 const OVERHEAD = 0.75;                                   // metres apart on the ground, under which one is over the other
 const EDGE_MARGIN = 1;                                   // the share of the half picture no one may leave
 // metres the camera shakes by when something heavy happens
@@ -61,6 +62,7 @@ function isRushing({ state }) {
 export function createChaseCamera(camera, floorAt = () => 0) {
   let rig = null;     // yaw and pitch of the line back from the fighter, how far along it and how far beside it
   let jolt = 0, joltAge = 0, punch = 0;
+  let turning = 0;    // ticks left of coming round to a new opponent
 
   function placeEye(anchor, { yaw, pitch, shoulder }, distance) {
     const right = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
@@ -121,8 +123,9 @@ export function createChaseCamera(camera, floorAt = () => 0) {
 
   function swingTowards({ yaw, pitch, shoulder }, ticks, still) {
     if (!rig || still) return { yaw, pitch, shoulder };
-    const share = shareAfter(SWING, ticks);
-    const turn = THREE.MathUtils.clamp(turnBetween(rig.yaw, yaw) * share, -SWING_SPEED * ticks, SWING_SPEED * ticks);
+    const share = shareAfter(turning > 0 ? TURN_ROUND : SWING, ticks);
+    const fastest = turning > 0 ? Infinity : SWING_SPEED * ticks;
+    const turn = THREE.MathUtils.clamp(turnBetween(rig.yaw, yaw) * share, -fastest, fastest);
     const ease = (from, to) => from + (to - from) * share;
     return { yaw: rig.yaw + turn, pitch: ease(rig.pitch, pitch), shoulder: ease(rig.shoulder, shoulder) };
   }
@@ -138,6 +141,22 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     if (!isEasing) return needed;
     const least = measureDistance(anchor, swing, target, points, EDGE_MARGIN);
     return Math.max(least, easeDistance(needed, PULL_BACK, ticks));
+  }
+
+  // on the way round to a new opponent only your own fighter is sure to be in the picture; how far off it
+  // is to be is measured where it will end up
+  function turnRound({ anchor, wanted, swing, target, points }, ticks) {
+    const needed = measureDistance(anchor, wanted, target, points, FRAME_MARGIN);
+    const distance = easeDistance(needed, TURN_ROUND, ticks);
+    frame(anchor, swing, distance, target, points.slice(0, points.length / 2));
+    return distance;
+  }
+
+  function frameBoth({ anchor, swing, target, points, isEasing }, ticks, still) {
+    const distance = still ? measureDistance(anchor, swing, target, points, FRAME_MARGIN)
+      : pickDistance({ anchor, swing, target, points, ticks, isEasing });
+    frame(anchor, swing, distance, target, points);
+    return distance;
   }
 
   function shake(ticks) {
@@ -161,12 +180,18 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     zoom(punch);
   }
 
+  // to begin afresh, as on another fighter
+  function cut() {
+    rig = null;
+    jolt = punch = turning = 0;
+  }
+
+  // the opponent has changed: it comes round to the new one
+  function turnTo() { turning = TURN_TICKS; }
+
   // cue: one of those the scene takes from the fight; a new match starts the camera afresh
   function react({ type }) {
-    if (type === 'newMatch') {
-      rig = null;
-      jolt = punch = 0;
-    }
+    if (type === 'newMatch') cut();
     jolt = Math.max(jolt, JOLTS[type] ?? 0);
     punch = Math.max(punch, PUNCHES[type] ?? 0);
   }
@@ -189,9 +214,9 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     const wanted = { yaw: takeBearing(me, them), pitch: tipped, shoulder: pickShoulder(anchor.distanceTo(target)) };
     const swing = swingTowards(wanted, ticks, still);
     const isEasing = !still && (isRushing(me) || isRushing(them));
-    const distance = still ? measureDistance(anchor, swing, target, points, FRAME_MARGIN)
-      : pickDistance({ anchor, swing, target, points, ticks, isEasing });
-    frame(anchor, swing, distance, target, points);
+    const shot = { anchor, wanted, swing, target, points, isEasing };
+    const distance = turning > 0 && rig && !still ? turnRound(shot, ticks) : frameBoth(shot, ticks, still);
+    turning = Math.max(0, turning - ticks);
     const roll = still ? 0 : easeRoll(tilt, ticks);
     rig = { ...swing, distance, roll };
     rollView(roll);
@@ -199,5 +224,5 @@ export function createChaseCamera(camera, floorAt = () => 0) {
     shake(ticks);
     punchIn(ticks);
   }
-  return { follow, react };
+  return { follow, react, turnTo, cut };
 }

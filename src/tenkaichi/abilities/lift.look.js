@@ -23,7 +23,7 @@ function create() {
   const object = new THREE.Group();
   function show({ match, casters, glows, time }) {
     casters.forEach(caster => {
-      const victim = match.fighters.find(fighter => fighter !== caster && fighter.state === 'held');
+      const victim = [match.fighters[caster.ability.foe]].find(({ state }) => state === 'held');
       if (victim && caster.ability.slide) kickUpDust(glows, victim, caster.ability.slide, time);
     });
   }

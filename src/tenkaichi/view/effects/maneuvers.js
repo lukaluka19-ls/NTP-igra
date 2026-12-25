@@ -42,8 +42,8 @@ export function drawSteam(quads, { pos }, time, still) {
 // the point where the two shots meet, driven towards the one who is behind
 function findContact(clash, fighters, still) {
   const { pos } = clash;
-  const { lean } = readClash(clash);
-  const loser = fighters[lean > 0 ? 1 : 0].pos;
+  const { lean } = readClash(clash, false, clash.between[0]);
+  const loser = fighters[clash.between[lean > 0 ? 1 : 0]].pos;
   const share = still ? 0 : Math.abs(lean) * PUSH;
   return {
     x: pos.x + (loser.x - pos.x) * share,
@@ -62,10 +62,10 @@ function drawBeam(glows, { pos }, contact, colour, pulse) {
   }
 }
 
-// colours: of the two sides, the player's first
+// colours: of the side of each fighter
 export function drawClash(glows, clash, fighters, time, still, colours = [[0.15, 0.5, 1], [1, 0.3, 0.08]]) {
   const contact = findContact(clash, fighters, still);
   const pulse = still ? 0 : Math.floor(time / 6) % 2;
-  fighters.forEach((fighter, i) => drawBeam(glows, fighter, contact, colours[i], pulse));
+  clash.between.forEach(i => drawBeam(glows, fighters[i], contact, colours[i], pulse));
   glows.add(contact.x, contact.y, contact.z, [1, 1, 1], 2.4 + pulse * 0.3, 1);
 }

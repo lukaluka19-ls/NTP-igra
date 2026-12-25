@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { GRID_BUTTONS } from '../../src/tenkaichi/input/bindings.js';
-import { COLUMNS, RANDOM, createPicking, drawOpponent, moveCursor } from '../../src/tenkaichi/scenes/picking.js';
+import { COLUMNS, RANDOM, createPicking, drawFighter, moveCursor } from '../../src/tenkaichi/scenes/picking.js';
 import { createSelectScreen } from '../../src/tenkaichi/scenes/selectScreen.js';
 import { loadGame } from '../harness.js';
 import MODELS from '../../tools/models/roster.json' with { type: 'json' };
@@ -66,15 +66,15 @@ test('a fighter who cannot be played is refused at both steps', () => {
 
 test('Random draws someone who can be played and is not you, however the number falls', () => {
   const fighters = roster({ locked: ['f0', 'f7', 'f17'] });
-  const drawn = new Set(Array.from({ length: 1000 }, (_, i) => drawOpponent(fighters, 'f3', () => i / 1000)));
-  drawn.add(drawOpponent(fighters, 'f3', () => 0.9999999));
+  const drawn = new Set(Array.from({ length: 1000 }, (_, i) => drawFighter(fighters, ['f3'], () => i / 1000)));
+  drawn.add(drawFighter(fighters, ['f3'], () => 0.9999999));
   const expected = keys.filter(key => !['f0', 'f7', 'f17', 'f3'].includes(key));
   assert.deepStrictEqual([...drawn].sort(), expected.sort());
 });
 
 test('Random draws you when no one else can be played', () => {
   const fighters = roster({ locked: keys.slice(1) });
-  assert.strictEqual(drawOpponent(fighters, 'f0', () => 0.5), 'f0');
+  assert.strictEqual(drawFighter(fighters, ['f0'], () => 0.5), 'f0');
 });
 
 test('picking the Random option starts the fight against a fighter, not against Random', () => {
@@ -83,6 +83,48 @@ test('picking the Random option starts the fight against a fighter, not against 
   const { keys: [, opponent] } = picking.pick();
   assert.notStrictEqual(opponent, RANDOM);
   assert.strictEqual(opponent, 'f1');
+});
+
+// picks these options one after the other, and returns what the last pick came to
+const pickAll = (picking, indexes) => indexes.map(index => {
+  picking.point(index);
+  return picking.pick();
+}).at(-1);
+
+test('in a team fight your teammates are picked after you, then the opponents', () => {
+  const picking = createPicking(roster(), Array(6).fill(null));
+  const steps = [1, 2, 3, 4, 5].map(index => {
+    const { step, place } = picking.read();
+    pickAll(picking, [index]);
+    return `${step} ${place}`;
+  });
+  assert.deepStrictEqual(steps, ['player 0', 'ally 1', 'ally 2', 'opponent 0', 'opponent 1']);
+  assert.deepStrictEqual(pickAll(picking, [6]), { outcome: 'fight', keys: ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'] });
+});
+
+test('every Random of a team fight draws someone who is not in it yet, also one picked by name after it', () => {
+  const picking = createPicking(roster(), Array(4).fill(null), () => 0);
+  const { keys: drawn } = pickAll(picking, [0, 18, 1, 18]);
+  assert.deepStrictEqual(drawn, ['f0', 'f2', 'f1', 'f3']);
+});
+
+test('changing the size keeps who has been picked and goes on with the first place still open', () => {
+  const picking = createPicking(roster(), [null, null]);
+  pickAll(picking, [3]);
+  picking.resize(2);
+  assert.deepStrictEqual([picking.read().step, picking.read().place], ['ally', 1]);
+  pickAll(picking, [4, 5]);
+  picking.resize(1);    // all of the smaller match is picked: its last place is asked again, with the cursor on it
+  assert.deepStrictEqual([picking.read().step, picking.read().cursor], ['opponent', 5]);
+  assert.deepStrictEqual(picking.pick(), { outcome: 'fight', keys: ['f3', 'f5'] });
+});
+
+test('back goes through the places one by one, with the cursor on what was picked there', () => {
+  const picking = createPicking(roster(), Array(4).fill(null));
+  pickAll(picking, [7, 8, 9]);
+  const seen = [0, 1, 2].map(() => [picking.back(), picking.read().step, picking.read().cursor]);
+  assert.deepStrictEqual(seen, [[true, 'opponent', 9], [true, 'ally', 8], [true, 'player', 7]]);
+  assert.strictEqual(picking.back(), false);
 });
 
 // just enough of an element
@@ -108,13 +150,14 @@ function createElement(page) {
 
 const createPad = () => ({ index: 0, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) });
 
-function openScreen({ previous = [null, null], locked, arena = 'river' } = {}) {
+function openScreen({ previous = [null, null], locked, arena = 'river', isTraining } = {}) {
   const page = { focused: null };
   const make = () => createElement(page);
-  const arenas = ['river', 'rooftop', 'random'].map(key => ({ key, label: key, input: Object.assign(make(), { type: 'radio' }) }));
+  const makeRadio = key => ({ key, label: String(key), input: Object.assign(make(), { type: 'radio' }) });
+  const arenas = ['river', 'rooftop', 'random'].map(makeRadio), sizes = [1, 2, 3].map(makeRadio);
   const elements = {
     dialog: make(), heading: make(), status: make(), back: make(), picture: make(), name: make(),
-    options: Array.from({ length: 19 }, make), arenas,
+    options: Array.from({ length: 19 }, make), arenas, sizes, sizeGroup: make(),
   };
   // as a browser does: the focus goes to the button marked for it, else to the first one
   elements.dialog.showModal = () => {
@@ -133,7 +176,7 @@ function openScreen({ previous = [null, null], locked, arena = 'river' } = {}) {
     chooseArena: key => heard.arenas.push(key),
     showMoves: () => {},
   });
-  screen.open(roster({ locked }), previous, arena);
+  screen.open(roster({ locked }), previous, arena, isTraining);
   const press = (code, more) => elements.dialog.fire('keydown', { code, target: page.focused, ...more });
   const pad = createPad();
   const tapPad = button => {
@@ -298,6 +341,21 @@ test('Y on a gamepad goes round the arenas', () => {
   for (let i = 0; i < 3; i++) tapPad(GRID_BUTTONS.arena[0]);
   assert.deepStrictEqual(heard.arenas, ['rooftop', 'random', 'river']);
   assert.deepStrictEqual([listChecked(elements), focused()], [['river'], 0]);
+});
+
+test('X on a gamepad goes round the sizes, and does nothing in training, which is one against one', () => {
+  const { elements, heard, tapPad } = openScreen();
+  const chooseTwo = screen => {
+    screen.elements.options[1].click();
+    screen.elements.options[2].click();
+  };
+  tapPad(GRID_BUTTONS.size[0]);
+  chooseTwo({ elements });
+  assert.strictEqual(heard.fights.length, 0);    // two more to choose
+  const training = openScreen({ isTraining: true, previous: ['f1', 'f2'] });
+  training.tapPad(GRID_BUTTONS.size[0]);
+  chooseTwo(training);
+  assert.deepStrictEqual(training.heard.fights, [['f1', 'f2']]);
 });
 
 test('arrows on an arena\'s radio button are the radio group\'s, not the grid\'s', () => {

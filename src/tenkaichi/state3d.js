@@ -3,7 +3,7 @@
 export const state3d = {
   keys: [null, null], arena: 'river', isBench: false, isTraining: false, lowestShare: 1, online: null, flight: null,
 };
-// keys: who you and your opponent are, as chosen or asked for by the address
+// keys: who fights, you first, then your teammates, then as many opponents, as chosen or asked for by the address
 // arena: where they fight, a key of the arena table or 'random'
 // isBench: the address asks for the benchmark, until the fight takes it
 // lowestShare: share of their health the worse off has left in the fight

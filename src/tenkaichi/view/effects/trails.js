@@ -7,12 +7,11 @@ import { STATES } from '../../sim/states.js';
 import { FLY_SPEED } from '../../sim/tuning.js';
 
 export const TRAIL_SAMPLES = 16;       // ticks of flight a ribbon remembers
-const FIGHTERS = 2;
 const RIBBONS = Object.freeze([        // metres to the side of the body's middle and above its feet
   Object.freeze({ side: 0.3, height: 1.4 }),
   Object.freeze({ side: -0.28, height: 0.75 }),
 ]);
-const VERTICES = FIGHTERS * RIBBONS.length * TRAIL_SAMPLES * 2;
+const VERTICES = RIBBONS.length * TRAIL_SAMPLES * 2;    // of each fighter
 // width: metres at its widest; spread: share of the way out to the side each ribbon keeps
 const UNDER_POWER = Object.freeze({ width: 0.13, opacity: 0.85, spread: 1 });
 const FLUNG = Object.freeze({ width: 0.6, opacity: 0.4, spread: 0 });
@@ -45,12 +44,12 @@ const FRAGMENT = `
     gl_FragColor = vec4(mix(vTint.rgb, vec3(1.0), core * core * 0.35) * alpha, alpha * 0.45);
   }`;
 
-const attribute = size => new THREE.BufferAttribute(new Float32Array(VERTICES * size), size).setUsage(THREE.DynamicDrawUsage);
+const createAttribute = (vertices, size) => new THREE.BufferAttribute(new Float32Array(vertices * size), size).setUsage(THREE.DynamicDrawUsage);
 
 // two triangles for every step along every ribbon
-function listFaces() {
+function listFaces(fighters) {
   const faces = [];
-  for (let ribbon = 0; ribbon < FIGHTERS * RIBBONS.length; ribbon++) {
+  for (let ribbon = 0; ribbon < fighters * RIBBONS.length; ribbon++) {
     for (let k = 0; k < TRAIL_SAMPLES - 1; k++) {
       const a = (ribbon * TRAIL_SAMPLES + k) * 2;
       faces.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
@@ -59,13 +58,14 @@ function listFaces() {
   return faces;
 }
 
-function createMesh() {
+function createMesh(fighters) {
+  const vertices = fighters * VERTICES;
   const shape = new THREE.BufferGeometry();
-  shape.setAttribute('position', attribute(3));
-  shape.setAttribute('tint', attribute(4));
-  const sides = Float32Array.from({ length: VERTICES }, (_, i) => (i % 2 ? 1 : -1));
+  shape.setAttribute('position', createAttribute(vertices, 3));
+  shape.setAttribute('tint', createAttribute(vertices, 4));
+  const sides = Float32Array.from({ length: vertices }, (_, i) => (i % 2 ? 1 : -1));
   shape.setAttribute('across', new THREE.BufferAttribute(sides, 1));
-  shape.setIndex(listFaces());
+  shape.setIndex(listFaces(fighters));
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
@@ -87,15 +87,16 @@ export function measureTrail({ state, pos, vel, ability }) {
   return pos.y > 0 && speed > FAST ? 0.3 : 0;
 }
 
-export function createTrails() {
-  const object = createMesh();
+// fighters: how many there are
+export function createTrails(fighters = 2) {
+  const object = createMesh(fighters);
   const { position, tint } = object.geometry.attributes;
   // where each ribbon has been, the newest first
-  const past = new Float32Array(FIGHTERS * RIBBONS.length * TRAIL_SAMPLES * 3);
-  const strengths = new Float32Array(FIGHTERS);
-  const isStarted = new Uint8Array(FIGHTERS);
-  const colours = new Array(FIGHTERS).fill(WHITE);
-  const styles = new Array(FIGHTERS).fill(UNDER_POWER);
+  const past = new Float32Array(fighters * RIBBONS.length * TRAIL_SAMPLES * 3);
+  const strengths = new Float32Array(fighters);
+  const isStarted = new Uint8Array(fighters);
+  const colours = new Array(fighters).fill(WHITE);
+  const styles = new Array(fighters).fill(UNDER_POWER);
   const along = new THREE.Vector3(), toEye = new THREE.Vector3(), aside = new THREE.Vector3();
 
   const locate = (fighter, ribbon) => (fighter * RIBBONS.length + ribbon) * TRAIL_SAMPLES * 3;

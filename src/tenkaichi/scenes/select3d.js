@@ -17,6 +17,8 @@ import { COLUMNS } from './picking.js';
 import { createSelectScreen } from './selectScreen.js';
 import { createMoveLines } from './moveList.js';
 
+const SIZE_CHOICES = Object.freeze([1, 2, 3].map(size => Object.freeze({ key: size, label: `${size} v ${size}` })));
+
 const byId = id => document.getElementById(id);
 const pictureOf = character => (character.head ? `images/heads/${character.head}` : `images/fighters/${character.file}`);
 const noteOn = character => (playable(character) ? '' : character.enabled ? 'Locked' : 'Soon');
@@ -53,15 +55,16 @@ function createOptions() {
   return options;
 }
 
-function createArenaRadio({ key, label }) {
+// group: the id of the fieldset; name: of the radio group, within which the arrows move
+const createRadio = (group, name) => ({ key, label }) => {
   const caption = document.createElement('label');
   const input = document.createElement('input');
   Object.assign(input, { type: 'radio', value: key });
-  input.setAttribute('name', 'arena3d');    // one group, so the arrows move within it
+  input.setAttribute('name', name);
   caption.append(input, ` ${label}`);
-  byId('select3dArenas').append(caption);
+  byId(group).append(caption);
   return { key, label, input };
-}
+};
 
 function sayName(fighter) {
   sfx('lock');
@@ -81,7 +84,8 @@ function showMoves(key) {
 function createScreen() {
   const screen = createSelectScreen({
     dialog: byId('select3d'), heading: byId('select3dHeading'), status: byId('select3dStatus'),
-    options: createOptions(), arenas: ARENA_CHOICES.map(createArenaRadio),
+    options: createOptions(), arenas: ARENA_CHOICES.map(createRadio('select3dArenas', 'arena3d')),
+    sizes: SIZE_CHOICES.map(createRadio('select3dSizes', 'size3d')), sizeGroup: byId('select3dSizes'),
     back: byId('select3dBack'), picture: byId('select3dPicture'), name: byId('select3dName'),
   }, {
     start: startFight,
@@ -102,7 +106,10 @@ let screen = null;    // built on first use, with a button per fighter
 
 function enterSelect3d() {
   screen ??= createScreen();
-  screen.open(CHARS.map(describeFighter), state3d.keys, state3d.arena);
+  const { keys, isTraining } = state3d;
+  // training is one against one: you and the first of the others
+  const previous = isTraining ? [keys[0], keys[keys.length / 2]] : keys;
+  screen.open(CHARS.map(describeFighter), previous, state3d.arena, isTraining);
   if (app.audioOn) Music.start('title');
   if (window.speechSynthesis) speechSynthesis.cancel();
   voice('choose', 'Choose your fighter');
@@ -114,15 +121,22 @@ function renderSelect3d() {
 
 const isArenaChoice = asked => ARENA_CHOICES.some(({ key }) => key === asked);
 
+// one, two or three a side, as &size= asks; the benchmark and training are one against one
+function readSize(query) {
+  const size = Number(query.get('size'));
+  const isDuel = query.has('bench') || query.has('training');
+  return !isDuel && SIZE_CHOICES.some(({ key }) => key === size) ? size : 1;
+}
+
 // what a ?3d address asks for: a named fighter or the benchmark go straight into the fight, in the
-// arena named with &arena=
+// arena named with &arena= and with as many a side as &size= says
 export function openAddress3d(query) {
   const asked = query.get('3d');
   state3d.isTraining = query.has('training');
   state3d.isBench = query.has('bench');
   const arena = query.get('arena');
   if (isArenaChoice(arena)) state3d.arena = arena;
-  state3d.keys = [asked || null, null];
+  state3d.keys = [asked || null, ...Array.from({ length: readSize(query) * 2 - 1 }, () => null)];
   changeScene(asked || query.has('bench') ? 'fight3d' : 'select3d');
 }
 

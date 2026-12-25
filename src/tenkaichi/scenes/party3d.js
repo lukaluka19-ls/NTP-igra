@@ -12,8 +12,9 @@ import { CHARS, playable } from '../../shared/state/roster.js';
 import { stoneBackdrop } from '../../shared/utils/stoneBackdrop.js';
 import { findGamepad } from '../input/readInput.js';
 import {
-  chooseArena, chooseFighter, leaveParty, namePlayer, readParty, setReady, startMatch, tendParty, watchParty,
+  changeSide, chooseArena, chooseFighter, chooseSize, leaveParty, namePlayer, readParty, setReady, startMatch, tendParty, watchParty,
 } from '../online/party.js';
+import { SIZES } from '../online/lobby.js';
 import { ARENA_CHOICES } from '../view/arenas/arenaTable.js';
 import { createMoveLines } from './moveList.js';
 import { createPartyScreen } from './partyScreen.js';
@@ -40,12 +41,13 @@ function createFighterCard(character) {
   return { key: character.key, input };
 }
 
-function createArenaRadio({ key, label }) {
-  const caption = document.createElement('label'), input = createRadio('partyArena3d', key);
+// fieldset: the id of the one it goes in
+const createChoice = (fieldset, group) => ({ key, label }) => {
+  const caption = document.createElement('label'), input = createRadio(group, key);
   caption.append(input, ` ${label}`);
-  byId('party3dArenas').append(caption);
+  byId(fieldset).append(caption);
   return { key, input };
-}
+};
 
 function sayFighter(key) {
   const character = findCharacter(key);
@@ -56,7 +58,9 @@ function sayFighter(key) {
 const createScreen = () => createPartyScreen({
   dialog: byId('party3d'), status: byId('party3dStatus'), code: byId('party3dCode'), link: byId('party3dLink'),
   copyCode: byId('party3dCopyCode'), copyLink: byId('party3dCopyLink'), sides: byId('party3dSides'),
-  fighters: CHARS.map(createFighterCard), arenas: ARENA_CHOICES.map(createArenaRadio),
+  fighters: CHARS.map(createFighterCard), arenas: ARENA_CHOICES.map(createChoice('party3dArenas', 'partyArena3d')),
+  sizes: SIZES.map(size => ({ key: size, label: `${size} v ${size}` })).map(createChoice('party3dSizes', 'partySize3d')),
+  switchSide: byId('party3dSwitch'),
   ready: byId('party3dReady'), start: byId('party3dStart'), leave: byId('party3dLeave'),
 }, {
   chooseFighter: key => {
@@ -64,6 +68,8 @@ const createScreen = () => createPartyScreen({
     chooseFighter(key);
   },
   chooseArena,
+  chooseSize,
+  changeSide,
   setReady,
   start: startMatch,
   leave: leaveParty,

@@ -88,13 +88,18 @@
     </div>
     <div id="select3dFighters" role="listbox" aria-labelledby="select3dHeading"></div>
   </div>
-  <fieldset id="select3dArenas" class="arenas">
-    <legend>Arena</legend>
-  </fieldset>
+  <div class="setup">
+    <fieldset id="select3dSizes" class="arenas">
+      <legend>Fighters on a side</legend>
+    </fieldset>
+    <fieldset id="select3dArenas" class="arenas">
+      <legend>Arena</legend>
+    </fieldset>
+  </div>
   <div class="choices">
     <button id="select3dBack" type="button">Back</button>
   </div>
-  <p class="hint">Arrows or W A S D move · Enter or Space picks · Tab reaches the arena, or Y on a gamepad · Esc goes to the title · M music on or off</p>
+  <p class="hint">Arrows or W A S D move · Enter or Space picks · Tab reaches the size and the arena, or X and Y on a gamepad · Esc goes to the title · M music on or off</p>
 </dialog>
 <dialog id="party3d" class="menu3d" aria-labelledby="party3dHeading">
   <h2 id="party3dHeading">Your party</h2>
@@ -111,10 +116,16 @@
     <legend>Your fighter</legend>
   </fieldset>
   <div id="party3dMoves" class="moves"></div>
-  <fieldset id="party3dArenas" class="arenas">
-    <legend>Arena</legend>
-  </fieldset>
+  <div class="setup">
+    <fieldset id="party3dSizes" class="arenas">
+      <legend>Fighters on a side</legend>
+    </fieldset>
+    <fieldset id="party3dArenas" class="arenas">
+      <legend>Arena</legend>
+    </fieldset>
+  </div>
   <div class="choices">
+    <button id="party3dSwitch" type="button">Change side</button>
     <button id="party3dReady" type="button" aria-pressed="false">Ready</button>
     <button id="party3dStart" type="button">Start</button>
     <button id="party3dLeave" type="button">Leave</button>
@@ -146,6 +157,7 @@
     <tbody>
       <tr><th scope="row">Move round the opponent</th><td>W A S D or arrows</td><td>Left stick</td></tr>
       <tr><th scope="row">Fly up / down</th><td>Space / C</td><td>A / B</td></tr>
+      <tr><th scope="row">Next / last opponent, in a team fight</th><td>Tab / Q</td><td>D-pad right / left</td></tr>
       <tr><th scope="row">Dash, chase a launched opponent</th><td>Shift, or tap a direction twice</td><td>RB</td></tr>
       <tr><th scope="row">Punch; hold to smash</th><td>Left click or J</td><td>X</td></tr>
       <tr><th scope="row">Kick</th><td>Right click or K</td><td>Y</td></tr>

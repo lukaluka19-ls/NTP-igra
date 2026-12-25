@@ -31,16 +31,16 @@ test('each of the three calls out its name', () => {
 
 test('the clash meter leans to the one with more presses and runs out with the clash', () => {
   assert.strictEqual(readClash(null), null);
-  const even = readClash({ ticks: 0, presses: [3, 3] });
+  const even = readClash({ between: [0, 1], ticks: 0, presses: [3, 3] });
   assert.deepStrictEqual([even.lean, even.left, even.leader], [0, 1, null]);
-  const ahead = readClash({ ticks: CLASH_TICKS / 2, presses: [4, 1] });
+  const ahead = readClash({ between: [0, 1], ticks: CLASH_TICKS / 2, presses: [4, 1] });
   assert.ok(ahead.lean > 0 && ahead.lean <= 1);
   assert.deepStrictEqual([ahead.left, ahead.leader], [0.5, 0]);
-  assert.strictEqual(readClash({ ticks: 0, presses: [0, 40] }).lean, -1);
+  assert.strictEqual(readClash({ between: [0, 1], ticks: 0, presses: [0, 40] }).lean, -1);
 });
 
 test('a screen reader is told how a clash begins and ends', () => {
-  assert.strictEqual(describeClash({ type: 'clash' }, NAMES), 'Clash! Press punch again and again.');
+  assert.strictEqual(describeClash({ type: 'clash', between: [0, 1] }, NAMES), 'Clash! Press punch again and again.');
   assert.strictEqual(describeClash({ type: 'clashWon', fighter: 0 }, NAMES), 'You win the clash.');
   assert.strictEqual(describeClash({ type: 'clashWon', fighter: 1 }, NAMES), 'Rajs wins the clash.');
   assert.strictEqual(describeClash({ type: 'clashTied' }, NAMES), 'The clash is a tie.');
@@ -48,14 +48,14 @@ test('a screen reader is told how a clash begins and ends', () => {
 });
 
 test('in a replay a clash asks for no press, to the eye or to a screen reader', () => {
-  const clash = { ticks: 10, presses: [1, 0] };
+  const clash = { between: [0, 1], ticks: 10, presses: [1, 0] };
   assert.match(readClash(clash).title, /press/i);
   assert.doesNotMatch(readClash(clash, true).title, /press/i);
-  assert.strictEqual(describeClash({ type: 'clash' }, NAMES, true), 'Clash!');
+  assert.strictEqual(describeClash({ type: 'clash', between: [0, 1] }, NAMES, true), 'Clash!');
 });
 
 test('in a replay the clash meter stands clear of the mark and the hint of the replay', () => {
-  const { box } = readClash({ ticks: 0, presses: [0, 0] }, true);
+  const { box } = readClash({ between: [0, 1], ticks: 0, presses: [0, 0] }, true);
   assert.ok(!isOverlapping(box, REPLAY_MARK_BOX));
 });
 
@@ -89,7 +89,7 @@ test('steam rises and the clash pushes back and forth, but both hold still with 
 
   const fighters = [createFighter('djox', -8, 0), createFighter('rajs', 8, Math.PI)];
   const orbs = (presses, time, still) => record(glows =>
-    drawClash(glows, { ticks: 10, pos: { x: 0, y: 1.2, z: 0 }, presses }, fighters, time, still));
+    drawClash(glows, { between: [0, 1], ticks: 10, pos: { x: 0, y: 1.2, z: 0 }, presses }, fighters, time, still));
   assert.notDeepStrictEqual(orbs([4, 0], 0, false), orbs([0, 4], 0, false));
   assert.deepStrictEqual(orbs([4, 0], 0, true), orbs([0, 4], 33, true));
 });

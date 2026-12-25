@@ -1,5 +1,5 @@
-// What the signatures and supers of the two fighters draw, built from their looks when the fight
-// loads, for those two only.
+// What the signatures and supers of the fighters draw, built from their looks when the fight
+// loads, for those only.
 
 import * as THREE from 'three';
 import { findLook } from '../../abilities/looks.js';

@@ -43,6 +43,14 @@ function retarget(match, fighter, { nextTarget, prevTarget }) {
   fighter.passing = false;
 }
 
+// who stands for the side that won: the one on it with the most health left. null without a winner
+export function pickChampion({ fighters, result }) {
+  if (!result || result.winner === null) return null;
+  const winners = fighters.filter(({ team }) => team === result.winner);
+  const most = Math.max(...winners.map(({ health }) => health));
+  return fighters.indexOf(winners.find(({ health }) => health === most));
+}
+
 // to the next or the last one still standing when asked, and to the nearest once the target is out
 export function retargetAll(match, inputs) {
   match.fighters.forEach((fighter, i) => retarget(match, fighter, inputs[i]));

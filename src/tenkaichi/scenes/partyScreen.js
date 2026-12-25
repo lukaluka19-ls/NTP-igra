@@ -13,16 +13,16 @@ function writeText(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }
 
-// elements: dialog, status, code, link, copyCode, copyLink, sides, fighters and arenas ([{ key, input }], radio
-// buttons), ready, start, leave.
-// actions: chooseFighter(key), chooseArena(key), setReady(isReady), start(), leave(), copy(field, button, tell),
+// elements: dialog, status, code, link, copyCode, copyLink, sides, fighters, sizes and arenas ([{ key, input }], radio
+// buttons), switchSide, ready, start, leave.
+// actions: chooseFighter(key), chooseSize(size), chooseArena(key), changeSide(), setReady(isReady), start(), leave(), copy(field, button, tell),
 // toggleMusic(), wake() on anything pressed, showMoves(key), nameFighter(key), nameSeat(seat)
 export function createPartyScreen(elements, actions) {
-  const { dialog, status, code, link, copyCode, copyLink, sides, fighters, arenas, ready, start, leave } = elements;
+  const { dialog, status, code, link, copyCode, copyLink, sides, fighters, sizes, arenas, switchSide, ready, start, leave } = elements;
   let shown = null, readPad = null, focused = null, isOpen = false;
 
   const listControls = () => [
-    copyCode, copyLink, ...fighters.map(({ input }) => input), ...arenas.map(({ input }) => input), ready, start, leave,
+    copyCode, copyLink, ...[...fighters, ...sizes, ...arenas].map(({ input }) => input), switchSide, ready, start, leave,
   ].filter(control => !control.hidden && !control.disabled);
 
   const nameSeats = seats => seats.map(actions.nameSeat).join(' and ');
@@ -52,11 +52,20 @@ export function createPartyScreen(elements, actions) {
     return section;
   }
 
+  const isSeated = () => shown.lobby.players.some(({ seat, team }) => seat === shown.seat && team !== null);
+
+  // the host's to change
+  function showChoice(radios, chosen) {
+    radios.forEach(({ key, input }) => {
+      input.checked = key === chosen;
+      input.disabled = !shown.isHost;
+    });
+  }
+
   function describeWait() {
-    const { lobby, seat, isHost, canStart, unready } = shown;
-    const isSeated = lobby.players.some(player => player.seat === seat && player.team !== null);
+    const { lobby, isHost, canStart, unready } = shown;
     if (lobby.isPlaying) return 'A match is on. You can join once it is over.';
-    if (!isSeated && lobby.players.length > 1) return 'There is no room in this match for you yet.';
+    if (!isSeated() && lobby.players.length > 1) return 'There is no room in this match for you yet.';
     if (lobby.players.length < 2) return 'Send the code or the link to whoever you want to fight.';
     if (!isHost) return shown.mine.isReady ? 'Waiting for the host to start.' : 'Press Ready once you have chosen.';
     return canStart ? 'Everyone is ready. Press Start.' : `Waiting for ${nameSeats(unready)} to be ready.`;
@@ -71,10 +80,9 @@ export function createPartyScreen(elements, actions) {
     link.value = party.url;
     sides.replaceChildren(createSide(0), createSide(1));
     fighters.forEach(({ key, input }) => { input.checked = key === mine.fighter; });
-    arenas.forEach(({ key, input }) => {
-      input.checked = key === lobby.arena;
-      input.disabled = !isHost;
-    });
+    showChoice(arenas, lobby.arena);
+    showChoice(sizes, lobby.size);
+    switchSide.hidden = !isSeated();
     ready.hidden = isHost;
     ready.setAttribute('aria-pressed', String(mine.isReady));
     writeText(ready, mine.isReady ? 'Ready ✓' : 'Ready');
@@ -143,6 +151,8 @@ export function createPartyScreen(elements, actions) {
     actions.showMoves(key);
   }));
   arenas.forEach(({ key, input }) => input.addEventListener('change', () => actions.chooseArena(key)));
+  sizes.forEach(({ key, input }) => input.addEventListener('change', () => actions.chooseSize(key)));
+  switchSide.addEventListener('click', actions.changeSide);
   ready.addEventListener('click', () => actions.setReady(!shown.mine.isReady));
   start.addEventListener('click', actions.start);
   leave.addEventListener('click', actions.leave);

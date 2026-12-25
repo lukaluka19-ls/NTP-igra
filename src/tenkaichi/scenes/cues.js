@@ -5,6 +5,7 @@
 
 import { chestOf } from '../sim/body.js';
 import { STATES } from '../sim/states.js';
+import { listTeams } from '../sim/teams.js';
 import { MAX_HEALTH, perTick } from '../sim/tuning.js';
 
 const CHARGING_EVERY = 20;      // ticks
@@ -47,9 +48,10 @@ function listCues(fighter, index, before) {
   return cues;
 }
 
-// perfect: won by one who was never worn down
-function tellResult({ result: { winner, by }, fighters }) {
-  const isPerfect = winner !== null && fighters[winner].health >= MAX_HEALTH;
+// perfect: won by a side of which nobody was ever worn down
+function tellResult(match) {
+  const { winner, by } = match.result;
+  const isPerfect = winner !== null && listTeams(match)[winner].every(({ health }) => health >= MAX_HEALTH);
   return { type: 'over', by, perfect: isPerfect };
 }
 

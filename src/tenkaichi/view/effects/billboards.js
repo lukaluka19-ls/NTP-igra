@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 
-export const QUAD_CAPACITY = 320;
+export const QUAD_CAPACITY = 640;
 
 // puff, ring, streak and flame face the camera; scorch and groundRing lie flat
 export const SHAPES = Object.freeze({ puff: 0, ring: 1, streak: 2, flame: 3, scorch: 4, groundRing: 5 });

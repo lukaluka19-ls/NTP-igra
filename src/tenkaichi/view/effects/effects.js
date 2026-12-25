@@ -124,13 +124,13 @@ const STATE_FLAMES = Object.freeze({
   smashCharge: fighter => [SMASH_COLOUR, SMASH_FLAMES * share(fighter.stateTicks, SMASH_CHARGE_TICKS)],
 });
 
-// cover: how the arena's rocks look; abilities: the views of the two fighters' moves; ground: { dust },
-// the colour of what the arena's ground throws up
-export function createEffects(cover, abilities = createAbilityViews(), ground = {}) {
+// cover: how the arena's rocks look; abilities: the views of the fighters' moves; dust: the colour of
+// what the arena's ground throws up; count: how many fighters there are
+export function createEffects(cover, abilities = createAbilityViews(), { dust, count = 2 } = {}) {
   const glows = createGlows(), sparks = createSparks(), rocks = createRockViews(cover);
-  const quads = createBillboards(), trails = createTrails();
-  const impacts = createImpacts(ground), wake = createWake(impacts);
-  const shields = [createShield(), createShield()];
+  const quads = createBillboards(), trails = createTrails(count);
+  const impacts = createImpacts({ dust }), wake = createWake(impacts);
+  const shields = Array.from({ length: count }, createShield);
   const object = new THREE.Group(), flats = new THREE.Group();
   flats.add(quads.object, trails.object);
   object.add(rocks.object, ...shields.map(shield => shield.mesh), abilities.object, glows.object, flats);

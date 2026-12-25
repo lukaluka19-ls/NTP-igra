@@ -3,6 +3,7 @@
 // seen again.
 
 import { createMenuReader, readScroll, wantsToPause } from '../input/readInput.js';
+import { pickChampion } from '../sim/teams.js';
 import { hasEnded, restartFlight, switchTraining, watchEnding } from './flight.js';
 import { pickWinLine } from './talk.js';
 
@@ -10,9 +11,22 @@ const PRESSING_KEYS = Object.freeze(['Space', 'Enter', 'NumpadEnter']);    // th
 const QUIET_TICKS = 18;    // for this long the end screen does not take presses: they may be meant for the fight
 const SCROLL_STEP = 16;    // pixels a tick with the stick all the way over
 
-export function describeResult({ winner, by }, names) {
-  const isDraw = winner === null;
-  const title = isDraw ? 'Draw' : `${names[winner]} wins`;
+const listNames = names => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+
+// names: of all the fighters, one side after the other; own: the index of the player's
+function pickTitle(winner, names, own) {
+  if (winner === null) return 'Draw';
+  if (names.length === 2) return `${names[winner]} wins`;
+  return winner === Number(own >= names.length / 2) ? 'Your team wins' : 'The other team wins';
+}
+
+export function describeResult({ winner, by }, names, own = 0) {
+  const isDraw = winner === null, size = names.length / 2;
+  const title = pickTitle(winner, names, own);
+  if (size > 1 && !isDraw) {
+    const winners = listNames(names.slice(winner * size, (winner + 1) * size));
+    return { title, detail: `${winners}, ${by === 'ko' ? 'by knockout' : 'with more health left as time ran out'}.` };
+  }
   if (by === 'ko') return { title, detail: isDraw ? 'Double knockout.' : 'By knockout.' };
   return { title, detail: isDraw ? 'Time is up, with equal health.' : 'Time is up, with more health left.' };
 }
@@ -21,7 +35,7 @@ export function describeResult({ winner, by }, names) {
 // end { dialog, heading, detail, line, party, rematch, watch, select, quit }. training is a checkbox, practice the
 // line it stands in, dummy the group that holds the radio buttons in modes, online a note and party a status line.
 // actions: quit(), chooseFighters(), toggleMusic(), useUpKeys() for the keys that closed a screen, and
-// announce(winner, line), the index of who won or null and what they say, or null, and for an online match
+// announce(match, line), line being what the winner says, or null, showMoves() of those the player has before them, and for an online match
 // askRematch() and describeRematch(), who another match waits for
 export function createMatchScreens(elements, actions) {
   const readPad = createMenuReader();
@@ -42,31 +56,37 @@ export function createMatchScreens(elements, actions) {
   const pauseScreen = createScreen(elements.pause.dialog, pauseControls, listPauseControls, resume, fillPause);
   const endScreen = createScreen(elements.end.dialog, endControls, () => endControls, actions.quit, fillEnd);
 
+  // training is one against one
+  const isTeamFight = () => names.length > 2;
+
   function listPauseControls() {
     if (flight.link) return [resumeButton, quitButton];
-    return flight.match.isTraining ? pauseControls : pauseControls.filter(control => !modes.includes(control));
+    const isAbsent = control => (isTeamFight() && control === training) || (!flight.match.isTraining && modes.includes(control));
+    return pauseControls.filter(control => !isAbsent(control));
   }
 
   function fillPause() {
     const { isTraining } = flight.match, isOnline = Boolean(flight.link);
-    restartButton.hidden = selectButton.hidden = practice.hidden = isOnline;
+    restartButton.hidden = selectButton.hidden = isOnline;
+    practice.hidden = isOnline || isTeamFight();
     online.hidden = !isOnline;
     quitButton.textContent = isOnline ? 'Leave' : 'Quit';
     training.checked = isTraining;
     dummy.hidden = !isTraining;
     modes.forEach(mode => { mode.checked = mode.value === flight.dummy; });
+    actions.showMoves();
   }
 
   function fillEnd() {
     const { match } = flight;
-    const { title, detail } = describeResult(match.result, names);
+    const { title, detail } = describeResult(match.result, names, flight.own);
     elements.end.heading.textContent = title;
     elements.end.detail.textContent = detail;
-    const line = pickWinLine(flight.keys, match.result.winner, flight.tape.seed);
-    elements.end.line.textContent = line ? `${names[line.side]}: ${line.text}` : '';
+    const line = pickWinLine(flight.keys, pickChampion(match), flight.tape.seed);
+    elements.end.line.textContent = line ? `${names[line.fighter]}: ${line.text}` : '';
     elements.end.party.textContent = '';
     elements.end.quit.textContent = flight.link ? 'Leave' : 'Title';
-    if (announced !== match) actions.announce(match.result.winner, line);
+    if (announced !== match) actions.announce(match, line);
     announced = match;
   }
 

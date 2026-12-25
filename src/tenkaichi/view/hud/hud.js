@@ -2,7 +2,8 @@
 // while, the time,
 // combos and their damage, the call of a signature or super, the card of a super, the meter of a clash, the way to an opponent
 // out of sight and a small note on quality and frame rate; in training a read-out in place of the time;
-// during the entrance, only a name and what they say; what the winner says; and a mark on a replay. Every reading is
+// during the entrance, only the names and what they say; what the winner says; and a mark on a replay. In a team fight
+// there are small plates for the rest of each side and a name over everyone but you. Every reading is
 // also written out, so none depends on colour, and sits on a dark plate, so it can be read against
 // any sky. It is drawn with the shared helpers, which paint on whatever context is set.
 
@@ -10,7 +11,7 @@ import { W, H } from '../../../shared/constants/screen.js';
 import { RES, ctx, mainCtx, setContext } from '../../../shared/utils/context.js';
 import { roundedBox } from '../../../shared/utils/canvas.js';
 import { mkText, plainText } from '../../../shared/utils/text.js';
-import { MAX_ENERGY, MAX_GUARD } from '../../sim/tuning.js';
+import { MAX_ENERGY, MAX_GUARD, MAX_HEALTH } from '../../sim/tuning.js';
 import {
   HEALTH_SEGMENTS, TRAINING_LINE_GAP, boxTrainingPanel, fillSegments, placeAnnouncement,
 } from './hudReadouts.js';
@@ -33,13 +34,18 @@ const LOW_HEALTH = 50, LOW_GUARD = 35;
 const CLOCK_Y = 45, CLOCK_SIZE = 40, CLOCK_WIDTH = 132;
 const TRAINING_SIZE = 30, TRAINING_WIDTH = 190;
 const LINE_SIZE = 18, LINES_WIDTH = 318;
+// the rest of each side in a team fight: two columns under the clock
+const SMALL_X = 496, SMALL_Y = 80, SMALL_WIDTH = 140, SMALL_HEIGHT = 42, SMALL_GAP = 4, SMALL_SIZE = 15, SMALL_BAR = 78;
+const TAG_SIZE = 18, TARGET_TAG_SIZE = 21, MARKER = 11;
+const ALLY = '#9fd6ff', FOE = '#ffb0a0';
+const WATCHING_Y = H - 84;
 const BADGE_Y = 176, BADGE_WIDTH = 240;    // one badge; more of them share the width of the plate
 const COMBO_Y = 220, COMBO_SIZE = 38;
 const DAMAGE_Y = 255, DAMAGE_SIZE = 26;
 const CALL_Y = 292, CALL_SIZE = 30;
 // the banner moves up out of the way of a winner shown close up
 const BANNER_Y = 220, CLOSE_UP_BANNER_Y = 135, BANNER_SIZE = 90;
-const ENTRANT_Y = H - 112, ENTRANT_SIZE = 64;
+const ENTRANT_Y = H - 112, ENTRANT_SIZE = 64, ENTRANTS_SIZE = 44;    // of one, and of several
 const HINT_Y = H - 48, HINT_SIZE = 22, HINT_WIDTH = 320;
 const WAIT_Y = 360, WAIT_WIDTH = 560;
 const NOTE_SIZE = 16, NOTE_GAP = 20, NOTE_WIDTH = 270;
@@ -112,7 +118,7 @@ function paintHeal(side, healUsed, healKey) {
 
 function paintFighter(side, name, vitals, healKey) {
   roundedBox(side.box(PLATE_X, PLATE_WIDTH), PLATE_Y, PLATE_WIDTH, PLATE_HEIGHT, 10, PLATE);
-  mkText(name, side.at(BAR_X), NAME_Y, NAME_SIZE, healKey ? 'gold' : 'red', side.align);
+  mkText(name, side.at(BAR_X), NAME_Y, NAME_SIZE, side === SIDES[0] ? 'gold' : 'red', side.align);
   paintHealth(side, vitals.health);
   paintEnergy(side, vitals.energy);
   paintGuard(side, vitals.guard);
@@ -125,6 +131,35 @@ function paintBadges(side, badges) {
   const width = badges.length > 1 ? PLATE_WIDTH : BADGE_WIDTH;
   roundedBox(side.box(PLATE_X, width), BADGE_Y - 16, width, 32, 8, PLATE);
   writeOn(side, badges.join(' · '), BAR_X, BADGE_Y, badges.length > 1 ? STATUS_SIZE : VALUE_SIZE, ENERGY);
+}
+
+// of one of the rest of a side: the name, and the health as a bar and a number
+function paintSmallPlate(side, row, { name, health }) {
+  const y = SMALL_Y + row * (SMALL_HEIGHT + SMALL_GAP), isOut = health <= 0;
+  roundedBox(side.box(SMALL_X, SMALL_WIDTH), y, SMALL_WIDTH, SMALL_HEIGHT, 6, PLATE);
+  writeOn(side, name, SMALL_X + 8, y + 13, SMALL_SIZE, isOut ? QUIET : side === SIDES[0] ? ALLY : FOE);
+  paintBar(side, SMALL_X + 8, y + 26, SMALL_BAR, 8, health / MAX_HEALTH, health > LOW_HEALTH ? HEALTH : HEALTH_LOW);
+  writeOn(side, isOut ? 'Out' : String(health), SMALL_X + SMALL_BAR + 16, y + 30, SMALL_SIZE, isOut ? QUIET : TEXT);
+}
+
+// over the head of the one you are locked on to: a mark that points down at them
+function paintMarker(x, y) {
+  ctx.beginPath();
+  ctx.moveTo(x - MARKER, y);
+  ctx.lineTo(x + MARKER, y);
+  ctx.lineTo(x, y + MARKER * 1.4);
+  ctx.closePath();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#000';
+  ctx.stroke();
+  ctx.fillStyle = ENERGY;
+  ctx.fill();
+}
+
+function paintTag({ x, y, name, isAlly, isTarget }) {
+  if (isTarget) paintMarker(x, y - MARKER);
+  const words = isAlly ? `${name} (ally)` : name;
+  plainText(words, x, isTarget ? y - MARKER - 14 : y, isTarget ? TARGET_TAG_SIZE : TAG_SIZE, isAlly ? ALLY : FOE);
 }
 
 function paintClock(clock, size = CLOCK_SIZE, width = CLOCK_WIDTH) {
@@ -183,14 +218,14 @@ function paintArrow({ x, y, angle, label }) {
 
 // The tug-of-war of two charged shots: each side's name over its end of a bar and its presses beside it,
 // a mark that moves towards the one who is losing, who is ahead in words and a thin line for the time left
-function paintClash({ presses: [own, rival], lean, left, leader, title, box }, names) {
+function paintClash({ presses: [own, rival], names, isOwn, lean, left, leader, title, box }) {
   const barLeft = (W - CLASH_BAR_WIDTH) / 2, barRight = barLeft + CLASH_BAR_WIDTH;
   const barY = box.top + CLASH_BAR_DROP, namesY = box.top + CLASH_NAMES_DROP;
   const knob = W / 2 + lean * (CLASH_BAR_WIDTH - KNOB_WIDTH) / 2 - KNOB_WIDTH / 2;
-  const ahead = leader === null ? 'Even' : leader === 0 ? 'You are ahead' : `${names[1]} is ahead`;
+  const ahead = leader === null ? 'Even' : leader === 0 && isOwn ? 'You are ahead' : `${names[leader]} is ahead`;
   roundedBox(box.left, box.top, box.right - box.left, box.bottom - box.top, 10, PLATE);
   plainText(title, W / 2, box.top + CLASH_TITLE_DROP, CLASH_TITLE_SIZE, TEXT);
-  plainText('You', barLeft, namesY, CLASH_WORD_SIZE, TEXT, 'left');
+  plainText(isOwn ? 'You' : names[0], barLeft, namesY, CLASH_WORD_SIZE, TEXT, 'left');
   plainText(names[1], barRight, namesY, CLASH_WORD_SIZE, TEXT, 'right');
   fillBox(barLeft, barY - CLASH_BAR_HEIGHT / 2, CLASH_BAR_WIDTH, CLASH_BAR_HEIGHT, TRACK);
   fillBox(barLeft, barY - CLASH_BAR_HEIGHT / 2, knob - barLeft, CLASH_BAR_HEIGHT, GUARD);
@@ -220,8 +255,8 @@ function paintSaid(said, still) {
   if (said) paintBubble(said.bubble, said.age, still);
 }
 
-function paintEntrance({ name, isOwn, notes, said, still, canSkip }) {
-  mkText(name, W / 2, ENTRANT_Y, ENTRANT_SIZE, isOwn ? 'gold' : 'red');
+function paintEntrance({ names, isOwn, notes, said, still, canSkip }) {
+  mkText(names.join(' · '), W / 2, ENTRANT_Y, names.length > 1 ? ENTRANTS_SIZE : ENTRANT_SIZE, isOwn ? 'gold' : 'red');
   paintSaid(said, still);
   if (canSkip) paintSkipHint();
   paintNotes(notes);
@@ -252,23 +287,26 @@ export function createHud(canvas) {
 
   function paintFight({
     names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash, announced, still,
-    cutIn, portraits, lit, said, isReplay, clash, waiting,
+    cutIn, portraits, lit, said, isReplay, clash, waiting, rest = [[], []], tags = [], watching = null,
   }) {
     if (cutIn.dim > 0) paintDim(cutIn.dim, lit);
     if (flash) paintFlash(flash);
-    paintFighter(SIDES[0], names[0], vitals[0], ' · H');
+    tags.forEach(paintTag);    // under the plates
+    paintFighter(SIDES[0], names[0], vitals[0], watching ? '' : ' · H');
     paintFighter(SIDES[1], names[1], vitals[1], '');
     if (training) paintTraining(training);
     else paintClock(clock);
+    if (!isCloseUp) rest.forEach((plates, i) => plates.forEach((plate, row) => paintSmallPlate(SIDES[i], row, plate)));
     combos.forEach((hits, i) => paintCombo(SIDES[i], hits));
     calls.forEach((call, i) => paintCall(SIDES[i], call));
     if (arrow) paintArrow(arrow);
     if (announced && !isCloseUp) paintAnnouncement(announced, placeAnnouncement(training?.length ?? 0), still);
     cutIn.cards.forEach(card => paintCard(card, portraits[card.fighter]));
     paintSaid(said, still);
-    if (clash) paintClash(clash, names);
+    if (clash) paintClash(clash);
     if (banner) mkText(banner, W / 2, isCloseUp ? CLOSE_UP_BANNER_Y : BANNER_Y, BANNER_SIZE, 'gold');
     if (isReplay) paintReplayMark();
+    if (watching && !isReplay) paintHint(watching, WATCHING_Y, WAIT_WIDTH);
     if (waiting) paintHint(waiting, WAIT_Y, WAIT_WIDTH);
     paintNotes(notes);
   }
@@ -287,16 +325,19 @@ export function createHud(canvas) {
   }
 
   // names, vitals ({ health, energy, guard, healUsed, badges }), combos ({ hits, damage } or null) and calls (words
-  // or null): the player's and the opponent's; clock: the time left as text; training: the lines shown instead of it, or null;
+  // or null): of the player, or the teammate they are watching, and of the one that one is locked on to; clock: the time left as text; training: the lines shown instead of it, or null;
   // banner: a word on how it ended, or null; isCloseUp: the winner fills the middle;
   // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner;
   // flash ({ colour, opacity }) over the whole screen, or null; announced ({ line, age, left }): the
   // announcer's, or null; still: reduced motion is asked for; cutIn ({ cards, dim }): the supers' cards,
   // with portraits (the head picture of each, or null) and lit (the boxes about the fighters) for them;
   // said ({ bubble, age }): the winner's words, or null; isReplay: the ending is being seen again;
-  // clash: as readClash has it, or null; waiting: who an online match waits for, in words, or null
+  // rest: [the player's side, the other], each the plates ({ name, health }) of those not shown large;
+  // tags ({ x, y, name, isAlly, isTarget }): the names over their heads; watching: whom the player watches
+  // once they are out, in words, or null;
+  // clash: as readClash has it, with the names of the two, or null; waiting: who an online match waits for, in words, or null
   const draw = shown => paintAfresh(paintFight, shown);
-  // name: of who has stepped up; isOwn: whether that is the player; said: their words, or null;
+  // names: of who has stepped up; isOwn: whether that is the player's side; said: their words, or null;
   // canSkip: whether a press skips it
   const drawEntrance = shown => paintAfresh(paintEntrance, shown);
   return { draw, drawEntrance };

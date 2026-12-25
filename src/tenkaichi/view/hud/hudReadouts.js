@@ -84,7 +84,7 @@ export function createShoutBoard(findCheer = () => undefined) {
   function show(cues, calls, ticks) {
     sides.filter(Boolean).forEach(side => { side.left -= ticks; });
     cues.forEach(cue => hear(cue, calls));
-    return [0, 1].map(i => (sides[i]?.left > 0 ? sides[i].text : null));
+    return Array.from({ length: Math.max(sides.length, calls.length) }, (_, i) => (sides[i]?.left > 0 ? sides[i].text : null));
   }
   const clear = () => { sides = []; };
   return { show, clear };
@@ -132,19 +132,25 @@ function boxClash(isReplay) {
 // What the meter of a clash shows, or null. lean: from -1, all the opponent's way, to 1, all the
 // player's; left: the share of its time to go; leader: the index of who is ahead, or null; title and box:
 // what it is headed with and where it stands. A replay asks for no press and has its own mark below.
-// me: the index of the player's fighter
-export function readClash(clash, isReplay = false, me = 0) {
+// me: the index of the player's fighter; between: the indexes of the two in it, the player's side first; isOwn:
+// whether the player is one of them, and has to press
+export function readClash(clash, isReplay = false, me = 0, isMine = index => index === me) {
   if (!clash) return null;
-  const own = clash.presses[me], rival = clash.presses[1 - me];
+  const between = isMine(clash.between[1]) ? [...clash.between].reverse() : clash.between;
+  const [own, rival] = between.map(index => clash.presses[clash.between.indexOf(index)]);
+  const isOwn = between[0] === me;
   const lean = Math.min(1, Math.max(-1, (own - rival) / FULL_LEAN));
   const left = 1 - clash.ticks / CLASH_TICKS;
   const leader = own === rival ? null : Number(rival > own);
-  const title = isReplay ? CLASH_TITLES.replay : CLASH_TITLES.live;
-  return { presses: [own, rival], lean, left, leader, title, box: boxClash(isReplay) };
+  const title = isReplay || !isOwn ? CLASH_TITLES.replay : CLASH_TITLES.live;
+  return { between, isOwn, presses: [own, rival], lean, left, leader, title, box: boxClash(isReplay) };
 }
 
 const CLASH_WORDS = Object.freeze({
-  clash: (cue, names, isReplay) => (isReplay ? 'Clash!' : 'Clash! Press punch again and again.'),
+  clash: ({ between }, names, isReplay, me) => {
+    if (isReplay) return 'Clash!';
+    return between.includes(me) ? 'Clash! Press punch again and again.' : `${between.map(i => names[i]).join(' and ')} clash.`;
+  },
   clashWon: ({ fighter }, names, isReplay, me) => (fighter === me ? 'You win the clash.' : `${names[fighter]} wins the clash.`),
   clashTied: () => 'The clash is a tie.',
 });

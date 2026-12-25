@@ -66,6 +66,7 @@ const MENU_ASKS = Object.freeze({
 const GRID_ASKS = Object.freeze({
   confirm: pad => isAnyDown(pad, GRID_BUTTONS.confirm),
   back: pad => isAnyDown(pad, GRID_BUTTONS.back),
+  size: pad => isAnyDown(pad, GRID_BUTTONS.size),
   arena: pad => isAnyDown(pad, GRID_BUTTONS.arena),
   leave: pad => isAnyDown(pad, GRID_BUTTONS.leave),
   left: pad => isAnyDown(pad, GRID_BUTTONS.left) || isTipped(pad, 0, -1),
@@ -150,6 +151,8 @@ const BUTTONS = Object.freeze([
   { name: 'heal', fresh: 'heal' },
   { name: 'signature', fresh: 'signature' },
   { name: 'super', fresh: 'super' },
+  { name: 'nextTarget', fresh: 'nextTarget' },
+  { name: 'prevTarget', fresh: 'prevTarget' },
 ]);
 
 // a key pressed and let go between two ticks is still fresh, though no longer held

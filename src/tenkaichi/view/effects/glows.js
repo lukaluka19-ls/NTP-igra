@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 
-export const GLOW_CAPACITY = 640;
+export const GLOW_CAPACITY = 1280;
 
 const VERTEX = `
   attribute vec3 tint;

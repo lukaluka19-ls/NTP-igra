@@ -42,7 +42,7 @@ function create() {
   function show({ match, casters, heads, glows, time }) {
     rings.begin();
     casters.forEach(caster => {
-      const index = match.fighters.indexOf(caster), foe = match.fighters[1 - index];
+      const index = match.fighters.indexOf(caster), foe = match.fighters[caster.ability.foe];
       if (caster.stateTicks < TAKE_AT) {
         gather(glows, heads[index], caster);
         placeRing(foe, WIDE + (TIGHT - WIDE) * caster.stateTicks / TAKE_AT);

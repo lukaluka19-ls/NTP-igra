@@ -1,6 +1,7 @@
 // What the announcer makes of the fight: a line across the middle of the screen, and for most of
 // them a word to be spoken (see scenes/soundCues.js). Read from the match and its cues only.
 
+import { isOut, listTeams } from '../../sim/teams.js';
 import { MATCH_TICKS, MAX_HEALTH } from '../../sim/tuning.js';
 
 const SECOND = 60;
@@ -22,6 +23,7 @@ export const LINES = Object.freeze({
   perfect: line('PERFECT BLOCK!'),
   guardBroken: line('GUARD BREAK!', 'guard_break', 'Guard break'),
   clash: line('CLASH!', 'clash', 'Clash'),
+  down: line('ONE DOWN!', 'one_down', 'One down'),
   danger: line('LAST CHANCE!', 'danger', 'Danger'),
   closing: line('30 SECONDS', 'thirty_seconds', 'Thirty seconds'),
   great: line('GREAT COMBO!', 'great_combo', 'Great combo'),
@@ -37,7 +39,7 @@ function praise(hits) {
 
 export function createAnnouncer() {
   let match = null, age = LINE_TICKS, quiet = 0, counterWait = 0;
-  let hasStarted = false, hasHit = false, wasClosing = false, inDanger = [false, false], combos = [0, 0];
+  let hasStarted = false, hasHit = false, wasClosing = false, inDanger = [], combos = [];    // by fighter
   const shown = { line: null, age: 0, left: 0 }, result = { shown: null, spoken: null };
 
   function startAfresh(next) {
@@ -46,8 +48,8 @@ export function createAnnouncer() {
     quiet = 0;
     counterWait = 0;
     hasStarted = hasHit = wasClosing = false;
-    inDanger = [false, false];
-    combos = [0, 0];
+    inDanger = [];
+    combos = [];
     shown.line = null;
   }
 
@@ -60,7 +62,7 @@ export function createAnnouncer() {
   // the combo of each is over once the sim forgets it
   function hearCombos(fighters) {
     fighters.forEach(({ combo }, i) => {
-      const earned = combo.hits === 0 ? praise(combos[i]) : null;
+      const earned = combo.hits === 0 ? praise(combos[i] ?? 0) : null;
       if (earned) say(earned);
       combos[i] = combo.hits;
     });
@@ -82,11 +84,14 @@ export function createAnnouncer() {
     if (type === 'perfect') say(LINES.perfect);
     if (type === 'guardBroken') say(LINES.guardBroken);
     if (type === 'clash') say(LINES.clash);
+    if (type === 'ko') say(LINES.down);
   }
 
-  function watchHealth(fighters) {
-    fighters.forEach(({ health }, i) => {
-      if (health > DANGER_HEALTH || inDanger[i]) return;
+  // of the last one a side has left
+  function watchHealth({ fighters }) {
+    listTeams(match).map(side => side.filter(fighter => !isOut(fighter))).forEach(standing => {
+      const [last] = standing, i = fighters.indexOf(last);
+      if (standing.length !== 1 || last.health > DANGER_HEALTH || inDanger[i]) return;
       inDanger[i] = true;
       say(LINES.danger);
     });
@@ -112,7 +117,7 @@ export function createAnnouncer() {
     watchClock(match);
     cues.forEach(hearCue);
     hearCombos(match.fighters);
-    watchHealth(match.fighters);
+    watchHealth(match);
   }
 
   // Returns { shown, spoken }: the line on screen, as { line, age, left } in ticks, or null, and the

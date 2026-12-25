@@ -115,11 +115,11 @@ const inState = (state, y = 0) => {
 };
 const WON = Object.freeze({ winner: 0, by: 'time' }), DRAWN = Object.freeze({ winner: null, by: 'time' });
 // the clip the fighter at this index is drawn with
-const clipOf = (fighter, index, result, entrant = null) =>
-  pickCue(restAfterResult(fighter, result, pickPart(index, { entrant, result }))).clip;
+const clipOf = (fighter, index, result, entrants = null) =>
+  pickCue(restAfterResult(fighter, result, pickPart(index, index, { entrants, result }))).clip;
 
 test('only whose turn it is in the entrance makes one', () => {
-  assert.deepStrictEqual([0, 1].map(index => clipOf(standing(), index, null, 1)), ['idle', 'intro']);
+  assert.deepStrictEqual([0, 1].map(index => clipOf(standing(), index, null, [1])), ['idle', 'intro']);
 });
 
 test('at the end the winner rejoices and the beaten one slumps, also in the air; a draw rests both', () => {
@@ -155,8 +155,8 @@ function closeIn(winner, { overTicks = END_TICKS, still = false, rocks = [], los
   const camera = createCamera(), staged = createStagedCamera(camera, floor);
   placeBehind(camera, winner);
   const before = camera.position.clone();
-  staged.closeIn(winner, { overTicks: END_TICKS / 3, loser, rocks, still });
-  staged.closeIn(winner, { overTicks, loser, rocks, still });
+  staged.closeIn(winner, { overTicks: END_TICKS / 3, others: [loser], rocks, still });
+  staged.closeIn(winner, { overTicks, others: [loser], rocks, still });
   return { camera, before };
 }
 
@@ -177,7 +177,7 @@ test('the last blow is seen out first, and the camera then moves in rather than 
   placeBehind(camera, winner);
   const before = camera.position.clone();
   const step = overTicks => {
-    const tookOver = staged.closeIn(winner, { overTicks, loser: FAR_OFF, rocks: [], still: false });
+    const tookOver = staged.closeIn(winner, { overTicks, others: [FAR_OFF], rocks: [], still: false });
     return [tookOver, camera.position.distanceTo(before)];
   };
   assert.deepStrictEqual(step(1), [false, 0]);
@@ -217,7 +217,7 @@ test('the camera does not close in from behind the beaten one, standing right be
 test('the entrance looks a fighter in the face, drifting in, and with reduced motion holds still', () => {
   const camera = createCamera(), staged = createStagedCamera(camera, floor);
   const shown = (share, still) => {
-    staged.showEntrance(winnerAt(0, Math.PI), share, still);
+    staged.showEntrance([winnerAt(0, Math.PI)], share, still);
     return camera.position.clone();
   };
   const start = shown(0, false), end = shown(1, false);
@@ -229,10 +229,10 @@ test('the entrance looks a fighter in the face, drifting in, and with reduced mo
 test('the shot shows whoever is entering, then the winner once the last blow is seen, else no one', () => {
   const staged = createStagedCamera(createCamera(), floor);
   const fighters = [winnerAt(0), { pos: { x: -10, y: 0, z: 12 }, yaw: Math.PI }];
-  const shot = changes => staged.takeShot({ fighters, entrance: null, result: null, rocks: [], overTicks: 0, still: false, ...changes });
-  assert.strictEqual(shot({ entrance: { index: 1, share: 0 } }), fighters[1]);
+  const shot = changes => staged.takeShot({ fighters, entrance: null, champion: null, rocks: [], overTicks: 0, still: false, ...changes });
+  assert.strictEqual(shot({ entrance: { index: 1, entrants: [1], share: 0 } }), fighters[1]);
   assert.strictEqual(shot({}), null);
-  assert.strictEqual(shot({ result: { winner: 1 }, overTicks: 1 }), null);
-  assert.strictEqual(shot({ result: { winner: 1 }, overTicks: END_TICKS }), fighters[1]);
-  assert.strictEqual(shot({ result: { winner: null }, overTicks: END_TICKS }), null);
+  assert.strictEqual(shot({ champion: 1, overTicks: 1 }), null);
+  assert.strictEqual(shot({ champion: 1, overTicks: END_TICKS }), fighters[1]);
+  assert.strictEqual(shot({ champion: null, overTicks: END_TICKS }), null);
 });

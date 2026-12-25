@@ -32,7 +32,7 @@ test('a combo of two or more is shown with its damage, and stays a moment after 
 
 test('a move that reports it came off calls out its words over its own side, if it has any', () => {
   const board = createShoutBoard(ability => ({ probaj: 'SIUUUU!' })[ability]);
-  const cheer = (fighter, ability) => board.show([{ type: 'cheer', fighter, ability }], [], 1);
+  const cheer = (fighter, ability) => board.show([{ type: 'cheer', fighter, ability }], [{}, {}], 1);
   assert.deepStrictEqual(cheer(1, 'chair'), [null, null]);
   assert.deepStrictEqual(cheer(1, 'probaj'), [null, 'SIUUUU!']);
 });

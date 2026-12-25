@@ -1,7 +1,7 @@
 // The party before a match, as plain data: who is in it, on which side, with which fighter, and how the match is
 // to be. The host keeps it and sends it to everyone else whole. Every function returns a new lobby.
 
-export const SIZES = Object.freeze([1]);    // fighters on a side
+export const SIZES = Object.freeze([1, 2, 3]);    // fighters on a side
 const LARGEST = SIZES.at(-1);
 
 // players: [{ seat, fighter, team, isReady }] in the order they came; team is null for one there is no room for

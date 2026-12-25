@@ -121,6 +121,14 @@ export function announceWinner(winner) {
   if (winner) voiceWins(winner);
 }
 
+// the same for a side of several
+export function announceTeam(isOwn) {
+  if (isOwn) voice('team_wins', 'Your team wins', 0.85, 0.2);
+  else voice('team_loses', 'Your team loses', 0.85, 0.2);
+}
+
+export const playRetarget = () => sfx('tick');
+
 // characters, calls ({ signature, super }): in the order of the match's fighters
 export function playCues(cues, characters, calls) {
   cues.forEach(cue => PLAYERS[cue.type]?.(cue, characters[cue.fighter], calls[cue.fighter]));
