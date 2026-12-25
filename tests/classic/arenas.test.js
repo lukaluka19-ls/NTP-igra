@@ -5,7 +5,7 @@ import { startFight, loadGame } from '../harness.js';
 test('there are eight arenas and a new match moves to another one', () => {
   const { G, step } = startFight();
   const seen = new Set([G.arena]);
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 150; i++) {
     const before = G.arena;
     step();
     Object.assign(G, { phase: 'over', phaseT: 40 });
