@@ -13,8 +13,8 @@ export function createFighter(key, z, yaw, abilities = {}) {
     pos: { x: 0, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, yaw, heading: yaw, passing: false,
     state: 'idle', stateTicks: 0,
     action: 0,           // rises with every new state and blow, so that a view can start its clip again
-    attack: null,        // the blow under way: { name, tick, power, isHeld, hasHit }; a smash may have a way, see hits.js
-    queued: null,        // a melee press waiting for its moment: { isHeld }
+    attack: null,        // the blow under way: { name, tick, power, isHeld, hasHit, string }, string being the buttons pressed so far; a smash may have a way, see hits.js
+    queued: null,        // a press of melee, P, or kick, K, waiting for its moment: { button, isHeld }
     health: MAX_HEALTH, guard: MAX_GUARD, energy: 0,
     healUsed: false,
     hurtTick: 0,         // the last tick a blow or shot cost health, kept in training
@@ -47,9 +47,9 @@ export function enter(fighter, state) {
   Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null, stun: 0, ability: null, dazeHits: 0, brimTicks: 0, bounce: 0 });
 }
 
-export function startAttack(fighter, state, name, { isHeld = false, power = 0 } = {}) {
+export function startAttack(fighter, state, name, { isHeld = false, power = 0, string = '' } = {}) {
   enter(fighter, state);
-  fighter.attack = { name, tick: 0, power, isHeld, hasHit: false };
+  fighter.attack = { name, tick: 0, power, isHeld, hasHit: false, string };
 }
 
 // the combo, with what goes by it, is over

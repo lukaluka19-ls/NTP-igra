@@ -6,7 +6,7 @@ import { isInFront, measureReach } from './body.js';
 import { createCast, pickCast, startCast } from './casting.js';
 import { countMaxChases, enter, rest, startAttack } from './fighter.js';
 import { canBeHit } from './hits.js';
-import { MOVES, SHOTS, lengthOf } from './moves.js';
+import { MOVES, SHOTS, lengthOf, pickBlow } from './moves.js';
 import { buildOvertime } from './overtime.js';
 import { tryShove } from './shove.js';
 import { STATES } from './states.js';
@@ -71,6 +71,16 @@ function release(fighter, opponent, input, match) {
 const canShoot = (fighter, input) => input.shot && fighter.energy >= ENERGY_COSTS.smallShot;
 const canDrink = (fighter, input) => input.heal && !fighter.healUsed && fighter.health < MAX_HEALTH;
 
+// the press of a blow on this tick, or null; a kick is never held into anything
+function readBlow(input) {
+  if (input.melee) return { button: 'P', isHeld: input.meleeHeld };
+  return input.kick ? { button: 'K', isHeld: false } : null;
+}
+
+function startBlow(fighter, before, { button, isHeld }) {
+  startAttack(fighter, 'attack', pickBlow(before, button), { isHeld, string: before + button });
+}
+
 function tryCast(fighter, input) {
   const slot = pickCast(fighter, input);
   if (slot) startCast(fighter, slot);
@@ -79,9 +89,10 @@ function tryCast(fighter, input) {
 
 function actFreely(fighter, opponent, input, match) {
   if (tryChase(fighter, opponent, input) || tryShove(fighter, input)) return;
+  const blow = readBlow(input);
   if (input.block) enter(fighter, 'block');
   else if (tryCast(fighter, input) || tryThrow(match.tick, fighter, input)) return;
-  else if (input.melee) startAttack(fighter, 'attack', 'jab', { isHeld: input.meleeHeld });
+  else if (blow) startBlow(fighter, '', blow);
   else if (canShoot(fighter, input)) enter(fighter, 'shotAim');
   else if (canDrink(fighter, input)) startDrink(fighter);
   else if (input.charge && !input.dash) enter(fighter, 'charge');    // a dash is not cut short to charge
@@ -135,13 +146,14 @@ function tryBlast(fighter, opponent, input, foeBefore) {
 function followUp(fighter, opponent, input, match, pending, foeBefore) {
   if (tryThrowFromJab(fighter, input, match) || tryBlast(fighter, opponent, input, foeBefore)) return;
   if (tryChaseAfterHit(fighter, opponent, input)) return;
-  const { name, tick, isHeld } = fighter.attack;
+  const { name, tick, isHeld, string } = fighter.attack;
   const move = MOVES[name];
   const activeEnd = move.startup + move.active;
-  if (input.melee && move.next && tick <= activeEnd + FOLLOW_WINDOW) fighter.queued = { isHeld: input.meleeHeld };
+  const canFollow = string !== '' && pickBlow(string, 'P') !== null && tick <= activeEnd + FOLLOW_WINDOW;
+  if (canFollow) fighter.queued = readBlow(input) ?? fighter.queued;
 
   if (move.smashes && isHeld && tick >= SMASH_HOLD_TICKS) enter(fighter, 'smashCharge');
-  else if (fighter.queued && tick >= activeEnd) startAttack(fighter, 'attack', move.next, fighter.queued);
+  else if (fighter.queued && tick >= activeEnd) startBlow(fighter, string, fighter.queued);
   else if (tick >= lengthOf(move)) release(fighter, opponent, input, match);
 }
 
@@ -166,9 +178,9 @@ function finishSmash(fighter, opponent, input, match, pending, foeBefore) {
   if (fighter.attack.tick >= lengthOf(MOVES.smash)) release(fighter, opponent, input, match);
 }
 
-// a melee press during the chase waits until the other body is near enough to hit
+// a press during the chase waits until the other body is near enough to hit
 function pursue(fighter, opponent, input, match) {
-  if (input.melee) fighter.queued = { isHeld: false };
+  fighter.queued = readBlow(input) ?? fighter.queued;
 
   if (!STATES[opponent.state].flying) release(fighter, opponent, input, match);
   else if (fighter.queued && measureReach(fighter, opponent) <= MOVES.chaseHit.lunge) startAttack(fighter, 'attack', 'chaseHit');
@@ -176,7 +188,7 @@ function pursue(fighter, opponent, input, match) {
 }
 
 function gatherEnergy(fighter, opponent, input, match) {
-  const isCalledAway = input.block || input.melee || input.dashTap || canShoot(fighter, input) || canDrink(fighter, input)
+  const isCalledAway = input.block || Boolean(readBlow(input)) || input.dashTap || canShoot(fighter, input) || canDrink(fighter, input)
     || Boolean(pickCast(fighter, input));
   if (!input.charge || isCalledAway) {
     release(fighter, opponent, input, match);

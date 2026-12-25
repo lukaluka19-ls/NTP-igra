@@ -86,8 +86,8 @@ function playString(match, second) {
     events.push(...until(match, () => a.attack?.name === name, IDLE_INPUT, second));
     events.push(...tick(match, PRESS, second));
   }
-  events.push(...until(match, () => a.attack?.name === 'kick', IDLE_INPUT, second));
-  events.push(...hold(match, lengthOf(MOVES.kick), IDLE_INPUT, second));
+  events.push(...until(match, () => a.attack?.name === 'straight', IDLE_INPUT, second));
+  events.push(...hold(match, lengthOf(MOVES.straight), IDLE_INPUT, second));
   return events;
 }
 
@@ -201,7 +201,7 @@ test('a follow-up pressed early waits for the blow before it to finish its activ
   assert.strictEqual(match.tick, startup + active + 1);
 });
 
-test('the string is three punches and a kick that knocks away, for less than 10 damage', () => {
+test('four punches end in one that knocks away, for less than 10 damage', () => {
   const match = duel();
   const [, b] = match.fighters;
   const events = playString(match);
@@ -296,8 +296,8 @@ test('two launching blows on the same tick throw both alike', () => {
   const match = duel();
   const [a, b] = match.fighters;
   for (const fighter of match.fighters) {
-    startAttack(fighter, 'attack', 'kick');
-    fighter.attack.tick = MOVES.kick.startup - 1;
+    startAttack(fighter, 'attack', 'roundhouse');
+    fighter.attack.tick = MOVES.roundhouse.startup - 1;
   }
   tick(match);
   assert.deepStrictEqual([a.state, b.state], ['launched', 'launched']);
@@ -473,7 +473,7 @@ test('no way of pressing the buttons gets more than 25 damage before the target 
     for (let i = 0; i < 8 * SECOND; i++) {
       const wasHeld = isHeld;
       if (random() < 0.15) isHeld = !isHeld;
-      tick(match, press({ z: 1, melee: isHeld && !wasHeld, meleeHeld: isHeld, dashTap: random() < 0.15 }));
+      tick(match, press({ z: 1, melee: isHeld && !wasHeld, meleeHeld: isHeld, dashTap: random() < 0.15, kick: random() < 0.1 }));
       worst = Math.max(worst, a.combo.damage);
       b.health = MAX_HEALTH;
     }

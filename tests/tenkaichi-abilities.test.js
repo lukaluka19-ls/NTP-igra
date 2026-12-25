@@ -693,7 +693,7 @@ test('the ball bounces off the wall, the ceiling and a rock instead of dying the
 });
 
 test('any punch or kick of either of them sends the ball at the other one', () => {
-  for (const [index, name] of [[1, 'jab'], [1, 'kick'], [1, 'smash'], [0, 'jab']]) {
+  for (const [index, name] of [[1, 'jab'], [1, 'roundhouse'], [1, 'smash'], [0, 'jab']]) {
     const match = duel({ abilities: FOOTBALL });
     const ball = kickFootball(match);
     until(match, () => match.fighters[0].state === 'idle');
@@ -713,11 +713,11 @@ test('one blow sends the ball only once', () => {
   const match = duel({ abilities: FOOTBALL });
   const ball = kickFootball(match);
   const [, b] = match.fighters;
-  startAttack(b, 'attack', 'kick');
-  b.attack.tick = MOVES.kick.startup - 1;
+  startAttack(b, 'attack', 'roundhouse');
+  b.attack.tick = MOVES.roundhouse.startup - 1;
   const spot = { x: 0, y: 1, z: b.pos.z - 1.2 };
   let punts = 0;
-  for (let i = 0; i < MOVES.kick.active; i++) {
+  for (let i = 0; i < MOVES.roundhouse.active; i++) {
     Object.assign(ball, { pos: { ...spot }, vel: { x: 0, y: 0, z: 0 } });
     punts += listTypes(tick(match)).filter(type => type === 'punted').length;
   }

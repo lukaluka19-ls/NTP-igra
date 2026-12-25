@@ -5,6 +5,7 @@ export const IDLE_INPUT = Object.freeze({
   x: 0, z: 0, y: 0,
   dash: false, dashTap: false,
   melee: false, meleeHeld: false,
+  kick: false,
   shot: false, shotHeld: false,
   charge: false,
   block: false, blockTap: false,

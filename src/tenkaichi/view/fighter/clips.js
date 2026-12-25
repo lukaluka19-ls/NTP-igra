@@ -18,11 +18,15 @@ const once = (clip, changes) => loop(clip, { once: true, fade: SNAPPY, ...change
 const lerp = (from, to, share) => from + (to - from) * share;
 
 // out: the stretch of a blow's clip, in seconds, in which the fist, the foot or the shot is out
+const KICKING = Object.freeze({ clip: 'kick', out: [0.24, 0.36] });
 const BLOWS = Object.freeze({
   jab: { clip: 'jab', out: [0.2, 0.33] },
   cross: { clip: 'cross', out: [0.27, 0.46] },
   hook: { clip: 'hook', out: [0.2, 0.3] },
-  kick: { clip: 'kick', out: [0.24, 0.36] },
+  lowKick: KICKING, midKick: KICKING, highKick: KICKING,
+  risingKick: KICKING, spinKick: KICKING, axeKick: KICKING, roundhouse: KICKING,
+  straight: { clip: 'smash', out: [0.14, 0.24] },
+  haymaker: { clip: 'smash', out: [0.14, 0.24] },
   smash: { clip: 'smash', out: [0.14, 0.24] },
   chaseHit: { clip: 'smash', out: [0.14, 0.24] },
   blast: { clip: 'shoot', out: [0.3, 0.42] },
@@ -30,7 +34,7 @@ const BLOWS = Object.freeze({
   bigShot: { clip: 'shoot', out: [0.3, 0.42] },
 });
 // a smash aimed upwards or aside is drawn as the blow that goes that way; downwards it is the smash itself
-const AIMED_BLOWS = Object.freeze({ up: BLOWS.kick, left: BLOWS.hook, right: BLOWS.hook });
+const AIMED_BLOWS = Object.freeze({ up: KICKING, left: BLOWS.hook, right: BLOWS.hook });
 const SHOT_DRAWN = 0.15;    // seconds into the shoot clip with the hands drawn back
 
 // the limb is out exactly while the blow can land, or the shot leaves, so the sim's timing shows

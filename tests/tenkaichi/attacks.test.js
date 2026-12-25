@@ -179,10 +179,10 @@ test('the shot button after a blow of a combo has landed ends it with a blast, f
   assert.strictEqual(match.shots.length, 0);
 });
 
-test('a blast catches a body that the kick of the combo has sent flying', () => {
+test('a blast catches a body that the last blow of the combo has sent flying', () => {
   const match = duel();
   const [a, b] = match.fighters;
-  for (const name of ['jab', 'cross', 'hook', 'kick']) {
+  for (const name of ['jab', 'cross', 'hook', 'straight']) {
     tick(match, PUNCH);
     until(match, () => a.attack?.name === name && a.attack.hasHit);
   }
