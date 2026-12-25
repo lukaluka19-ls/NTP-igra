@@ -193,7 +193,11 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 
 ## Play online
 
-Online matches are played in the 2D classic game. Press **Play online** on the title screen, then **Create party**, and send your opponent the party code (or the link). They press **Play online**, type the code and press **Join party**. Each of you then picks a fighter. `Esc` leaves the match, `P` shows help without pausing, and a rematch starts once both ask.
+Press **Play online** on the title screen and create a party, then send the party code or the link to the others. They press **Play online**, type the code and press **Join party**. The code tells which game it is for.
+
+**3D party** (the code starts with `3d`): everyone picks a fighter on the party screen and presses **Ready**; whoever has been in the party longest is the host, picks the arena and presses **Start**. `P` opens the menu without stopping the match. A rematch starts once everyone has asked for it, and **Choose fighters** takes everyone back to the party screen. If your opponent leaves, you are back there too. It needs what the 3D game needs.
+
+**2D classic party**: each of you picks a fighter. `Esc` leaves the match, `P` shows help without pausing, and a rematch starts once both ask.
 
 To try it on your own machine, open two browser windows:
 

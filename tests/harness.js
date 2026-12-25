@@ -61,6 +61,7 @@ export function loadGame({ seed, wins = 3, address = { protocol: 'file:', host: 
       return music.context;
     },
     addEventListener: (type, listener) => { (listeners[type] ||= []).push(listener); },
+    removeEventListener: (type, listener) => { listeners[type] = (listeners[type] ?? []).filter(each => each !== listener); },
     requestAnimationFrame: callback => { frames.push(callback); },
     setTimeout: () => {},
     setInterval: callback => { music.tick = callback; },

@@ -1,23 +1,24 @@
 // An online match: the room connection, the lockstep, and the way from one screen to the next.
 
-import { STEP } from '../../../shared/constants/screen.js';
-import { clamp, pickRandom } from '../../../shared/utils/math.js';
+import { pickRandom } from '../../../shared/utils/math.js';
 import { SEL } from '../../state/selectionState.js';
 import { changeScene } from '../../../shared/scenes/registry.js';
 import { CHARS } from '../../../shared/state/roster.js';
-import { showMenu, showInvite, showJoining, showNotice, hidePanel } from '../../entities/overlays/OnlinePanel.js';
+import { showMenu, showInvite, showJoining, showNotice, hidePanel } from '../../../shared/overlays/OnlinePanel.js';
+import { DEFAULT_DELAY, clampDelay, connectRoom, delayFor } from '../../../shared/engine/online/connection.js';
+import { createLockstep } from '../../../shared/engine/online/lockstep.js';
+import { createRoomName, describeInvite } from '../../../shared/engine/online/roomCodes.js';
 import { sampleFrame } from '../controllers/sampleFrame.js';
 import { createHumanController } from '../controllers/humanController.js';
-import { createLockstep } from './lockstep.js';
 import { pickArena, isArena } from '../../entities/stage/arenas/registry.js';
 import { cleanOutfit } from '../../state/outfitState.js';
 
-export const ROOM_NAME = /^[a-z0-9]{4,16}$/;
-const ROOM_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
 const CHECK_EVERY = 60;                          // ticks between comparing the two games
-const MIN_DELAY = 3, MAX_DELAY = 10, DEFAULT_DELAY = 5;
+const PRESSES = ['tLeft', 'tRight', 'tDown', 'tUp', 'lp', 'rp', 'keyLp', 'keyRp', 'heal', 'burst', 'rematch'];
+const IDLE = Object.freeze({ typed: '' });
+const ASK_AFTER = 600, ASK_EVERY = 60;           // steps spent waiting before the server is asked about the other player
 
-let socket = null, lockstep = null, joiningByCode = false, delay = DEFAULT_DELAY, digests = [new Map(), new Map()];
+let room = null, lockstep = null, joiningByCode = false, delay = DEFAULT_DELAY, digests = [new Map(), new Map()];
 
 export const online = {
   active: false,
@@ -30,49 +31,36 @@ export const online = {
   leave: () => quitOnline(),
 };
 
-const send = message => { if (socket?.readyState === 1) socket.send(JSON.stringify(message)); };
+const send = message => room?.send(message);
 
-// ticks your own input waits, so that it can reach the other player in time
-const delayFor = roundTrip => clamp(Math.ceil(roundTrip / 2 / STEP) + 2, MIN_DELAY, MAX_DELAY);
+// keys held now, plus every press and letter since the last input that was sent
+function merge(waiting, next) {
+  const merged = { ...next, typed: waiting.typed + next.typed };
+  for (const press of PRESSES) merged[press] = Boolean(waiting[press] || next[press]);
+  return merged;
+}
 
 const isFighter = index => Number.isInteger(index) && Boolean(CHARS[index]?.enabled);
 const isInput = ([tick, frame]) => Number.isInteger(tick) && typeof frame?.typed === 'string';
 
-function newRoomName() {
-  return [...crypto.getRandomValues(new Uint8Array(8))].map(byte => ROOM_LETTERS[byte % ROOM_LETTERS.length]).join('');
-}
-
 export function hostRoom() {
-  const name = newRoomName();
+  const name = createRoomName();
   joinRoom(name);
-  showInvite({ name, url: `${location.protocol}//${location.host}${location.pathname}?room=${name}` });
-}
-
-// a party code is the room name; typed ones may come with capitals and spaces
-export function joinParty(typed) {
-  const name = typed.replace(/\s/g, '').toLowerCase();
-  if (!ROOM_NAME.test(name)) { showMenu('That is not a party code.'); return; }
-  joinRoom(name, { byCode: true });
+  showInvite(describeInvite(name));
 }
 
 export function joinRoom(name, { byCode = false } = {}) {
   leaveRoom();
   joiningByCode = byCode;
   showJoining();
-  const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-  const connection = new WebSocket(`${scheme}://${location.host}/room/${name}`);
-  const lost = () => { if (socket === connection) endMatch('The connection was lost.'); };
-  connection.addEventListener('message', event => { if (socket === connection) receive(JSON.parse(event.data)); });
-  connection.addEventListener('close', lost);
-  connection.addEventListener('error', lost);
-  socket = connection;
+  room = connectRoom(name, { receive, lost: () => endMatch('The connection was lost.') });
   Object.assign(online, { active: true, seat: -1, picks: [null, null], outfits: [null, null], arenas: [null, null], stalled: 0 });
   history.replaceState(null, '', '?room=' + name);
 }
 
 function leaveRoom() {
-  const connection = socket;
-  socket = lockstep = SEL.online = null;
+  const connection = room;
+  room = lockstep = SEL.online = null;
   online.active = false;
   delay = DEFAULT_DELAY;
   if (!connection) return;
@@ -117,7 +105,9 @@ function startWhenBothPicked() {
 
 function beginMatch({ picks, outfits, delay: ticks, arena }) {
   if (!picks.every(isFighter) || !Number.isInteger(ticks)) return;
-  lockstep = createLockstep({ seat: online.seat, delay: clamp(ticks, MIN_DELAY, MAX_DELAY), send: frames => send({ type: 'input', frames }) });
+  lockstep = createLockstep({
+    seat: online.seat, delay: clampDelay(ticks), idle: IDLE, merge, send: frames => send({ type: 'input', frames }),
+  });
   digests = [new Map(), new Map()];
   const controllers = [0, 1].map(side => createHumanController(() => lockstep.frame(side), { isLocal: side === online.seat }));
   [SEL.p1, SEL.cpu] = picks;
@@ -130,6 +120,7 @@ function beginMatch({ picks, outfits, delay: ticks, arena }) {
 function advance() {
   const ran = lockstep.advance(sampleFrame());
   online.stalled = ran ? 0 : online.stalled + 1;
+  if (online.stalled >= ASK_AFTER && online.stalled % ASK_EVERY === 0) send({ type: 'silent' });
   return ran;
 }
 

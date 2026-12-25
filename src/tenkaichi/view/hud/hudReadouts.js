@@ -132,9 +132,10 @@ function boxClash(isReplay) {
 // What the meter of a clash shows, or null. lean: from -1, all the opponent's way, to 1, all the
 // player's; left: the share of its time to go; leader: the index of who is ahead, or null; title and box:
 // what it is headed with and where it stands. A replay asks for no press and has its own mark below.
-export function readClash(clash, isReplay = false) {
+// me: the index of the player's fighter
+export function readClash(clash, isReplay = false, me = 0) {
   if (!clash) return null;
-  const [own, rival] = clash.presses;
+  const own = clash.presses[me], rival = clash.presses[1 - me];
   const lean = Math.min(1, Math.max(-1, (own - rival) / FULL_LEAN));
   const left = 1 - clash.ticks / CLASH_TICKS;
   const leader = own === rival ? null : Number(rival > own);
@@ -144,12 +145,12 @@ export function readClash(clash, isReplay = false) {
 
 const CLASH_WORDS = Object.freeze({
   clash: (cue, names, isReplay) => (isReplay ? 'Clash!' : 'Clash! Press punch again and again.'),
-  clashWon: ({ fighter }, names) => (fighter === 0 ? 'You win the clash.' : `${names[fighter]} wins the clash.`),
+  clashWon: ({ fighter }, names, isReplay, me) => (fighter === me ? 'You win the clash.' : `${names[fighter]} wins the clash.`),
   clashTied: () => 'The clash is a tie.',
 });
 
 // what a screen reader is told of a cue of a clash, or null
-export const describeClash = (cue, names, isReplay = false) => CLASH_WORDS[cue.type]?.(cue, names, isReplay) ?? null;
+export const describeClash = (cue, names, isReplay = false, me = 0) => CLASH_WORDS[cue.type]?.(cue, names, isReplay, me) ?? null;
 
 const DUMMY_WORDS = Object.freeze({ stand: 'stands', block: 'blocks', attack: 'attacks', fight: 'fights back' });
 

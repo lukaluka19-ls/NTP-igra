@@ -1,6 +1,6 @@
 # Architecture
 
-A browser fighting game in plain JavaScript. The game PLAY and TRAINING open is in 3D (see "3D mode") and draws with three.js, the only runtime dependency. The 2D classic game beside it draws on a Canvas 2D and is what phones, disk and online play get. ES modules bundled by Vite. Online play runs on Cloudflare Workers.
+A browser fighting game in plain JavaScript. The game PLAY and TRAINING open is in 3D (see "3D mode") and draws with three.js, the only runtime dependency. The 2D classic game beside it draws on a Canvas 2D and is what phones and disk get. Both can be played online. ES modules bundled by Vite. Online play runs on Cloudflare Workers.
 
 ```powershell
 npm install       # once
@@ -45,7 +45,7 @@ src/
                            outfitState, fingerprint
     engine/                touch controls, control history, combat, camera
       controllers/         who drives a fighter: a person or the CPU
-      online/              session (room and messages), lockstep (ticks)
+      online/              session: the 2D match's room and messages
     scenes/                Select, Versus, Battle
     entities/
       fighters/            Fighter and its fighter*.js behaviour files, skeleton, rendering, clothes
@@ -56,11 +56,13 @@ src/
       props/               static (cached) and live props, Mare's glue, the winner's flag, Kumara's tiger
       stage/               background painting and ambience
         arenas/            one file per place to fight in
-      overlays/            HUD, banners, help, online dialog, wardrobe, arena picker
+      overlays/            HUD, banners, help, wardrobe, arena picker
   shared/                  what both games use; it imports nothing outside this folder
     config/                what a person edits: characters, move texts, voices, rivalries
     constants/             screen size, time step, angles
     engine/                keyboard and mouse, sound, voice, music, the ?touch check
+      online/              what both games' online play uses: party codes, the connection to a room, lockstep (ticks)
+    overlays/              the Play online dialog, copying a field
     scenes/                the registry of screens
     state/                 appState (app: the screen, sound on, help open, mouse hover), savedState (wins and
                            settings), roster, banter
@@ -79,6 +81,7 @@ src/
     abilities/             one file of rules and one of looks per signature and super, their two tables,
                            what moves of a kind share, and descriptions.js (what each does, for the menus)
     input/                 key and gamepad bindings, and the reader that turns them into the sim's input
+    online/                the 3D party: its room and lobby, the match's link to the other machines, inputs on the wire
     scenes/                select3d and fight3d, registered like the 2D scenes, with their screens, cues, sounds,
                            loading, move lines and the check for whether the device can play 3D
 tools/preview/             fighterLook.js for /fighter-look.html (dev only): the body standing, fighting and dressed
@@ -142,9 +145,9 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and clips
 
 ## 3D mode
 
-**Which game the title opens** (`TitleScene.js`). On a web address, with WebGL2 and a fine pointer, PLAY and TRAINING open the 3D select; from disk, without WebGL2 and where there is only a finger (a phone or tablet, or `?touch`) they open the 2D select, since the 3D fight has no touch controls. A laptop with a touch screen has a fine pointer too and gets 3D. `canPlay3d` (`scenes/canPlay3d.js`) says so for the title and for a `?3d` address alike; `isTouchDevice` only decides the 2D touch controls. PLAY, TRAINING and the switch are real buttons in `#titleButtons`, clear ones over the painted ones, placed from the same boxes (`TB`); A and Start on a gamepad press PLAY. Enter and Space on a focused button are left to it, and every other key still reaches the game (`ACTIVATION_KEYS` in `InputHandler.js`). The switch's state is in `#titleEditionState`, which describes it and is announced when it changes. Where both can run, 2D CLASSIC (key 2) turns the two buttons to the 2D game, and reads 3D GAME to turn them back; the choice lasts as long as the page. Online play is always 2D: the room starts its own scenes. `tests/tenkaichi-routing.test.js` covers each case.
+**Which game the title opens** (`TitleScene.js`). On a web address, with WebGL2 and a fine pointer, PLAY and TRAINING open the 3D select; from disk, without WebGL2 and where there is only a finger (a phone or tablet, or `?touch`) they open the 2D select, since the 3D fight has no touch controls. A laptop with a touch screen has a fine pointer too and gets 3D. `canPlay3d` (`scenes/canPlay3d.js`) says so for the title and for a `?3d` address alike; `isTouchDevice` only decides the 2D touch controls. PLAY, TRAINING and the switch are real buttons in `#titleButtons`, clear ones over the painted ones, placed from the same boxes (`TB`); A and Start on a gamepad press PLAY. Enter and Space on a focused button are left to it, and every other key still reaches the game (`ACTIVATION_KEYS` in `InputHandler.js`). The switch's state is in `#titleEditionState`, which describes it and is announced when it changes. Where both can run, 2D CLASSIC (key 2) turns the two buttons to the 2D game, and reads 3D GAME to turn them back; the choice lasts as long as the page. Play online leads to either game: its party's code says which (see "Online play"). `tests/tenkaichi-routing.test.js` covers each case.
 
-A `?3d` address opens the fighter select directly. `?3d=<fighter key>` picks who you are and goes straight into the fight against rajs, and so does `&bench` (djox unless named). A device that cannot play 3D (see above) gets the 2D game, and a 3D address joins no online room. An `&arena=` that is not known is ignored. You fight the computer in the arena chosen on the select, among its cover; the river unless another was chosen, and `&arena=river`, `rooftop` or `random` in a `?3d` address chooses too; `&training` in the address, or the box on the pause screen, turns it into training. Choose fighters on either screen goes back to the select, training or not. Quit on the pause screen, Title on the end screen and Escape on the select return to the title; so does Escape or the gamepad's Back while there is no fight to pause (loading, an error, the benchmark's report).
+A `?3d` address opens the fighter select directly. `?3d=<fighter key>` picks who you are and goes straight into the fight against rajs, and so does `&bench` (djox unless named). A device that cannot play 3D (see above) gets the 2D game, and a `?3d` address joins no online room. An `&arena=` that is not known is ignored. You fight the computer in the arena chosen on the select, among its cover; the river unless another was chosen, and `&arena=river`, `rooftop` or `random` in a `?3d` address chooses too; `&training` in the address, or the box on the pause screen, turns it into training. Choose fighters on either screen goes back to the select, training or not. Quit on the pause screen, Title on the end screen and Escape on the select return to the title; so does Escape or the gamepad's Back while there is no fight to pause (loading, an error, the benchmark's report).
 
 Movement is locked on to the opponent. With no up or down, forward (and a dash) follows the line to them, height included, and ends level with them, a body short. Holding up or down as well takes you over or under: once near and clear of their body, you carry on past (`heading` holds while forward is held, also with up or down let go). Running into them stops you without pushing them, and a fighter never turns faster than `MAX_TURN`.
 
@@ -162,6 +165,7 @@ Movement is locked on to the opponent. With no up or down, forward (and a dash) 
 | `view/rendering/` | what draws any picture: the renderer, loading of files, quality and the benchmark |
 | `input/` | `bindings.js`, and `readInput.js`, which turns keyboard and gamepad into the sim's input object |
 | `scenes/` | the screens, registered through `shared/scenes/registry.js` and loaded by `index.js`; what the screens need without a page: the flight, its cues, the replay and the lines |
+| `online/` | playing with others: `party.js` is the room and the way into a match and back, `lobby.js` who is in it as plain data, `matchLink.js` the inputs of everyone tick by tick, `wire.js` an input as numbers |
 | `abilities/` | the signatures and supers, rules and looks apart (see "3D abilities"), and `overtime.look.js`, the words and colour of a power-up that is no fighter's move |
 
 - **The select** (`select3d`) is a modal `<dialog>` over the 2D canvas, with the fighters in a listbox: first yours, then the opponent's or Random. `scenes/picking.js` is the choosing as plain data (cursor, steps, Random), `scenes/selectScreen.js` shows it and takes mouse, keyboard and gamepad, and `scenes/select3d.js` registers the scene and builds a button per fighter. The pair goes to `state3d.keys`, `state3d.isTraining` says whether it is training and `state3d.arena` where (`state3d.js`); `fight3d` reads all three. The arena is a group of native radio buttons under the fighters (River, Rooftop city, Random): Tab reaches it and the arrows move within it, and Y on a gamepad goes round it. A fighter who is not `playable()` is shown but refused, and Random never draws them. The preview is the head picture, not the model, so that moving the cursor loads nothing and cannot stutter. Under it, and on the pause dialog for both fighters, a line says what each signature and super does (`scenes/moveList.js`, from `abilities/descriptions.js`); a fighter button is described by those under the picture. `showModal()` focuses the first button unless one is marked `autofocus`, so the one under the cursor is.
@@ -477,20 +481,34 @@ Anything expensive and unchanging is painted once and then copied: `cachedSprite
 
 ## Online play
 
-Both browsers run the whole fight. Only inputs cross the network.
+Every browser runs the whole fight. Only inputs cross the network. A party code is the name of its room, and one that starts with `3d` is a party of the 3D game (`shared/engine/online/roomCodes.js`); `index.js` sends each to its game.
 
-1. `session.js` joins `/room/<name>`. A party code is that name; a typed code that gets seat 0 means nobody was there. `server/worker.js` gives each player a seat and relays messages; it knows nothing about the game.
+`server/worker.js` gives each player a seat (two in a room, six where the name starts with `3d`) and relays messages; it knows nothing about the game. It passes everything on in one order and says `left` once, after all that the one who left has sent, however the connection ended. The page closes its connection as it is left (`pagehide`), because a reload may not reach the server otherwise. Whoever has waited 10 s for an input sends `silent`, and the server then drops anyone it has not heard from for 10 s.
+
+`shared/engine/online/lockstep.js` runs a tick only when the inputs of all seats for it have arrived. One who has been `drop`ped is played to the last input they sent and is null from then on, on the same tick everywhere.
+
+### The 2D match
+
+1. `session.js` joins `/room/<name>`. A typed code that gets seat 0 means nobody was there.
 2. Each picks a fighter. Seat 0 sends `start` with the picks and the input delay it worked out from a ping.
-3. `lockstep.js` runs a tick only when both inputs for it have arrived. `BattleScene` skips the step otherwise.
+3. `BattleScene` skips the step while the lockstep waits.
 4. Every 60 ticks the two compare `fingerprint()`; a difference stops the match.
 
-**The fight must come out the same on both machines.** In anything that affects positions, health or hit boxes:
+### The 3D match
+
+1. `tenkaichi/online/party.js` joins the room and opens the party screen (`party3d`). Whoever has been there longest is the host: the first of `seats`. The host alone changes the lobby (`lobby.js`, plain data), on what the others `ask`, and sends it whole. When the host leaves, the next one carries on from the last lobby sent.
+2. Start: the host sends `start` with the round, the seed, the fighters, who drives each, the arena and the input delay, from the times to the two farthest players. Each page loads and says `loaded`; the flight stands until all have. The entrance cannot be skipped, and a rematch has none.
+3. The flight has a `link` (`matchLink.js`) and an `own` index: your fighter may be any of them, so the view asks `pickPair` and `listSides` in `fight3d.js` and takes nobody for index 0. `link.exchange` gives everyone's input for the next tick or null; your own goes through `wire.js` too, so that all machines step on the same numbers.
+4. Once there is a result each machine sees the end out by itself, so one may watch the replay while another looks at the end screen. A rematch is a new `start`.
+5. The pause dialog does not stop the match. Every 60 ticks all compare `takeFingerprint` (`sim/fingerprint.js`); a difference takes everyone back to the party with a notice.
+
+**The fight must come out the same on every machine.** For the 3D game that is what `sim/` guarantees. In the 2D game, in anything that affects positions, health or hit boxes:
 
 - no `Math.random()`, clock time or screen size (particles, shake and sounds may use them);
 - nothing that depends on what happened in menus or an earlier match: reset it in `newMatch()`. `G.frame` is reset there because it times the breathing pose, which moves hit boxes;
 - nothing read from this computer only (keyboard, unlocks, settings).
 
-`tests/classic/lockstep.test.js` runs two copies with different random numbers and compares their hit boxes; `tests/classic/online.test.js` does it over the real room server.
+`tests/classic/lockstep.test.js` runs two copies with different random numbers and compares their hit boxes; `tests/classic/online.test.js` does it over the real room server. `tests/tenkaichi/online-match.test.js` does the same for the 3D match, and `tests/tenkaichi-online.test.js` takes two pages through a 3D party.
 
 ## Recipes
 

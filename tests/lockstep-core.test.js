@@ -1,16 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { createLockstep } from '../../src/classic/engine/online/lockstep.js';
+import { createLockstep } from '../src/shared/engine/online/lockstep.js';
 
 const DELAY = 4;
 const nothing = () => ({ left: false, lp: false, typed: '' });
+
+const IDLE = Object.freeze({ typed: '' });
+const merge = (waiting, next) => ({ ...next, typed: waiting.typed + next.typed, lp: Boolean(waiting.lp || next.lp) });
 
 // two peers joined by a line that delivers each message `lag` turns after it was sent
 function connect(lag = 0) {
   let turn = 0;
   const line = [], sent = [];
   const peers = [0, 1].map(seat => createLockstep({
-    seat, delay: DELAY, send: frames => { sent.push({ seat, frames }); line.push({ to: 1 - seat, frames, at: turn + lag }); },
+    seat, delay: DELAY, idle: IDLE, merge, send: frames => { sent.push({ seat, frames }); line.push({ to: 1 - seat, frames, at: turn + lag }); },
   }));
   const deliver = () => {
     while (line.length && line[0].at <= turn) {
@@ -72,4 +75,47 @@ test('inputs go out two ticks at a time, and at once when stuck', () => {
   assert.deepStrictEqual(sent.map(message => message.frames.length), [2]);
   for (let i = 0; i < 3; i++) first.advance(nothing());           // the last of these cannot run
   assert.strictEqual(sent.flatMap(message => message.frames).length, DELAY + 1);
+});
+
+// three peers on a server that relays in order; `hold` keeps what one has sent from arriving
+function connectThree() {
+  const peers = [0, 2, 5].map(seat => createLockstep({
+    seats: [0, 2, 5], seat, delay: DELAY, idle: IDLE, merge,
+    send: frames => peers.filter(peer => peer !== peers[[0, 2, 5].indexOf(seat)]).forEach(peer => peer.receive(frames, seat)),
+  }));
+  return peers;
+}
+const playedByAll = peer => [0, 1, 2].map(peer.frame);
+
+test('three peers, whatever their seats, play the same inputs on the same tick', () => {
+  const peers = connectThree();
+  const history = [[], [], []];
+  for (let i = 0; i < 60; i++) {
+    peers.forEach((peer, k) => { if (peer.advance({ ...nothing(), typed: `${k}${i}` })) history[k].push(playedByAll(peer)); });
+  }
+  const shared = Math.min(...history.map(list => list.length));
+  assert.ok(shared > 50, `only ${shared}`);
+  history.forEach(list => assert.deepStrictEqual(list.slice(0, shared), history[0].slice(0, shared)));
+});
+
+test('one who drops out is played to the last input they sent, by everyone alike, and is null from then on', () => {
+  const peers = connectThree();
+  const [first, second, leaver] = peers;
+  for (let i = 0; i < 20; i++) peers.forEach(peer => peer.advance(nothing()));
+  leaver.advance({ ...nothing(), typed: 'bye' });
+  leaver.advance(nothing());    // so that it goes out
+  const before = first.tick;
+  for (let i = 0; i < 20; i++) [first, second].forEach(peer => peer.advance(nothing()));
+  assert.deepStrictEqual(first.listMissing(), [5]);
+  // one hears of it later than the other
+  first.drop(5);
+  const history = [[], []];
+  for (let i = 0; i < 40; i++) {
+    if (i === 7) second.drop(5);
+    [first, second].forEach((peer, k) => { if (peer.advance(nothing())) history[k].push([peer.tick, peer.frame(2)]); });
+  }
+  const shared = Math.min(...history.map(list => list.length));
+  assert.ok(first.tick > before + 20 && shared > 20);
+  assert.deepStrictEqual(history[0].slice(0, shared), history[1].slice(0, shared));
+  assert.strictEqual(history[0].at(-1)[1], null);
 });

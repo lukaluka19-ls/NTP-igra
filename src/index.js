@@ -22,8 +22,10 @@ import { canPlay3d } from './tenkaichi/scenes/canPlay3d.js';
 import { openAddress3d } from './tenkaichi/scenes/select3d.js';
 import { state3d } from './tenkaichi/state3d.js';
 import { SEL } from './classic/state/selectionState.js';
-import { online, hostRoom, joinRoom, joinParty, quitOnline, ROOM_NAME } from './classic/engine/online/session.js';
-import { setUpOnlinePanel } from './classic/entities/overlays/OnlinePanel.js';
+import { hostParty, joinParty, leaveParty } from './tenkaichi/online/party.js';
+import { online, hostRoom, joinRoom, quitOnline } from './classic/engine/online/session.js';
+import { ROOM_NAME, is3dRoom, readRoomName } from './shared/engine/online/roomCodes.js';
+import { setUpOnlinePanel, showMenu, showNotice } from './shared/overlays/OnlinePanel.js';
 import { setUpTouchControls } from './classic/engine/TouchControls.js';
 
 addEventListener('resize', fit);
@@ -61,10 +63,28 @@ window.__step = (count = 1, press = [], typed = '') => {
 };
 window.__go = changeScene;
 
-setUpOnlinePanel({ host: hostRoom, joinParty, leave: quitOnline });
+// the code of a party says which game it plays
+function enterParty(name, options) {
+  if (!is3dRoom(name)) joinRoom(name, options);
+  else if (canPlay3d()) joinParty(name, options);
+  else showNotice('That party plays the 3D game. It needs WebGL2, and a mouse or a gamepad.');
+}
+
+function enterTypedParty(typed) {
+  const name = readRoomName(typed);
+  if (name) enterParty(name, { byCode: true });
+  else showMenu('That is not a party code.');
+}
+
+function leaveOnline() {
+  quitOnline();
+  leaveParty();
+}
+
+setUpOnlinePanel({ host: hostRoom, host3d: canPlay3d() ? hostParty : null, join: enterTypedParty, leave: leaveOnline });
 const query = new URLSearchParams(location.search);
 const invitedTo = query.get('room');
-// online play stays 2D, so a 3D address joins no room
+// a 3D address opens the select or a fight, and joins no room
 if (query.has('3d') && canPlay3d()) openAddress3d(query);
-else if (invitedTo && ROOM_NAME.test(invitedTo)) joinRoom(invitedTo);
+else if (invitedTo && ROOM_NAME.test(invitedTo)) enterParty(invitedTo);
 requestAnimationFrame(loop);

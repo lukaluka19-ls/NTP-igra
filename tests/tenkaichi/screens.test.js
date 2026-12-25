@@ -26,7 +26,8 @@ function createElement(page) {
 const createPad = () => ({ index: 0, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) });
 const BUTTON = { a: 0, back: PAD_BUTTONS.leave, start: 9, down: 13 };
 
-function openScreens({ blocked = false } = {}) {
+// link: to the others of an online match
+function openScreens({ blocked = false, link = null } = {}) {
   const page = { focused: null };
   const make = () => createElement(page);
   const makeMode = value => {
@@ -45,21 +46,23 @@ function openScreens({ blocked = false } = {}) {
   };
   const pause = {
     dialog: make(), resume: make(), restart: make(), select: make(), quit: make(),
-    training, dummy: make(), modes: ['stand', 'block', 'attack', 'fight'].map(makeMode),
+    practice: make(), online: make(), training, dummy: make(), modes: ['stand', 'block', 'attack', 'fight'].map(makeMode),
   };
   const end = {
-    dialog: make(), heading: make(), detail: make(), line: make(), rematch: make(), watch: make(), select: make(), quit: make(),
+    dialog: make(), heading: make(), detail: make(), line: make(), party: make(), rematch: make(), watch: make(), select: make(), quit: make(),
   };
-  const heard = { quits: 0, choices: 0, music: 0, usedUp: 0, winners: [] };
+  const heard = { quits: 0, choices: 0, music: 0, usedUp: 0, rematches: 0, winners: [] };
   const screens = createMatchScreens({ pause, end }, {
     quit: () => heard.quits++,
     chooseFighters: () => heard.choices++,
     toggleMusic: () => heard.music++,
     useUpKeys: () => heard.usedUp++,
     announce: winner => heard.winners.push(winner),
+    askRematch: () => heard.rematches++,
+    describeRematch: () => 'Someone wants a rematch.',
   });
   let seed = 0;
-  const flight = createFlight(['djox', 'rajs'], () => ++seed);
+  const flight = createFlight(['djox', 'rajs'], () => ++seed, { link });
   screens.open(flight, ['Djox', 'Rajs']);
   screens.setBlocked(blocked);
 
@@ -355,4 +358,32 @@ test('the end screen says who won and how', () => {
   assert.deepStrictEqual(describeResult({ winner: 0, by: 'time' }, names), { title: 'Djox wins', detail: 'Time is up, with more health left.' });
   assert.deepStrictEqual(describeResult({ winner: null, by: 'time' }, names), { title: 'Draw', detail: 'Time is up, with equal health.' });
   assert.deepStrictEqual(describeResult({ winner: null, by: 'ko' }, names), { title: 'Draw', detail: 'Double knockout.' });
+});
+
+// everyone's input is always there
+const LINK = Object.freeze({ own: 0, exchange: input => [input, IDLE_INPUT], check: () => {} });
+
+test('online the pause dialog does not stop the match and offers only to resume or leave', () => {
+  const { flight, page, pause, heard, tick, tapPad } = openScreens({ link: LINK });
+  tick({ KeyP: true });
+  const { tick: before } = flight.match;
+  tick();
+  assert.deepStrictEqual([pause.dialog.open, flight.match.tick], [true, before + 1]);
+  tapPad(BUTTON.down);
+  assert.strictEqual(page.focused, pause.quit);
+  tapPad(BUTTON.down);
+  assert.strictEqual(page.focused, pause.resume);
+  pause.quit.click();
+  assert.strictEqual(heard.quits, 1);
+});
+
+test('online Rematch asks the others instead of starting one, and says who wants it', () => {
+  const game = openScreens({ link: LINK });
+  knockOut(game);
+  waitOutQuiet(game);
+  const { match } = game.flight;
+  game.end.rematch.click();
+  game.tick();
+  assert.deepStrictEqual([game.heard.rematches, game.flight.match === match, game.end.dialog.open], [1, true, true]);
+  assert.strictEqual(game.end.party.textContent, 'Someone wants a rematch.');
 });

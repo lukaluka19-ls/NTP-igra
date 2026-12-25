@@ -41,6 +41,7 @@ const CALL_Y = 292, CALL_SIZE = 30;
 const BANNER_Y = 220, CLOSE_UP_BANNER_Y = 135, BANNER_SIZE = 90;
 const ENTRANT_Y = H - 112, ENTRANT_SIZE = 64;
 const HINT_Y = H - 48, HINT_SIZE = 22, HINT_WIDTH = 320;
+const WAIT_Y = 360, WAIT_WIDTH = 560;
 const NOTE_SIZE = 16, NOTE_GAP = 20, NOTE_WIDTH = 270;
 const ARROW_SIZE = 22, ARROW_LABEL_GAP = 52, ARROW_LABEL_SIZE = 20;
 const ANNOUNCE_SIZE = 56;
@@ -207,20 +208,22 @@ function paintNotes(notes) {
   notes.forEach((note, i) => plainText(note, W - 18, top + 4 + NOTE_GAP * (i + 0.5), NOTE_SIZE, TEXT, 'right'));
 }
 
-function paintSkipHint() {
-  roundedBox((W - HINT_WIDTH) / 2, HINT_Y - 18, HINT_WIDTH, 36, 8, PLATE);
-  plainText('Press any button to skip', W / 2, HINT_Y, HINT_SIZE, TEXT);
+function paintHint(words, y = HINT_Y, width = HINT_WIDTH) {
+  roundedBox((W - width) / 2, y - 18, width, 36, 8, PLATE);
+  plainText(words, W / 2, y, HINT_SIZE, TEXT);
 }
+
+const paintSkipHint = () => paintHint('Press any button to skip');
 
 // said: { bubble, age } of who is speaking, or null
 function paintSaid(said, still) {
   if (said) paintBubble(said.bubble, said.age, still);
 }
 
-function paintEntrance({ name, isOwn, notes, said, still }) {
+function paintEntrance({ name, isOwn, notes, said, still, canSkip }) {
   mkText(name, W / 2, ENTRANT_Y, ENTRANT_SIZE, isOwn ? 'gold' : 'red');
   paintSaid(said, still);
-  paintSkipHint();
+  if (canSkip) paintSkipHint();
   paintNotes(notes);
 }
 
@@ -249,7 +252,7 @@ export function createHud(canvas) {
 
   function paintFight({
     names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash, announced, still,
-    cutIn, portraits, lit, said, isReplay, clash,
+    cutIn, portraits, lit, said, isReplay, clash, waiting,
   }) {
     if (cutIn.dim > 0) paintDim(cutIn.dim, lit);
     if (flash) paintFlash(flash);
@@ -266,6 +269,7 @@ export function createHud(canvas) {
     if (clash) paintClash(clash, names);
     if (banner) mkText(banner, W / 2, isCloseUp ? CLOSE_UP_BANNER_Y : BANNER_Y, BANNER_SIZE, 'gold');
     if (isReplay) paintReplayMark();
+    if (waiting) paintHint(waiting, WAIT_Y, WAIT_WIDTH);
     paintNotes(notes);
   }
 
@@ -290,9 +294,10 @@ export function createHud(canvas) {
   // announcer's, or null; still: reduced motion is asked for; cutIn ({ cards, dim }): the supers' cards,
   // with portraits (the head picture of each, or null) and lit (the boxes about the fighters) for them;
   // said ({ bubble, age }): the winner's words, or null; isReplay: the ending is being seen again;
-  // clash: as readClash has it, or null
+  // clash: as readClash has it, or null; waiting: who an online match waits for, in words, or null
   const draw = shown => paintAfresh(paintFight, shown);
-  // name: of who has stepped up; isOwn: whether that is the player; said: their words, or null
+  // name: of who has stepped up; isOwn: whether that is the player; said: their words, or null;
+  // canSkip: whether a press skips it
   const drawEntrance = shown => paintAfresh(paintEntrance, shown);
   return { draw, drawEntrance };
 }

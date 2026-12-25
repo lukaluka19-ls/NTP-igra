@@ -41,10 +41,11 @@ export function createCutInBoard() {
   }
 
   // keeps its place while that is free, else takes another and slides in there anew
-  function place(card, taken, ticks) {
+  // side: 0 for the player's, 1 for the opponents'
+  function place(card, taken, ticks, side) {
     if (card.spot && isFree(card.spot, taken)) card.shownFor += ticks;
     else {
-      card.spot = SLOTS[card.fighter].find(spot => isFree(spot, taken)) ?? null;
+      card.spot = SLOTS[side].find(spot => isFree(spot, taken)) ?? null;
       card.shownFor = 0;
     }
     if (card.spot) taken.push(boxCard(card.spot));
@@ -60,12 +61,12 @@ export function createCutInBoard() {
 
   // { cards: [{ fighter, words, x, y }], dim } to draw; ticks: since the last call; calls: of each
   // fighter's moves; taken: the boxes to keep clear of; still: reduced motion is asked for, so nothing
-  // slides and nothing dims
-  function show(cues, { ticks, calls, taken, still }) {
+  // slides and nothing dims; sides: which side of the screen each fighter's readings are on
+  function show(cues, { ticks, calls, taken, still, sides = [0, 1] }) {
     pass(cues, ticks, calls);
     const running = cards.filter(Boolean);
     const filled = [...taken];
-    running.forEach(card => place(card, filled, ticks));
+    running.forEach(card => place(card, filled, ticks, sides[card.fighter]));
     const shown = running.filter(card => card.spot).map(card => {
       const at = still ? card.spot : slideFrom(card.spot, pickSlideAge(card));
       return { fighter: card.fighter, words: card.words, x: at.x, y: at.y };

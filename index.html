@@ -56,7 +56,8 @@
   <h2 id="onlineTitle">Play online</h2>
   <p id="onlineStatus" role="status"></p>
   <div id="onlineMenu">
-    <button id="onlineCreate" type="button">Create party</button>
+    <button id="onlineCreate3d" type="button" hidden>Create 3D party</button>
+    <button id="onlineCreate" type="button">Create 2D classic party</button>
     <form id="onlineJoin" novalidate>
       <label for="onlineJoinCode">Or join with a party code</label>
       <input id="onlineJoinCode" class="partyCode" type="text" autocomplete="off" spellcheck="false" aria-describedby="onlineError">
@@ -95,6 +96,30 @@
   </div>
   <p class="hint">Arrows or W A S D move · Enter or Space picks · Tab reaches the arena, or Y on a gamepad · Esc goes to the title · M music on or off</p>
 </dialog>
+<dialog id="party3d" class="menu3d" aria-labelledby="party3dHeading">
+  <h2 id="party3dHeading">Your party</h2>
+  <p id="party3dStatus" role="status"></p>
+  <div class="invite">
+    <label for="party3dCode">Party code</label>
+    <input id="party3dCode" class="partyCode" type="text" readonly>
+    <button id="party3dCopyCode" type="button">Copy code</button>
+    <button id="party3dCopyLink" type="button">Copy link</button>
+    <input id="party3dLink" type="text" aria-label="Party link" readonly>
+  </div>
+  <div id="party3dSides" class="sides"></div>
+  <fieldset id="party3dFighters" class="fighterCards">
+    <legend>Your fighter</legend>
+  </fieldset>
+  <div id="party3dMoves" class="moves"></div>
+  <fieldset id="party3dArenas" class="arenas">
+    <legend>Arena</legend>
+  </fieldset>
+  <div class="choices">
+    <button id="party3dReady" type="button" aria-pressed="false">Ready</button>
+    <button id="party3dStart" type="button">Start</button>
+    <button id="party3dLeave" type="button">Leave</button>
+  </div>
+</dialog>
 <dialog id="pause3d" class="menu3d" aria-labelledby="pause3dHeading">
   <h2 id="pause3dHeading">Paused</h2>
   <div class="choices">
@@ -104,7 +129,8 @@
     <button id="pause3dQuit" type="button">Quit</button>
   </div>
   <div id="pause3dMoves" class="moves"></div>
-  <p class="practice"><label><input id="pause3dTraining" type="checkbox"> Training mode (starts a new match)</label></p>
+  <p id="pause3dOnline" class="practice" hidden>The match goes on while this is open.</p>
+  <p id="pause3dPractice" class="practice"><label><input id="pause3dTraining" type="checkbox"> Training mode (starts a new match)</label></p>
   <fieldset id="pause3dDummy" class="practice" hidden>
     <legend>Dummy</legend>
     <label><input id="pause3dStand" type="radio" name="dummy3d" value="stand"> Stands</label>
@@ -158,6 +184,7 @@
   <h2 id="end3dHeading"></h2>
   <p id="end3dDetail"></p>
   <p id="end3dLine" class="spoken3d" lang="sr-Latn"></p>
+  <p id="end3dParty" role="status"></p>
   <div class="choices">
     <button id="end3dRematch" type="button">Rematch</button>
     <button id="end3dWatch" type="button">Watch the ending</button>

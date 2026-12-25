@@ -21,7 +21,7 @@ import { drawClash, drawShoveRing, drawSteam } from './maneuvers.js';
 import { createTrails } from './trails.js';
 import { createWake } from './wake.js';
 
-const SIDE_COLOURS = [[0.15, 0.5, 1], [1, 0.3, 0.08]];     // the player's and the opponent's
+const SIDE_COLOURS = [[0.15, 0.5, 1], [1, 0.3, 0.08]];     // the player's side and the other
 const SMASH_COLOUR = [1, 0.55, 0.1], HEAL_COLOUR = [0.25, 1, 0.4], STAR_COLOUR = [1, 0.85, 0.15];
 const TRAIL_DOTS = 6, TRAIL_SPACING = 1.2;                  // dots, ticks of flight between two
 const MOTES = 16, STARS = 3, EMBERS = 9;
@@ -40,11 +40,11 @@ function drawTrail(glows, pos, vel, colour, metres, count) {
 }
 
 // one with a shape of its own gets only a faint glow, which still says whose it is
-function drawShot(glows, { owner, name, pos, vel, age }, hasShape) {
+function drawShot(glows, { name, pos, vel, age }, colour, hasShape) {
   const metres = findShot(name).radius * 3.4;
-  glows.add(pos.x, pos.y, pos.z, SIDE_COLOURS[owner], metres, hasShape ? 0.3 : 1);
+  glows.add(pos.x, pos.y, pos.z, colour, metres, hasShape ? 0.3 : 1);
   // no longer than it has flown
-  drawTrail(glows, pos, vel, SIDE_COLOURS[owner], metres * 0.8, Math.min(TRAIL_DOTS, Math.floor(age / TRAIL_SPACING)));
+  drawTrail(glows, pos, vel, colour, metres * 0.8, Math.min(TRAIL_DOTS, Math.floor(age / TRAIL_SPACING)));
 }
 
 // a wide faint glow with motes rising round the body, smaller round one who has shrunk
@@ -171,43 +171,45 @@ export function createEffects(cover, abilities = createAbilityViews(), ground = 
   }
 
   // the flames of what they are doing, and of a power-up on top of that
-  function showFlames(fighter, i, eye, time, still) {
-    const [colour, strength] = STATE_FLAMES[fighter.state]?.(fighter, SIDE_COLOURS[i]) ?? [null, 0];
+  function showFlames(fighter, sideColour, eye, time, still) {
+    const [colour, strength] = STATE_FLAMES[fighter.state]?.(fighter, sideColour) ?? [null, 0];
     if (colour) drawAuraFlames(quads, fighter, colour, strength, eye, time, still);
     if (fighter.boost) drawAuraFlames(quads, fighter, findLook(fighter.boost.key).glow, BOOST_FLAMES, eye, time, still);
   }
 
   // overtime steams where another power-up burns
-  function showPower(fighter, i, eye, time, still) {
+  function showPower(fighter, sideColour, eye, time, still) {
     if (isInOvertime(fighter)) {
       drawSteam(quads, fighter, time, still);
       return;
     }
     if (fighter.boost) drawAura(glows, fighter, findLook(fighter.boost.key).glow, time);
-    showFlames(fighter, i, eye, time, still);
+    showFlames(fighter, sideColour, eye, time, still);
   }
 
-  function showFighter(fighter, i, { time, ticks, eye, still }) {
-    STATE_GLOWS[fighter.state]?.(glows, fighter, SIDE_COLOURS[i], time);
+  function showFighter(fighter, i, { time, ticks, eye, still, colours }) {
+    STATE_GLOWS[fighter.state]?.(glows, fighter, colours[i], time);
     if (fighter.burn) drawEmbers(glows, fighter, findLook(fighter.burn.key).burnColour, time);
-    showPower(fighter, i, eye, time, still);
+    showPower(fighter, colours[i], eye, time, still);
     drawShoveRing(quads, fighter, still);
     wake.stir(fighter, time, ticks, still);
-    trails.follow(i, fighter, SIDE_COLOURS[i], ticks, eye);
+    trails.follow(i, fighter, colours[i], ticks, eye);
     shields[i].follow(fighter);
   }
 
   // ticks: sim ticks since the last drawing; time: all of them so far; camera: already in its place;
-  // heads: where each fighter's head is; still: reduced motion is asked for
-  function show({ match, cues, ticks, time, camera, heads, still }) {
+  // heads: where each fighter's head is; still: reduced motion is asked for; sides: 0 for each fighter on the
+  // player's side, 1 for one on the other
+  function show({ match, cues, ticks, time, camera, heads, still, sides = [0, 1] }) {
+    const colours = sides.map(side => SIDE_COLOURS[side]);
     cues.forEach(cue => react(cue, match, camera.position, still));
     glows.begin();
     quads.begin(still ? 0 : time / 60);
-    match.shots.forEach(shot => drawShot(glows, shot, abilities.shapes.has(shot.name)));
+    match.shots.forEach(shot => drawShot(glows, shot, colours[shot.owner], abilities.shapes.has(shot.name)));
     const fighters = match.fighters.map(fighter => restAfterResult(fighter, match.result));
-    const scene = { time, ticks, eye: camera.position, still };
+    const scene = { time, ticks, eye: camera.position, still, colours };
     fighters.forEach((fighter, i) => showFighter(fighter, i, scene));
-    if (match.clash) drawClash(glows, match.clash, fighters, time, still, SIDE_COLOURS);
+    if (match.clash) drawClash(glows, match.clash, fighters, time, still, colours);
     abilities.show({ match, fighters, heads, glows, camera, time, still });
     sparks.draw(glows, ticks);
     impacts.draw(quads, ticks);

@@ -1,17 +1,25 @@
-// The HTML parts of online play: the title screen button and the party dialog.
+// The HTML parts of online play that both games use: the title screen button and the dialog in which a party
+// is created or joined, and in which the 2D game waits for its opponent.
+
+import { copyText } from './copyText.js';
 
 const byId = id => document.getElementById(id);
 const playButton = byId('playOnline'), dialog = byId('online'), status = byId('onlineStatus'), close = byId('onlineClose');
-const menu = byId('onlineMenu'), create = byId('onlineCreate'), join = byId('onlineJoin'), joinCode = byId('onlineJoinCode'), error = byId('onlineError');
+const menu = byId('onlineMenu'), create = byId('onlineCreate'), create3d = byId('onlineCreate3d'), join = byId('onlineJoin'), joinCode = byId('onlineJoinCode'), error = byId('onlineError');
 const invite = byId('onlineInvite'), code = byId('onlineCode'), link = byId('onlineLink');
 const copyCode = byId('onlineCopyCode'), copyLink = byId('onlineCopyLink');
 
-export function setUpOnlinePanel({ host, joinParty, leave }) {
+const tellBlocked = words => { status.textContent = words; };
+
+// host3d: null where the 3D game cannot run; join(typed): what was typed as a party code
+export function setUpOnlinePanel({ host, host3d, join: joinTyped, leave }) {
+  create3d.hidden = !host3d;
   playButton.addEventListener('click', () => showMenu());
   create.addEventListener('click', host);
-  join.addEventListener('submit', event => { event.preventDefault(); joinParty(joinCode.value); });
-  copyCode.addEventListener('click', () => copyText(code, copyCode));
-  copyLink.addEventListener('click', () => copyText(link, copyLink));
+  if (host3d) create3d.addEventListener('click', host3d);
+  join.addEventListener('submit', event => { event.preventDefault(); joinTyped(joinCode.value); });
+  copyCode.addEventListener('click', () => copyText(code, copyCode, tellBlocked));
+  copyLink.addEventListener('click', () => copyText(link, copyLink, tellBlocked));
   close.addEventListener('click', () => { dialog.close(); leave(); });
   dialog.addEventListener('cancel', leave);      // Escape
 }
@@ -32,7 +40,7 @@ function open({ section, message, closeLabel, focus }) {
 export function showMenu(problem = '') {
   error.textContent = problem;
   joinCode.setAttribute('aria-invalid', String(Boolean(problem)));
-  open({ section: menu, message: '', closeLabel: 'Close', focus: problem ? joinCode : create });
+  open({ section: menu, message: '', closeLabel: 'Close', focus: problem ? joinCode : create3d.hidden ? create : create3d });
 }
 
 export function showInvite({ name, url }) {
@@ -53,13 +61,4 @@ export function showNotice(message) {
 
 export function hidePanel() {
   if (dialog.open) dialog.close();
-}
-
-function copyText(field, button) {
-  const selectInstead = () => {
-    field.select();
-    status.textContent = 'Copying is blocked here. Press Ctrl+C to copy the selected text.';
-  };
-  if (!navigator.clipboard) { selectInstead(); return; }
-  navigator.clipboard.writeText(field.value).then(() => { button.textContent = 'Copied'; }, selectInstead);
 }

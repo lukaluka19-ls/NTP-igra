@@ -17,11 +17,12 @@ export function describeResult({ winner, by }, names) {
   return { title, detail: isDraw ? 'Time is up, with equal health.' : 'Time is up, with more health left.' };
 }
 
-// elements: pause { dialog, resume, restart, select, quit, training, dummy, modes } and
-// end { dialog, heading, detail, line, rematch, watch, select, quit }. training is a checkbox, dummy the group that
-// holds the radio buttons in modes.
+// elements: pause { dialog, resume, restart, select, quit, practice, online, training, dummy, modes } and
+// end { dialog, heading, detail, line, party, rematch, watch, select, quit }. training is a checkbox, practice the
+// line it stands in, dummy the group that holds the radio buttons in modes, online a note and party a status line.
 // actions: quit(), chooseFighters(), toggleMusic(), useUpKeys() for the keys that closed a screen, and
-// announce(winner, line), the index of who won or null and what they say, or null
+// announce(winner, line), the index of who won or null and what they say, or null, and for an online match
+// askRematch() and describeRematch(), who another match waits for
 export function createMatchScreens(elements, actions) {
   const readPad = createMenuReader();
   let flight = null, names = [], isBlocked = true, shown = null, announced = null;
@@ -29,6 +30,7 @@ export function createMatchScreens(elements, actions) {
 
   const {
     resume: resumeButton, restart: restartButton, select: selectButton, quit: quitButton, training, dummy, modes,
+    practice, online,
   } = elements.pause;
   const pauseControls = [resumeButton, restartButton, selectButton, quitButton, training, ...modes];
   const endControls = [elements.end.rematch, elements.end.watch, elements.end.select, elements.end.quit];
@@ -37,13 +39,19 @@ export function createMatchScreens(elements, actions) {
   // entry: the one focused as the screen comes up
   const createScreen = (dialog, controls, listControls, cancel, fill) =>
     ({ dialog, controls, listControls, cancel, fill, focused: 0, entry: 0 });
-  const pauseScreen = createScreen(elements.pause.dialog, pauseControls,
-    () => (flight.match.isTraining ? pauseControls : pauseControls.filter(control => !modes.includes(control))),
-    resume, fillPause);
+  const pauseScreen = createScreen(elements.pause.dialog, pauseControls, listPauseControls, resume, fillPause);
   const endScreen = createScreen(elements.end.dialog, endControls, () => endControls, actions.quit, fillEnd);
 
+  function listPauseControls() {
+    if (flight.link) return [resumeButton, quitButton];
+    return flight.match.isTraining ? pauseControls : pauseControls.filter(control => !modes.includes(control));
+  }
+
   function fillPause() {
-    const { isTraining } = flight.match;
+    const { isTraining } = flight.match, isOnline = Boolean(flight.link);
+    restartButton.hidden = selectButton.hidden = practice.hidden = isOnline;
+    online.hidden = !isOnline;
+    quitButton.textContent = isOnline ? 'Leave' : 'Quit';
     training.checked = isTraining;
     dummy.hidden = !isTraining;
     modes.forEach(mode => { mode.checked = mode.value === flight.dummy; });
@@ -56,8 +64,17 @@ export function createMatchScreens(elements, actions) {
     elements.end.detail.textContent = detail;
     const line = pickWinLine(flight.keys, match.result.winner, flight.tape.seed);
     elements.end.line.textContent = line ? `${names[line.side]}: ${line.text}` : '';
+    elements.end.party.textContent = '';
+    elements.end.quit.textContent = flight.link ? 'Leave' : 'Title';
     if (announced !== match) actions.announce(match.result.winner, line);
     announced = match;
+  }
+
+  // who has asked for another match changes while the end screen is up
+  function tellParty() {
+    if (shown !== endScreen || !flight.link) return;
+    const words = actions.describeRematch();
+    if (elements.end.party.textContent !== words) elements.end.party.textContent = words;
   }
 
   function pickScreen() {
@@ -105,6 +122,11 @@ export function createMatchScreens(elements, actions) {
     show();
   }
 
+  function rematch() {
+    if (flight.link) actions.askRematch();
+    else restart();
+  }
+
   function restart() {
     endScreen.entry = 0;
     restartFlight(flight);
@@ -141,6 +163,7 @@ export function createMatchScreens(elements, actions) {
   function handle(pressed, pad) {
     const asked = readPad(pad);    // on every tick, so that a button already down is not taken for new
     if (quietTicks > 0) quietTicks--;
+    tellParty();
     if (shown) {
       scroll(shown, readScroll(pad));
       steer(shown, asked, pressed);
@@ -206,7 +229,7 @@ export function createMatchScreens(elements, actions) {
   elements.pause.restart.addEventListener('click', restart);
   elements.pause.select.addEventListener('click', actions.chooseFighters);
   elements.pause.quit.addEventListener('click', actions.quit);
-  elements.end.rematch.addEventListener('click', unlessStrayClick(restart));
+  elements.end.rematch.addEventListener('click', unlessStrayClick(rematch));
   elements.end.watch.addEventListener('click', unlessStrayClick(watch));
   elements.end.select.addEventListener('click', unlessStrayClick(actions.chooseFighters));
   elements.end.quit.addEventListener('click', unlessStrayClick(actions.quit));
