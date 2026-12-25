@@ -30,7 +30,7 @@ test('after picking a fighter the player dresses him, and he fights in those clo
   tap('Enter');
   assert.strictEqual(SEL.phase, 'cpu');
   sandbox.__step(200);
-  assert.strictEqual(sandbox.__game.scene, 'vs');
+  assert.strictEqual(sandbox.__app.scene, 'vs');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(SEL.outfits[0])), {
     head: { item: 'cap', color: 2 }, face: { item: 'none', color: 0 }, top: { item: 'tank', color: 2 }, hands: { item: 'none', color: 0 }, bottom: { item: 'none', color: 0 }, feet: { item: 'none', color: 0 }, stance: { item: 'karate', color: 0 },
   });
@@ -49,7 +49,7 @@ test('a fighter comes to the wardrobe with nothing on, even after a dressed visi
   assert.ok(Object.values(SEL.outfits[0]).every(piece => piece.item === 'none' || piece.item === 'karate'));
   tap('Escape');
   assert.strictEqual(SEL.phase, 'p1');
-  assert.strictEqual(sandbox.__game.scene, 'select');
+  assert.strictEqual(sandbox.__app.scene, 'select');
 });
 
 test('every stance can be picked, is drawn its own way, and changes nothing in the fight', () => {

@@ -5,7 +5,7 @@ import { W } from '../../constants/game.js';
 import { KEYMAP } from '../../config/controls.js';
 import { PALETTE, SLOTS } from '../../config/wardrobe.js';
 import { roundedBox, outline } from '../../utils/canvas.js';
-import { G } from '../../state/gameState.js';
+import { app } from '../../state/appState.js';
 import { itemOf, cycleItem, cycleColor, randomOutfit } from '../../state/outfitState.js';
 import { pressed, isPressed, hitBox, clicked } from '../../engine/InputHandler.js';
 import { sfx } from '../../engine/soundHandler.js';
@@ -61,7 +61,7 @@ export function updateWardrobe(outfit, wardrobe) {
 
 function drawArrow(box, pointsRight) {
   const hovered = hitBox(box);
-  if (hovered) G.hover = true;
+  if (hovered) app.hover = true;
   plainText(pointsRight ? '▶' : '◀', box.x + box.w / 2, box.y + box.h / 2, 18, hovered ? '#ff6b5a' : '#ffcc00');
 }
 
@@ -77,7 +77,7 @@ function drawRow(outfit, slot, i, selected) {
   const swatch = rects.swatch;
   roundedBox(swatch.x, swatch.y, swatch.w, swatch.h, 4, PALETTE[piece.color]);
   outline(hitBox(swatch) ? '#ff6b5a' : '#ffcc00', 2);
-  if (hitBox(swatch)) G.hover = true;
+  if (hitBox(swatch)) app.hover = true;
 }
 
 export function drawWardrobe(outfit, wardrobe) {

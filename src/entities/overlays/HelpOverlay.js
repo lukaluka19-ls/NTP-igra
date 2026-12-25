@@ -3,7 +3,7 @@
 import { BURST_COST } from '../../constants/fighter.js';
 import { CHARS, isLocked, playable } from '../fighters/roster.js';
 import { signatureOf, superOf } from '../fighters/signatures/registry.js';
-import { G } from '../../state/gameState.js';
+import { app } from '../../state/appState.js';
 
 const helpEl = document.getElementById('help'), helpBody = document.getElementById('helpBody');
 const keyCaps = names => names.split(' ').map(name => `<kbd>${name}</kbd>`).join(' ');
@@ -115,13 +115,13 @@ function buildHelp(note) {
 // note: what to say above the tables, if anything
 export function openHelp(note = '') {
   buildHelp(note);
-  G.helpOpen = true;
+  app.helpOpen = true;
   helpEl.classList.add('open');
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 
 export function closeHelp() {
-  G.helpOpen = false;
+  app.helpOpen = false;
   helpEl.classList.remove('open');
 }
 document.getElementById('helpClose').addEventListener('click', closeHelp);

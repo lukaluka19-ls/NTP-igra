@@ -6,7 +6,9 @@ import { clamp, pickRandom } from '../utils/math.js';
 import { ctx } from '../utils/context.js';
 import { drawGlow } from '../utils/cache.js';
 import { circlePath, outline, roundedBox, verticalGradient } from '../utils/canvas.js';
-import { totalWins, G } from '../state/gameState.js';
+import { app } from '../state/appState.js';
+import { G } from '../state/gameState.js';
+import { totalWins } from '../state/savedState.js';
 import { pressed, mouse, isPressed, hitBox, clicked } from '../engine/InputHandler.js';
 import { sfx } from '../engine/soundHandler.js';
 import { voice } from '../engine/voiceHandler.js';
@@ -58,7 +60,7 @@ function enterSelect() {
   G.projectiles = [];
   Object.assign(SEL, { phase: 'p1', p1: -1, cpu: -1, t: 0, outfits: [PLAIN_OUTFIT, PLAIN_OUTFIT] });
   if (!playable(CHARS[SEL.cur])) SEL.cur = Math.max(0, CHARS.findIndex(playable));
-  if (G.audioOn) Music.start('title');
+  if (app.audioOn) Music.start('title');
   if (window.speechSynthesis) speechSynthesis.cancel();
   voice('choose', 'Choose your fighter');
 }
@@ -196,7 +198,7 @@ function updatePreviews() {
 function selectStep() {
   G.frame++;
   SEL.t++;
-  if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
+  if (app.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   if (pressed.KeyP) openHelp();
   if (pressed.Escape || clicked(SB.back)) { goBack(); return; }
   if (picking()) choosePlayer();

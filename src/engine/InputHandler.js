@@ -3,7 +3,7 @@
 import { W, H } from '../constants/game.js';
 import { KEYMAP } from '../config/controls.js';
 import { cv } from '../utils/context.js';
-import { G } from '../state/gameState.js';
+import { app } from '../state/appState.js';
 
 // ============================================================
 //  INPUT  (mouse: left = left punch, right = right punch)
@@ -56,7 +56,7 @@ function toGamePoint(event) {
 
 // listens on the whole window, so clicks in the black bars still punch
 function pressMouse(event) {
-  if (G.helpOpen || isForPage(event)) return;
+  if (app.helpOpen || isForPage(event)) return;
   if (event.type === 'mousedown' && event.timeStamp - lastTouch < 1000) return;   // Android repeats a tap as a click
   [mouse.x, mouse.y] = toGamePoint(event);
   pressed['Mouse' + event.button] = true;

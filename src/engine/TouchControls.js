@@ -1,6 +1,7 @@
 // On-screen controls for phones and tablets. They press the same keys and mouse
 // buttons as a keyboard and mouse would, so combos, online play and tests are unchanged.
 
+import { app } from '../state/appState.js';
 import { G } from '../state/gameState.js';
 import { holdCode, releaseCode, typeLetter } from './InputHandler.js';
 
@@ -142,7 +143,7 @@ const typingHere = () => G.phase === 'finish' && G.fighters[G.finisher]?.control
 
 export function showTouchControls(inFight) {
   if (!isTouchDevice()) return;
-  const visible = inFight && !G.helpOpen;
+  const visible = inFight && !app.helpOpen;
   if (panel.hidden === visible) panel.hidden = !visible;
   for (const id of ['touchDummy', 'touchReset']) byId(id).hidden = !G.training;
   const typing = visible && typingHere();

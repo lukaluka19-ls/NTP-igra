@@ -27,8 +27,8 @@ function startTraining() {
 }
 
 test('training goes straight to a fight against the chosen dummy', () => {
-  const { G, dummy, player, step } = startTraining();
-  assert.strictEqual(G.scene, 'fight');
+  const { G, sandbox, dummy, player, step } = startTraining();
+  assert.strictEqual(sandbox.__app.scene, 'fight');
   assert.strictEqual(G.phase, 'fight');
   assert.notStrictEqual(dummy.char, player.char);
   const time = G.time;

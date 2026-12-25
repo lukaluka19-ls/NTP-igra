@@ -26,14 +26,14 @@ function openPicker(game) {
 
 test('the picked arena is fought in, also in a rematch', () => {
   const game = loadGame();
-  const { __sel: SEL, __game: G, __step: step } = game.sandbox;
+  const { __sel: SEL, __game: G, __app: app, __step: step } = game.sandbox;
   openPicker(game);
   step(1, ['KeyD']);
   step(1, ['Enter']);
   assert.ok(SEL.arena, 'an arena is picked');
   const picked = SEL.arena;
   step(700);
-  assert.strictEqual(G.scene, 'fight');
+  assert.strictEqual(app.scene, 'fight');
   assert.strictEqual(G.arena, picked);
   Object.assign(G, { phase: 'over', phaseT: 40 });
   G.fighters[0].controller.wantsRematch = () => true;

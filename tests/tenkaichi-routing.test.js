@@ -33,7 +33,7 @@ function openTitle({ address = webAddress(''), globals, webgl2 } = {}) {
   // where an action on the title leads, and whether as training; comes back to the title
   function follow(action) {
     action();
-    const opened = [sandbox.__game.scene, sandbox.__sel.training];
+    const opened = [sandbox.__app.scene, sandbox.__sel.training];
     sandbox.__go('title');
     return opened;
   }
@@ -84,7 +84,7 @@ test('Enter and Space on a title button are left to that button, and other keys 
   assert.deepStrictEqual(['Enter', 'NumpadEnter', 'Space'].map(code => follow(() => press(code, onTitleButtons))[0]),
     ['title', 'title', 'title']);
   assert.deepStrictEqual(follow(() => press('KeyT', onTitleButtons)), ['select3d', true]);
-  assert.strictEqual(sandbox.__game.scene, 'title');
+  assert.strictEqual(sandbox.__app.scene, 'title');
 });
 
 test('the switch says which game PLAY opens', () => {
@@ -115,7 +115,7 @@ test('A and Start on a gamepad press PLAY', () => {
     const { sandbox, hold } = openWithPad();
     hold(button, false);
     hold(button, true);
-    assert.deepStrictEqual([sandbox.__game.scene, sandbox.__sel.training], ['select3d', false], `button ${button}`);
+    assert.deepStrictEqual([sandbox.__app.scene, sandbox.__sel.training], ['select3d', false], `button ${button}`);
   }
 });
 
@@ -126,10 +126,10 @@ test('a gamepad button still held on the way back to the title presses nothing',
   hold(0, true);
   sandbox.__go('title');
   hold(0, true);
-  assert.strictEqual(sandbox.__game.scene, 'title');
+  assert.strictEqual(sandbox.__app.scene, 'title');
   hold(0, false);
   hold(0, true);
-  assert.strictEqual(sandbox.__game.scene, 'select3d');
+  assert.strictEqual(sandbox.__app.scene, 'select3d');
 });
 
 test('a gamepad presses nothing under the open online dialog', () => {
@@ -137,5 +137,5 @@ test('a gamepad presses nothing under the open online dialog', () => {
   byId('online').open = true;
   hold(0, false);
   hold(0, true);
-  assert.strictEqual(sandbox.__game.scene, 'title');
+  assert.strictEqual(sandbox.__app.scene, 'title');
 });

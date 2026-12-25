@@ -2,7 +2,7 @@
 
 import { ctx } from '../../utils/context.js';
 import { outline, roundedBox, verticalGradient } from '../../utils/canvas.js';
-import { G } from '../../state/gameState.js';
+import { app } from '../../state/appState.js';
 import { hitBox } from '../../engine/InputHandler.js';
 import { mkText } from './text.js';
 
@@ -14,7 +14,7 @@ export function goldFrame(x, y, w, h, radius = 4, width = 3) {
 
 export function drawButton(box, label, size = 26, primary = false) {
   const hovered = hitBox(box);
-  if (hovered) G.hover = true;
+  if (hovered) app.hover = true;
   ctx.save();
   if (primary) {
     ctx.shadowColor = '#ff4a00';

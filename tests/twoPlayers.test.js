@@ -35,8 +35,8 @@ test('only wins of the player at this computer are counted', () => {
 });
 
 test('an opponent brings their own fighter, even to a player with no wins', () => {
-  const { G } = onlineMatch({ cpu: 6, wins: 0 });
-  assert.strictEqual(G.scene, 'fight');
+  const { G, sandbox } = onlineMatch({ cpu: 6, wins: 0 });
+  assert.strictEqual(sandbox.__app.scene, 'fight');
   assert.strictEqual(G.fighters[1].char.name, 'Dragan');
 });
 

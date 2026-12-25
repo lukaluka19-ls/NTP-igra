@@ -72,16 +72,16 @@ test('a tap on a phone presses a button on the canvas once, though the phone rep
   sandbox.__go('title');
   fire('titlePlay', 'click');
   sandbox.__step(1);
-  assert.strictEqual(sandbox.__game.scene, 'select');
+  assert.strictEqual(sandbox.__app.scene, 'select');
   // the Back button of the select screen
   const tap = { button: 0, clientX: 70, clientY: 40 };
   emit('pointerdown', { ...tap, pointerType: 'touch', timeStamp: 5000 });
   sandbox.__step(1);
-  assert.strictEqual(sandbox.__game.scene, 'title');
+  assert.strictEqual(sandbox.__app.scene, 'title');
   sandbox.__go('select');
   emit('mousedown', { ...tap, type: 'mousedown', timeStamp: 5300 });
   sandbox.__step(1);
-  assert.strictEqual(sandbox.__game.scene, 'select', 'the repeated click did not press Back again');
+  assert.strictEqual(sandbox.__app.scene, 'select', 'the repeated click did not press Back again');
 });
 
 test('slightly uneven display frames still run exactly one game step each', () => {

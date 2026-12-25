@@ -36,7 +36,8 @@ src/
   config/                  what a person edits: characters, controls, voices, jokes, rivalries, wardrobe
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
-  state/                   gameState (G), selectionState (picked fighters), fighterState (state table),
+  state/                   appState (app: the screen, sound on, help open, mouse hover), savedState (wins and
+                           settings), gameState (G: the fight), selectionState (picked fighters), fighterState (state table),
                            roundState (how a round ends), matchState (round phases), outfitState, fingerprint
   engine/                  input, touch controls, control history, combat, camera, sound, voice, music
     controllers/           who drives a fighter: a person or the CPU
@@ -413,7 +414,7 @@ registerScene('title', { enter, update, render });
 changeScene('title');
 ```
 
-Switch scenes only with `changeScene`; never assign `G.scene`. A scene that must put something away when it is left, however that happens, registers a `leave` too.
+Switch scenes only with `changeScene`; never assign `app.scene`. A scene that must put something away when it is left, however that happens, registers a `leave` too.
 
 ### Controller: `engine/controllers/`
 
@@ -491,7 +492,7 @@ npm test
 
 `tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. `tests/roomServer.js` runs the Worker in the local Cloudflare runtime. The tests cover controls, music tempo, fatalities, import loops and online play. The `tenkaichi-*.test.js` files import the 3D modules straight into Node where they can. How things look and sound still needs a browser check.
 
-Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight' | 'select3d' | 'fight3d')`, `__game`, `__chars`, `__sel`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
+Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight' | 'select3d' | 'fight3d')`, `__game`, `__app`, `__chars`, `__sel`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
 
 ## Known rough edges
 

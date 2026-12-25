@@ -1,5 +1,6 @@
 // Starts the game. Loaded last.
 
+import { app } from './state/appState.js';
 import { G } from './state/gameState.js';
 import { keys, pressed, typeLetters } from './engine/InputHandler.js';
 import { CHARS } from './entities/fighters/roster.js';
@@ -34,6 +35,7 @@ for (const type of ['touchend', 'pointerup', 'keydown']) addEventListener(type, 
 
 // debug hooks (used for testing)
 window.__game = G;
+window.__app = app;
 window.__chars = CHARS;
 window.__sel = SEL;
 window.__online = online;

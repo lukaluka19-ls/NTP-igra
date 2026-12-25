@@ -4,7 +4,9 @@ import { version } from '../../package.json';
 import { W, H } from '../constants/game.js';
 import { ctx, setContext } from '../utils/context.js';
 import { makeLayer } from '../utils/cache.js';
-import { settings, saveSettings, G } from '../state/gameState.js';
+import { app } from '../state/appState.js';
+import { G } from '../state/gameState.js';
+import { settings, saveSettings } from '../state/savedState.js';
 import { ACTIVATION_KEYS, pressed } from '../engine/InputHandler.js';
 import { sfx } from '../engine/soundHandler.js';
 import { Music, toggleMusic, unlockMusic } from '../engine/musicHandler.js';
@@ -70,7 +72,7 @@ let readPadPlay = createFreshPress(wantsToPlay);
 function enterTitle() {
   G.fighters = [];
   readPadPlay = createFreshPress(wantsToPlay);
-  if (G.audioOn) Music.start('title');
+  if (app.audioOn) Music.start('title');
 }
 
 function leaveTitle() { menu.hidden = true; }
@@ -95,7 +97,7 @@ function switchEdition() {
 function titleStep() {
   G.frame++;
   const isPadPlay = readPadPlay(findGamepad());    // asked on every tick, so that it knows when the button was up
-  if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
+  if (app.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
   // a gamepad must not press PLAY under the online dialog, which keys and the mouse cannot reach past
   if (pressed.Enter || pressed.Space || (isPadPlay && onlineDialog.open !== true)) { openSelect(false); return; }
   if (pressed.KeyT) { openSelect(true); return; }
@@ -114,7 +116,7 @@ function writeText(element, text) {
 }
 
 function showButtons() {
-  menu.hidden = G.helpOpen;
+  menu.hidden = app.helpOpen;
   editionButton.hidden = !can3d();
   if (!can3d()) return;
   writeText(editionButton, nameOtherEdition());

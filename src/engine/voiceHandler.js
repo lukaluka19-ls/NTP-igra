@@ -1,7 +1,7 @@
 // Voice-over files with speech synthesis as fallback.
 
 import { VOICES } from '../config/voices.js';
-import { settings } from '../state/gameState.js';
+import { settings } from '../state/savedState.js';
 
 // ---------- voice-over files (src/config/voices.js) ----------
 export const VO = {};

@@ -3,7 +3,7 @@
 
 import { W, H } from '../../constants/game.js';
 import { ctx } from '../../utils/context.js';
-import { G } from '../../state/gameState.js';
+import { app } from '../../state/appState.js';
 import { sfx } from '../../engine/soundHandler.js';
 import { voice } from '../../engine/voiceHandler.js';
 import { Music, toggleMusic, unlockMusic } from '../../engine/musicHandler.js';
@@ -103,7 +103,7 @@ let screen = null;    // built on first use, with a button per fighter
 function enterSelect3d() {
   screen ??= createScreen();
   screen.open(CHARS.map(describeFighter), SEL.keys3d, SEL.arena3d);
-  if (G.audioOn) Music.start('title');
+  if (app.audioOn) Music.start('title');
   if (window.speechSynthesis) speechSynthesis.cancel();
   voice('choose', 'Choose your fighter');
 }

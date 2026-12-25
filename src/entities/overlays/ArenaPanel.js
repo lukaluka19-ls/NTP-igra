@@ -6,7 +6,7 @@ import { roundedBox } from '../../utils/canvas.js';
 import { ctx } from '../../utils/context.js';
 import { pressed, mouse, isPressed, hitBox, clicked } from '../../engine/InputHandler.js';
 import { sfx } from '../../engine/soundHandler.js';
-import { G } from '../../state/gameState.js';
+import { app } from '../../state/appState.js';
 import { ARENAS } from '../stage/arenas/registry.js';
 import { arenaPicture } from '../stage/layers.js';
 import { mkText, plainText } from './text.js';
@@ -58,7 +58,7 @@ export function drawArenaPicker(picker) {
   mkText(nameOf(chosen), W / 2, 462, 38, 'gold');
   choices().forEach((key, i) => {
     const rect = tileRect(i);
-    if (hitBox(rect)) G.hover = true;
+    if (hitBox(rect)) app.hover = true;
     drawPicture(key, rect, 32);
     const selected = i === picker.cur;
     roundedBox(rect.x - 2, rect.y - 2, rect.w + 4, rect.h + 4, 3);
@@ -66,7 +66,7 @@ export function drawArenaPicker(picker) {
     ctx.strokeStyle = selected ? '#3dff5a' : '#b8860b';
     ctx.stroke();
   });
-  if (hitBox(BIG)) G.hover = true;
+  if (hitBox(BIG)) app.hover = true;
   plainText('Click an arena, or press ENTER, to continue', W / 2, 582, 16, '#ffcc00');
 }
 

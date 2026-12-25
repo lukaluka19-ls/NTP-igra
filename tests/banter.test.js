@@ -32,10 +32,10 @@ test('the VS screen says both lines, then starts the fight, and can be skipped',
   sandbox.__go('vs');
   spoken.length = 0;
   sandbox.__step(330);
-  assert.strictEqual(sandbox.__game.scene, 'fight');
+  assert.strictEqual(sandbox.__app.scene, 'fight');
   assert.deepStrictEqual(spoken.slice(0, 2).map(line => line.text), RIVALRIES['gari vs zoki'][0]);
   sandbox.__go('vs');
   sandbox.__step(50);
   sandbox.__step(2, ['Enter']);
-  assert.strictEqual(sandbox.__game.scene, 'fight');
+  assert.strictEqual(sandbox.__app.scene, 'fight');
 });

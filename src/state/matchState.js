@@ -3,7 +3,9 @@
 import { STAGE_W } from '../constants/game.js';
 import { BLANK } from '../config/controls.js';
 import { store } from '../utils/storage.js';
-import { totalWins, countWin, G } from './gameState.js';
+import { app } from './appState.js';
+import { G } from './gameState.js';
+import { totalWins, countWin } from './savedState.js';
 import { pressed } from '../engine/InputHandler.js';
 import { sfx } from '../engine/soundHandler.js';
 import { voice, voiceWins } from '../engine/voiceHandler.js';
@@ -245,7 +247,7 @@ function wantsRematch() {
 
 // opens or closes the help panel; true when the key press was spent on it
 function toggleHelp(typing) {
-  if (G.helpOpen) {
+  if (app.helpOpen) {
     if (!pressed.Escape && !pressed.KeyP) return false;
     closeHelp();
     return true;
@@ -264,7 +266,7 @@ export function updateFight() {
   const typing = G.phase === 'finish';
   const spentOnHelp = toggleHelp(typing);
   // help pauses a match against the CPU, but the other person online cannot be frozen
-  if (!SEL.online && (spentOnHelp || G.helpOpen)) return;
+  if (!SEL.online && (spentOnHelp || app.helpOpen)) return;
   G.frame++;
   if (pressed.Escape && !spentOnHelp) { leaveFight(); return; }
   if (pressed.KeyM && !typing) toggleMusic();

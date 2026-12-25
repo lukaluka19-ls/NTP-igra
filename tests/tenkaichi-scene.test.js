@@ -19,20 +19,20 @@ function pressEscape({ sandbox, emit }, target) {
 
 test('a ?3d address naming a fighter opens the 3D fight in place of the 2D canvas', () => {
   const { sandbox, byId } = open3d();
-  assert.strictEqual(sandbox.__game.scene, 'fight3d');
+  assert.strictEqual(sandbox.__app.scene, 'fight3d');
   assert.strictEqual(byId('game').hidden, true);
 });
 
 test('a browser without WebGL2 gets the 2D game from a ?3d address', () => {
   const { sandbox } = open3d({ webgl2: false });
-  assert.strictEqual(sandbox.__game.scene, 'title');
+  assert.strictEqual(sandbox.__app.scene, 'title');
 });
 
 const phone = { navigator: { maxTouchPoints: 5 }, matchMedia: query => ({ matches: query === '(pointer: coarse)' }) };
 
 test('a phone, which has no touch controls in 3D, gets the 2D game from a ?3d address', () => {
   const { sandbox } = open3d({ globals: phone });
-  assert.strictEqual(sandbox.__game.scene, 'title');
+  assert.strictEqual(sandbox.__app.scene, 'title');
 });
 
 test('a ?3d address joins no online room', () => {
@@ -45,28 +45,28 @@ test('a ?3d address joins no online room', () => {
 test('Escape leaves the 3D fight for the title and brings the 2D canvas back', () => {
   const game = open3d();
   pressEscape(game);
-  assert.strictEqual(game.sandbox.__game.scene, 'title');
+  assert.strictEqual(game.sandbox.__app.scene, 'title');
   assert.strictEqual(game.byId('game').hidden, false);
 });
 
 test('Escape also leaves while a button of the loading panel has focus', () => {
   const game = open3d();
   pressEscape(game, onPanel);
-  assert.strictEqual(game.sandbox.__game.scene, 'title');
+  assert.strictEqual(game.sandbox.__app.scene, 'title');
 });
 
 test('the Back button leaves the 3D fight', () => {
   const { sandbox, fire } = open3d();
   fire('load3dBack', 'click');
-  assert.strictEqual(sandbox.__game.scene, 'title');
+  assert.strictEqual(sandbox.__app.scene, 'title');
 });
 
 test('the second click of a double click on the select does not press Back on the loading panel', () => {
   const { sandbox, byId } = open3d();
   byId('load3dBack').handlers.click({ detail: 2 });
-  assert.strictEqual(sandbox.__game.scene, 'fight3d');
+  assert.strictEqual(sandbox.__app.scene, 'fight3d');
   byId('load3dBack').handlers.click({ detail: 1 });
-  assert.strictEqual(sandbox.__game.scene, 'title');
+  assert.strictEqual(sandbox.__app.scene, 'title');
 });
 
 test('clicks and taps on the loading panel stay with its buttons', () => {
@@ -111,7 +111,7 @@ test('a gamepad leave button already down does not leave until it is pressed aga
   const stepWithButton = pressed => {
     buttons[8].pressed = pressed;
     sandbox.__step(1);
-    return sandbox.__game.scene;
+    return sandbox.__app.scene;
   };
   assert.deepStrictEqual([true, true, false, true].map(stepWithButton), ['fight3d', 'fight3d', 'fight3d', 'title']);
 });
@@ -171,13 +171,13 @@ test('a loading fight has no pause dialog, neither by P nor by the window losing
   game.emit('keydown', { code: 'KeyP', key: 'p' });
   game.sandbox.__step(1);
   game.emit('blur', {});
-  assert.deepStrictEqual([shows, game.sandbox.__game.scene], [0, 'fight3d']);
+  assert.deepStrictEqual([shows, game.sandbox.__app.scene], [0, 'fight3d']);
 });
 
 test('Quit on the pause dialog and Title on the end dialog leave the 3D fight', () => {
   for (const button of ['pause3dQuit', 'end3dQuit']) {
     const { sandbox, fire } = open3d();
     fire(button, 'click');
-    assert.strictEqual(sandbox.__game.scene, 'title', button);
+    assert.strictEqual(sandbox.__app.scene, 'title', button);
   }
 });

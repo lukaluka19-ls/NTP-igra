@@ -17,6 +17,7 @@ function open(room) {
   return {
     ...game,
     G: sandbox.__game,
+    app: sandbox.__app,
     online: sandbox.__online,
     step: (typed = '') => sandbox.__step(1, [], typed),
     down: code => emit('keydown', { code, key: code.replace('Key', '').toLowerCase(), repeat: false }),
@@ -45,7 +46,7 @@ async function startOnlineFight(room) {
   for (let i = 0; i < 400; i++) host.step();       // time spent waiting on the title screen
   const guest = open(room);
   const games = [host, guest];
-  await runUntil(games, () => games.every(game => game.G.scene === 'select'));
+  await runUntil(games, () => games.every(game => game.app.scene === 'select'));
   await tap(games, guest, 'KeyD');
   await tap(games, guest, 'Enter');
   await tap(games, guest, 'KeyD');          // the wardrobe: a cap
@@ -55,7 +56,7 @@ async function startOnlineFight(room) {
   await tap(games, host, 'Enter');
   await tap(games, host, 'Enter');
   await tap(games, host, 'Enter');
-  await runUntil(games, () => games.every(game => game.G.scene === 'fight' && game.G.phase === 'fight'));
+  await runUntil(games, () => games.every(game => game.app.scene === 'fight' && game.G.phase === 'fight'));
   return { games, host, guest };
 }
 
@@ -144,7 +145,7 @@ test('a friend joins a party by typing its code', async () => {
   const guest = open();
   joinWith(guest, ` ${code.slice(0, 4)} ${code.slice(4)} `.toUpperCase());
   const games = [host, guest];
-  await runUntil(games, () => games.every(game => game.G.scene === 'select'));
+  await runUntil(games, () => games.every(game => game.app.scene === 'select'));
   assert.deepStrictEqual(games.map(game => game.online.seat), [0, 1]);
   host.online.leave();
 });
@@ -153,7 +154,7 @@ test('a code that no party has is reported instead of opening a new one', async 
   const guest = open();
   joinWith(guest, 'nobodyhere');
   await runUntil([guest], () => !guest.online.active);
-  assert.strictEqual(guest.G.scene, 'title');
+  assert.strictEqual(guest.app.scene, 'title');
   assert.match(guest.byId('onlineError').textContent, /\S/);
 });
 
@@ -167,8 +168,8 @@ test('text that cannot be a party code is rejected without connecting', () => {
 test('when one player leaves, the other is sent back to the title', async () => {
   const { games, host, guest } = await startOnlineFight('leaver');
   await tap(games, host, 'Escape');
-  await runUntil(games, () => guest.G.scene === 'title');
-  assert.deepStrictEqual(games.map(game => [game.G.scene, game.online.active]), [['title', false], ['title', false]]);
+  await runUntil(games, () => guest.app.scene === 'title');
+  assert.deepStrictEqual(games.map(game => [game.app.scene, game.online.active]), [['title', false], ['title', false]]);
 });
 
 test('a match whose two games disagree is stopped', async () => {

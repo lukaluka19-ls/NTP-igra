@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
+import { app } from '../../state/appState.js';
 import { G } from '../../state/gameState.js';
 import { SEL } from '../../state/selectionState.js';
 import { keys, pressed } from '../../engine/InputHandler.js';
@@ -159,7 +160,7 @@ function showPanel() {
 // the graphics context can also go while another screen is up, where the panel has no place
 function reportContext() {
   if (isContextLost() && stage.arena) dropGpuCopies(stage.arena.scene);
-  if (G.scene === 'fight3d') showPanel();
+  if (app.scene === 'fight3d') showPanel();
 }
 
 function showLayers(in3d) {
@@ -333,7 +334,7 @@ function enterFight3d() {
   showLayers(true);
   prepareFlight();
   loadStage();
-  if (G.audioOn) Music.start(musicMode());
+  if (app.audioOn) Music.start(musicMode());
 }
 
 // the match on screen: the replay of the ending while there is one
@@ -363,7 +364,7 @@ function updateFight3d() {
     return;
   }
   screens.handle(pressed, pad);
-  if (G.scene !== 'fight3d') return;    // left by a button of a dialog
+  if (app.scene !== 'fight3d') return;    // left by a button of a dialog
   if (pressed.KeyM) toggleMusic();
   if (stage.bench?.report) return;
   const isEntranceSkip = !wasPaused && (isPadSkip || hasSkipPress(pressed));
@@ -600,5 +601,5 @@ function renderFight3d() {
 
 retryButton.addEventListener('click', retry);
 backButton.addEventListener('click', pressBack);
-addEventListener('blur', () => { if (G.scene === 'fight3d') screens.pause(); });
+addEventListener('blur', () => { if (app.scene === 'fight3d') screens.pause(); });
 registerScene('fight3d', { enter: enterFight3d, update: updateFight3d, render: renderFight3d, leave: leaveFight3d });

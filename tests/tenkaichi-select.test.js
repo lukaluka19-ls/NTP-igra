@@ -327,12 +327,12 @@ function openSelect(search = '', browser = {}) {
     if (tag === 'input') radios.push(element);
     return element;
   };
-  if (game.sandbox.__game.scene === 'title') pressPlay(game);
+  if (game.sandbox.__app.scene === 'title') pressPlay(game);
   const choose = index => options[index].handlers.click({ detail: 1 });
   return { ...game, options, choose, radios };
 }
 
-const scene = game => game.sandbox.__game.scene;
+const scene = game => game.sandbox.__app.scene;
 const chosen = game => [...game.sandbox.__sel.keys3d];
 const indexOf = (game, key) => game.sandbox.__chars.findIndex(character => character.key === key);
 
@@ -415,7 +415,7 @@ test('Choose fighters on the pause dialog of training comes back to the select w
 
 test('a plain ?3d address opens the select, carrying &training; a name or &bench goes to the fight', () => {
   const open = search => loadGame({ address: webAddress(search), globals: quiet }).sandbox;
-  const opened = search => [open(search).__game.scene, open(search).__sel.training];
+  const opened = search => [open(search).__app.scene, open(search).__sel.training];
   assert.deepStrictEqual(opened('?3d'), ['select3d', false]);
   assert.deepStrictEqual(opened('?3d&training'), ['select3d', true]);
   assert.deepStrictEqual(opened('?3d=neven'), ['fight3d', false]);

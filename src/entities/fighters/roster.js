@@ -2,7 +2,7 @@
 
 import { CHARACTERS } from '../../config/characters.js';
 import { CHAR_DEFAULTS } from '../../constants/fighter.js';
-import { totalWins } from '../../state/gameState.js';
+import { totalWins } from '../../state/savedState.js';
 
 export const CHARS = [];
 

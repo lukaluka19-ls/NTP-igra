@@ -1,7 +1,9 @@
 // Music files or procedural tracks.
 
 import { MAX_HP } from '../constants/fighter.js';
-import { settings, saveSettings, G } from '../state/gameState.js';
+import { app } from '../state/appState.js';
+import { G } from '../state/gameState.js';
+import { settings, saveSettings } from '../state/savedState.js';
 import { AC, MASTER, audio, noiseAt, toneAt } from './soundHandler.js';
 import { VO, warnPlayback } from './voiceHandler.js';
 
@@ -64,8 +66,8 @@ const TENSE_TEMPO = 1.15, LOW_HEALTH = MAX_HP * 0.25;
 
 function isTense() {
   // the 3D fight has one round, and notes itself how low the worse off is
-  if (G.scene === 'fight3d') return G.lowestShare3d <= LOW_HEALTH / MAX_HP;
-  if (G.scene !== 'fight' || (G.phase !== 'fight' && G.phase !== 'finish')) return false;
+  if (app.scene === 'fight3d') return G.lowestShare3d <= LOW_HEALTH / MAX_HP;
+  if (app.scene !== 'fight' || (G.phase !== 'fight' && G.phase !== 'finish')) return false;
   const decidingRound = G.wins[0] === 1 && G.wins[1] === 1;
   return decidingRound || G.fighters.some(fighter => fighter.hp <= LOW_HEALTH);
 }
@@ -127,12 +129,12 @@ export const Music = {
   },
 };
 const FIGHT_SCENES = ['fight', 'fight3d'];
-export const musicMode = () => FIGHT_SCENES.includes(G.scene) ? 'fight' : 'title';
+export const musicMode = () => FIGHT_SCENES.includes(app.scene) ? 'fight' : 'title';
 
 // sound may start only after a key press or a click
 export function unlockMusic() {
-  if (G.audioOn) return;
-  G.audioOn = true;
+  if (app.audioOn) return;
+  app.audioOn = true;
   audio();
   Music.start(musicMode());
 }

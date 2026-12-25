@@ -3,7 +3,7 @@
 import { W, H, STEP } from './constants/game.js';
 import { clamp } from './utils/math.js';
 import { cv, mainCtx, ctx, RES, setContext, setResolution } from './utils/context.js';
-import { G } from './state/gameState.js';
+import { app } from './state/appState.js';
 import { pressed, clearPressed } from './engine/InputHandler.js';
 import { unlockMusic } from './engine/musicHandler.js';
 import { buildLayers } from './entities/stage/layers.js';
@@ -14,24 +14,24 @@ import { showTouchControls } from './engine/TouchControls.js';
 import { resize as resize3d } from './tenkaichi/view/renderer.js';
 
 function showCursor() {
-  const cursor = G.hover ? 'pointer' : G.scene === 'fight' ? 'crosshair' : 'default';
+  const cursor = app.hover ? 'pointer' : app.scene === 'fight' ? 'crosshair' : 'default';
   if (cv.style.cursor !== cursor) cv.style.cursor = cursor;
 }
 
 export function render() {
   setContext(mainCtx);
   ctx.setTransform(RES, 0, 0, RES, 0, 0);
-  G.hover = false;
-  SCENES[G.scene].render();
+  app.hover = false;
+  SCENES[app.scene].render();
   showCursor();
   // a page opened from disk has no server to meet on
-  showOnlineButton(G.scene === 'title' && !G.helpOpen && location.protocol !== 'file:');
-  showTouchControls(G.scene === 'fight');
+  showOnlineButton(app.scene === 'title' && !app.helpOpen && location.protocol !== 'file:');
+  showTouchControls(app.scene === 'fight');
 }
 
 export function step() {
   if (Object.keys(pressed).length) unlockMusic();
-  SCENES[G.scene].update();
+  SCENES[app.scene].update();
   clearPressed();
 }
 let last = performance.now(), accumulator = 0;
