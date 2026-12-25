@@ -69,7 +69,7 @@ export function paintLetters(b, color, size, x, y) {
   b.font = `${size}px Impact, sans-serif`;
   b.textAlign = 'center';
   b.textBaseline = 'middle';
-  b.fillText('NTP', x, y);
+  b.fillText('ARENA', x, y);
 }
 
 function paintGate(b, x) {
@@ -80,7 +80,7 @@ function paintGate(b, x) {
   fillRectWith(b, fire, x - half, crown, GATE_WIDTH, FLOOR_Y - GATE_TOP + half);
   strokeCircle(b, '#b8860b', 6, x, crown - 2, 34);
   fillCircleWith(b, '#3a0a06', x, crown - 2, 31);
-  paintLetters(b, '#e0b040', 30, x, crown);
+  paintLetters(b, '#e0b040', 17, x, crown);
 }
 
 function paintBanner(b, x) {
@@ -92,7 +92,7 @@ function paintBanner(b, x) {
   b.stroke();
   fillRectWith(b, '#1a0303', left - 6, top - 6, 104, 10);
   strokeCircle(b, '#e0b040', 3, x, 360, 26);
-  paintLetters(b, '#e0b040', 22, x, 361);
+  paintLetters(b, '#e0b040', 14, x, 361);
   b.fillRect(x - 30, 410, 60, 3);
 }
 

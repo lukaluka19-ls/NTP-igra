@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { startFight, loadGame } from '../harness.js';
 
-test('there are eight arenas and a new match moves to another one', () => {
+test('there are five arenas and a new match moves to another one', () => {
   const { G, step } = startFight();
   const seen = new Set([G.arena]);
   for (let i = 0; i < 150; i++) {
@@ -14,7 +14,7 @@ test('there are eight arenas and a new match moves to another one', () => {
     assert.notStrictEqual(G.arena, before);
     seen.add(G.arena);
   }
-  assert.strictEqual(seen.size, 8);
+  assert.strictEqual(seen.size, 5);
 });
 
 // up to the arena picker: a fighter, then nothing to wear

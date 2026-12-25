@@ -41,7 +41,7 @@ function paintRailing(b, w) {
 
 function paintRoof(b, w) {
   seedRandom(67);
-  paintSign(b, w * 0.5, 372, 'NTP', '#ff3fa4');
+  paintSign(b, w * 0.5, 372, 'ARENA', '#ff3fa4');
   paintSign(b, w * 0.14, 430, 'ĆEVAPI', '#3fe0ff');
   paintSign(b, w * 0.86, 418, 'CORBA 24H', '#7dff6a');
   paintWaterTank(b, w * 0.31);

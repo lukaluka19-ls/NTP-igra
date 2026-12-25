@@ -42,7 +42,7 @@ function isLit(words, x, y) {
 
 // the words on the boards round the roof, each in its own neon
 export const BOARDS = Object.freeze([
-  { words: 'NTP FC', colour: [255, 64, 172] },
+  { words: 'ARENA FC', colour: [255, 64, 172] },
   { words: 'BUREK 0-24', colour: [255, 190, 52] },
   { words: 'KAFANA', colour: [64, 232, 255] },
   { words: 'PIVO', colour: [255, 140, 40] },

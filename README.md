@@ -127,7 +127,7 @@ Press **TRAINING** (or `T`), pick your fighter, then the dummy. There is no time
 
 ### Arenas
 
-After the wardrobe you pick where to fight: the temple, the office, a rooftop, the server room, a splav on the river, the lounge, in front of the NTP building or in front of Vega IT. RANDOM takes a different one each match. Online, both players pick; if they disagree, one of the two is drawn.
+After the wardrobe you pick where to fight: the temple, the office, a rooftop, the server room or a splav on the river. RANDOM takes a different one each match. Online, both players pick; if they disagree, one of the two is drawn.
 
 ### Controls
 

@@ -69,15 +69,15 @@ function paintRing(sheet, { inner, outer, colours, pieces, y = PAINT_Y }) {
   }
 }
 
-const TITLE_UNIT = { across: 0.6, along: 0.95 };    // longer than wide, as paint on a road
+const TITLE_UNIT = { across: 0.45, along: 0.7 };    // longer than wide, as paint on a road
 const LETTER = { width: 5, height: 7, gap: 1 };
 const bar = (left, right, top, bottom) => [[left, bottom], [right, bottom], [right, top], [left, top]];
-// the club's letters as strokes, in units from the top left of each
-const TITLE = [
-  [bar(0, 1.2, 0, 7), bar(3.8, 5, 0, 7), [[3.4, 7], [5, 7], [1.6, 0], [0, 0]]],
-  [bar(0, 5, 0, 1.2), bar(1.9, 3.1, 1.2, 7)],
-  [bar(0, 1.2, 0, 7), bar(1.2, 5, 0, 1.2), bar(3.8, 5, 1.2, 3.2), bar(1.2, 5, 3.2, 4.4)],
-];
+// letters as strokes, in units from the top left of each
+const A = [bar(0, 1.2, 0, 7), bar(3.8, 5, 0, 7), bar(1.2, 3.8, 0, 1.2), bar(1.2, 3.8, 3.2, 4.4)];
+const R = [bar(0, 1.2, 0, 7), bar(1.2, 5, 0, 1.2), bar(3.8, 5, 1.2, 3.2), bar(1.2, 5, 3.2, 4.4), [[3.8, 7], [5, 7], [3, 4.4], [1.8, 4.4]]];
+const E = [bar(0, 1.2, 0, 7), bar(1.2, 5, 0, 1.2), bar(1.2, 4, 2.9, 4.1), bar(1.2, 5, 5.8, 7)];
+const N = [bar(0, 1.2, 0, 7), bar(3.8, 5, 0, 7), [[3.4, 7], [5, 7], [1.6, 0], [0, 0]]];
+const TITLE = [A, R, E, N, A];
 
 // in the middle, read the right way up from where you start
 function paintTitle(sheet) {

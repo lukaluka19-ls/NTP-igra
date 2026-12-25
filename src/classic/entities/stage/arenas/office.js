@@ -1,4 +1,4 @@
-// The NTP office after hours: city in the windows, desks, screens, a whiteboard and the plants.
+// The office after hours: city in the windows, desks, screens, a whiteboard and the plants.
 
 import { FLOOR_Y } from '../../../constants/stage.js';
 import { seedRandom, seededRange } from '../../../../shared/utils/math.js';
