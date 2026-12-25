@@ -267,6 +267,7 @@ function leaveFight3d() {
   screens.close();
   dropStage();
   stage.attempt.leave();
+  state3d.flight = null;
   showLayers(false);
   panel.hidden = true;
   spokenLine.textContent = '';
@@ -304,6 +305,7 @@ function prepareFlight() {
     padReplaySkip: createSkipPress([]),
     said: null,
   });
+  state3d.flight = stage.flight;
   clearBoards();
   showMoves(characters);
   screens.open(stage.flight, characters.map(character => character.name));
