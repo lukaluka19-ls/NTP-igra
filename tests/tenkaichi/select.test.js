@@ -523,3 +523,8 @@ test('an arena that is not known leaves the one chosen before', () => {
   const game = loadGame({ address: webAddress('?3d&arena=bogus'), globals: quiet });
   assert.strictEqual(game.sandbox.__state3d.arena, 'river');
 });
+
+test('a ?3d address may say how many fight on a side, but not in training', () => {
+  const countKeys = query => loadGame({ address: webAddress(query), globals: quiet }).sandbox.__state3d.keys.length;
+  assert.deepStrictEqual(['?3d=djox&size=3', '?3d=djox&size=2', '?3d=djox&size=7', '?3d=djox&size=3&training'].map(countKeys), [6, 4, 2, 2]);
+});

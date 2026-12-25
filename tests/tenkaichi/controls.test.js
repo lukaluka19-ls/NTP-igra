@@ -67,7 +67,7 @@ test('a letter and its arrow are the same direction', () => {
   assert.strictEqual(tap('ArrowLeft').dash, true);
 });
 
-const BUTTON_FIELDS = ['melee', 'meleeHeld', 'kick', 'shot', 'shotHeld', 'charge', 'block', 'blockTap', 'heal', 'dash', 'dashTap'];
+const BUTTON_FIELDS = ['melee', 'meleeHeld', 'kick', 'shot', 'shotHeld', 'charge', 'block', 'blockTap', 'heal', 'dash', 'dashTap', 'nextTarget', 'prevTarget'];
 const listOn = input => BUTTON_FIELDS.filter(field => input[field]).sort();
 
 // which fields are on when the button goes down, and while it stays held
@@ -81,6 +81,8 @@ const BUTTONS = [
   { key: 'KeyL', pad: 4, down: ['block', 'blockTap'], held: ['block'] },
   { key: 'KeyH', pad: 12, down: ['heal'], held: [] },
   { key: 'ShiftLeft', pad: 5, down: ['dash', 'dashTap'], held: ['dash'] },
+  { key: 'Tab', pad: 15, down: ['nextTarget'], held: [] },
+  { key: 'KeyQ', pad: 14, down: ['prevTarget'], held: [] },
 ];
 
 test('every button is fresh on the tick it goes down and held after, on keys and mouse', () => {
@@ -92,7 +94,7 @@ test('every button is fresh on the tick it goes down and held after, on keys and
   }
 });
 
-test('the gamepad buttons X, Y, R3, LT, LB, D-pad up and RB fill the same fields', () => {
+test('the gamepad buttons X, Y, R3, LT, LB, RB and the D-pad fill the same fields', () => {
   for (const { pad, down, held } of BUTTONS) {
     const read = createInputReader();
     const padded = { ...createPad({ buttons: [pad] }), index: 0 };

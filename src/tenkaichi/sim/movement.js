@@ -106,7 +106,9 @@ export function fly(fighter, opponent, velocity, arena) {
   const height = fighter.pos.y + velocity.up;
   const before = { ...fighter.pos };
 
-  if (fighter.passing || distance < BODY_RADIUS) slide(fighter, velocity.ahead, velocity.right);
+  // one who is struck goes where the push sends them, whichever way they face and whoever they are locked on to
+  const isPushed = STATES[fighter.state].helpless;
+  if (isPushed || fighter.passing || distance < BODY_RADIUS) slide(fighter, velocity.ahead, velocity.right);
   else orbit(fighter, opponent, limitTurn(velocity.right / distance), velocity.ahead);
   fighter.pos.y = height;
   confine(fighter.pos, arena);
@@ -117,10 +119,13 @@ export function fly(fighter, opponent, velocity, arena) {
 // bodies that are not held apart: one carried, or one whose move runs over the other
 const overlaps = (...fighters) => fighters.some(fighter => fighter.state === 'held' || Boolean(fighter.ability?.passes));
 
+const isLeaving = ({ pos }, before, opponent) => measureGap({ pos }, opponent).gap >= measureGap({ pos: before }, opponent).gap;
+
 // running into the opponent stops the one who moves, and leaves the other where they are
 function stopAt(fighter, opponent, before, velocity, arena) {
   const { gap, direction } = measureGap(opponent, fighter);
   if (gap >= MIN_GAP - TOUCHING || overlaps(fighter, opponent)) return;
+  if (STATES[fighter.state].helpless && isLeaving(fighter, before, opponent)) return;
   shift(fighter.pos, direction, MIN_GAP - gap, arena);
   // a rock can push them back in: then they stay where they were, and the other one is not pushed
   if (measureGap(opponent, fighter).gap < MIN_GAP - TOUCHING) Object.assign(fighter.pos, before);

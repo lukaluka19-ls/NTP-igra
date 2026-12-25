@@ -151,3 +151,38 @@ test('what falls on someone pushes them down', () => {
     assert.ok(b.struckWay.y < -0.9, `${key}: ${JSON.stringify(b.struckWay)}`);
   }
 });
+
+// how far a jab moves whoever it lands on, along its way and across it
+function measurePush(match, attacker, victim, yaw) {
+  victim.yaw = victim.heading = yaw;
+  const from = { ...victim.pos }, way = { x: from.x - attacker.pos.x, z: from.z - attacker.pos.z };
+  const length = Math.hypot(way.x, way.z);
+  strike(match, { attacker, defender: victim, move: MOVES.jab, power: 0, source: attacker });
+  for (let i = 0; i < 12; i++) step(match, match.fighters.map(() => IDLE_INPUT));
+  const x = victim.pos.x - from.x, z = victim.pos.z - from.z;
+  return { along: (x * way.x + z * way.z) / length, across: (x * way.z - z * way.x) / length };
+}
+
+test('a light push goes as far the way of the blow whichever way they face', () => {
+  const pushes = [Math.PI, 0, Math.PI / 2, -Math.PI / 2].map(yaw => {
+    const match = duel({ from: { x: 0, y: 0, z: -1.1 }, height: 0 }), [attacker, victim] = match.fighters;
+    return measurePush(match, attacker, victim, yaw);
+  });
+  assert.ok(pushes[0].along > 0.2, `${pushes[0].along} m`);
+  pushes.forEach(({ along, across }, i) => {
+    assert.ok(Math.abs(along - pushes[0].along) < TINY, `${i}: ${along} m along`);
+    assert.ok(Math.abs(across) < TINY, `${i}: ${across} m across`);
+  });
+});
+
+test('one struck by another than their target goes the way of that blow, not round the target', () => {
+  const match = createMatch({ keys: ['djox', 'gari', 'rajs', 'kofi'], seed: 7 });
+  const [target, attacker, victim, bystander] = match.fighters;
+  Object.assign(target.pos, { x: 0, y: 0, z: -2.5 });
+  Object.assign(attacker.pos, { x: -1.1, y: 0, z: 0 });
+  Object.assign(victim.pos, { x: 0, y: 0, z: 0 });
+  Object.assign(bystander.pos, { x: 0, y: 0, z: 30 });
+  assert.strictEqual(victim.target, 0);
+  const { along, across } = measurePush(match, attacker, victim, Math.PI);
+  assert.ok(along > 0.2 && Math.abs(across) < TINY, `${along} m along, ${across} m across`);
+});
