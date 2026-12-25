@@ -21,7 +21,7 @@ const CHASE_REACTION = 8;     // and a launched opponent has to have been flying
 const HESITATION = 45;        // at most this long between two plans, a third of it at close quarters
 const GUARD_TICKS = 30;       // a raised guard stays up at least this long
 const PARRY_EVERY = 26;       // and is tapped anew this often, in case a blow meets the tap
-const BLOCK_SHARE = 0.6, WAKE_BLOCK_SHARE = 0.8, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.45, CHASE_SHARE = 0.7;
+const BLOCK_SHARE = 0.6, WAKE_BLOCK_SHARE = 0.75, DODGE_SHARE = 0.35, SHOT_BLOCK_SHARE = 0.45, CHASE_SHARE = 0.7;
 // against a move that comes at it, and one left lying in wait near it
 const RUSH_BLOCK_SHARE = 0.45, RUSH_DODGE_SHARE = 0.3, TRAP_DODGE_SHARE = 0.6;
 const GRIP_BLOCK_SHARE = 0.5;    // and against one about to take hold from afar
@@ -35,7 +35,7 @@ const BALL_BLOCK_SHARE = 0.2, BALL_MEET_SHARE = 0.6, KICK_BACK_SHARE = 0.5;
 const KICK_LEAD = 5, KICK_WITHIN = 1;    // it presses when the ball will be this near its body that many ticks on
 // how often it shoves in place of a guard against a blow, replies to a chase blow, holds back its own, answers a charged
 // shot with one, goes after one building overtime, and punishes a shove that met nobody
-const SHOVE_SHARE = 0.45, REPLY_SHARE = 0.4, BAIT_SHARE = 0.3, MIRROR_SHARE = 0.6, INTERRUPT_SHARE = 0.6, PUNISH_SHARE = 0.6;
+const SHOVE_SHARE = 0.6, REPLY_SHARE = 0.4, BAIT_SHARE = 0.3, MIRROR_SHARE = 0.6, INTERRUPT_SHARE = 0.6, PUNISH_SHARE = 0.6;
 const OVERTIME_SHARE = 0.1;                   // of the bars that fill, how many it means to spend on overtime
 // how often it aims a smash, ends a combo with the blast, vanishes from a smash and breaks out of a throw
 const AIM_SHARE = 0.5, BLAST_SHARE = 0.03, VANISH_SHARE = 0.15, BREAK_SHARE = 0.35;
@@ -45,7 +45,7 @@ const BAIT_TICKS = 16;                        // how long it holds its chase blo
 const MIRROR_REACTION = 8;                    // ticks a shot has to be charging before it answers
 const MASH_FASTEST = 12, MASH_SLOWEST = 24;   // ticks between its presses in a clash
 // how often it strikes first or covers up, when one who can fight comes within reach or recovers there
-const ON_ARRIVAL = Object.freeze({ strike: 0.3, cover: 0.5 });
+const ON_ARRIVAL = Object.freeze({ strike: 0.12, cover: 0.63 });
 const ON_RECOVERY = Object.freeze({ strike: 0.05, cover: 0.3 });
 
 const CLOSE = 1.5, FAR = 9;           // metres between the two bodies
@@ -60,6 +60,10 @@ const ROOM = 8;            // metres between the bodies it takes a move to be at
 const ROOM_TICKS = 45;     // it gives up getting that far after this long
 const ADAPT_TICKS = 60;    // with its controls swapped, this long before it has got the hang of it
 const TAP_GAP = 6;                    // ticks between the presses of a string
+const BLOW_TICKS = 13;                // at most this long from one blow of a string to the next
+// how often a blow of a string is a kick, and how often the whole string is one that ends in a way of its own
+const KICK_SHARE = 0.4, OPENING_KICK_SHARE = 0.1, FAVOURITE_SHARE = 0.2;
+const FAVOURITES = Object.freeze(['PPPK', 'PKPK', 'KKKK', 'PPPP']);
 const STUCK_STEP = 0.03, STUCK_TICKS = 30;
 const BLOWS = Object.freeze(['attack', 'smashCharge', 'smash', 'chase']);
 
@@ -76,7 +80,22 @@ export function headFor({ me, reach, isWalled }) {
 
 const approach = () => plan(90, (into, sight) => headFor(sight), sight => sight.reach <= ARRIVED);
 
-const punch = count => () => plan(count * TAP_GAP + 16, into => ({ melee: into < count * TAP_GAP && into % TAP_GAP === 0 }));
+const PRESSES = Object.freeze({ P: Object.freeze({ melee: true }), K: Object.freeze({ kick: true }) });
+
+function drawString(random, length) {
+  if (length === 4 && random() < FAVOURITE_SHARE) return FAVOURITES[Math.floor(random() * FAVOURITES.length)];
+  return Array.from({ length }, (_, i) => (random() < (i === 0 ? OPENING_KICK_SHARE : KICK_SHARE) ? 'K' : 'P')).join('');
+}
+
+// a string of punches and kicks, each pressed as soon as the one before it is under way
+const playString = length => ({ random }) => {
+  const string = drawString(random, length);
+  return plan(length * BLOW_TICKS + 10, (into, { me }) => {
+    const thrown = me.attack?.string.length ?? 0;
+    const isDue = into % TAP_GAP === 0 && (thrown > 0 || into < TAP_GAP * 2);
+    return (isDue && PRESSES[string[thrown]]) || {};
+  }, ({ me }, into) => into > TAP_GAP * 2 && Boolean(STATES[me.state].free));
+};
 
 // the aim is held only as it lets go, so that charging does not carry it off
 function smash({ random }) {
@@ -181,25 +200,25 @@ function noteBar(mind, sight) {
 // what it may do, by how far apart the two are: [weight, plan, only when]
 const CHOICES = Object.freeze({
   close: [
-    [34, punch(4)], [14, punch(2)], [24, smash], [8, guard], [7, backOff], [5, circle],
-    [8, SIGNATURE, suits('signature')], [8, ROOM_FOR_SIGNATURE, wantsRoom('signature')], [14, SUPER, suits('super')],
+    [34, playString(4)], [14, playString(2)], [24, smash], [8, guard], [7, backOff], [5, circle],
+    [8, SIGNATURE, suits('signature')], [8, ROOM_FOR_SIGNATURE, wantsRoom('signature')], [20, SUPER, suits('super')],
     [8, ROOM_FOR_SUPER, wantsRoom('super')], [6, throwThem, canThrow],
   ],
   guarded: [    // the opponent holds a block
-    [60, smash], [20, punch(3)], [20, circle], [12, SIGNATURE, suits('signature')],
+    [60, smash], [20, playString(3)], [20, circle], [12, SIGNATURE, suits('signature')],
     [12, ROOM_FOR_SIGNATURE, wantsRoom('signature')], [25, SUPER, suits('super')], [12, ROOM_FOR_SUPER, wantsRoom('super')],
     [30, throwThem, canThrow],
   ],
   middle: [
     [60, approach], [22, smallShot, affords('smallShot')], [10, circle], [8, gather, isLow],
-    [3, SIGNATURE, suits('signature')], [9, SUPER, suits('super')],    // seldom: they are mostly for range
+    [3, SIGNATURE, suits('signature')], [14, SUPER, suits('super')],    // seldom: they are mostly for range
     [3, SIGNATURE, suitsRush],    // so twice as often as one that throws
   ],
   far: [
     [40, approach], [24, gather, isLow], [18, smallShot, affords('smallShot')], [14, bigShot, affords('bigShot')], [4, circle],
     [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
   ],
-  open: [[60, smash], [40, punch(4)], [30, SUPER, suits('super')], [10, throwThem, canThrow]],    // the opponent is stunned or dazed
+  open: [[60, smash], [40, playString(4)], [30, SUPER, suits('super')], [10, throwThem, canThrow]],    // the opponent is stunned or dazed
   untouchable: [    // the opponent is down
     [40, approach], [30, gather, isLow], [30, wait], [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
   ],
@@ -459,7 +478,7 @@ function answerRecovery(mind, sight) {
   const covered = mind.covers;
   mind.covers = null;    // decided anew the next time
   if (covered === null || sight.reach > DANGER_REACH) return null;
-  return covered ? takeCover(mind, sight) : punch(4)();
+  return covered ? takeCover(mind, sight) : playString(4)(mind);
 }
 
 // the odds to go by on the tick one comes within reach or gets control back there, else null
@@ -479,7 +498,7 @@ function answerArrival(mind, sight) {
   const odds = noteApproach(mind, sight);
   if (!odds || !STATES[sight.me.state].free) return null;
   const roll = mind.random();
-  if (roll < odds.strike) return punch(4)();
+  if (roll < odds.strike) return playString(4)(mind);
   return roll < odds.strike + odds.cover ? takeCover(mind, sight) : null;
 }
 

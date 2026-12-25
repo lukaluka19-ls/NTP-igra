@@ -8,7 +8,7 @@ export const SWALLOWS_AT = Object.freeze([14, 24, 34, 44]), KICK_IN = 54, LAST_T
 export const DOOM_TICKS = 900;
 const SAFE_FROM = 4;                        // metres
 // the computer takes them only against one with no more than this, and once its bar is full
-const NEARLY_BEATEN = MAX_HEALTH * 0.27;
+const NEARLY_BEATEN = MAX_HEALTH * 0.42;
 
 export const pills = Object.freeze({
   unsaved: true,    // for the computer: it waits on their health, so no bar is kept for it

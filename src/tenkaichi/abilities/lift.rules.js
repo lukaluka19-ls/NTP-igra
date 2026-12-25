@@ -21,7 +21,7 @@ const SLAM = Object.freeze({
   stun: 40, push: perTick(3), releases: true,
 });
 
-const SUITS_FROM = 8;    // metres between the bodies: the computer heaves only from this far off
+const SUITS_FROM = 6;    // metres between the bodies: the computer heaves only from this far off
 
 const canBeCaught = ({ state, ability }) => !STATES[state].untouchable && !ability?.spins;
 

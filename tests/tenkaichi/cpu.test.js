@@ -62,6 +62,26 @@ test('two computers mostly end by knockout, in one to two and a half minutes', (
   assert.ok(median >= 60 && median <= 150, `median ${median} s`);
 });
 
+const FINISHERS = ['straight', 'haymaker', 'roundhouse', 'risingKick', 'spinKick', 'axeKick'];
+
+test('the computer mixes kicks into its strings, and ends them in every way there is', () => {
+  const landed = [];
+  for (const seed of MANY_SEEDS.slice(0, 40)) {
+    const match = startMatch(seed), cpus = [computer(seed * 2), opponentComputer(seed * 2 + 1)];
+    let before = [false, false];
+    while (!match.result) {
+      step(match, cpus.map(cpu => cpu(match)));
+      const now = match.fighters.map(({ attack }) => Boolean(attack?.string && attack.hasHit));
+      match.fighters.forEach(({ attack }, i) => { if (now[i] && !before[i]) landed.push(attack); });
+      before = now;
+    }
+  }
+  const names = new Set(landed.map(({ name }) => name));
+  assert.deepStrictEqual(FINISHERS.filter(name => !names.has(name)), []);
+  const kicks = landed.filter(({ string }) => string.endsWith('K')).length / landed.length;
+  assert.ok(kicks >= 0.25 && kicks <= 0.67, `${Math.round(kicks * 100)}% kicks`);
+});
+
 const MASHERS = Object.freeze({
   'waits for it': () => ({}),
   'strafes': () => ({ x: 1 }),
