@@ -37,8 +37,9 @@ src/
   constants/               tuning numbers and data: game, fighter, moves, poses
   utils/                   no game knowledge: math, canvas, cache, context, storage, collisions
   state/                   appState (app: the screen, sound on, help open, mouse hover), savedState (wins and
-                           settings), gameState (G: the fight), selectionState (picked fighters), fighterState (state table),
-                           roundState (how a round ends), matchState (round phases), outfitState, fingerprint
+                           settings), gameState (G: the fight), selectionState (the 2D select's picks),
+                           fighterState (state table), roundState (how a round ends), matchState (round phases), outfitState,
+                           fingerprint
   engine/                  input, touch controls, control history, combat, camera, sound, voice, music
     controllers/           who drives a fighter: a person or the CPU
     online/                session (room and messages), lockstep (ticks)
@@ -54,6 +55,7 @@ src/
       arenas/              one file per place to fight in
     overlays/              HUD, text, banners, help, online dialog, wardrobe, arena picker
   tenkaichi/               the 3D mode (see "3D mode")
+    state3d.js             what was chosen for the 3D fight: who, where, training or not, benchmark or not
     sim/                   the rules as plain data: match, movement, blows, shots, the computer opponent, training
     view/                  drawing only: renderer, loading of files, fighters, effects, rocks, camera, HUD, quality, benchmark
       arenas/              arenaTable.js, then river*.js and rooftop*.js with the city, the covers, the sun and painting
@@ -136,7 +138,7 @@ Movement is locked on to the opponent. With no up or down, forward (and a dash) 
 | `scenes/` | the screens, registered through `scenes/registry.js` and loaded by `index.js`; what the screens need without a page: the flight, its cues, the replay and the lines |
 | `abilities/` | the signatures and supers, rules and looks apart (see "3D abilities"), and `overtime.look.js`, the words and colour of a power-up that is no fighter's move |
 
-- **The select** (`select3d`) is a modal `<dialog>` over the 2D canvas, with the fighters in a listbox: first yours, then the opponent's or Random. `scenes/picking.js` is the choosing as plain data (cursor, steps, Random), `scenes/selectScreen.js` shows it and takes mouse, keyboard and gamepad, and `scenes/select3d.js` registers the scene and builds a button per fighter. The pair goes to `SEL.keys3d`, `SEL.training` says whether it is training and `SEL.arena3d` where; `fight3d` reads all three. The arena is a group of native radio buttons under the fighters (River, Rooftop city, Random): Tab reaches it and the arrows move within it, and Y on a gamepad goes round it. A fighter who is not `playable()` is shown but refused, and Random never draws them. The preview is the head picture, not the model, so that moving the cursor loads nothing and cannot stutter. Under it, and on the pause dialog for both fighters, a line says what each signature and super does (`scenes/moveList.js`, from `abilities/descriptions.js`); a fighter button is described by those under the picture. `showModal()` focuses the first button unless one is marked `autofocus`, so the one under the cursor is.
+- **The select** (`select3d`) is a modal `<dialog>` over the 2D canvas, with the fighters in a listbox: first yours, then the opponent's or Random. `scenes/picking.js` is the choosing as plain data (cursor, steps, Random), `scenes/selectScreen.js` shows it and takes mouse, keyboard and gamepad, and `scenes/select3d.js` registers the scene and builds a button per fighter. The pair goes to `state3d.keys`, `state3d.isTraining` says whether it is training and `state3d.arena` where (`state3d.js`); `fight3d` reads all three. The arena is a group of native radio buttons under the fighters (River, Rooftop city, Random): Tab reaches it and the arrows move within it, and Y on a gamepad goes round it. A fighter who is not `playable()` is shown but refused, and Random never draws them. The preview is the head picture, not the model, so that moving the cursor loads nothing and cannot stutter. Under it, and on the pause dialog for both fighters, a line says what each signature and super does (`scenes/moveList.js`, from `abilities/descriptions.js`); a fighter button is described by those under the picture. `showModal()` focuses the first button unless one is marked `autofocus`, so the one under the cursor is.
 - **It loads files** from `tenkaichi/` and the head pictures from `images/heads/`, beside the page (`view/assets.js`), so it needs a web address: from disk it shows the error screen. It is part of the same single script as the 2D game, with no dynamic import.
 - **Nothing 3D runs at load.** `view/renderer.js` makes the `WebGLRenderer` on first use, because the 2D game does not need one and the test harness has no WebGL. `fit()` in `Game.js` calls its `resize()`; it draws at the height of the quality level, and at less in a smaller window.
 - **The scene** `fight3d` hides `#game` and shows `#view3d` (WebGL), `#hud3d` (2D, over it) and, while loading or in trouble, the DOM panel `#load3d`. Its phases are loading, ready and error. `update` moves the sim one tick; `render` draws where it got to, without interpolating, and advances animations and the camera by the ticks since the last picture.
@@ -330,7 +332,7 @@ A fighter is hit on capsules along the bones (`BODY_PARTS` in `fighterGeometry.j
 
 ### Training
 
-`SEL.training` is picked on the title screen and becomes `G.training` when the match starts (never online). `state/trainingState.js` holds the rules, `engine/controllers/dummyController.js` the dummy's modes (add one to `DUMMY_MODES`) and `entities/overlays/TrainingPanel.js` the read-out.
+The title screen sets `SEL.training` when it opens the 2D game (the 3D one has `state3d.isTraining`), and it becomes `G.training` when the match starts (never online). `state/trainingState.js` holds the rules, `engine/controllers/dummyController.js` the dummy's modes (add one to `DUMMY_MODES`) and `entities/overlays/TrainingPanel.js` the read-out.
 
 ### Impact
 
@@ -492,7 +494,7 @@ npm test
 
 `tests/harness.js` builds the real bundle and runs it in a sandbox with a fake canvas, driven by real key events. `tests/roomServer.js` runs the Worker in the local Cloudflare runtime. The tests cover controls, music tempo, fatalities, import loops and online play. The `tenkaichi-*.test.js` files import the 3D modules straight into Node where they can. How things look and sound still needs a browser check.
 
-Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight' | 'select3d' | 'fight3d')`, `__game`, `__app`, `__chars`, `__sel`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
+Browser console hooks: `__step(count, pressedCodes, typedText)`, `__go('title' | 'select' | 'vs' | 'fight' | 'select3d' | 'fight3d')`, `__game`, `__app`, `__chars`, `__sel`, `__state3d`, `__online`. `__step` replaces the typed letters, so pass them as its third argument.
 
 ## Known rough edges
 

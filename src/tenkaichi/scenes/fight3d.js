@@ -1,6 +1,6 @@
 // The 3D fight. You fight the computer, or practise with &training in the address or from the pause
 // dialog, with a panel while it loads or something is wrong, a dialog while it is paused and another
-// when it is over. Who fights is in SEL.keys3d and where in SEL.arena3d (see select3d.js). Before the
+// when it is over. Who fights is in state3d.keys and where in state3d.arena (see select3d.js). Before the
 // first match each of the two steps up for the camera and says a line, which any button skips; after it,
 // the camera closes in on the winner, who says another, and the ending can be seen again, which any button
 // skips too. M turns the music on or off. The frames are timed to pick the quality, and with &bench
@@ -10,12 +10,12 @@ import * as THREE from 'three';
 import { W, H } from '../../constants/game.js';
 import { app } from '../../state/appState.js';
 import { G } from '../../state/gameState.js';
-import { SEL } from '../../state/selectionState.js';
 import { keys, pressed } from '../../engine/InputHandler.js';
 import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';
 import { registerScene, changeScene } from '../../scenes/registry.js';
 import { CHARS, playable } from '../../entities/fighters/roster.js';
 import { signatureOf, superOf } from '../../entities/fighters/signatures/registry.js';
+import { state3d } from '../state3d.js';
 import {
   createFreshPress, createInputReader, createSkipPress, findGamepad, hasReplaySkipPress, hasSkipPress, wantsToLeave,
 } from '../input/readInput.js';
@@ -259,7 +259,7 @@ function pressBack(event) {
 
 // training may have been switched on or off since the select screen
 function chooseFighters() {
-  SEL.training = stage.flight.match.isTraining;
+  state3d.isTraining = stage.flight.match.isTraining;
   changeScene('select3d');
 }
 
@@ -278,18 +278,18 @@ const createSeedPicker = isBench => (isBench ? () => BENCH_SEED : () => Math.flo
 
 // the address asks for one benchmark, not for one on every fight after it
 function takeBench() {
-  const isAsked = SEL.bench3d;
-  SEL.bench3d = false;
+  const isAsked = state3d.isBench;
+  state3d.isBench = false;
   return isAsked;
 }
 
 function prepareFlight() {
   const query = new URLSearchParams(location.search);
   const isBench = takeBench();
-  const characters = pickFighters(SEL.keys3d, CHARS.filter(playable));
+  const characters = pickFighters(state3d.keys, CHARS.filter(playable));
   stage.quality ??= createQuality(readFixedLevel(query.get('quality')));
   if (isBench) window.__bench = { done: false };
-  const arenaKey = pickArena(SEL.arena3d);    // drawn anew for every flight, kept over its rematches
+  const arenaKey = pickArena(state3d.arena);    // drawn anew for every flight, kept over its rematches
   Object.assign(stage, {
     arenaKey,
     bench: isBench ? { log: createBenchLog(), report: null } : null,
@@ -297,7 +297,7 @@ function prepareFlight() {
     calls: characters.map(character => ({ signature: signatureOf(character), super: superOf(character) })),
     files: { ...ARENAS[arenaKey].files, ...listFighterFiles(characters) },
     flight: openFlight(characters.map(character => character.key), createSeedPicker(isBench),
-      { isTraining: SEL.training && !isBench, isBench, abilities: listAbilities(characters) }),
+      { isTraining: state3d.isTraining && !isBench, isBench, abilities: listAbilities(characters) }),
     readInput: createInputReader(),
     padLeave: createFreshPress(wantsToLeave),
     padSkip: createSkipPress(),

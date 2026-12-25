@@ -333,7 +333,7 @@ function openSelect(search = '', browser = {}) {
 }
 
 const scene = game => game.sandbox.__app.scene;
-const chosen = game => [...game.sandbox.__sel.keys3d];
+const chosen = game => [...game.sandbox.__state3d.keys];
 const indexOf = (game, key) => game.sandbox.__chars.findIndex(character => character.key === key);
 
 test('the select has a button for every fighter and one for Random', () => {
@@ -405,17 +405,17 @@ test('Choose fighters on the end screen comes back to the select, with the curso
 
 test('Choose fighters on the pause dialog of training comes back to the select with training still on', () => {
   const game = openSelect();
-  game.sandbox.__sel.training = true;    // as an address with &training leaves it
+  game.sandbox.__state3d.isTraining = true;    // as an address with &training leaves it
   game.choose(indexOf(game, 'gari'));
   game.choose(indexOf(game, 'kofi'));
-  game.sandbox.__sel.training = false;    // the match is what says it is training
+  game.sandbox.__state3d.isTraining = false;    // the match is what says it is training
   game.fire('pause3dSelect', 'click');
-  assert.deepStrictEqual([scene(game), game.sandbox.__sel.training], ['select3d', true]);
+  assert.deepStrictEqual([scene(game), game.sandbox.__state3d.isTraining], ['select3d', true]);
 });
 
 test('a plain ?3d address opens the select, carrying &training; a name or &bench goes to the fight', () => {
   const open = search => loadGame({ address: webAddress(search), globals: quiet }).sandbox;
-  const opened = search => [open(search).__app.scene, open(search).__sel.training];
+  const opened = search => [open(search).__app.scene, open(search).__state3d.isTraining];
   assert.deepStrictEqual(opened('?3d'), ['select3d', false]);
   assert.deepStrictEqual(opened('?3d&training'), ['select3d', true]);
   assert.deepStrictEqual(opened('?3d=neven'), ['fight3d', false]);
@@ -450,7 +450,7 @@ test('the fight is built in the arena chosen: the river asks for its files, and 
     game.choose(indexOf(game, 'gari'));
     game.choose(indexOf(game, 'kofi'));
     await new Promise(resolve => setImmediate(resolve));
-    return { arena: game.sandbox.__sel.arena3d, hasFiles: listArenaRequests(game.asked).length > 0 };
+    return { arena: game.sandbox.__state3d.arena, hasFiles: listArenaRequests(game.asked).length > 0 };
   };
   assert.deepStrictEqual(await fight(0), { arena: 'river', hasFiles: true });
   assert.deepStrictEqual(await fight(1), { arena: 'rooftop', hasFiles: false });
@@ -458,10 +458,10 @@ test('the fight is built in the arena chosen: the river asks for its files, and 
 
 test('a ?3d address may name the arena', () => {
   const game = loadGame({ address: webAddress('?3d=djox&arena=rooftop'), globals: quiet });
-  assert.strictEqual(game.sandbox.__sel.arena3d, 'rooftop');
+  assert.strictEqual(game.sandbox.__state3d.arena, 'rooftop');
 });
 
 test('an arena that is not known leaves the one chosen before', () => {
   const game = loadGame({ address: webAddress('?3d&arena=bogus'), globals: quiet });
-  assert.strictEqual(game.sandbox.__sel.arena3d, 'river');
+  assert.strictEqual(game.sandbox.__state3d.arena, 'river');
 });

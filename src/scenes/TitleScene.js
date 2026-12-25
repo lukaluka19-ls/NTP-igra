@@ -18,6 +18,7 @@ import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { SEL } from '../state/selectionState.js';
 import { createFreshPress, findGamepad, wantsToPlay } from '../tenkaichi/input/readInput.js';
 import { canPlay3d } from '../tenkaichi/scenes/canPlay3d.js';
+import { state3d } from '../tenkaichi/state3d.js';
 import { registerScene, changeScene } from './registry.js';
 
 const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 }, training: { x: W / 2 - 360, y: 599, w: 200, h: 52 }, edition: { x: W / 2 - 580, y: 599, w: 200, h: 52 } };
@@ -83,9 +84,11 @@ function toggleVoice() {
 }
 
 function openSelect(training) {
-  SEL.training = training;
+  const is3d = opens3d();
+  if (is3d) state3d.isTraining = training;
+  else SEL.training = training;
   sfx('gong');
-  changeScene(opens3d() ? 'select3d' : 'select');
+  changeScene(is3d ? 'select3d' : 'select');
 }
 
 function switchEdition() {

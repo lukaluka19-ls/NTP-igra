@@ -30,10 +30,12 @@ function openTitle({ address = webAddress(''), globals, webgl2 } = {}) {
     emit('mouseup', { button: 0 });
   }
 
+  const readTraining = () => (sandbox.__app.scene === 'select3d' ? sandbox.__state3d.isTraining : sandbox.__sel.training);
+
   // where an action on the title leads, and whether as training; comes back to the title
   function follow(action) {
     action();
-    const opened = [sandbox.__app.scene, sandbox.__sel.training];
+    const opened = [sandbox.__app.scene, readTraining()];
     sandbox.__go('title');
     return opened;
   }
@@ -115,7 +117,7 @@ test('A and Start on a gamepad press PLAY', () => {
     const { sandbox, hold } = openWithPad();
     hold(button, false);
     hold(button, true);
-    assert.deepStrictEqual([sandbox.__app.scene, sandbox.__sel.training], ['select3d', false], `button ${button}`);
+    assert.deepStrictEqual([sandbox.__app.scene, sandbox.__state3d.isTraining], ['select3d', false], `button ${button}`);
   }
 });
 

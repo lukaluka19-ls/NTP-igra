@@ -19,6 +19,7 @@ import.meta.glob([
 ], { eager: true });
 import { canPlay3d } from './tenkaichi/scenes/canPlay3d.js';
 import { openAddress3d } from './tenkaichi/scenes/select3d.js';
+import { state3d } from './tenkaichi/state3d.js';
 import { SEL } from './state/selectionState.js';
 import { online, hostRoom, joinRoom, joinParty, quitOnline, ROOM_NAME } from './engine/online/session.js';
 import { setUpOnlinePanel } from './entities/overlays/OnlinePanel.js';
@@ -38,6 +39,7 @@ window.__game = G;
 window.__app = app;
 window.__chars = CHARS;
 window.__sel = SEL;
+window.__state3d = state3d;
 window.__online = online;
 
 function setKeys(codes, down) {
