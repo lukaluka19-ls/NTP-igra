@@ -1,13 +1,13 @@
 // Mirta's one and only move (signature and super): four red pills. He hits 50% harder, but unless he
 // wins the round within PILL_DOOM_FRAMES he drops dead and the round goes to the opponent (tickDoom).
 
-import { TAU } from '../../../constants/screen.js';
+import { TAU } from '../../../shared/constants/screen.js';
 import { GROUND } from '../../../constants/stage.js';
 import { BOOSTS, PILL_DOOM_FRAMES } from '../../../constants/fighter.js';
 import { POSES } from '../../../constants/poses.js';
-import { ctx } from '../../../utils/context.js';
+import { ctx } from '../../../shared/utils/context.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature } from './registry.js';
 import { popText, aura } from '../../effects/particles.js';
 

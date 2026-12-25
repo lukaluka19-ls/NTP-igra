@@ -1,8 +1,8 @@
 // A tiled floor that scrolls with the camera, for arenas with a `tile`.
 
-import { W, H } from '../../constants/screen.js';
+import { W, H } from '../../shared/constants/screen.js';
 import { FLOOR_Y } from '../../constants/stage.js';
-import { fillPolygon } from '../../utils/canvas.js';
+import { fillPolygon } from '../../shared/utils/canvas.js';
 
 export const TILE = 120;                          // stage pixels
 export const FAR_SCALE = 0.62, NEAR_SCALE = 1.6;  // how much the floor scrolls at the wall and at the bottom of the screen

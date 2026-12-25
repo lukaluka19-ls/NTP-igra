@@ -5,7 +5,7 @@ import { GROUND } from '../../../constants/stage.js';
 import { SLAM_BLOCKED, SLAM_WALL, SLAM_DROP } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { tryHit } from '../../../engine/combat.js';
 import { registerSignature } from './registry.js';
 import { seize, carry, strikeHeld, letGo } from '../holding.js';

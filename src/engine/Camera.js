@@ -1,9 +1,9 @@
 // Follows the fighters, zooms in when they are close, and shakes the view. Drawing only.
 
-import { W } from '../constants/screen.js';
+import { W } from '../shared/constants/screen.js';
 import { STAGE_W } from '../constants/stage.js';
-import { rnd, clamp } from '../utils/math.js';
-import { ctx } from '../utils/context.js';
+import { rnd, clamp } from '../shared/utils/math.js';
+import { ctx } from '../shared/utils/context.js';
 import { G } from '../state/gameState.js';
 
 const MAX_ZOOM = 1.22, NEAR = 200, FAR = 700;      // full zoom when this close, none when this far apart

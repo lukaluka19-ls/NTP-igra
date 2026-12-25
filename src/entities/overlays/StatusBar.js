@@ -1,15 +1,15 @@
 // Health, guard, meter, timer and combo counters.
 
 import { SEL } from '../../state/selectionState.js';
-import { W } from '../../constants/screen.js';
+import { W } from '../../shared/constants/screen.js';
 import { MAX_HP, METER_MAX, GUARD_MAX, SIGNATURE_COST, SUPER_COST, BURST_COST, BOOSTS } from '../../constants/fighter.js';
-import { clamp } from '../../utils/math.js';
-import { ctx } from '../../utils/context.js';
-import { circlePath, outline, roundedBox, verticalGradient, fillDot } from '../../utils/canvas.js';
+import { clamp } from '../../shared/utils/math.js';
+import { ctx } from '../../shared/utils/context.js';
+import { circlePath, outline, roundedBox, verticalGradient, fillDot } from '../../shared/utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { signatureOf, superOf } from '../fighters/signatures/registry.js';
 import { drawBowl } from '../props/liveProps.js';
-import { TITLE_FONT, mkText, plainText } from './text.js';
+import { TITLE_FONT, mkText, plainText } from '../../shared/utils/text.js';
 import { goldFrame } from './widgets.js';
 
 // ---------- health bars ----------

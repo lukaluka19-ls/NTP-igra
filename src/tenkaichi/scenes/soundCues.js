@@ -1,7 +1,7 @@
-// What the 3D fight sounds like: the 2D game's sounds and voices, one entry for each cue.
+// What the 3D fight sounds like: the shared sounds and voices, one entry for each cue.
 
-import { sfx } from '../../engine/soundHandler.js';
-import { sayNext, voice, voiceWins } from '../../engine/voiceHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { sayNext, voice, voiceWins } from '../../shared/engine/voiceHandler.js';
 import { findLook } from '../abilities/looks.js';
 import { isBigShot } from '../sim/shots.js';
 
@@ -110,7 +110,7 @@ export const speakLine = ({ voice: key, words }) => voice(key, words, 0.85, 0.2)
 const LINE_LANGUAGE = 'sr-RS';
 const PITCHES = Object.freeze([0.75, 0.35]);    // so that the two computer voices differ, as on the VS screen
 
-// a line of the entrance, as config/rivalries.js has it
+// a line of the entrance, as shared/config/rivalries.js has it
 export const speakTaunt = ({ clip, text, side }) => voice(clip, text, 1.05, PITCHES[side], LINE_LANGUAGE);
 
 // the winner's line, after the announcer has named them

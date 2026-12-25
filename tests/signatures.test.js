@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { startFight } from './harness.js';
-import { MOVE_TEXTS } from '../src/config/moveTexts.js';
+import { MOVE_TEXTS } from '../src/shared/config/moveTexts.js';
 
 const ROSTER = ['Zebi', 'Slavko', 'Djox', 'Gari', 'Luka', 'Saki', 'Dragan', 'Ludaja', 'Zoki', 'Kosmajac', 'Kare', 'Mare', 'Kumara', 'Neven', 'Mirta', 'Kofi', 'Rajs', 'Vladimir'];
 

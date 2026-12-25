@@ -1,7 +1,7 @@
 // Rajs's signature: an egg with his own face on it.
 
 import { POSES } from '../../../constants/poses.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature, throwAt } from './registry.js';
 import { drawEgg } from '../../props/staticProps.js';
 import { drawHead } from '../bodyParts.js';

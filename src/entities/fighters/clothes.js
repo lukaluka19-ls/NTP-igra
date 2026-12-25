@@ -1,10 +1,10 @@
 // Clothes that are shapes rather than tinted skin: hats, the hood, the skirt and the belt.
 // Drawn in body space (x forward, y down), like the rest of the fighter.
 
-import { TAU } from '../../constants/screen.js';
-import { ctx } from '../../utils/context.js';
-import { shade } from '../../utils/cache.js';
-import { outline, moveTo, lineTo, seg, circlePath } from '../../utils/canvas.js';
+import { TAU } from '../../shared/constants/screen.js';
+import { ctx } from '../../shared/utils/context.js';
+import { shade } from '../../shared/utils/cache.js';
+import { outline, moveTo, lineTo, seg, circlePath } from '../../shared/utils/canvas.js';
 import { OUT, LINE } from './bodyParts.js';
 import { shirtFront } from './paintedBody.js';
 

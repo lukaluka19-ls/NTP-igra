@@ -1,8 +1,8 @@
 // Draws the fight.
 
-import { W, H } from '../constants/screen.js';
+import { W, H } from '../shared/constants/screen.js';
 import { GROUND } from '../constants/stage.js';
-import { ctx } from '../utils/context.js';
+import { ctx } from '../shared/utils/context.js';
 import { G } from '../state/gameState.js';
 import { shakeScreen, zoomView } from '../engine/Camera.js';
 import { drawFighter, drawFighterTrail } from '../entities/fighters/fighterRenderer.js';
@@ -22,11 +22,11 @@ import { drawFinishUI } from '../entities/overlays/FinishHimPanel.js';
 import { startMatch, updateFight, isTense } from '../state/matchState.js';
 import { fingerprint } from '../state/fingerprint.js';
 import { SEL } from '../state/selectionState.js';
-import { pressed } from '../engine/InputHandler.js';
+import { pressed } from '../shared/engine/InputHandler.js';
 import { online } from '../engine/online/session.js';
-import { mkText } from '../entities/overlays/text.js';
+import { mkText } from '../shared/utils/text.js';
 import { abilityOf } from '../entities/fighters/signatures/registry.js';
-import { registerScene, changeScene } from './registry.js';
+import { registerScene, changeScene } from '../shared/scenes/registry.js';
 
 // busy fighters are drawn last, so their attack stays on top
 function drawOrder() {

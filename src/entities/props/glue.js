@@ -1,9 +1,9 @@
 // Mare's glue on the stage: a thick, milky, see-through mass that sets around a fighter, the pool it spreads
 // into on the floor, and the stream from the tube. Drawn each frame with plain fills (no gradients).
 
-import { TAU } from '../../constants/screen.js';
+import { TAU } from '../../shared/constants/screen.js';
 import { GROUND } from '../../constants/stage.js';
-import { ctx } from '../../utils/context.js';
+import { ctx } from '../../shared/utils/context.js';
 
 const MILK = 'rgba(246,243,232,0.66)', CORE = 'rgba(255,255,255,0.22)', RIM = 'rgba(160,150,118,0.85)';
 const SET = 'rgba(236,226,190,0.8)', SHINE = 'rgba(255,255,255,0.92)';

@@ -1,15 +1,15 @@
 // Fatality: Gari kicks the opponent into the moon, which does not survive.
 
-import { W } from '../../constants/screen.js';
+import { W } from '../../shared/constants/screen.js';
 import { GROUND, MOON } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
-import { sfx } from '../../engine/soundHandler.js';
-import { voice } from '../../engine/voiceHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { voice } from '../../shared/engine/voiceHandler.js';
 import { G } from '../../state/gameState.js';
-import { makeLayer, cachedSprite, drawGlow } from '../../utils/cache.js';
-import { radialGradient, fillCircleWith } from '../../utils/canvas.js';
-import { ctx } from '../../utils/context.js';
-import { rnd } from '../../utils/math.js';
+import { makeLayer, cachedSprite, drawGlow } from '../../shared/utils/cache.js';
+import { radialGradient, fillCircleWith } from '../../shared/utils/canvas.js';
+import { ctx } from '../../shared/utils/context.js';
+import { rnd } from '../../shared/utils/math.js';
 import { currentArena } from '../stage/layers.js';
 import { drawFighter } from '../fighters/fighterRenderer.js';
 import { popText, ring, sparks } from '../effects/particles.js';

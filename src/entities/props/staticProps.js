@@ -1,9 +1,9 @@
 // Props that never change shape: painted once, then copied.
 
-import { TAU } from '../../constants/screen.js';
-import { ctx, RES, setContext } from '../../utils/context.js';
-import { makeLayer, cachedSprite } from '../../utils/cache.js';
-import { circlePath, seg, outline, roundedBox, verticalGradient, beginProp } from '../../utils/canvas.js';
+import { TAU } from '../../shared/constants/screen.js';
+import { ctx, RES, setContext } from '../../shared/utils/context.js';
+import { makeLayer, cachedSprite } from '../../shared/utils/cache.js';
+import { circlePath, seg, outline, roundedBox, verticalGradient, beginProp } from '../../shared/utils/canvas.js';
 
 // ---------- chair ----------
 const CHAIR_WHEELS = [[-34, 44], [34, 44], [-16, 48], [16, 48], [0, 46]];

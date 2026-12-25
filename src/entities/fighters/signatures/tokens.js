@@ -1,7 +1,7 @@
 // Signature move: tokens.
 
 import { POSES } from '../../../constants/poses.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature, throwAt } from './registry.js';
 import { drawSwarm } from '../../props/liveProps.js';
 

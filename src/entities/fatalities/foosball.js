@@ -2,10 +2,10 @@
 
 import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
-import { drawGlow } from '../../utils/cache.js';
+import { drawGlow } from '../../shared/utils/cache.js';
 import { G } from '../../state/gameState.js';
-import { sfx } from '../../engine/soundHandler.js';
-import { voice } from '../../engine/voiceHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { voice } from '../../shared/engine/voiceHandler.js';
 import { registerFatality, launchLoser } from './registry.js';
 import { popText, sparks, bleed, showerConfetti } from '../effects/particles.js';
 import { drawBall } from '../props/staticProps.js';

@@ -2,7 +2,7 @@
 
 import { GROUND, STAGE_W } from '../../constants/stage.js';
 import { PROJ, SWARM_HEIGHT, TWO_HANDED, LAUNCH_POINT, BALL } from '../../constants/moves.js';
-import { rnd, pickRandom } from '../../utils/math.js';
+import { rnd, pickRandom } from '../../shared/utils/math.js';
 import { G } from '../../state/gameState.js';
 import { tryHit } from '../../engine/combat.js';
 import { projImpact } from './impacts.js';

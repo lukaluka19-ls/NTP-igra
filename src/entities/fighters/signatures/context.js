@@ -4,9 +4,9 @@
 import { GROUND } from '../../../constants/stage.js';
 import { RAIN_DROP, RAIN_END } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
-import { ctx } from '../../../utils/context.js';
-import { clamp } from '../../../utils/math.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { ctx } from '../../../shared/utils/context.js';
+import { clamp } from '../../../shared/utils/math.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { tryHit } from '../../../engine/combat.js';
 import { registerSignature } from './registry.js';
 import { drawFloorMark } from '../../props/floorMark.js';

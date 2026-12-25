@@ -19,7 +19,7 @@ import { createAbilityViews } from '../src/tenkaichi/view/abilityViews.js';
 import { createChaseCamera } from '../src/tenkaichi/view/chaseCamera.js';
 import { findTilt } from '../src/tenkaichi/view/clips.js';
 import { listBadges } from '../src/tenkaichi/view/hudReadouts.js';
-import { CHARACTERS } from '../src/config/characters.js';
+import { CHARACTERS } from '../src/shared/config/characters.js';
 import { listCopies } from './drawnCopies.js';
 
 const SECOND = 60;

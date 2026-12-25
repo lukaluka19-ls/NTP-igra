@@ -1,10 +1,10 @@
 // The office lounge at night: the round concrete pillar, red pipes and air conditioners under a bare ceiling,
 // strip lights, the TV corner, the yellow sofa, table football and the plants.
 
-import { TAU } from '../../../constants/screen.js';
+import { TAU } from '../../../shared/constants/screen.js';
 import { FLOOR_Y } from '../../../constants/stage.js';
-import { seedRandom, seededRandom, seededRange } from '../../../utils/math.js';
-import { linearGradient, fillRectWith, fillCircleWith, fillPolygon, roundedPath } from '../../../utils/canvas.js';
+import { seedRandom, seededRandom, seededRange } from '../../../shared/utils/math.js';
+import { linearGradient, fillRectWith, fillCircleWith, fillPolygon, roundedPath } from '../../../shared/utils/canvas.js';
 import { registerArena } from './registry.js';
 import { nightSky, paintSkyline, floorOf } from './common.js';
 

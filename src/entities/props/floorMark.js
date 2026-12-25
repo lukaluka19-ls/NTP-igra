@@ -1,8 +1,8 @@
 // The flashing ring on the floor that warns where something is about to happen.
 
-import { TAU } from '../../constants/screen.js';
+import { TAU } from '../../shared/constants/screen.js';
 import { GROUND } from '../../constants/stage.js';
-import { ctx } from '../../utils/context.js';
+import { ctx } from '../../shared/utils/context.js';
 
 export function drawFloorMark(x, halfWidth, frame) {
   ctx.save();

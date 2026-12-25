@@ -4,7 +4,7 @@ import { GROUND } from '../../../constants/stage.js';
 import { HEADBUTT } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { tryHit } from '../../../engine/combat.js';
 import { registerSignature } from './registry.js';
 import { dust } from '../../effects/particles.js';

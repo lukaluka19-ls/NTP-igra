@@ -3,8 +3,8 @@
 import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/stage.js';
 import { CLICK_BUFFER, SIGNATURE_COST, SUPER_COST } from '../../constants/fighter.js';
 import { ATTACKS, THROW, HIT_RADIUS } from '../../constants/moves.js';
-import { clamp } from '../../utils/math.js';
-import { sfx } from '../../engine/soundHandler.js';
+import { clamp } from '../../shared/utils/math.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
 import { tryHit, hitReact } from '../../engine/combat.js';
 
 export const attackMethods = {

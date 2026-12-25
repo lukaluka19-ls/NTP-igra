@@ -1,6 +1,6 @@
 // Signature (L R R L) and super (R L L R) moves. Each file in this folder registers one.
 
-import { MOVE_TEXTS } from '../../../config/moveTexts.js';
+import { MOVE_TEXTS } from '../../../shared/config/moveTexts.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
 import { spawnProj } from '../../projectiles/projectiles.js';

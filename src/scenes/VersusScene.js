@@ -1,21 +1,21 @@
 // VS screen before a match.
 
-import { W, H } from '../constants/screen.js';
-import { rnd, pickRandom } from '../utils/math.js';
-import { ctx } from '../utils/context.js';
-import { circlePath, outline, fillDot, roundedBox } from '../utils/canvas.js';
+import { W, H } from '../shared/constants/screen.js';
+import { rnd, pickRandom } from '../shared/utils/math.js';
+import { ctx } from '../shared/utils/context.js';
+import { circlePath, outline, fillDot, roundedBox } from '../shared/utils/canvas.js';
 import { G } from '../state/gameState.js';
-import { pressed } from '../engine/InputHandler.js';
-import { sfx } from '../engine/soundHandler.js';
-import { voice } from '../engine/voiceHandler.js';
-import { CHARS } from '../entities/fighters/roster.js';
+import { pressed } from '../shared/engine/InputHandler.js';
+import { sfx } from '../shared/engine/soundHandler.js';
+import { voice } from '../shared/engine/voiceHandler.js';
+import { CHARS } from '../shared/state/roster.js';
 import { drawFaceCircle } from '../entities/fighters/portraits.js';
 import { signatureOf } from '../entities/fighters/signatures/registry.js';
 import { updateEmbers, drawEmbers, updateFire, drawFire } from '../entities/stage/ambience.js';
-import { mkText, plainText, wrapLines, inkText, inkFont } from '../entities/overlays/text.js';
-import { registerScene, changeScene } from './registry.js';
+import { mkText, plainText, wrapLines, inkText, inkFont } from '../shared/utils/text.js';
+import { registerScene, changeScene } from '../shared/scenes/registry.js';
 import { SEL } from '../state/selectionState.js';
-import { banterOf } from '../state/banter.js';
+import { banterOf } from '../shared/state/banter.js';
 
 const VS = { t: 0, lines: [] };
 const SILENT_LENGTH = 170;                                     // frames, when nobody has anything to say

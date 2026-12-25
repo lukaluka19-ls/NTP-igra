@@ -1,15 +1,15 @@
 // The arena picker on the select screen: a big picture of the arena under the cursor and a row of small ones.
 
-import { W } from '../../constants/screen.js';
+import { W } from '../../shared/constants/screen.js';
 import { KEYMAP } from '../../config/controls.js';
-import { roundedBox } from '../../utils/canvas.js';
-import { ctx } from '../../utils/context.js';
-import { pressed, mouse, isPressed, hitBox, clicked } from '../../engine/InputHandler.js';
-import { sfx } from '../../engine/soundHandler.js';
-import { app } from '../../state/appState.js';
+import { roundedBox } from '../../shared/utils/canvas.js';
+import { ctx } from '../../shared/utils/context.js';
+import { pressed, mouse, isPressed, hitBox, clicked } from '../../shared/engine/InputHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { app } from '../../shared/state/appState.js';
 import { ARENAS } from '../stage/arenas/registry.js';
 import { arenaPicture } from '../stage/layers.js';
-import { mkText, plainText } from './text.js';
+import { mkText, plainText } from '../../shared/utils/text.js';
 import { goldFrame } from './widgets.js';
 
 const BIG = { x: W / 2 - 256, y: 138, w: 512, h: 288 };

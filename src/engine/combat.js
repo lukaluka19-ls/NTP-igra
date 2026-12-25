@@ -6,11 +6,11 @@ import { METER_MAX, METER_PER_DAMAGE_DEALT, METER_PER_DAMAGE_TAKEN, BOOSTS } fro
 import { GUARD_MAX, GUARD_PER_DAMAGE, GUARD_REGEN_DELAY, GUARD_BREAK_STUN, GUARD_BREAK_HITS } from '../constants/fighter.js';
 import { PERFECT_STUN, PERFECT_METER, PERFECT_PUSH } from '../constants/fighter.js';
 import { COMBO_LIMIT, MAX_JUGGLES, SPIN_DAMAGE_TAKEN } from '../constants/moves.js';
-import { clamp } from '../utils/math.js';
+import { clamp } from '../shared/utils/math.js';
 import { capsulesTouch } from '../utils/collisions.js';
 import { G } from '../state/gameState.js';
-import { sfx } from './soundHandler.js';
-import { VO, voice } from './voiceHandler.js';
+import { sfx } from '../shared/engine/soundHandler.js';
+import { VO, voice } from '../shared/engine/voiceHandler.js';
 import { popText, ring, sparks, bleed, sweat } from '../entities/effects/particles.js';
 import { roundOver, startFinishHim } from '../state/roundState.js';
 

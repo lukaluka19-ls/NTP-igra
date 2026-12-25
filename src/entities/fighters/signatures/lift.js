@@ -5,7 +5,7 @@ import { GROUND } from '../../../constants/stage.js';
 import { TILT_FRAMES, TILT_SLIDE, TILT_SLAM } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { tryHit } from '../../../engine/combat.js';
 import { registerSignature } from './registry.js';
 import { popText, puffDust } from '../../effects/particles.js';

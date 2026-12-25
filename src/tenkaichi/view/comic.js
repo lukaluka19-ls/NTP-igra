@@ -1,11 +1,11 @@
 // What the HUD paints in the manner of a comic: speech bubbles, the card of a super and the dimming
-// behind it. Painted on whatever context is set, as the 2D game's helpers do.
+// behind it. Painted on whatever context is set, as the shared helpers do.
 
-import { W, H } from '../../constants/screen.js';
-import { cachedSprite, makeLayer } from '../../utils/cache.js';
-import { ctx } from '../../utils/context.js';
-import { roundedBox } from '../../utils/canvas.js';
-import { inkFont, inkText, mkText, wrapLines } from '../../entities/overlays/text.js';
+import { W, H } from '../../shared/constants/screen.js';
+import { cachedSprite, makeLayer } from '../../shared/utils/cache.js';
+import { ctx } from '../../shared/utils/context.js';
+import { roundedBox } from '../../shared/utils/canvas.js';
+import { inkFont, inkText, mkText, wrapLines } from '../../shared/utils/text.js';
 import { CARD_HEIGHT, CARD_WIDTH } from './cutIn.js';
 
 const PAPER = '#fff6e0', INK = '#1a0a05', BURST = '#e01b00';

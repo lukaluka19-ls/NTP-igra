@@ -1,12 +1,12 @@
 // Big announcements.
 
 import { SEL } from '../../state/selectionState.js';
-import { W, H } from '../../constants/screen.js';
-import { rnd, seedRandom, seededRange } from '../../utils/math.js';
-import { ctx } from '../../utils/context.js';
-import { fillDot } from '../../utils/canvas.js';
+import { W, H } from '../../shared/constants/screen.js';
+import { rnd, seedRandom, seededRange } from '../../shared/utils/math.js';
+import { ctx } from '../../shared/utils/context.js';
+import { fillDot } from '../../shared/utils/canvas.js';
 import { G } from '../../state/gameState.js';
-import { TITLE_FONT, mkText, plainText } from './text.js';
+import { TITLE_FONT, mkText, plainText } from '../../shared/utils/text.js';
 
 // ---------- big announcements ----------
 function drawBloodDrips(banner, size) {

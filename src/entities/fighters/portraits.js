@@ -1,7 +1,7 @@
 // Face photos cropped for the menus.
 
-import { ctx } from '../../utils/context.js';
-import { circlePath } from '../../utils/canvas.js';
+import { ctx } from '../../shared/utils/context.js';
+import { circlePath } from '../../shared/utils/canvas.js';
 
 // ---------- face photo cropped into a rectangle / circle (menus) ----------
 function faceGeometry(character, height) {

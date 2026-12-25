@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
-import { CHARACTERS } from '../src/config/characters.js';
-import { TAUNTS, WINS } from '../src/config/rivalries.js';
+import { CHARACTERS } from '../src/shared/config/characters.js';
+import { TAUNTS, WINS } from '../src/shared/config/rivalries.js';
 import { createSkipPress, hasReplaySkipPress } from '../src/tenkaichi/input/readInput.js';
 import { createCueQueue } from '../src/tenkaichi/scenes/cues.js';
 import {

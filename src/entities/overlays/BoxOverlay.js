@@ -1,10 +1,10 @@
 // Tuning view (F2): hurt boxes, the attack circle and the phase of the current move.
 
 import { HIT_RADIUS } from '../../constants/moves.js';
-import { ctx } from '../../utils/context.js';
-import { seg } from '../../utils/canvas.js';
+import { ctx } from '../../shared/utils/context.js';
+import { seg } from '../../shared/utils/canvas.js';
 import { G } from '../../state/gameState.js';
-import { plainText } from './text.js';
+import { plainText } from '../../shared/utils/text.js';
 
 const PHASES = {
   startup: { label: 'STARTUP', color: '#ffd21f' },

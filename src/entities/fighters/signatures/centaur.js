@@ -1,12 +1,12 @@
 // Zebi's super: turns into a horse, all but the head, and charges. Jump over it or block it.
 
-import { TAU } from '../../../constants/screen.js';
+import { TAU } from '../../../shared/constants/screen.js';
 import { GROUND } from '../../../constants/stage.js';
 import { CHARGE } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
-import { ctx } from '../../../utils/context.js';
+import { ctx } from '../../../shared/utils/context.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { tryHit } from '../../../engine/combat.js';
 import { registerSignature } from './registry.js';
 import { dust, ring } from '../../effects/particles.js';

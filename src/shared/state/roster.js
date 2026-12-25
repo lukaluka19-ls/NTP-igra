@@ -1,7 +1,7 @@
-// Builds the roster from src/config/characters.js.
+// Builds the roster from src/shared/config/characters.js.
 
-import { CHARACTERS } from '../../config/characters.js';
-import { totalWins } from '../../state/savedState.js';
+import { CHARACTERS } from '../config/characters.js';
+import { totalWins } from './savedState.js';
 
 export const CHARS = [];
 

@@ -1,6 +1,6 @@
 // Cached 3D and plain text.
 
-import { SPRITES, measureCtx, cachedSprite, textSprite, drawTextSprite } from '../../utils/cache.js';
+import { SPRITES, measureCtx, cachedSprite, textSprite, drawTextSprite } from './cache.js';
 
 export const TITLE_FONT = '"Faster One", Impact, "Arial Black", sans-serif';
 const BODY_FONT = '"Carter One", "Segoe UI", Arial, sans-serif';

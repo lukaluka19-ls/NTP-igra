@@ -1,9 +1,9 @@
 // Kumara's tiger, painted: a shaded body, head and legs, each painted once (cachedSprite) and moved by a gait.
 // Facing right, origin on the floor under its middle. Drawing only.
 
-import { TAU } from '../../constants/screen.js';
-import { ctx } from '../../utils/context.js';
-import { cachedSprite, makeLayer, shade } from '../../utils/cache.js';
+import { TAU } from '../../shared/constants/screen.js';
+import { ctx } from '../../shared/utils/context.js';
+import { cachedSprite, makeLayer, shade } from '../../shared/utils/cache.js';
 
 const ORANGE = '#e57d1e', DARK = '#b5500f', LIGHT = '#f6a447', CREAM = '#f8ecda', STRIPE = '#17100b';
 const SHOULDER = [52, -96], HIP = [-72, -88], HEAD = [96, -104];

@@ -1,4 +1,4 @@
-// What every signature and super does, by the key config/characters.js gives it: the sim's side of
+// What every signature and super does, by the key shared/config/characters.js gives it: the sim's side of
 // them. looks.js is the view's. A key without rules of its own gets the stand-in for its slot.
 // How to add one: "3D abilities" in ARCHITECTURE.md.
 

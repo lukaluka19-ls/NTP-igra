@@ -1,9 +1,9 @@
 // The stone wall behind the select screens of both games.
 
-import { W, H } from '../../constants/screen.js';
-import { seedRandom, seededRange } from '../../utils/math.js';
-import { makeLayer } from '../../utils/cache.js';
-import { linearGradient, radialGradient, fillRectWith } from '../../utils/canvas.js';
+import { W, H } from '../constants/screen.js';
+import { seedRandom, seededRange } from './math.js';
+import { makeLayer } from './cache.js';
+import { linearGradient, radialGradient, fillRectWith } from './canvas.js';
 
 function paintStoneRow(b, w, y, row) {
   for (let x = -(row % 2) * 50; x < w;) {

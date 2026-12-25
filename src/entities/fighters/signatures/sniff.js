@@ -1,13 +1,13 @@
 // Mare's signature: snorts the glue from his big GLUE tube and fights 15% stronger and faster for 2 s
 // (BOOSTS.glue in constants/fighter.js).
 
-import { TAU } from '../../../constants/screen.js';
+import { TAU } from '../../../shared/constants/screen.js';
 import { GROUND } from '../../../constants/stage.js';
 import { BOOSTS } from '../../../constants/fighter.js';
 import { POSES } from '../../../constants/poses.js';
-import { ctx } from '../../../utils/context.js';
+import { ctx } from '../../../shared/utils/context.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature } from './registry.js';
 import { popText, aura } from '../../effects/particles.js';
 import { drawGlueTubeAt } from '../../props/staticProps.js';

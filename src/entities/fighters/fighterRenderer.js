@@ -1,12 +1,12 @@
 // Puts the body parts together, plus shadows, glow and after-images.
 
-import { D2R, TAU } from '../../constants/screen.js';
+import { D2R, TAU } from '../../shared/constants/screen.js';
 import { GROUND } from '../../constants/stage.js';
 import { FLIP_FRAMES, BOOSTS } from '../../constants/fighter.js';
 import { L } from '../../constants/poses.js';
-import { ctx } from '../../utils/context.js';
-import { drawGlow } from '../../utils/cache.js';
-import { circlePath, moveTo, lineTo, star } from '../../utils/canvas.js';
+import { ctx } from '../../shared/utils/context.js';
+import { drawGlow } from '../../shared/utils/cache.js';
+import { circlePath, moveTo, lineTo, star } from '../../shared/utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { outfitPieces, outfitKey } from '../../state/outfitState.js';
 import { THIGH, SHIN, UPPER_ARM, FOREARM, traceCapsule, drawHead, headLift, faceFrame, crownFrame, setLineScale } from './bodyParts.js';

@@ -1,8 +1,8 @@
 // Offscreen layers, rebuilt when the resolution changes.
 
-import { W, H } from '../../constants/screen.js';
+import { W, H } from '../../shared/constants/screen.js';
 import { FLOOR_Y, STAGE_W } from '../../constants/stage.js';
-import { SPRITES, makeLayer, cachedSprite } from '../../utils/cache.js';
+import { SPRITES, makeLayer, cachedSprite } from '../../shared/utils/cache.js';
 import { paintFloorTiles } from './floorTiles.js';
 import { arenaOf } from './arenas/registry.js';
 import { paintTitle } from './paintTitle.js';

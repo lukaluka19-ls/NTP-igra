@@ -1,14 +1,14 @@
 // Fatality: Djox says one very long German word, and it lands on the opponent.
 
-import { W } from '../../constants/screen.js';
+import { W } from '../../shared/constants/screen.js';
 import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
-import { sfx } from '../../engine/soundHandler.js';
-import { voice } from '../../engine/voiceHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { voice } from '../../shared/engine/voiceHandler.js';
 import { G } from '../../state/gameState.js';
-import { clamp } from '../../utils/math.js';
+import { clamp } from '../../shared/utils/math.js';
 import { popText, puffDust, bleed } from '../effects/particles.js';
-import { mkText } from '../overlays/text.js';
+import { mkText } from '../../shared/utils/text.js';
 import { registerFatality } from './registry.js';
 
 const WORDS = ['VERSICHERUNG', 'HAFTPFLICHT', 'KRAFTFAHRZEUG'];    // bottom word first, so the stack reads top down

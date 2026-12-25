@@ -1,13 +1,13 @@
 // Fatality: Saki tells a joke and the opponent's head pops.
 
 import { JOKES } from '../../config/jokes.js';
-import { W } from '../../constants/screen.js';
+import { W } from '../../shared/constants/screen.js';
 import { POSES } from '../../constants/poses.js';
-import { voice } from '../../engine/voiceHandler.js';
+import { voice } from '../../shared/engine/voiceHandler.js';
 import { G } from '../../state/gameState.js';
 import { showerConfetti } from '../effects/particles.js';
 import { posed } from '../fighters/fighterAnimation.js';
-import { mkText } from '../overlays/text.js';
+import { mkText } from '../../shared/utils/text.js';
 import { registerFatality, popHead } from './registry.js';
 
 const SETUP = 10, PUNCHLINE = 150, POP = 270, COLLAPSE = POP + 35;

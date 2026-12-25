@@ -7,13 +7,13 @@
 // in the address the minute is flown and fought by script and measured.
 
 import * as THREE from 'three';
-import { W, H } from '../../constants/screen.js';
-import { app } from '../../state/appState.js';
-import { keys, pressed } from '../../engine/InputHandler.js';
-import { Music, musicMode, toggleMusic } from '../../engine/musicHandler.js';
-import { registerScene, changeScene } from '../../scenes/registry.js';
-import { CHARS, playable } from '../../entities/fighters/roster.js';
-import { signatureTextsOf, superTextsOf } from '../../config/moveTexts.js';
+import { W, H } from '../../shared/constants/screen.js';
+import { app } from '../../shared/state/appState.js';
+import { keys, pressed } from '../../shared/engine/InputHandler.js';
+import { Music, musicMode, toggleMusic } from '../../shared/engine/musicHandler.js';
+import { registerScene, changeScene } from '../../shared/scenes/registry.js';
+import { CHARS, playable } from '../../shared/state/roster.js';
+import { signatureTextsOf, superTextsOf } from '../../shared/config/moveTexts.js';
 import { state3d } from '../state3d.js';
 import {
   createFreshPress, createInputReader, createSkipPress, findGamepad, hasReplaySkipPress, hasSkipPress, wantsToLeave,

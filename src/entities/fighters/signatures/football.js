@@ -1,7 +1,7 @@
 // Signature move: football.
 
 import { POSES } from '../../../constants/poses.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { GROUND } from '../../../constants/stage.js';
 import { PROJ } from '../../../constants/moves.js';
 import { registerSignature, throwAt } from './registry.js';

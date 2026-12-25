@@ -1,9 +1,9 @@
 // Being hit, blocking, escaping a throw and getting up.
 
-import { TAU } from '../../constants/screen.js';
+import { TAU } from '../../shared/constants/screen.js';
 import { GROUND } from '../../constants/stage.js';
 import { THROW_ESCAPE_FRAMES, THROW_ESCAPE_EARLY, DOWN_FRAMES, LATE_RISE_FRAMES, ROLL_FRAMES, ROLL_SPEED, PERFECT_FRAMES, PERFECT_REPEAT } from '../../constants/fighter.js';
-import { sfx } from '../../engine/soundHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
 import { popText, ring } from '../effects/particles.js';
 
 const ESCAPE_PUSH = 13, ESCAPE_STUN = 16;

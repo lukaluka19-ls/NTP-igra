@@ -1,15 +1,15 @@
 // Fatality: Luka turns into Claude and takes over the screen.
 
-import { W, H, TAU } from '../../constants/screen.js';
+import { W, H, TAU } from '../../shared/constants/screen.js';
 import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
-import { sfx } from '../../engine/soundHandler.js';
-import { voice } from '../../engine/voiceHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { voice } from '../../shared/engine/voiceHandler.js';
 import { G } from '../../state/gameState.js';
-import { ctx } from '../../utils/context.js';
-import { lerpPoint } from '../../utils/math.js';
+import { ctx } from '../../shared/utils/context.js';
+import { lerpPoint } from '../../shared/utils/math.js';
 import { popText, tokenBit } from '../effects/particles.js';
-import { mkText } from '../overlays/text.js';
+import { mkText } from '../../shared/utils/text.js';
 import { registerFatality } from './registry.js';
 
 const TRANSFORM = 60, SWALLOW = 140, GREETING = SWALLOW + 20, FAREWELL = SWALLOW + 120;

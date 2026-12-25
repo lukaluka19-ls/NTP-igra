@@ -1,10 +1,10 @@
 // On-screen controls for phones and tablets. They press the same keys and mouse
 // buttons as a keyboard and mouse would, so combos, online play and tests are unchanged.
 
-import { app } from '../state/appState.js';
+import { app } from '../shared/state/appState.js';
 import { G } from '../state/gameState.js';
-import { holdCode, releaseCode, typeLetter } from './InputHandler.js';
-import { isForcedTouch } from './forcedTouch.js';
+import { holdCode, releaseCode, typeLetter } from '../shared/engine/InputHandler.js';
+import { isForcedTouch } from '../shared/engine/forcedTouch.js';
 
 const byId = id => document.getElementById(id);
 const panel = byId('touch'), pad = byId('touchPad'), typeButton = byId('touchType'), nameInput = byId('touchName');

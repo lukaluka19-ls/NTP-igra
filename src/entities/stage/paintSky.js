@@ -1,9 +1,9 @@
 // Sky, moon and mountains.
 
 import { MOON } from '../../constants/stage.js';
-import { TAU } from '../../constants/screen.js';
-import { seedRandom, seededRange } from '../../utils/math.js';
-import { linearGradient, radialGradient, fillRectWith, fillCircleWith } from '../../utils/canvas.js';
+import { TAU } from '../../shared/constants/screen.js';
+import { seedRandom, seededRange } from '../../shared/utils/math.js';
+import { linearGradient, radialGradient, fillRectWith, fillCircleWith } from '../../shared/utils/canvas.js';
 
 // ---------- sky ----------
 export function paintStars(b, w, h) {

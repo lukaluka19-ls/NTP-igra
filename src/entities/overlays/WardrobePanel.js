@@ -1,15 +1,15 @@
 // The wardrobe on the select screen: one row per slot (head, face, top, hands, bottom, feet, stance) with
 // arrows for the item and a swatch for its colour, plus RANDOM and READY.
 
-import { W } from '../../constants/screen.js';
+import { W } from '../../shared/constants/screen.js';
 import { KEYMAP } from '../../config/controls.js';
 import { PALETTE, SLOTS } from '../../config/wardrobe.js';
-import { roundedBox, outline } from '../../utils/canvas.js';
-import { app } from '../../state/appState.js';
+import { roundedBox, outline } from '../../shared/utils/canvas.js';
+import { app } from '../../shared/state/appState.js';
 import { itemOf, cycleItem, cycleColor, randomOutfit } from '../../state/outfitState.js';
-import { pressed, isPressed, hitBox, clicked } from '../../engine/InputHandler.js';
-import { sfx } from '../../engine/soundHandler.js';
-import { mkText, plainText } from './text.js';
+import { pressed, isPressed, hitBox, clicked } from '../../shared/engine/InputHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { mkText, plainText } from '../../shared/utils/text.js';
 import { goldFrame, drawButton } from './widgets.js';
 
 const PANEL = { x: W / 2 - 250, y: 428, w: 500, h: 204 };

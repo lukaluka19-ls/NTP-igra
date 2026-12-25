@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { CHARACTERS } from '../src/config/characters.js';
+import { CHARACTERS } from '../src/shared/config/characters.js';
 import { createCpu, headFor, look } from '../src/tenkaichi/sim/cpu.js';
 import { enter } from '../src/tenkaichi/sim/fighter.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';

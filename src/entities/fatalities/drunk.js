@@ -2,8 +2,8 @@
 
 import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
-import { sfx } from '../../engine/soundHandler.js';
-import { voice } from '../../engine/voiceHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { voice } from '../../shared/engine/voiceHandler.js';
 import { G } from '../../state/gameState.js';
 import { popText, puffDust } from '../effects/particles.js';
 import { posed } from '../fighters/fighterAnimation.js';

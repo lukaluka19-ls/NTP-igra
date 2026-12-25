@@ -1,10 +1,10 @@
 // In front of the Science and Technology Park by day: the curved glass wing, the dark block with the entrance,
 // the tower, and the car park with its bikes.
 
-import { TAU } from '../../../constants/screen.js';
+import { TAU } from '../../../shared/constants/screen.js';
 import { FLOOR_Y } from '../../../constants/stage.js';
-import { seedRandom, seededRandom } from '../../../utils/math.js';
-import { linearGradient, fillRectWith, fillCircleWith, strokeCircle, fillPolygon } from '../../../utils/canvas.js';
+import { seedRandom, seededRandom } from '../../../shared/utils/math.js';
+import { linearGradient, fillRectWith, fillCircleWith, strokeCircle, fillPolygon } from '../../../shared/utils/canvas.js';
 import { registerArena } from './registry.js';
 import { floorOf, daySky, paintTown } from './common.js';
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { RIVALRIES, TAUNTS } from '../src/config/rivalries.js';
-import { banterOf } from '../src/state/banter.js';
+import { RIVALRIES, TAUNTS } from '../src/shared/config/rivalries.js';
+import { banterOf } from '../src/shared/state/banter.js';
 import { loadGame } from './harness.js';
 
 const LONGEST = 75;

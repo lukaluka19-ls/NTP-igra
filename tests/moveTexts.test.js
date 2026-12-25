@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
-import { MOVE_TEXTS, signatureTextsOf, superTextsOf } from '../src/config/moveTexts.js';
-import { CHARACTERS } from '../src/config/characters.js';
+import { MOVE_TEXTS, signatureTextsOf, superTextsOf } from '../src/shared/config/moveTexts.js';
+import { CHARACTERS } from '../src/shared/config/characters.js';
 
 const MOVES = path.join(import.meta.dirname, '..', 'src', 'entities', 'fighters', 'signatures');
 const REGISTRATION = /registerSignature\('([^']+)'/g;

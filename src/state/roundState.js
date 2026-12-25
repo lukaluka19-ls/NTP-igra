@@ -1,8 +1,8 @@
 // How a round ends.
 
 import { MAX_HP } from '../constants/fighter.js';
-import { sfx } from '../engine/soundHandler.js';
-import { voice } from '../engine/voiceHandler.js';
+import { sfx } from '../shared/engine/soundHandler.js';
+import { voice } from '../shared/engine/voiceHandler.js';
 import { G } from './gameState.js';
 
 function announceKnockout(winnerIndex) {

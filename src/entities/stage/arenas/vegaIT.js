@@ -3,8 +3,8 @@
 // The tower goes above y = 220, which is allowed here only because it stays left of the moon at every camera position.
 
 import { FLOOR_Y } from '../../../constants/stage.js';
-import { seedRandom, seededRandom, seededRange } from '../../../utils/math.js';
-import { linearGradient, fillRectWith, fillCircleWith, fillPolygon } from '../../../utils/canvas.js';
+import { seedRandom, seededRandom, seededRange } from '../../../shared/utils/math.js';
+import { linearGradient, fillRectWith, fillCircleWith, fillPolygon } from '../../../shared/utils/canvas.js';
 import { registerArena } from './registry.js';
 import { floorOf, daySky, paintTown } from './common.js';
 

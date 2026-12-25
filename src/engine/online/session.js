@@ -1,10 +1,10 @@
 // An online match: the room connection, the lockstep, and the way from one screen to the next.
 
-import { STEP } from '../../constants/screen.js';
-import { clamp, pickRandom } from '../../utils/math.js';
+import { STEP } from '../../shared/constants/screen.js';
+import { clamp, pickRandom } from '../../shared/utils/math.js';
 import { SEL } from '../../state/selectionState.js';
-import { changeScene } from '../../scenes/registry.js';
-import { CHARS } from '../../entities/fighters/roster.js';
+import { changeScene } from '../../shared/scenes/registry.js';
+import { CHARS } from '../../shared/state/roster.js';
 import { showMenu, showInvite, showJoining, showNotice, hidePanel } from '../../entities/overlays/OnlinePanel.js';
 import { sampleFrame } from '../controllers/sampleFrame.js';
 import { createHumanController } from '../controllers/humanController.js';

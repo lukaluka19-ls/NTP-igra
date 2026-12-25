@@ -1,6 +1,6 @@
 // Walking, dashing, jumping, landing and physics.
 
-import { TAU } from '../../constants/screen.js';
+import { TAU } from '../../shared/constants/screen.js';
 import { GROUND, GRAVITY, JUMP_VELOCITY, STAGE_W, WALL_MARGIN, MAX_SEPARATION } from '../../constants/stage.js';
 import {
   STEER_FRAMES,
@@ -23,9 +23,9 @@ import {
   FALL_GRAVITY,
   STEP_PER_PIXEL,
 } from '../../constants/fighter.js';
-import { clamp } from '../../utils/math.js';
+import { clamp } from '../../shared/utils/math.js';
 import { G } from '../../state/gameState.js';
-import { sfx } from '../../engine/soundHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
 import { dust, puffDust, ring } from '../effects/particles.js';
 
 export const movementMethods = {

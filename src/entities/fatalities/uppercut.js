@@ -3,7 +3,7 @@
 import { GROUND } from '../../constants/stage.js';
 import { POSES } from '../../constants/poses.js';
 import { G } from '../../state/gameState.js';
-import { sfx } from '../../engine/soundHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
 import { registerFatality, launchLoser } from './registry.js';
 import { sparks, bleed } from '../effects/particles.js';
 

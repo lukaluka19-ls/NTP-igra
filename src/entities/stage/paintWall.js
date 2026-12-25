@@ -1,7 +1,7 @@
 // Temple wall, gate, banners and pillars.
 
 import { FLOOR_Y } from '../../constants/stage.js';
-import { seedRandom, seededRandom, seededRange } from '../../utils/math.js';
+import { seedRandom, seededRandom, seededRange } from '../../shared/utils/math.js';
 import {
   linearGradient,
   radialGradient,
@@ -9,7 +9,7 @@ import {
   fillCircleWith,
   strokeCircle,
   fillPolygon,
-} from '../../utils/canvas.js';
+} from '../../shared/utils/canvas.js';
 
 // ---------- temple wall ----------
 const WALL_TOP = 262, GATE_WIDTH = 230, GATE_TOP = 330;

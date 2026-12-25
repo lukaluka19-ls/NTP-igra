@@ -1,13 +1,13 @@
 // Signature move: foosball trap. He plants marks where the opponent stands and goes on fighting; whoever
 // steps on it gets launched by a table footballer. Jumping or rolling over it is safe.
 
-import { TAU } from '../../../constants/screen.js';
+import { TAU } from '../../../shared/constants/screen.js';
 import { GROUND } from '../../../constants/stage.js';
 import { POPUP, TRAP } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
-import { ctx } from '../../../utils/context.js';
+import { ctx } from '../../../shared/utils/context.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { tryHit } from '../../../engine/combat.js';
 import { registerSignature } from './registry.js';
 import { drawFoosMan } from '../../props/staticProps.js';

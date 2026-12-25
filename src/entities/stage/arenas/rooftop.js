@@ -1,8 +1,8 @@
 // A rooftop over the neon city.
 
 import { FLOOR_Y } from '../../../constants/stage.js';
-import { seedRandom, seededRange } from '../../../utils/math.js';
-import { linearGradient, radialGradient, fillRectWith, fillPolygon } from '../../../utils/canvas.js';
+import { seedRandom, seededRange } from '../../../shared/utils/math.js';
+import { linearGradient, radialGradient, fillRectWith, fillPolygon } from '../../../shared/utils/canvas.js';
 import { registerArena } from './registry.js';
 import { nightSky, paintSkyline, floorOf } from './common.js';
 

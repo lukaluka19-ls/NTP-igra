@@ -1,4 +1,4 @@
-// Which two lines the fighters trade before a match. The lines themselves are in config/rivalries.js.
+// Which two lines the fighters trade before a match. The lines themselves are in shared/config/rivalries.js.
 
 import { RIVALRIES, TAUNTS } from '../config/rivalries.js';
 

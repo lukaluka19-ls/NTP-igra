@@ -1,8 +1,8 @@
 // The server room, under a skylight.
 
 import { FLOOR_Y } from '../../../constants/stage.js';
-import { seedRandom, seededRandom } from '../../../utils/math.js';
-import { linearGradient, fillRectWith, fillCircleWith } from '../../../utils/canvas.js';
+import { seedRandom, seededRandom } from '../../../shared/utils/math.js';
+import { linearGradient, fillRectWith, fillCircleWith } from '../../../shared/utils/canvas.js';
 import { registerArena } from './registry.js';
 import { nightSky, floorOf } from './common.js';
 

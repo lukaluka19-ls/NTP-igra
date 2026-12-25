@@ -3,7 +3,7 @@
 import { VOICES } from '../config/voices.js';
 import { settings } from '../state/savedState.js';
 
-// ---------- voice-over files (src/config/voices.js) ----------
+// ---------- voice-over files (src/shared/config/voices.js) ----------
 export const VO = {};
 
 function loadVoiceFile([key, file]) {

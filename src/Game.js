@@ -1,15 +1,15 @@
 // Fixed-step loop and canvas sizing.
 
-import { W, H, STEP } from './constants/screen.js';
-import { clamp } from './utils/math.js';
-import { cv, mainCtx, ctx, RES, setContext, setResolution } from './utils/context.js';
-import { app } from './state/appState.js';
-import { pressed, clearPressed } from './engine/InputHandler.js';
-import { unlockMusic } from './engine/musicHandler.js';
+import { W, H, STEP } from './shared/constants/screen.js';
+import { clamp } from './shared/utils/math.js';
+import { cv, mainCtx, ctx, RES, setContext, setResolution } from './shared/utils/context.js';
+import { app } from './shared/state/appState.js';
+import { pressed, clearPressed } from './shared/engine/InputHandler.js';
+import { unlockMusic } from './shared/engine/musicHandler.js';
 import { buildLayers } from './entities/stage/layers.js';
-import { repaintStoneBackdrop } from './entities/stage/stoneBackdrop.js';
+import { repaintStoneBackdrop } from './shared/utils/stoneBackdrop.js';
 import { forgetForms } from './entities/fighters/bodyPainter.js';
-import { SCENES } from './scenes/registry.js';
+import { SCENES } from './shared/scenes/registry.js';
 import { showOnlineButton } from './entities/overlays/OnlinePanel.js';
 import { showTouchControls } from './engine/TouchControls.js';
 import { resize as resize3d } from './tenkaichi/view/renderer.js';

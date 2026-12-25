@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import MODEL_BY_FIGHTER from '../tools/models/roster.json' with { type: 'json' };
-import { CHARACTERS } from '../src/config/characters.js';
+import { CHARACTERS } from '../src/shared/config/characters.js';
 
 const ASSETS = path.join(import.meta.dirname, '..', 'public', 'tenkaichi');
 const FIGHTERS = path.join(ASSETS, 'fighters');
@@ -22,7 +22,7 @@ const CLIPS = [
 // roster.js loads pictures and saved wins as soon as it is imported, and Node has neither
 globalThis.Image = class {};
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null } });
-const { CHARS } = await import('../src/entities/fighters/roster.js');
+const { CHARS } = await import('../src/shared/state/roster.js');
 
 function readGlb(file) {
   const data = fs.readFileSync(file);

@@ -1,9 +1,9 @@
 // Animated props and whatever a fighter is holding.
 
-import { TAU } from '../../constants/screen.js';
-import { ctx } from '../../utils/context.js';
-import { cachedSprite, textSprite, drawTextSprite, drawGlow } from '../../utils/cache.js';
-import { outline, verticalGradient, beginProp } from '../../utils/canvas.js';
+import { TAU } from '../../shared/constants/screen.js';
+import { ctx } from '../../shared/utils/context.js';
+import { cachedSprite, textSprite, drawTextSprite, drawGlow } from '../../shared/utils/cache.js';
+import { outline, verticalGradient, beginProp } from '../../shared/utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { abilityOf, signatureOf, superOf } from '../fighters/signatures/registry.js';
 import { TOKENS } from '../effects/particles.js';

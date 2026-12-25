@@ -1,13 +1,13 @@
 // Draws each particle type.
 
-import { W } from '../../constants/screen.js';
-import { clamp } from '../../utils/math.js';
-import { ctx } from '../../utils/context.js';
-import { circlePath, outline, fillDot } from '../../utils/canvas.js';
+import { W } from '../../shared/constants/screen.js';
+import { clamp } from '../../shared/utils/math.js';
+import { ctx } from '../../shared/utils/context.js';
+import { circlePath, outline, fillDot } from '../../shared/utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { drawBall } from '../props/staticProps.js';
 import { drawToken } from '../props/liveProps.js';
-import { mkText } from '../overlays/text.js';
+import { mkText } from '../../shared/utils/text.js';
 
 function glowingDot(x, y, radius, color, alpha) {
   ctx.globalCompositeOperation = 'lighter';

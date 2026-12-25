@@ -17,7 +17,7 @@
 //   tint            of a power-up: the light the body gives off, [red, green, blue]
 //   flash           of a power-up: the colour the whole screen flashes as it takes hold (see hudReadouts.js)
 //   shapes          names of the shots it draws itself, which then get no orb
-//   sounds          what of engine/soundHandler.js is heard: { began, powerUp } and, by name, whatever
+//   sounds          what of shared/engine/soundHandler.js is heard: { began, powerUp } and, by name, whatever
 //                   its rules report
 //   cheer           { words, voice, rate, pitch }: what is called when its rules report 'cheer'
 //   glow, label     of a power-up: the colour round the body and the words on the HUD

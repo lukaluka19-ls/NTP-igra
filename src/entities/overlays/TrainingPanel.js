@@ -1,10 +1,10 @@
 // Training mode's read-out: dummy mode, the clicks being read, and the last combo.
 
-import { W } from '../../constants/screen.js';
+import { W } from '../../shared/constants/screen.js';
 import { G } from '../../state/gameState.js';
 import { DUMMY_MODES } from '../../engine/controllers/dummyController.js';
-import { roundedBox } from '../../utils/canvas.js';
-import { plainText } from './text.js';
+import { roundedBox } from '../../shared/utils/canvas.js';
+import { plainText } from '../../shared/utils/text.js';
 
 export function drawTrainingPanel() {
   const [player] = G.fighters, { hits, damage } = G.trainingStats;

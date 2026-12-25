@@ -1,10 +1,10 @@
 // Signature move: barbell whirlwind.
 
-import { TAU } from '../../../constants/screen.js';
+import { TAU } from '../../../shared/constants/screen.js';
 import { SPIN, SPIN_HIT } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
-import { ctx } from '../../../utils/context.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { ctx } from '../../../shared/utils/context.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { tryHit } from '../../../engine/combat.js';
 import { registerSignature } from './registry.js';
 import { drawBarbell } from '../../props/staticProps.js';

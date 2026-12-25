@@ -1,10 +1,10 @@
 // Gold frames and buttons.
 
-import { ctx } from '../../utils/context.js';
-import { outline, roundedBox, verticalGradient } from '../../utils/canvas.js';
-import { app } from '../../state/appState.js';
-import { hitBox } from '../../engine/InputHandler.js';
-import { mkText } from './text.js';
+import { ctx } from '../../shared/utils/context.js';
+import { outline, roundedBox, verticalGradient } from '../../shared/utils/canvas.js';
+import { app } from '../../shared/state/appState.js';
+import { hitBox } from '../../shared/engine/InputHandler.js';
+import { mkText } from '../../shared/utils/text.js';
 
 export function goldFrame(x, y, w, h, radius = 4, width = 3) {
   const gold = verticalGradient(y, y + h, [[0, '#ffe58a'], [0.5, '#b8860b'], [1, '#5a3a05']]);

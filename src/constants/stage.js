@@ -1,6 +1,6 @@
 // The 2D game's stage and physics numbers.
 
-import { W } from './screen.js';
+import { W } from '../shared/constants/screen.js';
 
 export const GROUND = 632, FLOOR_Y = 566, GRAVITY = 0.95, JUMP_VELOCITY = -19.5;
 export const STAGE_W = 2000, WALL_MARGIN = 60, MAX_SEPARATION = W - 160;

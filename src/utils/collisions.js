@@ -1,6 +1,6 @@
 // Hit geometry.
 
-import { clamp } from './math.js';
+import { clamp } from '../shared/utils/math.js';
 
 function distanceToSegment([x, y], [ax, ay], [bx, by]) {
   const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;

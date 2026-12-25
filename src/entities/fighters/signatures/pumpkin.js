@@ -1,7 +1,7 @@
 // Signature move: pumpkin.
 
 import { POSES } from '../../../constants/poses.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature, throwAt } from './registry.js';
 import { drawPumpkin } from '../../props/staticProps.js';
 

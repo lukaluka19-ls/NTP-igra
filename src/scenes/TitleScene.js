@@ -1,17 +1,17 @@
 // Title screen.
 
 import { version } from '../../package.json';
-import { W, H } from '../constants/screen.js';
-import { ctx, setContext } from '../utils/context.js';
-import { makeLayer } from '../utils/cache.js';
-import { app } from '../state/appState.js';
+import { W, H } from '../shared/constants/screen.js';
+import { ctx, setContext } from '../shared/utils/context.js';
+import { makeLayer } from '../shared/utils/cache.js';
+import { app } from '../shared/state/appState.js';
 import { G } from '../state/gameState.js';
-import { settings, saveSettings } from '../state/savedState.js';
-import { ACTIVATION_KEYS, pressed } from '../engine/InputHandler.js';
-import { sfx } from '../engine/soundHandler.js';
-import { Music, toggleMusic, unlockMusic } from '../engine/musicHandler.js';
+import { settings, saveSettings } from '../shared/state/savedState.js';
+import { ACTIVATION_KEYS, pressed } from '../shared/engine/InputHandler.js';
+import { sfx } from '../shared/engine/soundHandler.js';
+import { Music, toggleMusic, unlockMusic } from '../shared/engine/musicHandler.js';
 import { LAYERS } from '../entities/stage/layers.js';
-import { mkText, plainText } from '../entities/overlays/text.js';
+import { mkText, plainText } from '../shared/utils/text.js';
 import { drawButton } from '../entities/overlays/widgets.js';
 import { isTouchDevice } from '../engine/TouchControls.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
@@ -19,7 +19,7 @@ import { SEL } from '../state/selectionState.js';
 import { createFreshPress, findGamepad, wantsToPlay } from '../tenkaichi/input/readInput.js';
 import { canPlay3d } from '../tenkaichi/scenes/canPlay3d.js';
 import { state3d } from '../tenkaichi/state3d.js';
-import { registerScene, changeScene } from './registry.js';
+import { registerScene, changeScene } from '../shared/scenes/registry.js';
 
 const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 }, training: { x: W / 2 - 360, y: 599, w: 200, h: 52 }, edition: { x: W / 2 - 580, y: 599, w: 200, h: 52 } };
 

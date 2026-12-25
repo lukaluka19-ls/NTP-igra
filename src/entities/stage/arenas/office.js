@@ -1,8 +1,8 @@
 // The NTP office after hours: city in the windows, desks, screens, a whiteboard and the plants.
 
 import { FLOOR_Y } from '../../../constants/stage.js';
-import { seedRandom, seededRange } from '../../../utils/math.js';
-import { linearGradient, radialGradient, fillRectWith, fillCircleWith, strokeCircle } from '../../../utils/canvas.js';
+import { seedRandom, seededRange } from '../../../shared/utils/math.js';
+import { linearGradient, radialGradient, fillRectWith, fillCircleWith, strokeCircle } from '../../../shared/utils/canvas.js';
 import { registerArena } from './registry.js';
 import { nightSky, paintSkyline, floorOf } from './common.js';
 import { paintLetters } from '../paintWall.js';

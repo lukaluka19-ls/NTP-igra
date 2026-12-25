@@ -2,9 +2,9 @@
 // bodyPainter.js, cached per colour and outfit, and hung between two skeleton joints. The light comes from above and
 // a little in front, whatever way a limb points. Pictures only change drawing; hit boxes come from the skeleton.
 
-import { ctx } from '../../utils/context.js';
-import { dir, add } from '../../utils/math.js';
-import { cachedSprite } from '../../utils/cache.js';
+import { ctx } from '../../shared/utils/context.js';
+import { dir, add } from '../../shared/utils/math.js';
+import { cachedSprite } from '../../shared/utils/cache.js';
 import { PARTS, widthsAt } from './bodyShape.js';
 import { FRAMES, PATTERNS, formOf, paintPart, rgb, mixed } from './bodyPainter.js';
 

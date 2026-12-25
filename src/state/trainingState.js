@@ -1,7 +1,7 @@
 // Training mode rules: no timer, no knockouts, everything refills, and the last combo is counted.
 
 import { MAX_HP, METER_MAX } from '../constants/fighter.js';
-import { pressed } from '../engine/InputHandler.js';
+import { pressed } from '../shared/engine/InputHandler.js';
 import { DUMMY_MODES } from '../engine/controllers/dummyController.js';
 import { G } from './gameState.js';
 

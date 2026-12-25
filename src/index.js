@@ -1,13 +1,13 @@
 // Starts the game. Loaded last.
 
-import { app } from './state/appState.js';
+import { app } from './shared/state/appState.js';
 import { G } from './state/gameState.js';
-import { keys, pressed, typeLetters } from './engine/InputHandler.js';
-import { CHARS } from './entities/fighters/roster.js';
-import { changeScene } from './scenes/registry.js';
+import { keys, pressed, typeLetters } from './shared/engine/InputHandler.js';
+import { CHARS } from './shared/state/roster.js';
+import { changeScene } from './shared/scenes/registry.js';
 import { render, step, loop, fit, repaintAfterLoss } from './Game.js';
-import { audio } from './engine/soundHandler.js';
-import { loadFonts } from './entities/overlays/text.js';
+import { audio } from './shared/engine/soundHandler.js';
+import { loadFonts } from './shared/utils/text.js';
 
 // each file in these folders registers itself when loaded
 import.meta.glob([

@@ -11,7 +11,7 @@ const GREAT_HITS = 6, BRUTAL_HITS = 10;
 const SHOUT_QUIET = 2 * SECOND;    // after the call of a move, so that the announcer does not cut it short
 const COUNTER_GAP = 3 * SECOND;    // between two calls of a counter, which come often
 
-// voice: the key of a recording (config/voices.js), words: what is spoken without one; a line without
+// voice: the key of a recording (shared/config/voices.js), words: what is spoken without one; a line without
 // words is only shown
 const line = (text, voice = null, words = null) => Object.freeze({ text, voice, words });
 

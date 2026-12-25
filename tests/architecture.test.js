@@ -57,7 +57,7 @@ function readSpecifiers(file) {
 function isAllowedInSim(file, specifier) {
   if (!specifier.startsWith('.')) return false;
   const target = path.posix.join(path.posix.dirname(file), specifier);
-  return target.startsWith(SIM) || isAbilityRules(target) || target === 'config/characters.js';
+  return target.startsWith(SIM) || isAbilityRules(target) || target === 'shared/config/characters.js';
 }
 
 function listOutsideImports(file) {

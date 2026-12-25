@@ -1,11 +1,11 @@
 // The type-the-name panel.
 
-import { W } from '../../constants/screen.js';
-import { ctx } from '../../utils/context.js';
-import { roundedBox } from '../../utils/canvas.js';
+import { W } from '../../shared/constants/screen.js';
+import { ctx } from '../../shared/utils/context.js';
+import { roundedBox } from '../../shared/utils/canvas.js';
 import { G } from '../../state/gameState.js';
 import { matchProgress } from '../fatalities/registry.js';
-import { mkText, plainText } from './text.js';
+import { mkText, plainText } from '../../shared/utils/text.js';
 import { goldFrame } from './widgets.js';
 
 // ---------- FINISH HIM panel ----------

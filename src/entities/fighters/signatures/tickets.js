@@ -2,7 +2,7 @@
 
 import { POSES } from '../../../constants/poses.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature } from './registry.js';
 import { spawnProj } from '../../projectiles/projectiles.js';
 import { drawTicket } from '../../props/staticProps.js';

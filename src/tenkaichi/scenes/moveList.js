@@ -1,6 +1,6 @@
 // A fighter's signature and super as the select and pause screens say them.
 
-import { signatureTextsOf, superTextsOf } from '../../config/moveTexts.js';
+import { signatureTextsOf, superTextsOf } from '../../shared/config/moveTexts.js';
 import { ABILITY_LINES } from '../abilities/descriptions.js';
 
 function listMoves(character) {

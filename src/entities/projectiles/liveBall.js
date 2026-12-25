@@ -4,7 +4,7 @@ import { GROUND, STAGE_W, WALL_MARGIN } from '../../constants/stage.js';
 import { HIT_RADIUS, BALL } from '../../constants/moves.js';
 import { capsulesTouch } from '../../utils/collisions.js';
 import { G } from '../../state/gameState.js';
-import { sfx } from '../../engine/soundHandler.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
 import { tryHit } from '../../engine/combat.js';
 import { ring } from '../effects/particles.js';
 import { projImpact } from './impacts.js';

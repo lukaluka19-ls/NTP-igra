@@ -1,8 +1,8 @@
 // What the two of a 3D fight say: a line each in the entrance, and the winner's once it is won.
 
-import { WINS } from '../../config/rivalries.js';
+import { WINS } from '../../shared/config/rivalries.js';
 import { createRandom } from '../sim/random.js';
-import { banterOf } from '../../state/banter.js';
+import { banterOf } from '../../shared/state/banter.js';
 
 // the same seed always picks the same lines
 function createChooser(seed) {

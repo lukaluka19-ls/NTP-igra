@@ -1,10 +1,10 @@
 // Gloves, heads and the capsule shapes of after-images.
 
-import { D2R, TAU } from '../../constants/screen.js';
+import { D2R, TAU } from '../../shared/constants/screen.js';
 import { L } from '../../constants/poses.js';
-import { ctx, RES } from '../../utils/context.js';
-import { shade, makeLayer, cachedSprite } from '../../utils/cache.js';
-import { outline } from '../../utils/canvas.js';
+import { ctx, RES } from '../../shared/utils/context.js';
+import { shade, makeLayer, cachedSprite } from '../../shared/utils/cache.js';
+import { outline } from '../../shared/utils/canvas.js';
 
 export const OUT = '#1e120b';
 // outline width of gloves and clothes, as a share of the cartoon one (set per body style)

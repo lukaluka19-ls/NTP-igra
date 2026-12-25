@@ -1,9 +1,9 @@
 // The live fight stage.
 
-import { W, H, TAU } from '../../constants/screen.js';
+import { W, H, TAU } from '../../shared/constants/screen.js';
 import { GROUND, FLOOR_Y, STAGE_W } from '../../constants/stage.js';
-import { ctx } from '../../utils/context.js';
-import { drawGlow, cachedSprite, makeLayer } from '../../utils/cache.js';
+import { ctx } from '../../shared/utils/context.js';
+import { drawGlow, cachedSprite, makeLayer } from '../../shared/utils/cache.js';
 import { G } from '../../state/gameState.js';
 import { paintFloorTiles, TILE, FAR_SCALE, NEAR_SCALE } from './floorTiles.js';
 import { LAYERS, FLOOR_BLEED, EMBLEM_W, EMBLEM_H, currentArena } from './layers.js';

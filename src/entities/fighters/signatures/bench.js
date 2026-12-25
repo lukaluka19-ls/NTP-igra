@@ -2,7 +2,7 @@
 
 import { BENCH_PRESS, BENCH_DROP } from '../../../constants/moves.js';
 import { POSES } from '../../../constants/poses.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature } from './registry.js';
 import { seize, carry, strikeHeld, letGo } from '../holding.js';
 

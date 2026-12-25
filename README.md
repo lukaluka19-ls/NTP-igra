@@ -209,10 +209,10 @@ The game has real coworkers' photos, so lock the address before the game goes up
 ## Add a fighter
 
 1. Put a picture in `public\images\fighters\`. The file name becomes the fighter's name.
-2. Add a line in `src\config\characters.js`. The comments there explain each field.
+2. Add a line in `src\shared\config\characters.js`. The comments there explain each field.
 3. Check that the select screen still fits.
 
-Voice lines and music go in `public\sounds\`, listed in `src\config\voices.js`.
+Voice lines and music go in `public\sounds\`, listed in `src\shared\config\voices.js`.
 
 ## Working on the code
 

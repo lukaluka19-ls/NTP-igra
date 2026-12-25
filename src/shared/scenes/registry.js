@@ -1,4 +1,4 @@
-// Screens. Each file in this folder registers one.
+// Screens. Each one registers itself here.
 
 import { app } from '../state/appState.js';
 

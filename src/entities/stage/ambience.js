@@ -1,8 +1,8 @@
 // Embers, fog and rising fire.
 
-import { W, H } from '../../constants/screen.js';
-import { rnd } from '../../utils/math.js';
-import { ctx } from '../../utils/context.js';
+import { W, H } from '../../shared/constants/screen.js';
+import { rnd } from '../../shared/utils/math.js';
+import { ctx } from '../../shared/utils/context.js';
 import { G } from '../../state/gameState.js';
 import { LAYERS } from './layers.js';
 

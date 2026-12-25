@@ -4,12 +4,12 @@
 // out of sight and a small note on quality and frame rate; in training a read-out in place of the time;
 // during the entrance, only a name and what they say; what the winner says; and a mark on a replay. Every reading is
 // also written out, so none depends on colour, and sits on a dark plate, so it can be read against
-// any sky. It is drawn with the helpers of the 2D game, which paint on whatever context is set.
+// any sky. It is drawn with the shared helpers, which paint on whatever context is set.
 
-import { W, H } from '../../constants/screen.js';
-import { RES, ctx, mainCtx, setContext } from '../../utils/context.js';
-import { roundedBox } from '../../utils/canvas.js';
-import { mkText, plainText } from '../../entities/overlays/text.js';
+import { W, H } from '../../shared/constants/screen.js';
+import { RES, ctx, mainCtx, setContext } from '../../shared/utils/context.js';
+import { roundedBox } from '../../shared/utils/canvas.js';
+import { mkText, plainText } from '../../shared/utils/text.js';
 import { MAX_ENERGY, MAX_GUARD } from '../sim/tuning.js';
 import {
   HEALTH_SEGMENTS, TRAINING_LINE_GAP, boxTrainingPanel, fillSegments, placeAnnouncement,
@@ -269,7 +269,7 @@ export function createHud(canvas) {
     paintNotes(notes);
   }
 
-  // paints over a cleared canvas with the 2D game's helpers
+  // paints over a cleared canvas with the shared helpers
   function paintAfresh(paint, shown) {
     fitCanvas();
     context.setTransform(RES, 0, 0, RES, 0, 0);

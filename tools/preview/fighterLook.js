@@ -1,9 +1,9 @@
 // The fighter body on show, drawn by the game's own code. Dev only: /fighter-look.html
 
-import { cv, mainCtx, setResolution } from '../../src/utils/context.js';
+import { cv, mainCtx, setResolution } from '../../src/shared/utils/context.js';
 import { G } from '../../src/state/gameState.js';
 import { POSES } from '../../src/constants/poses.js';
-import { CHARS } from '../../src/entities/fighters/roster.js';
+import { CHARS } from '../../src/shared/state/roster.js';
 import { Fighter } from '../../src/entities/fighters/Fighter.js';
 import { drawFighter } from '../../src/entities/fighters/fighterRenderer.js';
 import { moveBody } from '../../src/entities/fighters/bodyMotion.js';

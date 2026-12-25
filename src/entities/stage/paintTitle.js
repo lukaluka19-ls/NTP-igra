@@ -1,6 +1,6 @@
 // The title screen's background.
 
-import { TAU } from '../../constants/screen.js';
+import { TAU } from '../../shared/constants/screen.js';
 import {
   linearGradient,
   radialGradient,
@@ -8,7 +8,7 @@ import {
   fillCircleWith,
   strokeCircle,
   fillPolygon,
-} from '../../utils/canvas.js';
+} from '../../shared/utils/canvas.js';
 
 function paintSunRays(b, x, y) {
   b.globalCompositeOperation = 'lighter';

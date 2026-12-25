@@ -1,7 +1,7 @@
 // Vladimir's signature: spits toxic fluid. The poison keeps draining health after it lands (burn in constants/moves.js).
 
 import { POSES } from '../../../constants/poses.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature, throwAt } from './registry.js';
 import { drawPoisonDrop } from '../../props/staticProps.js';
 

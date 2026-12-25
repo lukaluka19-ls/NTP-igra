@@ -3,7 +3,7 @@
 import { GROUND } from '../../../constants/stage.js';
 import { BOOSTS } from '../../../constants/fighter.js';
 import { G } from '../../../state/gameState.js';
-import { sfx } from '../../../engine/soundHandler.js';
+import { sfx } from '../../../shared/engine/soundHandler.js';
 import { registerSignature, trembling } from './registry.js';
 import { popText, aura, ring } from '../../effects/particles.js';
 

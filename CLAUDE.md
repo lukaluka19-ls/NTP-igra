@@ -15,7 +15,7 @@ Read @ARCHITECTURE.md before changing code: layout, load order, patterns, recipe
 - Put new code where ARCHITECTURE.md says it goes, and extend the existing registry or table.
 - The fight must be deterministic, or online matches stop. See "Online play" in ARCHITECTURE.md.
 - Count time in frames. Time buffered input with the fighter's `history.clock`, not `G.frame`.
-- Do not add `shadowBlur` or new gradients to per-frame drawing; cache them with `utils/cache.js`. Some menus and the body shading still use them.
+- Do not add `shadowBlur` or new gradients to per-frame drawing; cache them with `shared/utils/cache.js`. Some menus and the body shading still use them.
 - Small, verb-named functions. Comment only what the code cannot say.
 - Run `npm run lint`, `npm test` and `npm run build` after changes. For anything visual, also check in a browser and keep that window in front, or the browser throttles the frame rate.
 - Update ARCHITECTURE.md in the same change that alters what it describes.

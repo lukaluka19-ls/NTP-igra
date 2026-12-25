@@ -1,15 +1,15 @@
 // The select screen of the 3D fight: who you are, who you face and where, chosen in a dialog over the
 // 2D canvas. It loads no models, so moving through the fighters never stutters.
 
-import { W, H } from '../../constants/screen.js';
-import { ctx } from '../../utils/context.js';
-import { app } from '../../state/appState.js';
-import { sfx } from '../../engine/soundHandler.js';
-import { voice } from '../../engine/voiceHandler.js';
-import { Music, toggleMusic, unlockMusic } from '../../engine/musicHandler.js';
-import { registerScene, changeScene } from '../../scenes/registry.js';
-import { stoneBackdrop } from '../../entities/stage/stoneBackdrop.js';
-import { CHARS, playable } from '../../entities/fighters/roster.js';
+import { W, H } from '../../shared/constants/screen.js';
+import { ctx } from '../../shared/utils/context.js';
+import { app } from '../../shared/state/appState.js';
+import { sfx } from '../../shared/engine/soundHandler.js';
+import { voice } from '../../shared/engine/voiceHandler.js';
+import { Music, toggleMusic, unlockMusic } from '../../shared/engine/musicHandler.js';
+import { registerScene, changeScene } from '../../shared/scenes/registry.js';
+import { stoneBackdrop } from '../../shared/utils/stoneBackdrop.js';
+import { CHARS, playable } from '../../shared/state/roster.js';
 import { state3d } from '../state3d.js';
 import { findGamepad } from '../input/readInput.js';
 import { ARENA_CHOICES } from '../view/arenas/arenaTable.js';

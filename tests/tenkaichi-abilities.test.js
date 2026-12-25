@@ -29,7 +29,7 @@ import { createCpu } from '../src/tenkaichi/sim/cpu.js';
 import { BOOSTS } from '../src/constants/fighter.js';
 import { listBadges } from '../src/tenkaichi/view/hudReadouts.js';
 import { createInputReader } from '../src/tenkaichi/input/readInput.js';
-import { CHARACTERS } from '../src/config/characters.js';
+import { CHARACTERS } from '../src/shared/config/characters.js';
 import { findTurn } from '../src/tenkaichi/view/clips.js';
 import * as THREE from 'three';
 import { listCopies } from './drawnCopies.js';

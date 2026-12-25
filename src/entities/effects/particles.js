@@ -1,8 +1,8 @@
 // Particle factories and motion.
 
-import { TAU } from '../../constants/screen.js';
+import { TAU } from '../../shared/constants/screen.js';
 import { GROUND } from '../../constants/stage.js';
-import { rnd, pickRandom } from '../../utils/math.js';
+import { rnd, pickRandom } from '../../shared/utils/math.js';
 import { G } from '../../state/gameState.js';
 
 const MAX_EFFECTS = 800, MAX_DECALS = 90;

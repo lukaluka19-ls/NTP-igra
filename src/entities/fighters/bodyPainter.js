@@ -2,9 +2,9 @@
 // lit, and skin or cloth is coloured by the light. The slow half (formOf: shape and light) is the same for every fighter
 // in the same clothes and is kept; the quick half (paintPart) only puts the colours on.
 
-import { makeLayer } from '../../utils/cache.js';
-import { clamp, seedRandom, seededRandom } from '../../utils/math.js';
-import { D2R } from '../../constants/screen.js';
+import { makeLayer } from '../../shared/utils/cache.js';
+import { clamp, seedRandom, seededRandom } from '../../shared/utils/math.js';
+import { D2R } from '../../shared/constants/screen.js';
 import { PARTS, widthsAt } from './bodyShape.js';
 
 const SHARP = 3;                          // picture pixels per game pixel

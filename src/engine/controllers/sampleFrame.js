@@ -1,6 +1,6 @@
 // The keys and mouse of this computer as the 2D game's input packet.
 
-import { keys, pressed, isPressed, typedQ } from '../InputHandler.js';
+import { keys, pressed, isPressed, typedQ } from '../../shared/engine/InputHandler.js';
 import { KEYMAP } from '../../config/controls.js';
 
 const isHeld = codes => codes.some(code => keys[code]);

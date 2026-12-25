@@ -1,9 +1,9 @@
 // The HTML help and pause screen.
 
 import { BURST_COST } from '../../constants/fighter.js';
-import { CHARS, isLocked, playable } from '../fighters/roster.js';
+import { CHARS, isLocked, playable } from '../../shared/state/roster.js';
 import { signatureOf, superOf } from '../fighters/signatures/registry.js';
-import { app } from '../../state/appState.js';
+import { app } from '../../shared/state/appState.js';
 
 const helpEl = document.getElementById('help'), helpBody = document.getElementById('helpBody');
 const keyCaps = names => names.split(' ').map(name => `<kbd>${name}</kbd>`).join(' ');
