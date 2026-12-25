@@ -6,7 +6,7 @@ import { isInFront, measureReach } from './body.js';
 import { createCast, pickCast, startCast } from './casting.js';
 import { countMaxChases, enter, rest, startAttack } from './fighter.js';
 import { canBeHit } from './hits.js';
-import { MOVES, SHOTS, lengthOf, pickBlow } from './moves.js';
+import { MOVES, SHOTS, isOpener, lengthOf, pickBlow } from './moves.js';
 import { buildOvertime } from './overtime.js';
 import { tryShove } from './shove.js';
 import { STATES } from './states.js';
@@ -124,10 +124,10 @@ function recoverThrow(fighter, opponent, input, match) {
   if (isThrowOver(fighter.attack)) release(fighter, opponent, input, match);
 }
 
-// a jab begun a moment ago by the first of the two presses is still a throw: it cannot have landed yet
-const isJabJustBegun = ({ attack }) => attack.name === 'jab' && attack.tick <= THROW_PRESS_WINDOW;
+// a blow begun a moment ago by the first of the two presses is still a throw: it cannot have landed yet
+const isJustBegun = ({ attack }) => isOpener(attack) && attack.tick <= THROW_PRESS_WINDOW;
 
-const tryThrowFromJab = (fighter, input, match) => isJabJustBegun(fighter) && tryThrow(match.tick, fighter, input);
+const tryThrowFromOpener = (fighter, input, match) => isJustBegun(fighter) && tryThrow(match.tick, fighter, input);
 
 // The point-blank blast: the shot button in a blow of a combo that has landed, on one still near enough.
 // A combo has one
@@ -144,7 +144,7 @@ function tryBlast(fighter, opponent, input, foeBefore) {
 }
 
 function followUp(fighter, opponent, input, match, pending, foeBefore) {
-  if (tryThrowFromJab(fighter, input, match) || tryBlast(fighter, opponent, input, foeBefore)) return;
+  if (tryThrowFromOpener(fighter, input, match) || tryBlast(fighter, opponent, input, foeBefore)) return;
   if (tryChaseAfterHit(fighter, opponent, input)) return;
   const { name, tick, isHeld, string } = fighter.attack;
   const move = MOVES[name];
@@ -203,9 +203,8 @@ function shoot(fighter, name) {
   startAttack(fighter, 'shoot', name);
 }
 
-// a shot is decided when the button is let go. Melee pressed just after it makes the two a throw
-function aimShot(fighter, opponent, input, match) {
-  if (fighter.stateTicks <= THROW_PRESS_WINDOW && tryThrow(match.tick, fighter, input)) return;
+// a shot is decided when the button is let go
+function aimShot(fighter, opponent, input) {
   if (!input.shotHeld) shoot(fighter, 'smallShot');
   else if (fighter.stateTicks >= SHOT_TAP_TICKS && fighter.energy >= ENERGY_COSTS.bigShot) enter(fighter, 'shotCharge');
 }
@@ -215,16 +214,7 @@ function chargeShot(fighter, opponent, input) {
   shoot(fighter, fighter.stateTicks >= BIG_CHARGE_TICKS ? 'bigShot' : 'smallShot');
 }
 
-// a tap already let go is taken back, and paid back, if melee follows before the shot has left
-function tryThrowFromShot(fighter, input, match) {
-  const { name, tick } = fighter.attack;
-  if (name !== 'smallShot' || tick > THROW_PRESS_WINDOW || !tryThrow(match.tick, fighter, input)) return false;
-  fighter.energy = Math.min(MAX_ENERGY, fighter.energy + ENERGY_COSTS.smallShot);
-  return true;
-}
-
 function recoverShot(fighter, opponent, input, match) {
-  if (tryThrowFromShot(fighter, input, match)) return;
   if (fighter.attack.tick >= lengthOf(SHOTS[fighter.attack.name])) release(fighter, opponent, input, match);
 }
 

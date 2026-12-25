@@ -12,7 +12,7 @@ import { createFighter, endCombo, enter } from './fighter.js';
 import { canBeHit, dropDead, findBlows, landBlows, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { accelerate, coast, face, fly, home, keepHeading, rush, separate, steer, storeVelocity } from './movement.js';
-import { MOVES } from './moves.js';
+import { MOVES, isOpener } from './moves.js';
 import { copyRocks } from './rocks.js';
 import { moveShots, spawnShots } from './shots.js';
 import { findShoves, landShoves, ringShoves } from './shove.js';
@@ -83,8 +83,8 @@ function limitInput(fighter, input) {
   return { ...IDLE_INPUT, x: input.x * control, y: input.y * control, z: input.z * control };
 }
 
-// while a jab can still turn into a throw it stays put, or the throw would reach further than it should
-const mayBecomeThrow = ({ name, tick }) => name === 'jab' && tick < THROW_PRESS_WINDOW;
+// while a blow can still turn into a throw it stays put, or the throw would reach further than it should
+const mayBecomeThrow = attack => isOpener(attack) && attack.tick < THROW_PRESS_WINDOW;
 
 // a blow that is still to land closes in on a body in front and near enough
 function canLunge(fighter, opponent) {

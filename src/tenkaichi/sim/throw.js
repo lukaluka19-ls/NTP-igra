@@ -1,4 +1,4 @@
-// The throw: melee and shot pressed within THROW_PRESS_WINDOW of each other. It reaches only close up and
+// The throw: melee and kick pressed within THROW_PRESS_WINDOW of each other. It reaches only close up and
 // takes a guard as readily as not; it misses a body that is flying or down, and a miss has a long recovery.
 // Held, they are thrown after holdTicks, unless in the first escapeTicks they press the same, which knocks
 // the two apart. So does one who was reaching for a throw as well. Both fighters are looked at before either
@@ -17,14 +17,14 @@ const HELD_GAP = 0.1;    // metres between the two bodies while one holds the ot
 
 const THROWN = Object.freeze({ damage: THROW.damage, launch: THROW.speed, push: 0, guardDamage: 0 });
 
-export function notePresses(tick, fighter, { melee, shot }) {
+export function notePresses(tick, fighter, { melee, kick }) {
   if (melee) fighter.meleeTick = tick;
-  if (shot) fighter.shotTick = tick;
+  if (kick) fighter.kickTick = tick;
 }
 
 // one of the two went down now, and the other no longer ago than the window
-const isAsked = (tick, { meleeTick, shotTick }, { melee, shot }) => (melee || shot)
-  && tick - meleeTick <= THROW_PRESS_WINDOW && tick - shotTick <= THROW_PRESS_WINDOW;
+const isAsked = (tick, { meleeTick, kickTick }, { melee, kick }) => (melee || kick)
+  && tick - meleeTick <= THROW_PRESS_WINDOW && tick - kickTick <= THROW_PRESS_WINDOW;
 
 // with the guard held the two are what they were: the shove, or only a block
 export function tryThrow(tick, fighter, input) {

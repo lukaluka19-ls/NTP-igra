@@ -1,4 +1,4 @@
-// The melee blows and the shots. Times are in ticks, speeds in metres per tick.
+// The melee blows, punches and kicks, and the shots. Times are in ticks, speeds in metres per tick.
 // reach: how far apart the two bodies' surfaces may be when the blow lands.
 // lunge: from how far the attacker closes in during the blow, at lungeSpeed.
 // A blow with a launch speed (or a slowest and a fastest, by how long it was charged) sends them
@@ -58,6 +58,9 @@ export function pickBlow(string, button) {
   if (string.length > STRING_STEPS.length) return null;
   return STRING_STEPS[string.length]?.[button] ?? FINISHERS[string + button] ?? PLAIN_FINISHERS[button];
 }
+
+// the first blow of a string: still to turn into a throw should the other button follow at once
+export const isOpener = ({ string }) => string.length === 1;
 
 // A shot leaves after startup. turn: radians a tick it can home by. life: ticks before it dies out.
 // radius: of the orb. rockDamage: what it takes off a rock it hits.

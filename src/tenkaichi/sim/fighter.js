@@ -31,7 +31,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
     dazeKey: null,       // while dazeHits: the ability whose look marks the daze
     dazeWait: 0,         // ticks of control still needed before a move can daze them again
     tapTick: -PERFECT_REPEAT, isCleanTap: false, tapSide: 0,    // the side held with that tap: -1, 0 or 1
-    meleeTick: NEVER_PRESSED, shotTick: NEVER_PRESSED,         // when each was last pressed, for a throw
+    meleeTick: NEVER_PRESSED, kickTick: NEVER_PRESSED,         // when each was last pressed, for a throw
     struckWay: null,     // the way the last blow sent them, a unit vector: for the view
     bounce: 0,           // how fast one slammed down comes off the ground again
     brimTicks: 0,        // of charge held on with a full bar, towards overtime

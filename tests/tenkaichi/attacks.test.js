@@ -29,7 +29,8 @@ const press = changes => ({ ...IDLE_INPUT, ...changes });
 const PUNCH = press({ melee: true, meleeHeld: true });
 const HOLD = press({ meleeHeld: true });
 const SHOT = press({ shot: true, shotHeld: true });
-const BOTH = press({ melee: true, meleeHeld: true, shot: true, shotHeld: true });
+const KICK = press({ kick: true });
+const BOTH = press({ melee: true, meleeHeld: true, kick: true });
 const BLOCK = press({ block: true });
 const TAP_BLOCK = press({ block: true, blockTap: true });
 const TAP_LEFT = press({ block: true, blockTap: true, x: -1 });
@@ -401,7 +402,7 @@ function grab(match, second) {
   return until(match, () => match.fighters[1].state === 'held', IDLE_INPUT, second, THROW.startup + 2);
 }
 
-test('melee and shot together, close up, grab them and then throw them', () => {
+test('melee and kick together, close up, grab them and then throw them', () => {
   const match = duel();
   const [a, b] = match.fighters;
   const events = grab(match);
@@ -414,9 +415,9 @@ test('melee and shot together, close up, grab them and then throw them', () => {
   until(match, () => a.state === 'idle', IDLE_INPUT, IDLE_INPUT, THROW.follow + 1);
 });
 
-test('pressed a few ticks apart, in either order, they throw with no jab and no shot', () => {
+test('pressed a few ticks apart, in either order, they throw with no blow of either', () => {
   for (let apart = 1; apart <= THROW_PRESS_WINDOW; apart++) {
-    for (const [first, second] of [[PUNCH, SHOT], [SHOT, PUNCH], [PUNCH, BOTH], [press({ shot: true }), PUNCH]]) {
+    for (const [first, second] of [[PUNCH, KICK], [KICK, PUNCH], [PUNCH, BOTH]]) {
       for (const energy of [0, MAX_ENERGY]) {
         const match = duel({ energy });
         const [a, b] = match.fighters;
@@ -424,7 +425,6 @@ test('pressed a few ticks apart, in either order, they throw with no jab and no 
         events.push(...tick(match, second), ...hold(match, THROW.startup + THROW.holdTicks + 2));
         const what = `${apart} apart, ${energy} energy, ${JSON.stringify([first.melee, second.melee])}`;
         assert.ok(listTypes(events).includes('grabbed'), what);
-        assert.ok(!listTypes(events).includes('shot'), what);
         assert.strictEqual(listTypes(events).filter(type => type === 'hit').length, 1, what);
         assert.strictEqual(b.health, MAX_HEALTH - THROW.damage, what);
         assert.strictEqual(a.energy > energy - 1, true, what);
@@ -433,28 +433,40 @@ test('pressed a few ticks apart, in either order, they throw with no jab and no 
   }
 });
 
-test('pressed further apart, they are a jab or a shot as before', () => {
-  const jab = duel();
-  tick(jab, PUNCH);
-  hold(jab, THROW_PRESS_WINDOW);
-  tick(jab, SHOT);
-  assert.strictEqual(jab.fighters[0].attack.name, 'jab');
-  const shot = duel({ gap: RANGE });
-  tick(shot, SHOT);
-  hold(shot, THROW_PRESS_WINDOW, press({ shotHeld: true }));
-  tick(shot, press({ melee: true, shotHeld: true }));
-  assert.strictEqual(shot.fighters[0].state, 'shotAim');
+test('pressed further apart, as when a string is rolled fast, they are the two blows', () => {
+  for (const apart of [THROW_PRESS_WINDOW + 1, THROW_PRESS_WINDOW + 2]) {
+    for (const [first, second, names] of [[PUNCH, KICK, ['jab', 'midKick']], [KICK, PUNCH, ['lowKick', 'cross']]]) {
+      const match = duel();
+      const [a] = match.fighters;
+      tick(match, first);
+      assert.strictEqual(a.attack.name, names[0]);
+      hold(match, apart - 1);
+      tick(match, second);
+      until(match, () => a.combo.hits === 2);
+      assert.strictEqual(a.attack.name, names[1]);
+    }
+  }
 });
 
-test('inside a combo, with the jab not yet landed, either order of the two is a throw', () => {
+test('the shot button has no part in a throw', () => {
+  const both = duel();
+  tick(both, press({ melee: true, shot: true }));
+  assert.strictEqual(both.fighters[0].attack.name, 'jab');
+  const after = duel();
+  tick(after, press({ shot: true }));
+  tick(after, PUNCH);
+  assert.notStrictEqual(after.fighters[0].state, 'throw');
+});
+
+test('inside a combo, with the first blow not yet landed, either order of the two is a throw', () => {
   for (let apart = 1; apart <= THROW_PRESS_WINDOW; apart++) {
-    for (const [first, second] of [[PUNCH, SHOT], [SHOT, PUNCH]]) {
+    for (const [first, second] of [[PUNCH, KICK], [KICK, PUNCH]]) {
       const match = duel();
       holdHelpless(match);
       const events = [...tick(match, first), ...hold(match, apart - 1)];
       events.push(...tick(match, second), ...hold(match, THROW.startup + 2));
       const what = `${apart} apart, punch ${first.melee ? 'first' : 'second'}`;
-      assert.ok(listTypes(events).includes('grabbed') && !listTypes(events).includes('blasted'), what);
+      assert.ok(listTypes(events).includes('grabbed'), what);
     }
   }
 });
@@ -463,7 +475,7 @@ test('punch first, a throw reaches no further than with both at once', () => {
   for (let apart = 0; apart <= THROW_PRESS_WINDOW; apart++) {
     for (const [reach, isGrabbed] of [[THROW.reach - 0.05, true], [THROW.reach + 0.1, false]]) {
       const match = duel({ gap: MIN_GAP + reach });
-      const events = apart === 0 ? [...tick(match, BOTH)] : [...tick(match, PUNCH), ...hold(match, apart - 1), ...tick(match, SHOT)];
+      const events = apart === 0 ? [...tick(match, BOTH)] : [...tick(match, PUNCH), ...hold(match, apart - 1), ...tick(match, KICK)];
       events.push(...hold(match, THROW.startup + 2));
       assert.strictEqual(listTypes(events).includes('grabbed'), isGrabbed, `${apart} apart at ${reach} m`);
     }
@@ -475,17 +487,6 @@ test('a jab still closes in from as far as it lunges', () => {
   tick(match, PUNCH);
   hold(match, MOVES.jab.startup + MOVES.jab.active);
   assert.strictEqual(match.fighters[1].health, MAX_HEALTH - MOVES.jab.damage);
-});
-
-test('the small shot that is paid back does not fill the bar past full', () => {
-  const match = duel({ gap: RANGE });
-  const [a] = match.fighters;
-  tick(match, press({ shot: true }));
-  tick(match);
-  assert.strictEqual(a.attack.name, 'smallShot');
-  a.energy = MAX_ENERGY;
-  tick(match, PUNCH);
-  assert.deepStrictEqual([a.state, a.energy], ['throw', MAX_ENERGY]);
 });
 
 test('a combo that a broken throw ends is still the last one', () => {
@@ -547,7 +548,7 @@ test('the same pressed within the window breaks out of a throw, and both are kno
 });
 
 test('too late, or with one button only, there is no breaking out', () => {
-  for (const [late, answer] of [[THROW.escapeTicks + 1, BOTH], [2, PUNCH], [2, SHOT]]) {
+  for (const [late, answer] of [[THROW.escapeTicks + 1, BOTH], [2, PUNCH], [2, KICK]]) {
     const match = duel();
     const [, b] = match.fighters;
     grab(match);
@@ -611,14 +612,14 @@ test('a thrower is not left holding one whom something else has sent flying', ()
   assert.deepStrictEqual([a.state, b.health], ['idle', MAX_HEALTH]);
 });
 
-test('a block held after the shot button keeps melee from making a throw', () => {
+test('a block held after the punch keeps the kick from making a throw', () => {
   const match = duel();
-  tick(match, SHOT);
-  tick(match, press({ melee: true, shotHeld: true, block: true }));
-  assert.strictEqual(match.fighters[0].state, 'shotAim');
+  tick(match, PUNCH);
+  tick(match, press({ kick: true, block: true }));
+  assert.strictEqual(match.fighters[0].state, 'attack');
 });
 
-test('with the guard held, melee and shot are the shove or the guard, as before', () => {
+test('with the guard held, melee and kick are the shove or the guard, as before', () => {
   const match = duel();
   tick(match, { ...BOTH, block: true });
   assert.strictEqual(match.fighters[0].state, 'shove');

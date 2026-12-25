@@ -33,14 +33,15 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 | Move towards, away from and round the opponent | `W` `A` `S` `D` or arrows | left stick |
 | Fly up / down | `Space` / `C` | A / B |
 | Dash, chase a launched opponent | `Shift`, or tap a direction twice | RB |
-| Punch and kick; hold to smash | left click or `J` | X |
-| Energy shot; hold for a big one | right click or `K` | Y |
+| Punch; hold to smash | left click or `J` | X |
+| Kick | right click or `K` | Y |
+| Energy shot; hold for a big one | `E` | right stick pressed in (R3) |
 | Charge energy | hold `I` | LT |
 | Block; tap just in time to parry | `L` | LB |
 | Aim a smash: up, down or a side as you let go | `Space`, `C`, `A` or `D` as you release `J` or left click | A, B or left stick sideways as you release X |
-| Point-blank blast: shot once a blow of a combo has landed (20 energy) | `K` or right click | Y |
+| Point-blank blast: shot once a blow of a combo has landed (20 energy) | `E` | R3 |
 | Vanish: tap block with left or right just before a blow (20 energy) | `A` or `D`, and tap `L` | left stick sideways, and tap LB |
-| Throw, or break out of one: punch and shot together, close up | `J` + `K`, or both mouse buttons | X + Y |
+| Throw, or break out of one: punch and kick together, close up | `J` + `K`, or both mouse buttons | X + Y |
 | Personal space: shove while blocking (35 energy) | `L` + `J` or left click | LB + X |
 | Reply all: answer a chase blow (25 energy) | tap `L` as it lands | tap LB as it lands |
 | Overtime: with full energy, keep charging 1 s | hold `I` | hold LT |
@@ -56,7 +57,7 @@ Ways to attack, and to get out of one:
 - **Aimed smash.** Let a smash go holding up to launch them upwards, down to slam them into the ground (they bounce), or left or right to send them sideways. Every one of them can be chased.
 - **Point-blank blast.** As a punch or kick of a combo lands, press shot to end it with a blast, once a combo. It counts towards the combo's damage limit; without the energy the press does nothing.
 - **Vanish.** Timed like a parry, but with left or right held: you reappear at their side and they are open for a moment. Without a direction it is still a parry.
-- **Throw.** It goes through a guard. It misses anyone flying, lying down or out of reach, and a miss leaves you open. Caught, press punch and shot at once to break out.
+- **Throw.** It goes through a guard. It misses anyone flying, lying down or out of reach, and a miss leaves you open. Caught, press punch and kick at once to break out.
 
 Four more things any fighter can do:
 

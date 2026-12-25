@@ -25,7 +25,7 @@ function attack(match, index) {
   const isThrowTurn = Math.floor(match.tick / ATTACK_EVERY) % THROW_TURN === THROW_TURN - 1;
   const isNear = sight.reach <= (isThrowTurn ? THROW.reach : ATTACK_FROM);
   const isNow = isNear && match.tick % ATTACK_EVERY === 0;
-  return { ...IDLE_INPUT, ...(isNear ? {} : headFor(sight)), melee: isNow, shot: isNow && isThrowTurn };
+  return { ...IDLE_INPUT, ...(isNear ? {} : headFor(sight)), melee: isNow, kick: isNow && isThrowTurn };
 }
 
 const MODES = Object.freeze({ stand: () => IDLE_INPUT, block, attack });

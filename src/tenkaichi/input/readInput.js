@@ -142,6 +142,7 @@ function createDoubleTap() {
 // the sim's fields each button fills: held while it is down, fresh on the tick it goes down
 const BUTTONS = Object.freeze([
   { name: 'melee', held: 'meleeHeld', fresh: 'melee' },
+  { name: 'kick', fresh: 'kick' },
   { name: 'shot', held: 'shotHeld', fresh: 'shot' },
   { name: 'charge', held: 'charge' },
   { name: 'block', held: 'block', fresh: 'blockTap' },

@@ -71,7 +71,7 @@ export const SLAM_BOUNCE = perTick(7);    // how fast one slammed into the groun
 // VANISH: how far beside the attacker one comes out, and how long it leaves the attacker open
 export const VANISH = Object.freeze({ gap: 1.4, stun: 24 });
 
-// a throw: melee and shot pressed no more than THROW_PRESS_WINDOW apart, which must stay below the jab's
+// a throw: melee and kick pressed no more than THROW_PRESS_WINDOW apart, which must stay below the first blows'
 // startup. reach: between the two bodies' surfaces. escapeTicks: of the hold, in which it can be broken.
 // follow: ticks after they are thrown before the thrower is free
 export const THROW_PRESS_WINDOW = 3;

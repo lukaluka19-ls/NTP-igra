@@ -109,7 +109,7 @@ function chase({ random }) {
     sight => !STATES[sight.foe.state].flying);
 }
 // the block held, and melee pressed until the ring goes out
-const throwThem = () => plan(14, into => ({ melee: into === 0, shot: into === 0 }));
+const throwThem = () => plan(14, into => ({ melee: into === 0, kick: into === 0 }));
 const blast = () => ({ ...plan(2, into => ({ shot: into === 0 })), isBlast: true });
 const SMASHING = Object.freeze(['smashCharge', 'smash']);
 // the tap of a block that a smash is vanished from: close enough before it lands to count
@@ -493,7 +493,7 @@ function drop(mind) {
 function endure(mind, sight) {
   mind.covers ??= mind.random() < WAKE_BLOCK_SHARE;
   const input = drop(mind);
-  if (isBreakNow(mind, sight)) return { ...input, melee: true, shot: true };
+  if (isBreakNow(mind, sight)) return { ...input, melee: true, kick: true };
   if (isReplyNow(mind, sight)) return { ...input, block: true, blockTap: true };
   return mind.covers && sight.reach <= DANGER_REACH ? { ...input, block: true } : input;
 }
