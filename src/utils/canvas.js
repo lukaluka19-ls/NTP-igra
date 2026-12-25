@@ -87,6 +87,11 @@ export function fillRectWith(b, style, x, y, w, h) {
   b.fillRect(x, y, w, h);
 }
 
+export function roundedPath(b, x, y, w, h, radius) {
+  b.beginPath();
+  b.roundRect(x, y, w, h, radius);
+}
+
 export function fillCircleWith(b, style, x, y, radius) {
   b.fillStyle = style;
   b.beginPath();

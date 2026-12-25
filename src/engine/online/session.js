@@ -1,7 +1,7 @@
 // An online match: the room connection, the lockstep, and the way from one screen to the next.
 
 import { STEP } from '../../constants/game.js';
-import { clamp } from '../../utils/math.js';
+import { clamp, pickRandom } from '../../utils/math.js';
 import { SEL } from '../../state/selectionState.js';
 import { changeScene } from '../../scenes/registry.js';
 import { CHARS } from '../../entities/fighters/roster.js';
@@ -9,7 +9,7 @@ import { showMenu, showInvite, showJoining, showNotice, hidePanel } from '../../
 import { sampleFrame } from '../InputHandler.js';
 import { createHumanController } from '../controllers/humanController.js';
 import { createLockstep } from './lockstep.js';
-import { pickArena } from '../../entities/stage/arenas/registry.js';
+import { pickArena, isArena } from '../../entities/stage/arenas/registry.js';
 import { cleanOutfit } from '../../state/outfitState.js';
 
 export const ROOM_NAME = /^[a-z0-9]{4,16}$/;
@@ -24,6 +24,7 @@ export const online = {
   seat: -1,
   picks: [null, null],                           // roster index per seat
   outfits: [null, null],                         // clothes per seat; drawing only
+  arenas: [null, null],                          // the arena each seat asked for, null for any
   stalled: 0,                                    // steps spent waiting for the other player
   get tick() { return lockstep ? lockstep.tick : 0; },
   leave: () => quitOnline(),
@@ -65,7 +66,7 @@ export function joinRoom(name, { byCode = false } = {}) {
   connection.addEventListener('close', lost);
   connection.addEventListener('error', lost);
   socket = connection;
-  Object.assign(online, { active: true, seat: -1, picks: [null, null], outfits: [null, null], stalled: 0 });
+  Object.assign(online, { active: true, seat: -1, picks: [null, null], outfits: [null, null], arenas: [null, null], stalled: 0 });
   history.replaceState(null, '', '?room=' + name);
 }
 
@@ -92,17 +93,24 @@ function endMatch(reason) {
   showNotice(reason);
 }
 
-export function pickFighter(index, outfit) {
+export function pickFighter(index, outfit, arena) {
   online.picks[online.seat] = index;
   online.outfits[online.seat] = outfit;
-  send({ type: 'pick', fighter: index, outfit });
+  online.arenas[online.seat] = arena;
+  send({ type: 'pick', fighter: index, outfit, arena });
   startWhenBothPicked();
+}
+
+// one of the arenas the players asked for, or any when nobody minds
+function drawArena() {
+  const wanted = online.arenas.filter(isArena);
+  return wanted.length ? pickRandom(wanted) : pickArena();
 }
 
 // seat 0 decides when the match starts, so both games start it the same way
 function startWhenBothPicked() {
   if (online.seat !== 0 || !online.picks.every(isFighter)) return;
-  const start = { type: 'start', picks: [...online.picks], outfits: [...online.outfits], delay, arena: pickArena() };
+  const start = { type: 'start', picks: [...online.picks], outfits: [...online.outfits], delay, arena: drawArena() };
   send(start);
   beginMatch(start);
 }
@@ -154,6 +162,7 @@ function takeSeat({ seat }) {
 function meetOpponent() {
   online.picks = [null, null];
   online.outfits = [null, null];
+  online.arenas = [null, null];
   if (online.seat === 0) send({ type: 'ping', sent: performance.now() });
   hidePanel();
   changeScene('select');
@@ -164,10 +173,11 @@ const RECEIVERS = {
   ready: meetOpponent,
   ping: ({ sent }) => send({ type: 'pong', sent }),
   pong: ({ sent }) => { delay = delayFor(performance.now() - sent); },
-  pick: ({ fighter, outfit }) => {
+  pick: ({ fighter, outfit, arena }) => {
     if (!isFighter(fighter)) return;
     online.picks[1 - online.seat] = fighter;
     online.outfits[1 - online.seat] = cleanOutfit(outfit);
+    online.arenas[1 - online.seat] = arena;
     startWhenBothPicked();
   },
   start: beginMatch,

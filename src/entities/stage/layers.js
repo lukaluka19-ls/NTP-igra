@@ -1,7 +1,8 @@
 // Offscreen layers, rebuilt when the resolution changes.
 
 import { W, H, FLOOR_Y, STAGE_W } from '../../constants/game.js';
-import { SPRITES, makeLayer } from '../../utils/cache.js';
+import { SPRITES, makeLayer, cachedSprite } from '../../utils/cache.js';
+import { paintFloorTiles } from './floorTiles.js';
 import { arenaOf } from './arenas/registry.js';
 import { paintStone, paintTitle } from './paintBackdrops.js';
 import { paintFloorShadow, paintFog, paintVignette, paintFloorEmblem, paintFlame } from './paintFloor.js';
@@ -30,6 +31,25 @@ export function showArena(key) {
   SPRITES.delete('moonless-sky');
   paintArena();
 }
+
+const PICTURE_SCALE = 0.4;
+
+// the middle of an arena as one small picture, for the picker
+export const arenaPicture = key => cachedSprite('arena|' + key, () => makeLayer(W * PICTURE_SCALE, H * PICTURE_SCALE, b => {
+  const arena = arenaOf(key);
+  b.scale(PICTURE_SCALE, PICTURE_SCALE);
+  const paintAt = (x, y, w, h, paint) => {
+    b.save();
+    b.translate(x, y);
+    paint(b, w, h);
+    b.restore();
+  };
+  paintAt(0, 0, W, H, (c, w, h) => arena.sky(c, w, h, 1));
+  paintAt((W - MOUNT_W) / 2, 0, MOUNT_W, H, arena.far);
+  paintAt((W - WALL_W) / 2, 0, WALL_W, H, arena.near);
+  paintAt(0, FLOOR_Y, W, H - FLOOR_Y, arena.floor);
+  if (arena.tile) paintFloorTiles(b, STAGE_W / 2, arena.tile);
+}));
 
 export function buildLayers() {
   SPRITES.clear();
