@@ -31,6 +31,7 @@ public/                    copied into dist/ unchanged
 src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
+  TitleScene.js            the title screen, above both games
   assets/fonts/            Faster One (titles) and Carter One (body), inlined by base.css
   styles/                  main.css imports base.css, help.css, title.css, online.css, touch.css and tenkaichi.css
   classic/                 the 2D game
@@ -42,7 +43,7 @@ src/
     engine/                touch controls, control history, combat, camera
       controllers/         who drives a fighter: a person or the CPU
       online/              session (room and messages), lockstep (ticks)
-    scenes/                Title, Select, Versus, Battle
+    scenes/                Select, Versus, Battle
     entities/
       fighters/            Fighter and its fighter*.js behaviour files, skeleton, rendering, clothes
         signatures/        one file per signature move
@@ -82,7 +83,7 @@ tests/                     harness.js plus tests that drive the built game
 
 Every file is an ES module that imports what it uses.
 
-- **Signatures, fatalities and scenes register themselves.** `index.js` loads those folders with `import.meta.glob`, so a new file there is loaded without being listed anywhere.
+- **Signatures, fatalities and scenes register themselves.** `index.js` loads those folders with `import.meta.glob`, so a new file there is loaded without being listed anywhere. The title screen stands above both games, in no such folder, and `index.js` imports it by name.
 - **Imported variables are read-only.** To reassign one, call a setter in the file that owns it (`setContext`, `setResolution`, `seedRandom`, `countWin`, `typeLetters`).
 - **No import loops.** `tests/architecture.test.js` fails on one. If two files need each other, move the shared part into a third, as `classic/state/roundState.js` does for `combat.js` and `matchState.js`.
 
@@ -129,7 +130,7 @@ The 3D mode draws Microsoft Rocketbox bodies moved by Quaternius clips and clips
 
 ## 3D mode
 
-**Which game the title opens** (`classic/scenes/TitleScene.js`). On a web address, with WebGL2 and a fine pointer, PLAY and TRAINING open the 3D select; from disk, without WebGL2 and where there is only a finger (a phone or tablet, or `?touch`) they open the 2D select, since the 3D fight has no touch controls. A laptop with a touch screen has a fine pointer too and gets 3D. `canPlay3d` (`scenes/canPlay3d.js`) says so for the title and for a `?3d` address alike; `isTouchDevice` only decides the 2D touch controls. PLAY, TRAINING and the switch are real buttons in `#titleButtons`, clear ones over the painted ones, placed from the same boxes (`TB`); A and Start on a gamepad press PLAY. Enter and Space on a focused button are left to it, and every other key still reaches the game (`ACTIVATION_KEYS` in `InputHandler.js`). The switch's state is in `#titleEditionState`, which describes it and is announced when it changes. Where both can run, 2D CLASSIC (key 2) turns the two buttons to the 2D game, and reads 3D GAME to turn them back; the choice lasts as long as the page. Online play is always 2D: the room starts its own scenes. `tests/tenkaichi-routing.test.js` covers each case.
+**Which game the title opens** (`TitleScene.js`). On a web address, with WebGL2 and a fine pointer, PLAY and TRAINING open the 3D select; from disk, without WebGL2 and where there is only a finger (a phone or tablet, or `?touch`) they open the 2D select, since the 3D fight has no touch controls. A laptop with a touch screen has a fine pointer too and gets 3D. `canPlay3d` (`scenes/canPlay3d.js`) says so for the title and for a `?3d` address alike; `isTouchDevice` only decides the 2D touch controls. PLAY, TRAINING and the switch are real buttons in `#titleButtons`, clear ones over the painted ones, placed from the same boxes (`TB`); A and Start on a gamepad press PLAY. Enter and Space on a focused button are left to it, and every other key still reaches the game (`ACTIVATION_KEYS` in `InputHandler.js`). The switch's state is in `#titleEditionState`, which describes it and is announced when it changes. Where both can run, 2D CLASSIC (key 2) turns the two buttons to the 2D game, and reads 3D GAME to turn them back; the choice lasts as long as the page. Online play is always 2D: the room starts its own scenes. `tests/tenkaichi-routing.test.js` covers each case.
 
 A `?3d` address opens the fighter select directly. `?3d=<fighter key>` picks who you are and goes straight into the fight against rajs, and so does `&bench` (djox unless named). A device that cannot play 3D (see above) gets the 2D game, and a 3D address joins no online room. An `&arena=` that is not known is ignored. You fight the computer in the arena chosen on the select, among its cover; the river unless another was chosen, and `&arena=river`, `rooftop` or `random` in a `?3d` address chooses too; `&training` in the address, or the box on the pause screen, turns it into training. Choose fighters on either screen goes back to the select, training or not. Quit on the pause screen, Title on the end screen and Escape on the select return to the title; so does Escape or the gamepad's Back while there is no fight to pause (loading, an error, the benchmark's report).
 

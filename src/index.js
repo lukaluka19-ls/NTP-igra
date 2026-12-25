@@ -17,6 +17,7 @@ import.meta.glob([
   './classic/scenes/*.js',
   './tenkaichi/scenes/*.js',
 ], { eager: true });
+import './TitleScene.js';   // registers itself too
 import { canPlay3d } from './tenkaichi/scenes/canPlay3d.js';
 import { openAddress3d } from './tenkaichi/scenes/select3d.js';
 import { state3d } from './tenkaichi/state3d.js';
