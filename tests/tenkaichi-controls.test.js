@@ -76,8 +76,8 @@ const BUTTONS = [
   { key: 'KeyJ', pad: 2, down: ['melee', 'meleeHeld'], held: ['meleeHeld'] },
   { key: 'Mouse2', pad: 3, down: ['shot', 'shotHeld'], held: ['shotHeld'] },
   { key: 'KeyK', pad: 3, down: ['shot', 'shotHeld'], held: ['shotHeld'] },
-  { key: 'KeyE', pad: 6, down: ['charge'], held: ['charge'] },
-  { key: 'KeyF', pad: 4, down: ['block', 'blockTap'], held: ['block'] },
+  { key: 'KeyI', pad: 6, down: ['charge'], held: ['charge'] },
+  { key: 'KeyL', pad: 4, down: ['block', 'blockTap'], held: ['block'] },
   { key: 'KeyH', pad: 12, down: ['heal'], held: [] },
   { key: 'ShiftLeft', pad: 5, down: ['dash', 'dashTap'], held: ['dash'] },
 ];
@@ -109,7 +109,7 @@ test('a pad button already down when the fight starts is held, not freshly press
 
 test('a press let go again before the tick still counts', () => {
   const read = createInputReader();
-  assert.deepStrictEqual(listOn(read({}, hold('KeyF', 'KeyJ'), null)), ['blockTap', 'melee']);
+  assert.deepStrictEqual(listOn(read({}, hold('KeyL', 'KeyJ'), null)), ['blockTap', 'melee']);
 });
 
 test('a double tap is a fresh dash on the second tap only', () => {

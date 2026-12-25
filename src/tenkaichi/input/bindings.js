@@ -13,8 +13,8 @@
 export const KEYS = Object.freeze({
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   up: ['Space'], down: ['KeyC'], dash: ['ShiftLeft', 'ShiftRight'],
-  melee: ['Mouse0', 'KeyJ'], shot: ['Mouse2', 'KeyK'], charge: ['KeyE'], block: ['KeyF'], heal: ['KeyH'],
-  signature: ['KeyQ'], super: ['KeyR'],
+  melee: ['Mouse0', 'KeyJ'], shot: ['Mouse2', 'KeyK'], charge: ['KeyI'], block: ['KeyL'], heal: ['KeyH'],
+  signature: ['KeyU'], super: ['KeyO'],
   pause: ['KeyP', 'Escape'],
 });
 

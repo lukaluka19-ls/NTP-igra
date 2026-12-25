@@ -69,7 +69,7 @@ const ARROW_ROOM = Object.freeze({ across: 110, upright: 62 });    // about the 
 const WIN_LINE_AFTER = 90;    // ticks after the result, when the camera is nearly in
 const REPLAY_WORDS = 'Replay of the ending, at half speed. Press any button to skip.';
 const TRAINING_TIPS = Object.freeze([
-  'F+J shove · hold E overtime', 'Tap F to reply to a chase', 'J+K throw · A or D+tap F vanish',
+  'L+J shove · hold I overtime', 'Tap L to reply to a chase', 'J+K throw · A or D+tap L vanish',
 ]);
 
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);

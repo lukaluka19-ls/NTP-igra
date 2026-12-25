@@ -244,7 +244,7 @@ Every fighter has these four; none has a binding of its own. Their numbers are i
 
 ### 3D abilities
 
-Every fighter's `signature` and `superAbility` keys from `config/characters.js` mean something here too. `createMatch` is given them (`abilities`, one `{ signature, super }` per fighter, from `listAbilities` in `scenes/flight.js`), because `sim/` cannot read the roster. A signature costs half the energy (Q, or RT) and does 10 in all, a super costs all of it (R, or LT and RT) and does 20 (`ENERGY_COSTS`, `ABILITY_DAMAGE`). A key with no files of its own gets the stand-in of its slot (`standIn.rules.js`, `standIn.look.js`): one shot.
+Every fighter's `signature` and `superAbility` keys from `config/characters.js` mean something here too. `createMatch` is given them (`abilities`, one `{ signature, super }` per fighter, from `listAbilities` in `scenes/flight.js`), because `sim/` cannot read the roster. A signature costs half the energy (U, or RT) and does 10 in all, a super costs all of it (O, or LT and RT) and does 20 (`ENERGY_COSTS`, `ABILITY_DAMAGE`). A key with no files of its own gets the stand-in of its slot (`standIn.rules.js`, `standIn.look.js`): one shot.
 
 Each ability is two files in `abilities/`, listed by key in two static tables:
 

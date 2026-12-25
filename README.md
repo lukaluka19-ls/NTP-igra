@@ -35,18 +35,18 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 | Dash, chase a launched opponent | `Shift`, or tap a direction twice | RB |
 | Punch and kick; hold to smash | left click or `J` | X |
 | Energy shot; hold for a big one | right click or `K` | Y |
-| Charge energy | hold `E` | LT |
-| Block; tap just in time to parry | `F` | LB |
+| Charge energy | hold `I` | LT |
+| Block; tap just in time to parry | `L` | LB |
 | Aim a smash: up, down or a side as you let go | `Space`, `C`, `A` or `D` as you release `J` or left click | A, B or left stick sideways as you release X |
 | Point-blank blast: shot once a blow of a combo has landed (20 energy) | `K` or right click | Y |
-| Vanish: tap block with left or right just before a blow (20 energy) | `A` or `D`, and tap `F` | left stick sideways, and tap LB |
+| Vanish: tap block with left or right just before a blow (20 energy) | `A` or `D`, and tap `L` | left stick sideways, and tap LB |
 | Throw, or break out of one: punch and shot together, close up | `J` + `K`, or both mouse buttons | X + Y |
-| Personal space: shove while blocking (35 energy) | `F` + `J` or left click | LB + X |
-| Reply all: answer a chase blow (25 energy) | tap `F` as it lands | tap LB as it lands |
-| Overtime: with full energy, keep charging 1 s | hold `E` | hold LT |
+| Personal space: shove while blocking (35 energy) | `L` + `J` or left click | LB + X |
+| Reply all: answer a chase blow (25 energy) | tap `L` as it lands | tap LB as it lands |
+| Overtime: with full energy, keep charging 1 s | hold `I` | hold LT |
 | Clash, when two big shots meet: press more than they do | `J` or left click | X |
-| Signature move (half the energy) | `Q` | RT |
-| Super (full energy) | `R` | LT and RT |
+| Signature move (half the energy) | `U` | RT |
+| Super (full energy) | `O` | LT and RT |
 | Corba: heal once a match | `H` | D-pad up |
 | Pause, with the controls | `P` or `Esc` | Start or Back |
 | Music on or off | `M` | |

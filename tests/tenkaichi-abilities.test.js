@@ -835,12 +835,12 @@ test('a signature can be started out of charging', () => {
   assert.strictEqual(match.fighters[0].state, 'signature');
 });
 
-test('Q and R ask for them, and on a gamepad RT does, with LT for the super', () => {
+test('U and O ask for them, and on a gamepad RT does, with LT for the super', () => {
   const read = createInputReader();
   const pad = (...down) => ({ index: 0, axes: [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: down.includes(i) })) });
   const asked = ({ signature, super: full }) => [signature, full];
-  assert.deepStrictEqual(asked(read({ KeyQ: true }, { KeyQ: true }, null)), [true, false]);
-  assert.deepStrictEqual(asked(read({ KeyR: true }, { KeyR: true }, null)), [false, true]);
+  assert.deepStrictEqual(asked(read({ KeyU: true }, { KeyU: true }, null)), [true, false]);
+  assert.deepStrictEqual(asked(read({ KeyO: true }, { KeyO: true }, null)), [false, true]);
   read({}, {}, pad());
   assert.deepStrictEqual(asked(read({}, {}, pad(7))), [true, false]);
   read({}, {}, pad(6));
