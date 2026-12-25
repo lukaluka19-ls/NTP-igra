@@ -654,7 +654,7 @@ test('events last one tick and say who they happened to, and where', () => {
   const match = duel();
   tick(match, PRESS);
   const events = hold(match, MOVES.jab.startup);
-  assert.deepStrictEqual(events, [{ type: 'hit', fighter: 1, pos: { x: 0, y: BODY_HEIGHT / 2, z: TOUCH } }]);
+  assert.deepStrictEqual(events, [{ type: 'hit', fighter: 1, pos: { x: 0, y: BODY_HEIGHT / 2, z: TOUCH }, isCounter: false }]);
   assert.deepStrictEqual(tick(match), []);
 });
 

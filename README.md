@@ -45,6 +45,8 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 
 A match lasts three minutes, or until someone runs out of health. The pause and end screens offer **Choose fighters** again.
 
+The two trade a line as they step up, and the winner has one too. The end screen's **Watch the ending** shows the last few seconds again at half speed. Any button skips the entrance and the replay.
+
 In training there is no clock and nobody drops; health and energy refill. The pause screen picks what the dummy does (stands, blocks, attacks or fights back), and its box turns training on or off.
 
 ### Fighters in 3D

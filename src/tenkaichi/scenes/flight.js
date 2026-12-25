@@ -1,18 +1,19 @@
 // The flight the 3D scene shows: who is in it, the match, who plays the opponent, whether it is still
-// in its entrance, paused or over, and what has happened since it was last drawn.
+// in its entrance, paused or over, its ending being seen again, and what has happened since it was last drawn.
 
 import { createCpu } from '../sim/cpu.js';
 import { createDummy } from '../sim/dummy.js';
-import { createMatch, step } from '../sim/match.js';
-import { scatterRocks } from '../sim/rocks.js';
+import { step } from '../sim/match.js';
 import { MAX_HEALTH } from '../sim/tuning.js';
 import { createCueQueue } from './cues.js';
+import { advanceReplay, createReplay, createSeededMatch, createTape, isReplayOver, recordTape } from './replay.js';
+import { pickTalk } from './talk.js';
 
 const DEFAULT_PLAYER = 'djox', OPPONENT = 'rajs';
 const SEED = 1;
 export const END_TICKS = 150;    // after the result, so the last blow is seen, the end screen comes up
-export const INTRO_TICKS = 120;  // the entrance, before the first match of a flight moves
-const ENTRANTS = Object.freeze([1, 0]);    // the opponent steps up first, then you
+export const INTRO_TICKS = 300;  // the entrance, before the first match of a flight moves: time to read a line each
+const ENTRANTS = Object.freeze([1, 0]);    // the opponent steps up first, then you, unless your line opens the talk
 
 // asked: the keys [you, opponent], each of which may be missing or unknown. roster: who can be played
 export function pickFighters([player, opponent], roster) {
@@ -25,8 +26,8 @@ export const listAbilities = characters => characters.map(({ signature, superAbi
 
 // a match and the computer that plays in it, both from the same new seed
 function startMatch(keys, seed, isTraining, abilities) {
-  const match = createMatch({ keys, seed, isTraining, abilities, arena: { rocks: scatterRocks(seed) } });
-  return { match, rival: createDummy(createCpu(seed)) };
+  const match = createSeededMatch({ keys, abilities, isTraining }, seed);
+  return { match, rival: createDummy(createCpu(seed)), tape: createTape(seed), replay: null };
 }
 
 // pickSeed: called once for every match
@@ -45,15 +46,37 @@ export function createFlight(keys, pickSeed = () => SEED, { isTraining = false, 
 export function openFlight(keys, pickSeed, { isTraining, isBench, abilities }) {
   const flight = createFlight(keys, pickSeed, { isTraining, abilities });
   flight.introTicks = isBench ? 0 : INTRO_TICKS;
+  flight.talk = pickTalk(keys, flight.tape.seed);
   return flight;
 }
 
-// whose turn it is in the entrance and how far through it, from 0 towards 1; null once it is over
-export function readEntrance({ introTicks }) {
+// whose turn it is in the entrance, how far through it, from 0 towards 1, and what they say, if
+// anything; null once it is over
+export function readEntrance({ introTicks, talk = [] }) {
   if (introTicks === 0) return null;
-  const turnTicks = INTRO_TICKS / ENTRANTS.length;
+  const entrants = talk.length === ENTRANTS.length ? talk.map(line => line.side) : ENTRANTS;
+  const turnTicks = INTRO_TICKS / entrants.length;
   const passed = INTRO_TICKS - introTicks;
-  return { index: ENTRANTS[Math.floor(passed / turnTicks)], share: (passed % turnTicks) / turnTicks };
+  const turn = Math.floor(passed / turnTicks);
+  return { index: entrants[turn], share: (passed % turnTicks) / turnTicks, line: talk[turn] ?? null };
+}
+
+// the ending of the match just played, to be seen again
+export function watchEnding(flight) {
+  flight.replay = createReplay(flight, flight.tape, flight.tick);
+}
+
+// back to the match as it ended, whose views are to begin afresh
+function endReplay(flight) {
+  flight.tick = flight.replay.tick;
+  flight.replay = null;
+  flight.cues.refresh();
+}
+
+// a tick of the replay, which a press ends
+function passReplay(flight, isSkipAsked) {
+  advanceReplay(flight.replay);
+  if (isSkipAsked || isReplayOver(flight.replay)) endReplay(flight);
 }
 
 export const hasEnded = flight => flight.overTicks >= END_TICKS;
@@ -81,10 +104,14 @@ const askRival = ({ match, rival, dummy }) => rival(match, 1, match.isTraining ?
 // the reader is asked on every tick, also on one where the flight stands still, so that what went
 // down meanwhile is not taken for new when it moves on
 // rivalInput: what the benchmark's script asks of the opponent; isSkipAsked: a button that skips the
-// entrance went down
+// entrance or the replay went down
 export function pilotFlight(flight, readInput, isStalled, { rivalInput, isSkipAsked = false } = {}) {
   const input = readInput();
   if (isStalled) return;
+  if (flight.replay) {
+    passReplay(flight, isSkipAsked);
+    return;
+  }
   advanceFlight(flight, input, rivalInput);
   // after the tick, so that the press that skips is not one of the match's
   if (isSkipAsked) skipEntrance(flight);
@@ -107,7 +134,9 @@ export function advanceFlight(flight, playerInput, rivalInput) {
     passEntrance(flight);
     return;
   }
-  step(flight.match, [playerInput, rivalInput ?? askRival(flight)]);
+  const inputs = [playerInput, rivalInput ?? askRival(flight)];
+  recordTape(flight.tape, flight.match, inputs);
+  step(flight.match, inputs);
   flight.tick++;
   flight.cues.collect(flight.match);
   if (flight.match.result) flight.overTicks++;

@@ -2,8 +2,8 @@
 
 import { IDLE_INPUT } from '../sim/input.js';
 import {
-  DOUBLE_TAP_TICKS, GRID_BUTTONS, KEPT_KEYS, KEYS, MENU_BUTTONS, MENU_STICK_PUSH, PAD_BUTTONS, STICK_DEAD_ZONE,
-  SYSTEM_KEYS, TAP_DIRECTIONS, TITLE_BUTTONS,
+  DOUBLE_TAP_TICKS, GRID_BUTTONS, KEPT_KEYS, KEYS, MENU_BUTTONS, MENU_STICK_PUSH, PAD_BUTTONS, REPLAY_KEPT_KEYS,
+  STICK_DEAD_ZONE, SYSTEM_KEYS, TAP_DIRECTIONS, TITLE_BUTTONS,
 } from './bindings.js';
 
 const isAnyOn = (codes, state) => codes.some(code => state[code]);
@@ -22,18 +22,21 @@ export const wantsToLeave = pad => isDown(pad, PAD_BUTTONS.leave);
 export const wantsToPause = pressed => isAnyOn(KEYS.pause, pressed);
 
 // any key or mouse button that went down, but those kept for something else
-const isSkipCode = code => !KEPT_KEYS.includes(code) && !SYSTEM_KEYS.test(code);
-export const hasSkipPress = pressed => Object.keys(pressed).some(code => pressed[code] && isSkipCode(code));
+const hasPressBut = (pressed, kept) =>
+  Object.keys(pressed).some(code => pressed[code] && !kept.includes(code) && !SYSTEM_KEYS.test(code));
+export const hasSkipPress = pressed => hasPressBut(pressed, KEPT_KEYS);
+export const hasReplaySkipPress = pressed => hasPressBut(pressed, REPLAY_KEPT_KEYS);
 
-// the numbers of the buttons held that skip: any but those that pause
-const listSkipButtons = pad =>
-  pad.buttons.flatMap((button, i) => (button.pressed && !PAD_BUTTONS.pause.includes(i) ? [i] : []));
+// the numbers of the buttons held, but those kept for something else
+const listButtonsBut = (pad, kept) =>
+  pad.buttons.flatMap((button, i) => (button.pressed && !kept.includes(i) ? [i] : []));
 
-// true on the tick such a button goes down, whatever else is held or rests pressed. Ask once per tick.
-export function createSkipPress() {
+// true on the tick a button goes down that is not kept, whatever else is held or rests pressed.
+// kept: by default those that pause. Ask once per tick.
+export function createSkipPress(kept = PAD_BUTTONS.pause) {
   let before = null;      // { index, held } of the pad asked about last
   return function isSkipPress(pad) {
-    const now = pad ? { index: pad.index, held: listSkipButtons(pad) } : null;
+    const now = pad ? { index: pad.index, held: listButtonsBut(pad, kept) } : null;
     const isSamePad = Boolean(now) && before?.index === now.index;
     const isFresh = isSamePad && now.held.some(button => !before.held.includes(button));
     before = now;

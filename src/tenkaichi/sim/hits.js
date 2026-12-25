@@ -203,6 +203,9 @@ function affect(match, blow) {
 // one who spins goes on through everything; one braced, through what neither throws nor dazes
 const goesThrough = ({ ability }, move) => Boolean(ability?.spins || (ability?.braces && !move.launch && !move.daze));
 
+// a graze stops nothing, so it counters nothing
+const isCounter = (defender, move) => Boolean(STATES[defender.state].attacks) && !move.graze;
+
 const isComboed = (attacker, defender) => Boolean(STATES[defender.state].helpless) && attacker.combo.hits > 0;
 
 // what the combo under way has left to take, what still drains included
@@ -234,7 +237,7 @@ function wound(match, blow) {
   attacker.combo.damage += damage;
   // a move that only staggers is a strong opening, so no chase may stretch the combo it begins
   if (move.isAbility && !move.launch) attacker.chases = MAX_CHASES;
-  report(match, 'hit', defender);
+  report(match, 'hit', defender, { isCounter: isCounter(defender, move) });
   if (defender.health <= 0) {
     knockOut(match, blow);
     return;

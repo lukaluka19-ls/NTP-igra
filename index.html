@@ -14,6 +14,7 @@
   <canvas id="game" width="1280" height="720"></canvas>
   <canvas id="view3d" width="1280" height="720" role="img" aria-label="3D fight" hidden></canvas>
   <canvas id="hud3d" width="1280" height="720" aria-hidden="true" hidden></canvas>
+  <p id="say3d" class="spoken3d" role="status"></p>
   <div id="load3d" hidden>
     <p id="load3dStatus" role="status" tabindex="-1"></p>
     <p id="load3dError" role="alert"></p>
@@ -132,11 +133,13 @@
     </tbody>
   </table>
 </dialog>
-<dialog id="end3d" class="menu3d" aria-labelledby="end3dHeading" aria-describedby="end3dDetail">
+<dialog id="end3d" class="menu3d" aria-labelledby="end3dHeading" aria-describedby="end3dDetail end3dLine">
   <h2 id="end3dHeading"></h2>
   <p id="end3dDetail"></p>
+  <p id="end3dLine" class="spoken3d" lang="sr-Latn"></p>
   <div class="choices">
     <button id="end3dRematch" type="button">Rematch</button>
+    <button id="end3dWatch" type="button">Watch the ending</button>
     <button id="end3dSelect" type="button">Choose fighters</button>
     <button id="end3dQuit" type="button">Title</button>
   </div>

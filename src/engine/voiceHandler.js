@@ -36,10 +36,10 @@ function speakerFor(lang) {
   return (SIMILAR[code] || [code]).map(near => voices.find(voice => voice.lang.startsWith(near))).find(Boolean);
 }
 
+const canSpeak = text => Boolean(settings.voice && window.speechSynthesis && text);
+
 // lang, e.g. 'de-DE', picks a matching voice when the computer has one, otherwise the usual voice reads it
-export function say(text, rate = 0.85, pitch = 0.3, lang) {
-  if (!settings.voice || !window.speechSynthesis || !text) return;
-  speechSynthesis.cancel();
+function createUtterance(text, rate, pitch, lang) {
   const utterance = new SpeechSynthesisUtterance(text);
   const speaker = (lang && speakerFor(lang)) || VOICE;
   if (lang) utterance.lang = speaker?.lang || lang;
@@ -47,7 +47,18 @@ export function say(text, rate = 0.85, pitch = 0.3, lang) {
   utterance.rate = rate;
   utterance.pitch = pitch;
   utterance.volume = 1;
-  speechSynthesis.speak(utterance);
+  return utterance;
+}
+
+export function say(text, rate = 0.85, pitch = 0.3, lang) {
+  if (!canSpeak(text)) return;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(createUtterance(text, rate, pitch, lang));
+}
+
+// after whatever is being said, without cutting it off
+export function sayNext(text, rate = 0.85, pitch = 0.3, lang) {
+  if (canSpeak(text)) speechSynthesis.speak(createUtterance(text, rate, pitch, lang));
 }
 
 // play the voice file for `key` if there is one, otherwise speak `text` (if given)

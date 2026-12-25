@@ -47,7 +47,9 @@ function openScreens({ blocked = false } = {}) {
     dialog: make(), resume: make(), restart: make(), select: make(), quit: make(),
     training, dummy: make(), modes: ['stand', 'block', 'attack', 'fight'].map(makeMode),
   };
-  const end = { dialog: make(), heading: make(), detail: make(), rematch: make(), select: make(), quit: make() };
+  const end = {
+    dialog: make(), heading: make(), detail: make(), line: make(), rematch: make(), watch: make(), select: make(), quit: make(),
+  };
   const heard = { quits: 0, choices: 0, music: 0, usedUp: 0, winners: [] };
   const screens = createMatchScreens({ pause, end }, {
     quit: () => heard.quits++,
@@ -312,9 +314,27 @@ test('a gamepad goes from Rematch to Choose fighters on the end screen and press
   knockOut(game);
   waitOutQuiet(game);
   tapPad(BUTTON.down);
+  tapPad(BUTTON.down);
   assert.strictEqual(page.focused, end.select);
   tapPad(BUTTON.a);
   assert.deepStrictEqual([heard.choices, heard.quits], [1, 0]);
+});
+
+test('watching the ending puts the end screen away until it is over, then brings it back where it was left', () => {
+  const game = openScreens();
+  const { flight, page, end, heard, tick } = game;
+  knockOut(game);
+  waitOutQuiet(game);
+  const { match } = flight;
+  end.watch.click();
+  assert.deepStrictEqual([end.dialog.open, Boolean(flight.replay)], [false, true]);
+  tick({ KeyP: true });
+  assert.strictEqual(flight.paused, false);
+  flight.replay = null;
+  tick();
+  assert.deepStrictEqual([end.dialog.open, flight.match], [true, match]);
+  assert.strictEqual(page.focused, end.watch);
+  assert.deepStrictEqual(heard.winners, [0]);
 });
 
 test('the end screen says who won and how', () => {

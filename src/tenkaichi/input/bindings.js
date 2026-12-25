@@ -24,6 +24,8 @@ export const TITLE_BUTTONS = Object.freeze({ play: [0, 9] });
 export const MENU_BUTTONS = Object.freeze({ confirm: [0], previous: [12, 14], next: [13, 15] });
 // keys that do not skip the entrance, having a use of their own; of a gamepad it is the pause buttons
 export const KEPT_KEYS = Object.freeze([...KEYS.pause, 'KeyM']);
+// the replay of an ending, with nothing to pause, is skipped by those too
+export const REPLAY_KEPT_KEYS = Object.freeze(['KeyM']);
 // nor do those of the browser and the system: Alt, Ctrl, Meta, Tab, the F-keys and the media keys
 export const SYSTEM_KEYS = /^((Alt|Control|Meta|OS)(Left|Right)|Tab|F\d+|(Audio)?Volume\w+|(Media|Browser|Launch)\w+)$/;
 // on the select screen: A picks, B steps back, Y changes the arena, Back leaves, and the D-pad moves

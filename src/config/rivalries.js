@@ -149,3 +149,25 @@ export const TAUNTS = {
     answers: ['Sad će sve da klizi na tvoju stranu.', 'Pazi na sto. Ume da poleti.'],
   },
 };
+
+// WINS     : what the winner of a 3D fight says, by name.
+export const WINS = {
+  zebi: ['Ustaj polako. Ja ću da sednem.'],
+  slavko: ['Sledeća partija stonog je na tvoj račun.'],
+  djox: ['Odmori dva minuta, pa druga serija.'],
+  gari: ['Pravo u rašlje. Golman nema šta da traži.'],
+  luka: ['Ishod je bio u promptu od početka.'],
+  saki: ['Ovo ide u udžbenike. Poglavlje: tvoj pad.'],
+  dragan: ['Ova runda je na tebi. Duplo.'],
+  ludaja: ['Od tebe ispade dobra čorba.'],
+  zoki: ['Korner, glava, gol. Ništa lakše.'],
+  kosmajac: ['Znam šta misliš: revanš. Ne pomaže.'],
+  kare: ['Tri nula. Sudija nema primedbe.'],
+  mare: ['Ostani dole. Pod ti lepo stoji.'],
+  kumara: ['Tigar je sit, slon aplaudira.'],
+  neven: ['Tiket zatvoren. Rešenje: ti na podu.'],
+  mirta: ['Gotovo pre isteka vremena. Kao i uvek.'],
+  kofi: ['Bis ne sviram. Jednom je dovoljno.'],
+  rajs: ['Arena se vraća na mesto. Ti ostaješ dole.'],
+  vladimir: ['Poraz je upisan. Račun stiže mejlom.'],
+};

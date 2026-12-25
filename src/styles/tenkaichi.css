@@ -54,6 +54,17 @@
   outline-offset: 3px;
 }
 
+/* heard by a screen reader, seen as a speech bubble on the canvas */
+.spoken3d {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .menu3d {
   box-sizing: border-box;
   width: min(640px, 94vw);
@@ -69,9 +80,9 @@
 
 .menu3d::backdrop { background: rgba(0,0,0,.7); }
 
-/* low down and narrow, so that the winner stays in view */
+/* low down, and wide enough for its buttons to take one row, so that the winner stays in view */
 #end3d {
-  width: min(680px, 94vw);
+  width: min(960px, 94vw);
   margin-bottom: 6vh;
 }
 
@@ -298,6 +309,8 @@
   .menu3d p { margin: 6px 0; }
   .menu3d button { min-width: 110px; min-height: 36px; font-size: 18px; }
   .menu3d table { margin-top: 8px; font-size: 12px; }
+  #end3d .choices { gap: 9px; }
+  #end3d button { min-width: 0; padding-inline: 8px; font-size: 14px; letter-spacing: 0; }
 }
 
 /* the display rules here and in base.css would otherwise beat the hidden attribute */

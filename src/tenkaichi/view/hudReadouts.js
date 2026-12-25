@@ -37,16 +37,18 @@ export function listBadges(fighter) {
   ].filter(Boolean);
 }
 
+const roundTenth = value => Math.round(value * 10) / 10;
+
 // The sim forgets a combo as soon as the other one has control again. Here it stays a moment longer.
 export function createComboBoard() {
   let sides = [];
-  const note = ({ combo: { hits } }, i, ticks) => {
-    const last = sides[i] ?? { hits: 0, left: 0 };
-    sides[i] = hits >= 2 ? { hits, left: COMBO_LINGER } : { hits: last.hits, left: last.left - ticks };
-    return sides[i].left > 0 ? sides[i].hits : null;
+  const note = ({ combo: { hits, damage } }, i, ticks) => {
+    const last = sides[i] ?? { left: 0 };
+    sides[i] = hits >= 2 ? { hits, damage: roundTenth(damage), left: COMBO_LINGER } : { ...last, left: last.left - ticks };
+    return sides[i].left > 0 ? { hits: sides[i].hits, damage: sides[i].damage } : null;
   };
 
-  // the hits to show for each fighter, or null; ticks: since the last call
+  // { hits, damage } to show for each fighter, or null; ticks: since the last call
   const show = (fighters, ticks) => fighters.map((fighter, i) => note(fighter, i, ticks));
   const clear = () => { sides = []; };
   return { show, clear };
@@ -107,8 +109,6 @@ export function createFlashBoard(findColour) {
 }
 
 const DUMMY_WORDS = Object.freeze({ stand: 'stands', block: 'blocks', attack: 'attacks', fight: 'fights back' });
-
-const roundTenth = value => Math.round(value * 10) / 10;
 
 // The training read-out, line by line: what the dummy does, the last combo on it and the most damage
 // one has done. A combo stays here until the next one begins.

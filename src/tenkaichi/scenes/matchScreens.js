@@ -1,8 +1,10 @@
 // The pause and end screens of the 3D match: two modal dialogs, worked by mouse, keyboard and
-// gamepad. Which one is up follows from the flight: over, paused or neither.
+// gamepad. Which one is up follows from the flight: over, paused or neither, as while its ending is
+// seen again.
 
 import { createMenuReader, wantsToPause } from '../input/readInput.js';
-import { hasEnded, restartFlight, switchTraining } from './flight.js';
+import { hasEnded, restartFlight, switchTraining, watchEnding } from './flight.js';
+import { pickWinLine } from './talk.js';
 
 const PRESSING_KEYS = Object.freeze(['Space', 'Enter', 'NumpadEnter']);    // those that press a button
 const QUIET_TICKS = 18;    // for this long the end screen does not take presses: they may be meant for the fight
@@ -15,10 +17,10 @@ export function describeResult({ winner, by }, names) {
 }
 
 // elements: pause { dialog, resume, restart, select, quit, training, dummy, modes } and
-// end { dialog, heading, detail, rematch, select, quit }. training is a checkbox, dummy the group that
+// end { dialog, heading, detail, line, rematch, watch, select, quit }. training is a checkbox, dummy the group that
 // holds the radio buttons in modes.
 // actions: quit(), chooseFighters(), toggleMusic(), useUpKeys() for the keys that closed a screen, and
-// announce(winner), the index of who won or null
+// announce(winner, line), the index of who won or null and what they say, or null
 export function createMatchScreens(elements, actions) {
   const readPad = createMenuReader();
   let flight = null, names = [], isBlocked = true, shown = null, announced = null;
@@ -28,11 +30,12 @@ export function createMatchScreens(elements, actions) {
     resume: resumeButton, restart: restartButton, select: selectButton, quit: quitButton, training, dummy, modes,
   } = elements.pause;
   const pauseControls = [resumeButton, restartButton, selectButton, quitButton, training, ...modes];
-  const endControls = [elements.end.rematch, elements.end.select, elements.end.quit];
+  const endControls = [elements.end.rematch, elements.end.watch, elements.end.select, elements.end.quit];
 
-  // controls: all there are; listControls: those on screen now, which a gamepad goes through
+  // controls: all there are; listControls: those on screen now, which a gamepad goes through;
+  // entry: the one focused as the screen comes up
   const createScreen = (dialog, controls, listControls, cancel, fill) =>
-    ({ dialog, controls, listControls, cancel, fill, focused: 0 });
+    ({ dialog, controls, listControls, cancel, fill, focused: 0, entry: 0 });
   const pauseScreen = createScreen(elements.pause.dialog, pauseControls,
     () => (flight.match.isTraining ? pauseControls : pauseControls.filter(control => !modes.includes(control))),
     resume, fillPause);
@@ -50,12 +53,14 @@ export function createMatchScreens(elements, actions) {
     const { title, detail } = describeResult(match.result, names);
     elements.end.heading.textContent = title;
     elements.end.detail.textContent = detail;
-    if (announced !== match) actions.announce(match.result.winner);
+    const line = pickWinLine(flight.keys, match.result.winner, flight.tape.seed);
+    elements.end.line.textContent = line ? `${names[line.side]}: ${line.text}` : '';
+    if (announced !== match) actions.announce(match.result.winner, line);
     announced = match;
   }
 
   function pickScreen() {
-    if (!flight || isBlocked) return null;
+    if (!flight || isBlocked || flight.replay) return null;
     if (hasEnded(flight)) return endScreen;
     return flight.paused ? pauseScreen : null;
   }
@@ -75,7 +80,7 @@ export function createMatchScreens(elements, actions) {
     if (!shown) return;
     shown.fill();             // before it opens, so that a screen reader hears it
     shown.dialog.showModal();
-    focusControl(shown, 0);
+    focusControl(shown, shown.entry);
   }
 
   // a finished match has nothing to pause
@@ -91,7 +96,16 @@ export function createMatchScreens(elements, actions) {
     show();
   }
 
+  // the end screen comes back with the focus where it was left
+  function watch() {
+    endScreen.entry = endControls.indexOf(elements.end.watch);
+    watchEnding(flight);
+    actions.useUpKeys();
+    show();
+  }
+
   function restart() {
+    endScreen.entry = 0;
     restartFlight(flight);
     actions.useUpKeys();
     show();
@@ -168,6 +182,7 @@ export function createMatchScreens(elements, actions) {
   function open(nextFlight, nextNames) {
     close();
     flight = nextFlight;
+    endScreen.entry = 0;
     names = nextNames;
     isBlocked = true;
   }
@@ -184,6 +199,7 @@ export function createMatchScreens(elements, actions) {
   elements.pause.select.addEventListener('click', actions.chooseFighters);
   elements.pause.quit.addEventListener('click', actions.quit);
   elements.end.rematch.addEventListener('click', unlessStrayClick(restart));
+  elements.end.watch.addEventListener('click', unlessStrayClick(watch));
   elements.end.select.addEventListener('click', unlessStrayClick(actions.chooseFighters));
   elements.end.quit.addEventListener('click', unlessStrayClick(actions.quit));
   training.addEventListener('change', changeTraining);

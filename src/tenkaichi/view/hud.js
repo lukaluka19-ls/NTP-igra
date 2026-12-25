@@ -1,7 +1,8 @@
 // The 2D layer over the 3D view: each fighter's health, energy, guard and heal, what is on them for a
 // while, the time,
-// combos, the call of a signature or super, the way to an opponent out of sight and a small note on quality and frame rate; in training a
-// read-out in place of the time; during the entrance, only a name. Every reading is
+// combos and their damage, the call of a signature or super, the card of a super, the way to an opponent
+// out of sight and a small note on quality and frame rate; in training a read-out in place of the time;
+// during the entrance, only a name and what they say; what the winner says; and a mark on a replay. Every reading is
 // also written out, so none depends on colour, and sits on a dark plate, so it can be read against
 // any sky. It is drawn with the helpers of the 2D game, which paint on whatever context is set.
 
@@ -11,6 +12,7 @@ import { roundedBox } from '../../utils/canvas.js';
 import { mkText, plainText } from '../../entities/overlays/text.js';
 import { MAX_ENERGY, MAX_GUARD } from '../sim/tuning.js';
 import { HEALTH_SEGMENTS, fillSegments } from './hudReadouts.js';
+import { paintBubble, paintCard, paintDim } from './comic.js';
 
 const PLATE = 'rgba(12,7,6,0.8)', TRACK = '#1c1212', FRAME = '#9a8a7a';
 const HEALTH = '#3ddc5a', HEALTH_LOW = '#ff7043', ENERGY = '#ffd21f', GUARD = '#4fc3f7', GUARD_LOW = '#ff6a5a';
@@ -31,7 +33,8 @@ const TRAINING_SIZE = 30, TRAINING_WIDTH = 190;
 const LINES_Y = 80, LINE_GAP = 23, LINE_SIZE = 18, LINES_WIDTH = 318;
 const BADGE_Y = 176, BADGE_WIDTH = 240;    // one badge; more of them share the width of the plate
 const COMBO_Y = 220, COMBO_SIZE = 38;
-const CALL_Y = 262, CALL_SIZE = 30;
+const DAMAGE_Y = 255, DAMAGE_SIZE = 26;
+const CALL_Y = 292, CALL_SIZE = 30;
 // the banner moves up out of the way of a winner shown close up
 const BANNER_Y = 220, CLOSE_UP_BANNER_Y = 135, BANNER_SIZE = 90;
 const ENTRANT_Y = H - 112, ENTRANT_SIZE = 64;
@@ -129,8 +132,10 @@ function paintTraining(lines) {
   lines.forEach((line, i) => plainText(line, W / 2, LINES_Y + 4 + LINE_GAP * (i + 0.5), LINE_SIZE, TEXT));
 }
 
-function paintCombo(side, hits) {
-  if (hits) mkText(`${hits} HIT COMBO`, side.at(BAR_X), COMBO_Y, COMBO_SIZE, 'gold', side.align);
+function paintCombo(side, combo) {
+  if (!combo) return;
+  mkText(`${combo.hits} HIT COMBO`, side.at(BAR_X), COMBO_Y, COMBO_SIZE, 'gold', side.align);
+  mkText(`${combo.damage} DAMAGE`, side.at(BAR_X), DAMAGE_Y, DAMAGE_SIZE, 'white', side.align);
 }
 
 function paintCall(side, call) {
@@ -175,11 +180,26 @@ function paintNotes(notes) {
   notes.forEach((note, i) => plainText(note, W - 18, top + 4 + NOTE_GAP * (i + 0.5), NOTE_SIZE, TEXT, 'right'));
 }
 
-function paintEntrance({ name, isOwn, notes }) {
-  mkText(name, W / 2, ENTRANT_Y, ENTRANT_SIZE, isOwn ? 'gold' : 'red');
+function paintSkipHint() {
   roundedBox((W - HINT_WIDTH) / 2, HINT_Y - 18, HINT_WIDTH, 36, 8, PLATE);
   plainText('Press any button to skip', W / 2, HINT_Y, HINT_SIZE, TEXT);
+}
+
+// said: { bubble, age } of who is speaking, or null
+function paintSaid(said, still) {
+  if (said) paintBubble(said.bubble, said.age, still);
+}
+
+function paintEntrance({ name, isOwn, notes, said, still }) {
+  mkText(name, W / 2, ENTRANT_Y, ENTRANT_SIZE, isOwn ? 'gold' : 'red');
+  paintSaid(said, still);
+  paintSkipHint();
   paintNotes(notes);
+}
+
+function paintReplayMark() {
+  mkText('REPLAY', W / 2, ENTRANT_Y + 8, CALL_SIZE, 'white');
+  paintSkipHint();
 }
 
 export function createHud(canvas) {
@@ -200,7 +220,11 @@ export function createHud(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  function paintFight({ names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash, announced, still }) {
+  function paintFight({
+    names, vitals, clock, training, combos, calls, banner, isCloseUp, arrow, notes, flash, announced, still,
+    cutIn, portraits, lit, said, isReplay,
+  }) {
+    if (cutIn.dim > 0) paintDim(cutIn.dim, lit);
     if (flash) paintFlash(flash);
     paintFighter(SIDES[0], names[0], vitals[0], ' · H');
     paintFighter(SIDES[1], names[1], vitals[1], '');
@@ -210,7 +234,10 @@ export function createHud(canvas) {
     calls.forEach((call, i) => paintCall(SIDES[i], call));
     if (arrow) paintArrow(arrow);
     if (announced && !isCloseUp) paintAnnouncement(announced, still);
+    cutIn.cards.forEach(card => paintCard(card, portraits[card.fighter]));
+    paintSaid(said, still);
     if (banner) mkText(banner, W / 2, isCloseUp ? CLOSE_UP_BANNER_Y : BANNER_Y, BANNER_SIZE, 'gold');
+    if (isReplay) paintReplayMark();
     paintNotes(notes);
   }
 
@@ -227,14 +254,16 @@ export function createHud(canvas) {
     }
   }
 
-  // names, vitals ({ health, energy, guard, healUsed, badges }), combos (hits or null) and calls (words
+  // names, vitals ({ health, energy, guard, healUsed, badges }), combos ({ hits, damage } or null) and calls (words
   // or null): the player's and the opponent's; clock: the time left as text; training: the lines shown instead of it, or null;
   // banner: a word on how it ended, or null; isCloseUp: the winner fills the middle;
   // arrow ({ x, y, angle, label }) to the opponent, or null; notes: the small lines in the corner;
   // flash ({ colour, opacity }) over the whole screen, or null; announced ({ line, age, left }): the
-  // announcer's, or null; still: reduced motion is asked for
+  // announcer's, or null; still: reduced motion is asked for; cutIn ({ cards, dim }): the supers' cards,
+  // with portraits (the head picture of each, or null) and lit (the boxes about the fighters) for them;
+  // said ({ bubble, age }): the winner's words, or null; isReplay: the ending is being seen again
   const draw = shown => paintAfresh(paintFight, shown);
-  // name: of who has stepped up; isOwn: whether that is the player
+  // name: of who has stepped up; isOwn: whether that is the player; said: their words, or null
   const drawEntrance = shown => paintAfresh(paintEntrance, shown);
   return { draw, drawEntrance };
 }

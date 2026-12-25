@@ -14,12 +14,14 @@ test('the clock counts a started second as a whole one', () => {
   assert.deepStrictEqual([180 * 60, 180 * 60 - 1, 61, 60, 1, 0].map(formatClock), ['3:00', '3:00', '0:02', '0:01', '0:01', '0:00']);
 });
 
-test('a combo of two or more is shown, and stays a moment after it is over', () => {
+test('a combo of two or more is shown with its damage, and stays a moment after it is over', () => {
   const board = createComboBoard();
-  const show = (hits, ticks = 1) => board.show([{ combo: { hits } }, { combo: { hits: 0 } }], ticks);
+  const show = (hits, ticks = 1, damage = hits * 3.04) =>
+    board.show([{ combo: { hits, damage } }, { combo: { hits: 0, damage: 0 } }], ticks);
+  const three = { hits: 3, damage: 9.1 };
   assert.deepStrictEqual(show(1), [null, null]);
-  assert.deepStrictEqual(show(3), [3, null]);
-  assert.deepStrictEqual(show(0, 59), [3, null]);
+  assert.deepStrictEqual(show(3), [three, null]);
+  assert.deepStrictEqual(show(0, 59), [three, null]);
   assert.deepStrictEqual(show(0), [null, null]);
   show(4);
   board.clear();

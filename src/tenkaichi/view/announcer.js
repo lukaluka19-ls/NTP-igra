@@ -9,6 +9,7 @@ const DANGER_HEALTH = MAX_HEALTH / 4;
 const CLOSING_TICKS = 30 * SECOND;
 const GREAT_HITS = 6, BRUTAL_HITS = 10;
 const SHOUT_QUIET = 2 * SECOND;    // after the call of a move, so that the announcer does not cut it short
+const COUNTER_GAP = 3 * SECOND;    // between two calls of a counter, which come often
 
 // voice: the key of a recording (config/voices.js), words: what is spoken without one; a line without
 // words is only shown
@@ -17,6 +18,7 @@ const line = (text, voice = null, words = null) => Object.freeze({ text, voice, 
 export const LINES = Object.freeze({
   fight: line('FIGHT!', 'fight', 'Fight!'),
   firstHit: line('FIRST HIT!', 'first_hit', 'First hit'),
+  counter: line('COUNTER!', 'counter', 'Counter'),
   perfect: line('PERFECT BLOCK!'),
   guardBroken: line('GUARD BREAK!', 'guard_break', 'Guard break'),
   danger: line('LAST CHANCE!', 'danger', 'Danger'),
@@ -33,7 +35,7 @@ function praise(hits) {
 }
 
 export function createAnnouncer() {
-  let match = null, age = LINE_TICKS, quiet = 0;
+  let match = null, age = LINE_TICKS, quiet = 0, counterWait = 0;
   let hasStarted = false, hasHit = false, wasClosing = false, inDanger = [false, false], combos = [0, 0];
   const shown = { line: null, age: 0, left: 0 }, result = { shown: null, spoken: null };
 
@@ -41,6 +43,7 @@ export function createAnnouncer() {
     match = next;
     age = LINE_TICKS;
     quiet = 0;
+    counterWait = 0;
     hasStarted = hasHit = wasClosing = false;
     inDanger = [false, false];
     combos = [0, 0];
@@ -62,11 +65,19 @@ export function createAnnouncer() {
     });
   }
 
-  function hearCue({ type }) {
-    if (type === 'hit' && !hasHit) {
+  function hearHit({ isCounter }) {
+    if (!hasHit) {
       hasHit = true;
       say(LINES.firstHit);
+    } else if (isCounter && counterWait <= 0) {
+      counterWait = COUNTER_GAP;
+      say(LINES.counter);
     }
+  }
+
+  function hearCue(cue) {
+    const { type } = cue;
+    if (type === 'hit') hearHit(cue);
     if (type === 'perfect') say(LINES.perfect);
     if (type === 'guardBroken') say(LINES.guardBroken);
   }
@@ -109,6 +120,7 @@ export function createAnnouncer() {
     result.spoken = null;
     age += ticks;
     quiet -= ticks;
+    counterWait -= ticks;
     if (cues.some(isShout)) quiet = SHOUT_QUIET;
     // the end has words of its own
     if (match.result) shown.line = null;

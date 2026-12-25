@@ -1,5 +1,6 @@
-// The camera outside the fight: on each fighter as they step up before it, and closing in on the
-// winner after it. Nothing here shakes, and with reduced motion it cuts instead of moving.
+// The camera outside the fight: on each fighter as they step up before it, closing in on the
+// winner after it, and side on to both while the ending is seen again. Nothing here shakes, and with
+// reduced motion it cuts instead of moving.
 
 import * as THREE from 'three';
 
@@ -19,6 +20,13 @@ const CLOSING_ANGLES = [22, -22, 12, -12, 0, 30, -30, 45, -45, 90, -90, 150, -15
 const BODY_MIDDLE = 1, BODY_SPAN = 0.7;    // the ball the beaten one would fill, standing in the way
 const HOLD_TICKS = 45, CLOSE_TICKS = 75;    // the last blow is seen out, then the camera moves in
 const GROUND_CLEARANCE = 0.4;
+// side on to the two of them: how near at least, how far over and aimed how high above the middle of
+// their feet, with room about each, within this share of the half picture
+const EXCHANGE = Object.freeze({ nearest: 5.5, height: 0.7, aim: 1.05, room: 1.2, across: 0.75, upright: 0.6 });
+const FOLLOWING = 0.08;           // the share of the way round, or in, covered each tick
+const STEP_BACK = 1.15, STEPS_BACK = 16;    // further off by this, as often as it takes, while one is not held
+const APART = 1;                  // metres on the ground, under which the line between them says nothing
+const HELD_FRAME = 0.85;          // with reduced motion the shot holds while both are within this of the middle
 
 const turnBetween = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
@@ -57,9 +65,52 @@ function pickClosingShot({ pos, yaw }, blockers) {
   return shots.find(isClear) ?? shots[0];
 }
 
+const measureApart = (first, second) => ({
+  x: second.pos.x - first.pos.x, z: second.pos.z - first.pos.z, rise: Math.abs(second.pos.y - first.pos.y),
+  flat: Math.hypot(second.pos.x - first.pos.x, second.pos.z - first.pos.z),
+});
+
+const findMiddle = (first, second) =>
+  new THREE.Vector3().addVectors(first.pos, second.pos).multiplyScalar(0.5);
+
+// far enough off to hold both, across and upright
+function measureExchange({ flat, rise }, { fov, aspect }) {
+  const halfHeight = Math.tan(degrees(fov / 2));
+  const across = (flat / 2 + EXCHANGE.room) / (halfHeight * aspect * EXCHANGE.across);
+  const upright = (rise / 2 + EXCHANGE.room) / (halfHeight * EXCHANGE.upright);
+  return Math.max(EXCHANGE.nearest, across, upright);
+}
+
+const locateExchangeEye = (middle, azimuth, distance) =>
+  locateEye(middle, { azimuth, distance, height: EXCHANGE.aim + EXCHANGE.height });
+
+// the two bearings side on to the line between them
+function listSides({ x, z }) {
+  const line = Math.atan2(x, z);
+  return [line + Math.PI / 2, line - Math.PI / 2];
+}
+
+// the side with a clear view of both, to begin with
+function pickSide(fighters, apart, camera, rocks) {
+  const standing = rocks.filter(rock => rock.health > 0);
+  const middle = findMiddle(...fighters), distance = measureExchange(apart, camera);
+  const isClear = azimuth => fighters.every(({ pos }) => !isHidden(locateExchangeEye(middle, azimuth, distance),
+    new THREE.Vector3(pos.x, pos.y + BODY_MIDDLE, pos.z), standing));
+  const sides = listSides(apart);
+  return sides.find(isClear) ?? sides[0];
+}
+
+// the side it is on already; while one is over the other the line says nothing
+function keepSide(azimuth, apart) {
+  if (apart.flat < APART) return azimuth;
+  const [first, second] = listSides(apart);
+  return Math.abs(turnBetween(azimuth, first)) <= Math.abs(turnBetween(azimuth, second)) ? first : second;
+}
+
 // floorAt(x, z): the height of the ground there
 export function createStagedCamera(camera, floorAt = () => 0) {
   let closing = null;    // the shots the camera moves between: { from, to }
+  let exchange = null;   // the shot on both as it is now: { azimuth, distance, middle }
 
   function place(pos, shot) {
     const eye = locateEye(pos, shot);
@@ -105,9 +156,58 @@ export function createStagedCamera(camera, floorAt = () => 0) {
     return true;
   }
 
-  // entrance: whose turn it is, or null; result: the match's. Returns the fighter the camera was taken
-  // for, or null when it is left to whoever has it
-  function takeShot({ fighters, entrance, result, rocks, overTicks, still }) {
+  const isInFrame = ({ pos }) => {
+    const seen = new THREE.Vector3(pos.x, pos.y + BODY_MIDDLE, pos.z).project(camera);
+    return Math.abs(seen.x) <= HELD_FRAME && Math.abs(seen.y) <= HELD_FRAME;
+  };
+
+  // swings round and closes in gently; the middle it follows as it is, and it backs off at once, as
+  // one flung away would else be lost
+  function followShot(wanted, ticks) {
+    const share = 1 - (1 - FOLLOWING) ** ticks;
+    const closer = exchange.distance + (wanted.distance - exchange.distance) * share;
+    return {
+      azimuth: exchange.azimuth + turnBetween(exchange.azimuth, wanted.azimuth) * share,
+      distance: Math.max(wanted.distance, closer),
+      middle: wanted.middle,
+    };
+  }
+
+  function placeExchange({ azimuth, distance, middle }) {
+    place(middle, { azimuth, distance, height: EXCHANGE.aim + EXCHANGE.height, aim: new THREE.Vector3(0, EXCHANGE.aim, 0) });
+  }
+
+  // from further off, for as long as the one nearer the eye is not held
+  function frameExchange(shot, fighters) {
+    let { distance } = shot;
+    placeExchange(shot);
+    for (let step = 0; step < STEPS_BACK && !fighters.every(isInFrame); step++) {
+      distance *= STEP_BACK;
+      placeExchange({ ...shot, distance });
+    }
+    return { ...shot, distance };
+  }
+
+  // both fighters from the side. ticks: sim ticks since the last call. Returns the middle, as { pos }
+  function showExchange(fighters, { rocks, ticks, still }) {
+    const apart = measureApart(...fighters);
+    const azimuth = exchange ? keepSide(exchange.azimuth, apart) : pickSide(fighters, apart, camera, rocks);
+    const wanted = { azimuth, distance: measureExchange(apart, camera), middle: findMiddle(...fighters) };
+    if (!exchange) exchange = frameExchange(wanted, fighters);
+    else if (!still) exchange = frameExchange(followShot(wanted, ticks), fighters);
+    else {
+      placeExchange(exchange);
+      if (!fighters.every(isInFrame)) exchange = frameExchange(wanted, fighters);
+    }
+    return { pos: exchange.middle };
+  }
+
+  // entrance: whose turn it is, or null; result: the match's; isReplay: the ending is being seen again,
+  // ticks of it since the last call. Returns what the camera was taken for, as { pos }, or null when it
+  // is left to whoever has it
+  function takeShot({ fighters, entrance, result, rocks, overTicks, still, isReplay = false, ticks = 0 }) {
+    if (isReplay) return showExchange(fighters, { rocks, ticks, still });
+    exchange = null;
     if (entrance) {
       const entrant = fighters[entrance.index];
       showEntrance(entrant, entrance.share, still);
@@ -117,5 +217,5 @@ export function createStagedCamera(camera, floorAt = () => 0) {
     const winner = fighters[result.winner], loser = fighters[1 - result.winner];
     return closeIn(winner, { loser, rocks, overTicks, still }) ? winner : null;
   }
-  return { showEntrance, closeIn, takeShot };
+  return { showEntrance, closeIn, showExchange, takeShot };
 }

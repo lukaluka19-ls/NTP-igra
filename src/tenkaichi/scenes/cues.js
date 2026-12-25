@@ -69,6 +69,9 @@ export function createCueQueue(match) {
     waiting.push({ type: 'newMatch' });
   }
 
+  // the same match is to be drawn from scratch, without telling again what it has come to
+  function refresh() { waiting = [{ type: 'newMatch' }]; }
+
   const take = () => waiting.splice(0);
-  return { collect, startOver, take };
+  return { collect, startOver, refresh, take };
 }
