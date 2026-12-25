@@ -114,6 +114,7 @@ for (const key of AREA_SUPERS) {
     const match = duel(key);
     const [a, b] = match.fighters;
     a.combo = { hits: 3, damage: COMBO_DAMAGE - 4 };
+    b.juggle = { ...a.combo, drain: 0, by: [0] };
     enter(b, 'stunned');
     b.stun = 10 * SECOND;
     // the combo goes on only while they stay helpless

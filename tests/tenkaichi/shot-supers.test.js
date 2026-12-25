@@ -126,6 +126,7 @@ for (const key of SHOT_SUPERS) {
     const match = duel(key);
     const [a, b] = match.fighters;
     a.combo = { hits: 3, damage: COMBO_DAMAGE - 4 };
+    b.juggle = { ...a.combo, drain: 0, by: [0] };
     enter(b, 'stunned');
     b.stun = 10 * SECOND;
     perform(match);
@@ -381,6 +382,7 @@ for (const [key, { at, size, damage, armor, ticks }] of Object.entries(TIMES)) {
     const match = powerUp(key);
     const [a, b] = match.fighters;
     a.combo = { hits: 3, damage: COMBO_DAMAGE * damage - 2 };
+    b.juggle = { ...a.combo, drain: 0, by: [0] };
     enter(b, 'stunned');
     b.stun = SECOND;
     land(match, 0, { damage: 10 });

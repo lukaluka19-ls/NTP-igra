@@ -2,8 +2,8 @@
 
 const readPoint = ({ x, y, z }) => [x, y, z];
 
-const readFighter = ({ pos, vel, yaw, state, stateTicks, action, health, energy, guard, combo, chases }) =>
-  [readPoint(pos), readPoint(vel), yaw, state, stateTicks, action, health, energy, guard, combo.hits, combo.damage, chases];
+const readFighter = ({ target, pos, vel, yaw, state, stateTicks, action, health, energy, guard, combo, chases }) =>
+  [target, readPoint(pos), readPoint(vel), yaw, state, stateTicks, action, health, energy, guard, combo.hits, combo.damage, chases];
 
 function hash(text) {
   let value = 0x811c9dc5;    // FNV-1a

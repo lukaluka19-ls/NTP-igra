@@ -32,17 +32,17 @@ export const flood = Object.freeze({
   suits: ({ foe, reach }) => foe.pos.y < SUITS_BELOW && (reach >= SUITS_FROM || Boolean(STATES[foe.state].untouchable)),
   // for the computer: whether to climb out of it, while it still stands at its height
   floods: (beer, { pos }) => beer.age <= FLOOD_TICKS - FALL_TICKS && pos.y < DEPTH,
-  // what it does to the pace of the fighter at this index, and for how many more ticks
-  wade(beer, index, fighter) {
+  // what it does to the pace of a fighter, theirs or one of their own, and for how many more ticks
+  wade(beer, fighter, isFoe) {
     if (!isUnder(beer, fighter)) return null;
-    return { pace: index === beer.owner ? 1 + HASTE : 1 - SLOW, left: FLOOD_TICKS - beer.age };
+    return { pace: isFoe ? 1 - SLOW : 1 + HASTE, left: FLOOD_TICKS - beer.age };
   },
   update(cast) {
     if (cast.tick === POUR_AT) pour(cast);
     return cast.tick >= LAST_TICK;
   },
   linger(cast, beer) {
-    if (isUnder(beer, cast.foe)) cast.soak(DRAIN);
+    cast.eachFoe(each => { if (isUnder(beer, each.foe)) each.soak(DRAIN); });
     return beer.age < FLOOD_TICKS;
   },
 });

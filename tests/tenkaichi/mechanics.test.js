@@ -305,6 +305,7 @@ test('overtime adds no damage, so a combo stops where it did', () => {
   until(match, () => b.health < MAX_HEALTH, PUNCH);
   assert.strictEqual(MAX_HEALTH - b.health, MOVES.jab.damage);
   a.combo.damage = COMBO_DAMAGE - 1;
+  b.juggle = { ...a.combo, drain: 0, by: [0] };
   const before = b.health;
   hold(match, lengthOf(MOVES.jab), PUNCH);
   assert.strictEqual(before - b.health, 1);
@@ -434,7 +435,7 @@ test('a tie cancels both shots', () => {
 test('nothing hits a fighter in a clash', () => {
   const { match } = meetOrbs();
   const [a] = match.fighters;
-  match.shots.push({ owner: 1, name: 'smallShot', pos: { x: 0, y: 1.2, z: 1.5 }, vel: { x: 0, y: 0, z: -0.5 }, age: 0, isHoming: true });
+  match.shots.push({ owner: 1, target: 0, name: 'smallShot', pos: { x: 0, y: 1.2, z: 1.5 }, vel: { x: 0, y: 0, z: -0.5 }, age: 0, isHoming: true });
   hold(match, 5);
   assert.deepStrictEqual([a.state, a.health], ['clash', MAX_HEALTH]);
 });

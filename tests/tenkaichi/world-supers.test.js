@@ -220,6 +220,7 @@ test('in a combo the beer takes no more than the combo has left', () => {
   pour(match);
   const before = lost(b);    // drained on the tick of the pour, before the combo
   a.combo = { hits: 3, damage: COMBO_DAMAGE - 4 };
+  b.juggle = { ...a.combo, drain: 0, by: [0] };
   enter(b, 'stunned');
   b.stun = 20 * SECOND;
   wait(match, FLOOD_TICKS);
@@ -302,6 +303,7 @@ test('a lift that meets one in the middle of a combo does no more than the combo
   const match = duel('lift');
   const [a, b] = match.fighters;
   a.combo = { hits: 3, damage: COMBO_DAMAGE - 6 };
+  b.juggle = { ...a.combo, drain: 0, by: [0] };
   enter(b, 'stunned');
   b.stun = 10 * SECOND;
   tick(match, SUPER);

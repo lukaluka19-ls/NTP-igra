@@ -1,13 +1,13 @@
 // The throw: melee and kick pressed within THROW_PRESS_WINDOW of each other. It reaches only close up and
 // takes a guard as readily as not; it misses a body that is flying or down, and a miss has a long recovery.
 // Held, they are thrown after holdTicks, unless in the first escapeTicks they press the same, which knocks
-// the two apart. So does one who was reaching for a throw as well. Both fighters are looked at before either
-// is taken, so that neither goes first.
+// the two apart. So does one who was reaching for a throw as well. All fighters are looked at before any
+// is taken, so that none goes first.
 
 import { aheadOf, isInFront, measureReach, MIN_GAP } from './body.js';
 import { canHold, drop } from './casting.js';
-import { endCombo, enter, startAttack } from './fighter.js';
-import { push, report, strike, stun } from './hits.js';
+import { endCombo, endJuggle, enter, startAttack } from './fighter.js';
+import { listInWay, push, report, strike, stun } from './hits.js';
 import { lengthOf } from './moves.js';
 import { carry } from './movement.js';
 import { pushOffRocks } from './rocks.js';
@@ -46,11 +46,14 @@ export function isThrowOver({ isHolding, grabbedAt, tick }) {
 function canTake(thrower, victim) {
   if (!isReaching(thrower) || thrower.attack.tick < THROW.startup) return false;
   const isThere = measureReach(thrower, victim) <= THROW.reach && isInFront(thrower, victim);
-  return isThere && victim.state !== 'held' && canHold(victim, false);
+  return isThere && canHold(victim, false);
 }
 
-export function findThrows([first, second]) {
-  return [[first, second], [second, first]].filter(pair => canTake(...pair));
+// [thrower, victim]: the one it is meant for, or another in reach
+export function findThrows(match) {
+  return match.fighters
+    .map(thrower => [thrower, listInWay(match, thrower).find(foe => canTake(thrower, foe))])
+    .filter(([, victim]) => victim);
 }
 
 const faceTo = (from, to) => Math.atan2(to.pos.x - from.pos.x, to.pos.z - from.pos.z);
@@ -61,11 +64,12 @@ function hold(match, thrower, victim) {
   const ahead = aheadOf(thrower.yaw), gap = MIN_GAP + HELD_GAP;
   const spot = { x: thrower.pos.x + ahead.x * gap, y: thrower.pos.y, z: thrower.pos.z + ahead.z * gap };
   enter(victim, 'held');
+  victim.heldBy = match.fighters.indexOf(thrower);
   carry(victim, spot, match.arena);
   Object.assign(victim.vel, { x: 0, y: 0, z: 0 });
   Object.assign(thrower.vel, { x: 0, y: 0, z: 0 });
   victim.yaw = faceTo(victim, thrower);
-  Object.assign(thrower.attack, { isHolding: true, grabbedAt: thrower.attack.tick });
+  Object.assign(thrower.attack, { isHolding: true, grabbedAt: thrower.attack.tick, victim: match.fighters.indexOf(victim) });
   report(match, 'grabbed', thrower);
 }
 
@@ -75,6 +79,7 @@ function breakApart(match, first, second, breaker) {
     if (fighter.state === 'held') drop(fighter, match.arena);
     stun(fighter, THROW.breakStun);
     endCombo(fighter);
+    endJuggle(fighter);
     pushOffRocks(fighter.pos, match.arena.rocks);
   });
   push(first, second, THROW.breakSpeed);
@@ -84,13 +89,14 @@ function breakApart(match, first, second, breaker) {
 
 // pairs: [thrower, victim] as findThrows has them. One who was reaching too has pressed the same: broken
 export function landThrows(match, pairs) {
-  const broken = pairs.find(([, victim]) => isReaching(victim));
-  if (!broken) {
-    pairs.forEach(([thrower, victim]) => hold(match, thrower, victim));
-    return;
-  }
-  const [thrower, victim] = broken;
-  breakApart(match, thrower, victim, victim);
+  const engaged = new Set();    // each is in one hold at most
+  pairs.forEach(pair => {
+    if (pair.some(fighter => engaged.has(fighter))) return;
+    pair.forEach(fighter => engaged.add(fighter));
+    const [thrower, victim] = pair;
+    if (isReaching(victim)) breakApart(match, thrower, victim, victim);
+    else hold(match, thrower, victim);
+  });
 }
 
 function toss(match, thrower, victim) {
@@ -102,13 +108,14 @@ function toss(match, thrower, victim) {
 export function advanceThrows(match, inputs) {
   match.fighters.forEach((thrower, i) => {
     if (!thrower.attack?.isHolding) return;
-    const victim = match.fighters[1 - i];
-    if (victim.state !== 'held') {
+    const { victim: index } = thrower.attack;
+    const victim = match.fighters[index];
+    if (victim.heldBy !== i) {
       thrower.attack.isHolding = false;
       return;
     }
     const held = thrower.attack.tick - thrower.attack.grabbedAt;
-    if (held <= THROW.escapeTicks && isAsked(match.tick, victim, inputs[1 - i])) breakApart(match, thrower, victim, victim);
+    if (held <= THROW.escapeTicks && isAsked(match.tick, victim, inputs[index])) breakApart(match, thrower, victim, victim);
     else if (held >= THROW.holdTicks) toss(match, thrower, victim);
   });
 }

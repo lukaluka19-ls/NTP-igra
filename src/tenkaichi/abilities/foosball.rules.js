@@ -42,7 +42,7 @@ function plant(cast) {
 
 function spring(cast, trap) {
   const from = { pos: { ...trap.pos, y: trap.pos.y - BELOW }, yaw: trap.yaw };
-  if (!cast.strike({ ...POP, from })) return;    // down or flying: it waits for them
+  if (trap.sprung > 0 || !cast.strike({ ...POP, from })) return;    // down or flying: it waits for them
   trap.sprung = 1;
   cast.report('trapSprung', trap.pos);
 }
@@ -61,7 +61,7 @@ export const foosball = Object.freeze({
   },
   linger(cast, trap) {
     if (!isWaiting(trap)) trap.sprung++;
-    else if (trap.age >= ARM_TICKS && cast.touches(middleOf(trap.pos), TRAP_RADIUS)) spring(cast, trap);
+    else if (trap.age >= ARM_TICKS) cast.eachFoe(each => { if (each.touches(middleOf(trap.pos), TRAP_RADIUS)) spring(each, trap); });
     return trap.sprung <= SPRING_TICKS;
   },
 });

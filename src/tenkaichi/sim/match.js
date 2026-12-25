@@ -1,14 +1,14 @@
 // The whole 3D fight as plain data, moved on one 1/60 s tick at a time. events lists what happened
 // in the last tick, for whoever draws and plays it; result stays null until the fight is over.
 // shots are the orbs in the air, things what a move has left behind (see casting.js), clash the tug-of-war of
-// two charged shots, or null (see clash.js); arena.rocks keeps the broken ones too, at no health.
+// two charged shots, or null (see clash.js); fighters are one, two or three a side (see teams.js). arena.rocks keeps the broken ones too, at no health.
 
 import { act, noteButtons } from './actions.js';
 import { cure, feelInput, wearAilments } from './ailments.js';
 import { isInFront, measureReach } from './body.js';
 import { advanceClash, endClash, startClash } from './clash.js';
 import { createPending, freeHeld, lingerThings, settleGrabs, wadeAll } from './casting.js';
-import { createFighter, endCombo, enter } from './fighter.js';
+import { createFighter, endCombo, endJuggle, enter } from './fighter.js';
 import { canBeHit, dropDead, findBlows, landBlows, report, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { accelerate, coast, face, fly, home, keepHeading, rush, separate, steer, storeVelocity } from './movement.js';
@@ -17,6 +17,7 @@ import { copyRocks } from './rocks.js';
 import { moveShots, spawnShots } from './shots.js';
 import { findShoves, landShoves, ringShoves } from './shove.js';
 import { STATES } from './states.js';
+import { foeOf, isOut, listFoes, listTeams, pairUp, retargetAll } from './teams.js';
 import { advanceThrows, findThrows, landThrows } from './throw.js';
 import { practise } from './training.js';
 import {
@@ -24,14 +25,25 @@ import {
   THROW_PRESS_WINDOW,
 } from './tuning.js';
 
-// abilities: for each fighter { signature, super }, the keys of their moves, as the caller's roster has them
+const SIDE_GAP = 3;    // metres between two of a side as they start
+
+// one side in a row, each across from one of the other side and locked on to them
+function lineUp(keys, abilities) {
+  const size = keys.length / 2;
+  return keys.map((key, i) => {
+    const team = i < size ? 0 : 1, place = i % size;
+    const x = (place - (size - 1) / 2) * SIDE_GAP;
+    const [z, yaw] = team === 0 ? [-START_GAP / 2, 0] : [START_GAP / 2, Math.PI];
+    return createFighter(key, z, yaw, abilities[i], { x, team, target: (i + size) % keys.length });
+  });
+}
+
+// keys: the fighters, the first half of them against the other half. abilities: for each of them
+// { signature, super }, the keys of their moves, as the caller's roster has them
 export function createMatch({ keys, seed, arena = {}, isTraining = false, abilities = [] }) {
-  const [firstKey, secondKey] = keys;
   const { radius = ARENA_RADIUS, ceiling = CEILING, rocks = [] } = arena;
-  const first = createFighter(firstKey, -START_GAP / 2, 0, abilities[0]);
-  const second = createFighter(secondKey, START_GAP / 2, Math.PI, abilities[1]);
   return {
-    tick: 0, seed, isTraining, arena: { radius, ceiling, rocks: copyRocks(rocks) }, fighters: [first, second],
+    tick: 0, seed, isTraining, arena: { radius, ceiling, rocks: copyRocks(rocks) }, fighters: lineUp(keys, abilities),
     shots: [], things: [], clash: null, timeLeft: MATCH_TICKS, result: null, events: [],
   };
 }
@@ -42,8 +54,6 @@ export function step(match, inputs) {
   else fight(match, inputs);
   match.tick++;
 }
-
-const pairUp = ([first, second]) => [[first, second], [second, first]];
 
 function advanceTimers(fighter) {
   fighter.stateTicks++;
@@ -58,19 +68,28 @@ function wearOff(fighter, tick) {
   if (fighter.boost && --fighter.boost.ticks === 0) fighter.boost = null;
 }
 
-// a combo, and the chases in it, are over once the other one has control again
-function forgetCombo([fighter, opponent]) {
-  if (!STATES[opponent.state].helpless) endCombo(fighter);
+const isAtMercy = fighter => Boolean(STATES[fighter.state].helpless) && !isOut(fighter);
+
+// a combo, and the chases in it, are over once nobody it has hit, nor the target, is without control any more
+function forgetCombo(match, fighter, i) {
+  const target = foeOf(match, fighter);
+  const goesOn = listFoes(match, fighter).some(foe => isAtMercy(foe) && (foe === target || foe.juggle.by.includes(i)));
+  if (!goesOn) endCombo(fighter);
 }
 
-// The grabs and blows of the moves are settled once both have acted, so that two on the same tick trade,
+function forgetCombos(match) {
+  match.fighters.forEach((fighter, i) => forgetCombo(match, fighter, i));
+  match.fighters.filter(fighter => !isAtMercy(fighter)).forEach(endJuggle);
+}
+
+// The grabs and blows of the moves are settled once all have acted, so that two on the same tick trade,
 // and after the combos that are over have been forgotten, so that such a blow begins the next one. The
 // grabs go first: a blow of the one who is taken lands all the same. Returns what settleGrabs does
-function actBoth(match, inputs) {
-  const pairs = pairUp(match.fighters), pending = createPending();
+function actAll(match, inputs) {
+  const pairs = pairUp(match), pending = createPending();
   const before = match.fighters.map(({ state }) => ({ state }));    // for what must not depend on who acts first
-  pairs.forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i], pending, before[1 - i]));
-  pairs.forEach(forgetCombo);
+  pairs.forEach(([fighter, opponent], i) => act(match, fighter, opponent, inputs[i], pending, before[match.fighters.indexOf(opponent)]));
+  forgetCombos(match);
   const cutOff = settleGrabs(match, pending.grabs);
   pending.blows.forEach(blow => strikeBody(match, ...blow));
   return cutOff;
@@ -110,9 +129,15 @@ function pickDrive(fighter, opponent) {
   return canLunge(fighter, opponent) ? 'lunge' : 'pilot';
 }
 
+// everyone still in it keeps out of everyone else
+function separateAll(fighters, arena) {
+  const standing = fighters.filter(fighter => !isOut(fighter));
+  standing.forEach((first, i) => standing.slice(i + 1).forEach(second => separate(first, second, arena)));
+}
+
 function move(match, inputs) {
   const { fighters, arena } = match;
-  const pairs = pairUp(fighters);
+  const pairs = pairUp(match);
   const stick = fighters.map((fighter, i) => limitInput(fighter, inputs[i]));
   const drives = pairs.map(([fighter, opponent]) => pickDrive(fighter, opponent));
   pairs.forEach(([fighter, opponent], i) => steer(fighter, opponent, stick[i]));
@@ -124,7 +149,7 @@ function move(match, inputs) {
   // one after the other: each circles where the other is now, so the gap holds when both circle
   pairs.forEach(([fighter, opponent], i) => { if (velocities[i]) fly(fighter, opponent, velocities[i], arena); });
   pairs.forEach(([fighter, opponent], i) => DRIVES[drives[i]]?.(fighter, opponent, arena));
-  separate(...fighters, arena);
+  separateAll(fighters, arena);
 
   pairs.forEach(([fighter, opponent]) => { if (STATES[fighter.state].turns) face(fighter, opponent); });
   fighters.forEach(keepHeading);
@@ -158,23 +183,29 @@ function countDown(match, fighter) {
 }
 
 // after the blows of the tick, so that a knockout on the last one of them still wins
+const isBeaten = team => team.every(isOut);
+
 function countDooms(match) {
   const due = match.fighters.filter(fighter => countDown(match, fighter));
-  const isWon = match.fighters.some(fighter => fighter.health <= 0);
+  const isWon = listTeams(match).some(isBeaten);
   if (!isWon) due.forEach(fighter => dropDead(match, fighter));
 }
 
-const pickWinner = (first, second) => {
-  if (first.health === second.health) return null;    // a draw
-  return first.health > second.health ? 0 : 1;
-};
+const sumHealth = team => team.reduce((sum, { health }) => sum + health, 0);
+
+// the side with more health left, or null for a draw
+function pickWinner(teams) {
+  const [first, second] = teams.map(sumHealth);
+  if (first === second) return null;
+  return first > second ? 0 : 1;
+}
 
 function judge(match) {
   match.timeLeft--;
-  const [first, second] = match.fighters;
-  const isKnockedOut = match.fighters.some(fighter => fighter.health <= 0);
+  const teams = listTeams(match);
+  const isKnockedOut = teams.some(isBeaten);
   if (!isKnockedOut && match.timeLeft > 0) return;
-  match.result = { winner: pickWinner(first, second), by: isKnockedOut ? 'ko' : 'time' };
+  match.result = { winner: pickWinner(teams), by: isKnockedOut ? 'ko' : 'time' };
   match.shots = [];
   match.things = [];
   endClash(match);
@@ -184,26 +215,28 @@ function judge(match) {
 
 function fight(match, inputs) {
   const { fighters } = match;
+  retargetAll(match, inputs);
   fighters.forEach((fighter, i) => {
     noteButtons(match.tick, fighter, inputs[i]);
     advanceTimers(fighter);
     wearOff(fighter, match.tick);
   });
   const felt = fighters.map((fighter, i) => feelInput(fighter, inputs[i]));
-  const cutOff = actBoth(match, felt);
+  const cutOff = actAll(match, felt);
   advanceThrows(match, felt);
   advanceClash(match, felt);
   move(match, felt);
-  const shoves = findShoves(fighters);    // before the blows land, so that the two of a tick trade
-  landBlows(match, findBlows(fighters, cutOff));
+  const shoves = findShoves(match);    // before the blows land, so that the two of a tick trade
+  landBlows(match, findBlows(match, cutOff));
   landShoves(match, shoves);
-  landThrows(match, findThrows(fighters));    // after the blows, so that a blow beats a throw
+  landThrows(match, findThrows(match));    // after the blows, so that a blow beats a throw
   ringShoves(match);
   spawnShots(match);
   startClash(match);
   moveShots(match);
   lingerThings(match);
   countDooms(match);
+  fighters.filter(isOut).forEach(cure);
   freeHeld(match);
   fighters.forEach((fighter, i) => {
     nameMovement(fighter, felt[i]);

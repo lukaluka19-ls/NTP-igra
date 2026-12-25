@@ -1608,6 +1608,7 @@ test('a move that catches one just as they get control back begins a new combo, 
       enter(foe, 'stunned');
       foe.stun = 1;
       caster.combo = { hits: 3, damage: 24 };
+      foe.juggle = { ...caster.combo, drain: 0, by: [index] };
       tick(match);
     }
     assert.deepStrictEqual([lost(foe), caster.combo], [10, { hits: 1, damage: 10 }]);

@@ -18,9 +18,9 @@ const SWEEP = Object.freeze({
 function sweep(cast) {
   const { pos, yaw } = cast.me;
   cast.report('swung');
-  if (!cast.touches({ x: pos.x, y: pos.y + CHEST_HEIGHT, z: pos.z }, REACH)) return;
+  const chest = { x: pos.x, y: pos.y + CHEST_HEIGHT, z: pos.z };
   // from where he is, so that a perfect block only spoils the sweep and does not stun him
-  cast.strike({ ...SWEEP, from: { pos: { ...pos }, yaw } });
+  cast.eachFoe(each => { if (each.touches(chest, REACH)) each.strike({ ...SWEEP, from: { pos: { ...pos }, yaw } }); });
 }
 
 export const barbell = Object.freeze({

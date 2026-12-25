@@ -15,6 +15,7 @@ import { MOVES, isActive } from './moves.js';
 import { carry } from './movement.js';
 import { pushOffRocks } from './rocks.js';
 import { STATES } from './states.js';
+import { foeOf, isOut, listFoes } from './teams.js';
 import {
   BODY_HEIGHT, CHIP_SHARE, COMBO_DAMAGE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, DEAD_STAGGER, ENERGY_PER_DAMAGE_DEALT,
   ENERGY_COSTS, ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS,
@@ -47,11 +48,19 @@ function findBlow(attacker, defender, attack) {
   return { attacker, defender, move, attack };
 }
 
-// both are looked at before either lands, so that two blows on the same tick trade. cutOff: by fighter,
-// a blow that a grab of this tick has taken from them
-export function findBlows([first, second], cutOff = []) {
-  return [findBlow(first, second, first.attack ?? cutOff[0]), findBlow(second, first, second.attack ?? cutOff[1])]
-    .filter(Boolean);
+// whoever a fighter's blow can meet: the one it is meant for first, then the others in its way
+export function listInWay(match, fighter) {
+  const foe = foeOf(match, fighter);
+  return [foe, ...listFoes(match, fighter).filter(other => other !== foe && !isOut(other))];
+}
+
+// All are looked at before any lands, so that two blows on the same tick trade. A blow meets one body.
+// cutOff: by fighter, a blow that a grab of this tick has taken from them
+export function findBlows(match, cutOff = []) {
+  return match.fighters.map((fighter, i) => {
+    const attack = fighter.attack ?? cutOff[i];
+    return listInWay(match, fighter).map(foe => findBlow(fighter, foe, attack)).find(Boolean);
+  }).filter(Boolean);
 }
 
 const stopAttacker = ({ attacker }) => Object.assign(attacker.vel, { x: 0, y: 0, z: 0 });
@@ -79,6 +88,7 @@ function landBlow(match, { attacker, defender, move, attack }) {
 // true when it was a perfect block, and the blow is for its sender to answer for
 export function strike(match, blow) {
   const { defender, source } = blow;
+  if (isOut(defender)) return false;    // another blow of this tick has already put them out
   if (isPerfect(match.tick, source, defender)) {
     report(match, 'perfect', defender);
     return true;
@@ -259,10 +269,10 @@ const pickLaunch = ({ launch }, power) => (Array.isArray(launch) ? launch[0] + (
 // up, down, left or right, by the hand of the attacker or as the move always goes; else undefined
 const pickAim = ({ way, move }) => way ?? move.way;
 
-function launch(match, blow) {
+function launch(match, blow, isEnough) {
   const { defender, move, power, source } = blow;
   fling(source, defender, 'launched', pickLaunch(move, power), pickAim(blow));
-  defender.isChaseable = Boolean(move.chaseable);
+  defender.isChaseable = Boolean(move.chaseable) && !isEnough;
   report(match, 'launched', defender);
 }
 
@@ -293,6 +303,11 @@ function hitWhileDazed(match, { defender, move, source }) {
     push(source, defender, move.push);
     return;
   }
+  throwClear(match, source, defender);
+}
+
+// out of reach of what comes after
+function throwClear(match, source, defender) {
   fling(source, defender, 'launched', DAZE_END_SPEED);
   defender.isChaseable = false;
   report(match, 'launched', defender);
@@ -300,9 +315,11 @@ function hitWhileDazed(match, { defender, move, source }) {
 
 // what a blow that got through does to one who is still standing
 function affect(match, blow) {
-  const { defender, move } = blow;
-  if (move.launch) launch(match, blow);
+  const { attacker, defender, move } = blow;
+  const isEnough = isGangedUpon(defender) && measureComboRoom(attacker, defender) <= NO_HEALTH;
+  if (move.launch) launch(match, blow, isEnough);
   else if (defender.state === 'held' && !move.releases) return;    // the one held stays held
+  else if (isEnough) throwClear(match, blow.source, defender);
   else if (move.daze && defender.dazeWait === 0) daze(blow);
   else if (defender.dazeHits > 0) hitWhileDazed(match, blow);
   else stagger(blow);
@@ -314,25 +331,36 @@ const goesThrough = ({ ability }, move) => Boolean(ability?.spins || (ability?.b
 // a graze stops nothing, so it counters nothing
 const isCounter = (defender, move) => Boolean(STATES[defender.state].attacks) && !move.graze;
 
-const isComboed = (attacker, defender) => Boolean(STATES[defender.state].helpless) && attacker.combo.hits > 0;
+const isComboed = defender => Boolean(STATES[defender.state].helpless) && defender.juggle.hits > 0;
 
-// what the combo under way has left to take, what still drains included
-const measureComboRoom = ({ boost, combo, comboDrain }) => COMBO_DAMAGE * (boost?.damage ?? 1) - combo.damage - comboDrain;
+// what the combo under way on them has left to take, whoever has landed it and what still drains included
+const measureComboRoom = ({ boost }, { juggle }) => COMBO_DAMAGE * (boost?.damage ?? 1) - juggle.damage - juggle.drain;
+
+// Two who take turns could keep one from ever moving again: once their combo has done what one may, the
+// next blow throws them clear
+const isGangedUpon = ({ juggle }) => juggle.by.length > 1;
 
 // no blow does more than the combo under way has room for. The blows of the body alone stay under it by
 // their stuns; with moves in the mix they would not
 function limitToCombo({ attacker, defender }, damage) {
-  if (!isComboed(attacker, defender)) return damage;
-  return Math.min(damage, Math.max(0, measureComboRoom(attacker)));
+  if (!isComboed(defender)) return damage;
+  return Math.min(damage, Math.max(0, measureComboRoom(attacker, defender)));
 }
 
 // The burn a blow leaves, scaled to the room in the combo, which includes what the one it takes the
 // place of was still to drain. Returns it with what it adds to the drain of the combo, or nothing
 function fitBurn({ attacker, defender, move }) {
   const { burn } = defender;
-  const replaced = burn ? Math.min(attacker.comboDrain, burn.left * burn.rate) : 0;
-  const damage = Math.min(move.burn.damage, measureComboRoom(attacker) + replaced);
+  const replaced = burn ? Math.min(defender.juggle.drain, burn.left * burn.rate) : 0;
+  const damage = Math.min(move.burn.damage, measureComboRoom(attacker, defender) + replaced);
   return damage > NO_HEALTH ? { burn: { ...move.burn, damage }, added: damage - replaced } : {};
+}
+
+function noteJuggle(match, { attacker, defender: { juggle } }, damage) {
+  const by = match.fighters.indexOf(attacker);
+  juggle.hits++;
+  juggle.damage += damage;
+  if (!juggle.by.includes(by)) juggle.by.push(by);
 }
 
 function wound(match, blow) {
@@ -343,6 +371,7 @@ function wound(match, blow) {
   takeHealth(blow, damage);
   attacker.combo.hits++;
   attacker.combo.damage += damage;
+  noteJuggle(match, blow, damage);
   // a move that only staggers is a strong opening, so no chase may stretch the combo it begins
   if (move.isAbility && !move.launch) attacker.chases = countMaxChases(attacker);
   report(match, 'hit', defender, { isCounter: isCounter(defender, move) });
@@ -353,14 +382,14 @@ function wound(match, blow) {
   }
   const { burn, added } = move.burn ? fitBurn(blow) : {};
   afflict(defender, { ...move, burn });
-  if (burn && defender.burn) attacker.comboDrain += added;
+  if (burn && defender.burn) defender.juggle.drain += added;
   if (!move.graze && !goesThrough(defender, move)) affect(match, blow);
 }
 
 // PERSONAL SPACE on one it meets: no damage. A guard holds against it, as against a blow, and one who
 // spins or is braced does not budge
 export function shoveAway(match, attacker, defender) {
-  if (defender.ability?.spins || defender.ability?.braces) return;
+  if (isOut(defender) || defender.ability?.spins || defender.ability?.braces) return;
   if (isPerfect(match.tick, attacker, defender)) {
     report(match, 'perfect', defender);
     stunParried(attacker);
@@ -385,7 +414,7 @@ export function soak(match, attacker, defender, damage) {
   const taken = Math.min(limitToCombo({ attacker, defender }, damage), defender.health - 1);
   defender.health -= taken;
   defender.hurtTick = match.tick;
-  if (isComboed(attacker, defender)) attacker.comboDrain += taken;
+  if (isComboed(defender)) defender.juggle.drain += taken;
 }
 
 // falls down dead on the spot, with no blow and no attacker, as from too many pills

@@ -1,7 +1,7 @@
 // A shot that is a ball in play (bounces, in its numbers) does not home and does not die on what it
 // meets: it is lobbed, falls and bounces off the ground, the wall, the ceiling and the rocks, and any
-// melee blow that reaches it sends it at the other one. owner is who sent it last, and it hurts the
-// one they face while it is live; thrower is whose move it is. A body it meets sends it back off, no
+// melee blow that reaches it sends it at the one its owner faces, the target. owner is who sent it last, and it hurts
+// any of the other side while it is live; thrower is whose move it is. A body it meets sends it back off, no
 // longer live. It is over after `hits` bodies, of which only the first is hurt, or after its life.
 // Past the edge of the fight, as past the screen's in the 2D game, it comes off the ground back
 // towards it.
@@ -10,6 +10,7 @@ import { aheadOf, chestOf, isInFront, measureFromSpine } from './body.js';
 import { canBeHit, sourceBehind, strike } from './hits.js';
 import { MOVES, isActive } from './moves.js';
 import { findRockAt } from './rocks.js';
+import { listFoes, pickFoeIndex } from './teams.js';
 import { BODY_RADIUS } from './tuning.js';
 
 const LEAST_FLIGHT = 8;    // ticks a lob takes, however near
@@ -36,10 +37,10 @@ export function placeBall({ pos, yaw }, { radius, ahead }) {
 
 // replaces the one the same fighter kicked before
 export function kickBall(match, owner, name, blow) {
-  const fighter = match.fighters[owner], target = match.fighters[1 - owner];
+  const fighter = match.fighters[owner], aimedAt = pickFoeIndex(fighter);
   const pos = placeBall(fighter, blow);
   const ball = {
-    owner, thrower: owner, name, pos, vel: lob(pos, chestOf(target), blow.speed, blow.gravity),
+    owner, target: aimedAt, thrower: owner, name, pos, vel: lob(pos, chestOf(match.fighters[aimedAt]), blow.speed, blow.gravity),
     age: 0, isHoming: false, isLive: true, hits: 0, kickedBy: null,
   };
   match.shots = match.shots.filter(shot => shot.name !== name || shot.thrower !== owner);
@@ -104,7 +105,7 @@ function fall(match, ball, blow) {
   ball.vel.y -= blow.gravity;
   for (const axis of ['x', 'y', 'z']) ball.pos[axis] += ball.vel[axis];
   const isOffGround = bounceOffGround(ball, blow);
-  if (isOffGround) turnBack(ball, match.fighters);
+  if (isOffGround) turnBack(ball, [match.fighters[ball.owner], match.fighters[ball.target]]);
   const bounces = [
     isOffGround, bounceOffCeiling(ball, blow, ceiling), bounceOffWall(ball, blow, radius), bounceOffRock(ball, blow, rocks),
   ];
@@ -120,17 +121,15 @@ function kicks(fighter, index, ball, { radius, kickReach }) {
   return measureFromSpine(fighter, ball.pos).gap - BODY_RADIUS - radius <= move.reach + kickReach;
 }
 
-// sends it at the one `owner` faces
-function send(match, ball, owner, blow) {
-  const target = match.fighters[1 - owner];
-  Object.assign(ball, { owner, isLive: true, vel: lob(ball.pos, chestOf(target), blow.returnSpeed, blow.gravity) });
+function send(match, ball, owner, target, blow) {
+  Object.assign(ball, { owner, target, isLive: true, vel: lob(ball.pos, chestOf(match.fighters[target]), blow.returnSpeed, blow.gravity) });
 }
 
 function takeKicks(match, ball, blow) {
   match.fighters.forEach((fighter, i) => {
     if (!kicks(fighter, i, ball, blow)) return;
     ball.kickedBy = { fighter: i, action: fighter.action };
-    send(match, ball, i, blow);
+    send(match, ball, i, pickFoeIndex(fighter), blow);
     tell(match, ball, 'punted');
   });
 }
@@ -140,14 +139,15 @@ function comeBackOff(ball, { hop }) {
 }
 
 function meet(match, ball, blow) {
-  const defender = match.fighters[1 - ball.owner];
-  const isThere = measureFromSpine(defender, ball.pos).gap < blow.radius + BODY_RADIUS;
-  if (!ball.isLive || !isThere || !canBeHit(defender, blow)) return;
+  if (!ball.isLive) return;
+  const defender = listFoes(match, match.fighters[ball.owner])
+    .find(foe => measureFromSpine(foe, ball.pos).gap < blow.radius + BODY_RADIUS && canBeHit(foe, blow));
+  if (!defender) return;
   const move = ball.hits ? { ...blow, damage: blow.laterDamage } : blow;
   const source = sourceBehind(defender, ball.vel);
   const isParried = strike(match, { attacker: match.fighters[ball.owner], defender, move, power: 0, source });
   if (isParried) {
-    send(match, ball, 1 - ball.owner, blow);
+    send(match, ball, match.fighters.indexOf(defender), ball.owner, blow);
     return;
   }
   ball.hits++;

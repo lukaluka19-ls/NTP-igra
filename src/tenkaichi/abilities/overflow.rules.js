@@ -40,7 +40,7 @@ export const overflow = Object.freeze({
   linger(cast, heap) {
     heap.pos.y -= heap.speed;
     heap.speed += GRAVITY;
-    const isOnThem = cast.touches(heap.pos, HEAP_RADIUS) && cast.strike({ ...BOOKS, from: heap.from });
+    const isOnThem = cast.eachFoe(each => each.touches(heap.pos, HEAP_RADIUS) && each.strike({ ...BOOKS, from: heap.from }));
     if (!isOnThem && heap.pos.y > 0) return true;
     cast.report('thumped', heap.pos);
     return false;

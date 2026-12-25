@@ -230,6 +230,7 @@ function holdHelpless(match, ticks = 120) {
   enter(b, 'stunned');
   b.stun = ticks;
   a.combo = { hits: 1, damage: 2 };
+  b.juggle = { ...a.combo, drain: 0, by: [0] };
 }
 
 test('the shot button in a blow that has not landed yet does nothing, though the combo has', () => {
@@ -270,6 +271,7 @@ test('a chase blow that has not landed cannot be turned into a blast, so it can 
   const [a, b] = match.fighters;
   enter(b, 'tumble');
   a.combo = { hits: 1, damage: 2 };
+  b.juggle = { ...a.combo, drain: 0, by: [0] };
   startAttack(a, 'attack', 'chaseHit');
   tick(match, SHOT);
   assert.strictEqual(a.attack.name, 'chaseHit');
@@ -299,6 +301,7 @@ test('a blast does no more than the combo has room for', () => {
   const [a, b] = match.fighters;
   landJab(match);
   a.combo.damage = COMBO_DAMAGE - 1;
+  b.juggle = { ...a.combo, drain: 0, by: [0] };
   const before = b.health;
   tick(match, SHOT);
   until(match, () => b.health < before);
@@ -494,6 +497,7 @@ test('a combo that a broken throw ends is still the last one', () => {
   const [a] = match.fighters;
   holdHelpless(match);
   a.combo = { hits: 3, damage: 6 };
+  match.fighters[1].juggle = { ...a.combo, drain: 0, by: [0] };
   grab(match);
   tick(match, IDLE_INPUT, BOTH);
   assert.deepStrictEqual([a.combo.hits, a.lastCombo], [0, { hits: 3, damage: 6 }]);
@@ -634,7 +638,8 @@ test('a throw counts towards the combo limit', () => {
   const [a, b] = match.fighters;
   enter(b, 'stunned');
   b.stun = 120;
-  Object.assign(a.combo, { hits: 3, damage: COMBO_DAMAGE - 2 });
+  a.combo = { hits: 3, damage: COMBO_DAMAGE - 2 };
+  b.juggle = { ...a.combo, drain: 0, by: [0] };
   grab(match);
   hold(match, THROW.holdTicks);
   assert.strictEqual(b.health, MAX_HEALTH - 2);

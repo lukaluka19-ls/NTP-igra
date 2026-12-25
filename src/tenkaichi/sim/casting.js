@@ -11,6 +11,7 @@ import { carry, lockIn } from './movement.js';
 import { spawnShot } from './shots.js';
 import { pushOffRocks } from './rocks.js';
 import { STATES } from './states.js';
+import { areFoes, foeOf, isOut, listFoes } from './teams.js';
 import { BODY_RADIUS, ENERGY_COSTS } from './tuning.js';
 
 const SLOTS = Object.freeze(['super', 'signature']);    // the one that wins when both are asked for first
@@ -27,7 +28,7 @@ export function startCast(fighter, slot) {
   enter(fighter, slot);
   if (spins) fighter.burn = null;    // one who starts to spin shakes it off
   // the flags are data, so that a move can change them as it goes
-  fighter.ability = { key, slot, braces, spins, passes, control, rush: 0, isComing: rushes, isGripping: grips };
+  fighter.ability = { key, slot, foe: fighter.target, braces, spins, passes, control, rush: 0, isComing: rushes, isGripping: grips };
 }
 
 function boost(match, fighter, key) {
@@ -38,15 +39,16 @@ function boost(match, fighter, key) {
   report(match, 'powerUp', fighter, { ability: key });
 }
 
-// one who is out of reach, spinning or thrown (unless the hold catches the flying) cannot be taken
+// one who is out of reach, held already, spinning or thrown (unless the hold catches the flying) cannot be taken
 export function canHold({ state, ability }, catchesFlying) {
   const { untouchable, flying } = STATES[state];
-  return !untouchable && (!flying || catchesFlying) && !ability?.spins;
+  return !untouchable && state !== 'held' && (!flying || catchesFlying) && !ability?.spins;
 }
 
 // taken hold of and turned to the holder: the other one can do nothing until the move lets go
-function hold(fighter, victim) {
+function hold(match, fighter, victim) {
   enter(victim, 'held');
+  victim.heldBy = match.fighters.indexOf(fighter);
   Object.assign(victim.vel, { x: 0, y: 0, z: 0 });
   victim.yaw = Math.atan2(fighter.pos.x - victim.pos.x, fighter.pos.z - victim.pos.z);
   fighter.ability.isHolding = true;
@@ -60,31 +62,36 @@ function settleGrab(match, { fighter, victim, guarded, catchesFlying, then }) {
   const isStopped = isInReach && Boolean(guarded) && isGuarded(match.tick, fighter, victim);
   const isHeld = isInReach && !isStopped;
   if (isStopped) strikeBody(match, fighter, victim, guarded);
-  if (isHeld) hold(fighter, victim);
+  if (isHeld) hold(match, fighter, victim);
   then(isHeld ? 'held' : 'missed');
   return isHeld;
 }
 
-// what the moves of one tick have coming once both fighters have acted
+// what the moves of one tick have coming once all fighters have acted
 export const createPending = () => ({ blows: [], grabs: [] });
 
+const isAtEachOther = (grab, other) => grab.victim === other.fighter && other.victim === grab.fighter;
+
 // Grabs are settled together, so that neither fighter goes first: each is judged on how the two stand
-// after both have acted, and two that would connect cancel each other. Returns, by fighter, the blow
+// after all have acted, and two at each other that would connect cancel each other. Returns, by fighter, the blow
 // under way that being held has cut off, which is still to have its tick
 export function settleGrabs(match, grabs) {
   const connecting = grabs.filter(({ victim, catchesFlying }) => canHold(victim, catchesFlying));
   const cutOff = match.fighters.map(({ attack }) => attack);
   grabs.filter(grab => !connecting.includes(grab)).forEach(grab => grab.then('missed'));
-  if (connecting.length > 1) connecting.forEach(grab => grab.then('clashed'));
-  else connecting.forEach(grab => settleGrab(match, grab));
+  const clashing = connecting.filter(grab => connecting.some(other => isAtEachOther(grab, other)));
+  clashing.forEach(grab => grab.then('clashed'));
+  connecting.filter(grab => !clashing.includes(grab)).forEach(grab => settleGrab(match, grab));
   return match.fighters.map((fighter, i) => (fighter.state === 'held' ? cutOff[i] : null));
 }
 
-// ability: { key, slot } of the move; pending: where its blows and grabs are left to be settled later,
+// ability: { key, slot, foe } of the move, or of the thing it left; pending: where its blows and grabs are left to be settled later,
 // without it they are at once; input: what the caster asks for on this tick, nothing for a thing left behind
-export function createCast(match, fighter, { key, slot }, pending = null, input = IDLE_INPUT) {
+export function createCast(match, fighter, ability, pending = null, input = IDLE_INPUT) {
+  const { key, slot } = ability;
   const owner = match.fighters.indexOf(fighter);
-  const foe = match.fighters[1 - owner];
+  const foeIndex = ability.foe ?? fighter.target;
+  const foe = match.fighters[foeIndex];
   const land = blow => (pending ? pending.blows.push([fighter, foe, blow]) : strikeBody(match, fighter, foe, blow));
   // true when they are held at once; one that is left for later answers through then alone
   const seize = ({ guarded = null, catchesFlying = false, then = () => {} } = {}) => {
@@ -95,7 +102,7 @@ export function createCast(match, fighter, { key, slot }, pending = null, input 
   };
   // a blow of the move, whatever the reach, which is for the move to measure; false when they cannot be hit
   const strike = blow => canBeHit(foe, blow) && Boolean(land(blow));
-  const isHolding = () => Boolean(fighter.ability?.isHolding) && foe.state === 'held';
+  const isHolding = () => Boolean(fighter.ability?.isHolding) && foe.heldBy === owner;
   return {
     match, me: fighter, foe, input,
     tick: fighter.stateTicks,    // into the move; a thing left behind has its own age
@@ -113,17 +120,20 @@ export function createCast(match, fighter, { key, slot }, pending = null, input 
     soak: damage => soak(match, fighter, foe, damage),
     isHolding,
     carry: pos => { if (isHolding()) carry(foe, pos, match.arena); },
+    // act(cast) for each of the other side still standing, with a cast at them; true when it was for any
+    eachFoe: act => listFoes(match, fighter).filter(other => !isOut(other))
+      .map(other => act(createCast(match, fighter, { key, slot, foe: match.fighters.indexOf(other) }, pending, input))).some(Boolean),
     lockIn: box => lockIn(foe, box, match.arena),
-    leave: thing => match.things.push({ ...thing, key, slot, owner, age: 0 }),
+    leave: thing => match.things.push({ ...thing, key, slot, owner, foe: foeIndex, age: 0 }),
     // what this move of theirs has left before
     takeBack: () => { match.things = match.things.filter(thing => thing.key !== key || thing.owner !== owner); },
   };
 }
 
 // what fills the arena about a fighter, or null: { key, pace, left }
-function measureWading(things, fighter, index) {
+function measureWading({ things, fighters }, fighter) {
   const about = things
-    .map(thing => ({ key: thing.key, ...findRules(thing.key, thing.slot).wade?.(thing, index, fighter) }))
+    .map(thing => ({ key: thing.key, ...findRules(thing.key, thing.slot).wade?.(thing, fighter, areFoes(fighters[thing.owner], fighter)) }))
     .filter(water => water.pace);
   if (about.length === 0) return null;
   return about.reduce((all, water) => ({ key: all.key, pace: all.pace * water.pace, left: Math.max(all.left, water.left) }));
@@ -131,7 +141,7 @@ function measureWading(things, fighter, index) {
 
 // before the bodies move, so that they go at the pace of where they are
 export function wadeAll(match) {
-  match.fighters.forEach((fighter, i) => { fighter.wading = measureWading(match.things, fighter, i); });
+  match.fighters.forEach(fighter => { fighter.wading = measureWading(match, fighter); });
 }
 
 // false when the thing is over
@@ -156,12 +166,12 @@ export function drop(fighter, { rocks }) {
 }
 
 // by a move of theirs, or about to throw
-const isHolder = ({ ability, attack }) => Boolean(ability?.isHolding || attack?.isHolding);
+const hasHoldOf = (match, holder, victim) => Boolean(holder?.ability?.isHolding || holder?.attack?.isHolding) && foeOf(match, holder) === victim;
 
 // a hold lasts no longer than the move or the throw that has it, nor than the fight
 export function freeHeld(match) {
-  match.fighters.forEach((fighter, i) => {
-    const isKept = !match.result && isHolder(match.fighters[1 - i]);
-    if (fighter.state === 'held' && !isKept) drop(fighter, match.arena);
+  match.fighters.filter(fighter => fighter.state === 'held').forEach(fighter => {
+    const isKept = !match.result && hasHoldOf(match, match.fighters[fighter.heldBy], fighter);
+    if (!isKept) drop(fighter, match.arena);
   });
 }

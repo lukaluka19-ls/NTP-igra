@@ -10,4 +10,5 @@ export const IDLE_INPUT = Object.freeze({
   charge: false,
   block: false, blockTap: false,
   signature: false, super: false, heal: false,
+  nextTarget: false, prevTarget: false,    // locks on to another of theirs
 });

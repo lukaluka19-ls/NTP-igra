@@ -3,7 +3,7 @@
 
 import { measureReach } from './body.js';
 import { startAttack } from './fighter.js';
-import { canBeHit, report, shoveAway } from './hits.js';
+import { canBeHit, listInWay, report, shoveAway } from './hits.js';
 import { isActive } from './moves.js';
 import { ENERGY_COSTS, SHOVE } from './tuning.js';
 
@@ -25,8 +25,9 @@ function findShove(attacker, defender) {
   return { attacker, defender, attack: attacker.attack };
 }
 
-// both are looked at before either lands, so that two on the same tick trade
-export const findShoves = ([first, second]) => [findShove(first, second), findShove(second, first)].filter(Boolean);
+// Everyone within the ring. All are looked at before any lands, so that two on the same tick trade
+export const findShoves = match => match.fighters
+  .flatMap(fighter => listInWay(match, fighter).map(foe => findShove(fighter, foe))).filter(Boolean);
 
 export function landShoves(match, shoves) {
   shoves.forEach(({ attacker, defender, attack }) => {

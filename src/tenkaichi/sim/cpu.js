@@ -10,8 +10,9 @@ import { IDLE_INPUT } from './input.js';
 import { MOVES } from './moves.js';
 import { createRandom } from './random.js';
 import { STATES } from './states.js';
+import { areFoes, foeOf, isOut, listFoes } from './teams.js';
 import {
-  BIG_CHARGE_TICKS, BODY_RADIUS, CHASE_TICKS, ENERGY_COSTS, HEAL_TICKS, MAX_ENERGY, OVERTIME_HOLD_TICKS, SHOT_TAP_TICKS,
+  BIG_CHARGE_TICKS, BODY_RADIUS, CHASE_TICKS, ENERGY_COSTS, HEAL_TICKS, MAX_ENERGY, MAX_HEALTH, OVERTIME_HOLD_TICKS, SHOT_TAP_TICKS,
   PERFECT_TICKS, SHOVE, SMASH_CHARGE_TICKS, SMASH_HOLD_TICKS, THROW,
 } from './tuning.js';
 
@@ -65,6 +66,11 @@ const BLOW_TICKS = 13;                // at most this long from one blow of a st
 const KICK_SHARE = 0.4, OPENING_KICK_SHARE = 0.1, FAVOURITE_SHARE = 0.2;
 const FAVOURITES = Object.freeze(['PPPK', 'PKPK', 'KKKK', 'PPPP']);
 const STUCK_STEP = 0.03, STUCK_TICKS = 30;
+// With several on a side: how often it looks for a better one to go for, and what counts, in metres of distance:
+// each of its own who has them already, staying with the one it has, being the one they go for, being down, and
+// each point of health they have lost. And how often it lets those of its own who are nearer go first
+const REVIEW_TICKS = 45, TAKEN = 9, STAYING = 4, MUTUAL = 3, LYING = 6, WEAKNESS = 0.04;
+const WAIT_SHARE = 0.75;
 const BLOWS = Object.freeze(['attack', 'smashCharge', 'smash', 'chase']);
 
 // a plan: ask(into, sight) is the input that many ticks into it; isDone(sight, into) ends it early
@@ -219,10 +225,20 @@ const CHOICES = Object.freeze({
     [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
   ],
   open: [[60, smash], [40, playString(4)], [30, SUPER, suits('super')], [10, throwThem, canThrow]],    // the opponent is stunned or dazed
+  crowded: [    // one of its own is at them already
+    [30, circle], [15, backOff], [25, smallShot, affords('smallShot')], [12, bigShot, affords('bigShot')], [20, gather, isLow],
+    [20, SIGNATURE, suits('signature')], [20, SUPER, suits('super')],
+  ],
   untouchable: [    // the opponent is down
     [40, approach], [30, gather, isLow], [30, wait], [30, SIGNATURE, suits('signature')], [60, SUPER, suits('super')],
   ],
 });
+
+// how many of its own have the same one as it, those who pass `test`
+const countSharing = ({ match, me, foe }, test) => match.fighters
+  .filter(mate => mate !== me && !areFoes(mate, me) && !isOut(mate) && foeOf(match, mate) === foe && test(mate)).length;
+
+const isCrowded = sight => sight.reach > CLOSE && countSharing(sight, mate => measureReach(mate, sight.foe) < sight.reach) > 0;
 
 function nameSituation(sight) {
   const { foe, reach } = sight;
@@ -249,7 +265,8 @@ function choosePlan(mind, sight) {
   if (spend) return spend;
   const claim = claimSuper(mind, sight);
   if (claim) return claim();
-  const open = CHOICES[nameSituation(sight)]
+  const situation = isCrowded(sight) && mind.random() < WAIT_SHARE ? 'crowded' : nameSituation(sight);
+  const open = CHOICES[situation]
     .filter(([, make, isOpen]) => (!isOpen || isOpen(sight)) && !isHeldBack(make, sight) && !(mind.isSaving && SPENDING.includes(make)));
   let roll = mind.random() * open.reduce((sum, [weight]) => sum + weight, 0);
   const [, make] = open.find(([weight]) => (roll -= weight) < 0) ?? open.at(-1);
@@ -259,13 +276,14 @@ function choosePlan(mind, sight) {
 const rise = (from, to) => ({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
-// homing in, or live and coming nearer, as a ball in play does
-const isOnItsWay = ({ isHoming, isLive, pos, vel }, chest) => isHoming || Boolean(isLive) && dot(vel, rise(pos, chest)) > 0;
+// homing in on it, or live and coming nearer, as a ball in play does
+const isOnItsWay = ({ isHoming, target, isLive, pos, vel }, index, chest) =>
+  (isHoming && target === index) || Boolean(isLive) && dot(vel, rise(pos, chest)) > 0;
 
 // a shot of the opponent's on its way here, if any
 function findComingShot({ match, me, foe }) {
-  const owner = match.fighters.indexOf(foe), chest = chestOf(me);
-  return match.shots.find(shot => shot.owner === owner && isOnItsWay(shot, chest)
+  const owner = match.fighters.indexOf(foe), index = match.fighters.indexOf(me), chest = chestOf(me);
+  return match.shots.find(shot => shot.owner === owner && isOnItsWay(shot, index, chest)
     && Math.hypot(shot.pos.x - chest.x, shot.pos.y - chest.y, shot.pos.z - chest.z) < DANGER_SHOT);
 }
 
@@ -278,25 +296,28 @@ function isAtHand(sight) {
   return measureFromSpine(sight.me, soon).gap - BODY_RADIUS < KICK_WITHIN;
 }
 
-const isRushComing = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.isComing) && reach <= DANGER_RUSH;
+const isRushComing = ({ match, me, foe, reach }) =>
+  Boolean(STATES[foe.state].casts && foe.ability.isComing) && foeOf(match, foe) === me && reach <= DANGER_RUSH;
 
-const isGripComing = ({ foe }) => Boolean(STATES[foe.state].casts && foe.ability.isGripping);
+const isGripComing = ({ match, me, foe }) => Boolean(STATES[foe.state].casts && foe.ability.isGripping) && foeOf(match, foe) === me;
 
 const isSpinNear = ({ foe, reach }) => Boolean(STATES[foe.state].casts && foe.ability.spins) && reach <= DANGER_REACH;
 
-// whether a thing the opponent has left is too near by its own rules; charges: one that comes at it
-export function isMenaced({ match, me, foe }, charges) {
-  const owner = match.fighters.indexOf(foe);
+const isTheirs = ({ match, me }, { owner }) => areFoes(match.fighters[owner], me);
+
+// whether a thing the other side has left is too near by its own rules; charges: one that comes at it
+export function isMenaced(sight, charges) {
+  const { match, me } = sight;
   return match.things.some(thing => {
     const rules = findRules(thing.key, thing.slot);
-    return thing.owner === owner && Boolean(rules.charges) === charges && Boolean(rules.menaces?.(thing, me));
+    return isTheirs(sight, thing) && Boolean(rules.charges) === charges && Boolean(rules.menaces?.(thing, me));
   });
 }
 
-// whether a flood of the opponent's has it under, by the flood's own rules
-function isFlooded({ match, me, foe }) {
-  const owner = match.fighters.indexOf(foe);
-  return match.things.some(thing => thing.owner === owner && Boolean(findRules(thing.key, thing.slot).floods?.(thing, me)));
+// whether a flood of the other side's has it under, by the flood's own rules
+function isFlooded(sight) {
+  const { match, me } = sight;
+  return match.things.some(thing => isTheirs(sight, thing) && Boolean(findRules(thing.key, thing.slot).floods?.(thing, me)));
 }
 
 // 'blow', 'spin', 'rush', 'grip', 'beast', 'shot', 'ball' or null
@@ -355,8 +376,10 @@ function answerFlood(mind, sight) {
 }
 
 // goes after a body that can be chased, most of the time
-function answerLaunch(mind, { me, foe }) {
-  const isChaseable = STATES[foe.state].flying && foe.isChaseable && me.chases < countMaxChases(me);
+function answerLaunch(mind, sight) {
+  const { me, foe } = sight;
+  const isLeft = countSharing(sight, ({ state }) => state === 'chase') === 0;    // to it, not to one of its own
+  const isChaseable = STATES[foe.state].flying && foe.isChaseable && me.chases < countMaxChases(me) && isLeft;
   mind.launchTicks = isChaseable ? mind.launchTicks + 1 : 0;
   return mind.launchTicks === CHASE_REACTION && mind.random() < CHASE_SHARE ? chase(mind) : null;
 }
@@ -465,9 +488,44 @@ function isRockBetween(me, foe, rocks) {
 }
 
 export function look(match, index) {
-  const me = match.fighters[index], foe = match.fighters[1 - index];
+  const me = match.fighters[index], foe = foeOf(match, me);
   const sight = { match, me, foe, reach: measureReach(me, foe), isWalled: isRockBetween(me, foe, match.arena.rocks) };
-  return { ...sight, threat: findThreat(sight) };
+  return { ...sight, ...findThreats(match, me, foe, sight) };
+}
+
+// the threat there is, the one it is locked on to first, and who else it comes from: { threat, aside }
+function findThreats(match, me, foe, sight) {
+  const threat = findThreat(sight);
+  if (threat) return { threat, aside: null };
+  const others = listFoes(match, me).filter(other => other !== foe && !isOut(other));
+  const threats = others.map(other => findThreat({ match, me, foe: other, reach: measureReach(me, other) }));
+  const at = threats.findIndex(Boolean);
+  return at < 0 ? { threat: null, aside: null } : { threat: threats[at], aside: others[at] };
+}
+
+// how good one is to go for, the less the better
+function rate({ match, me }, foe) {
+  const index = match.fighters.indexOf(foe);
+  const taken = match.fighters.filter(mate => mate !== me && !areFoes(mate, me) && !isOut(mate) && mate.target === index).length;
+  return measureReach(me, foe) + taken * TAKEN - (me.target === index ? STAYING : 0) - (foeOf(match, foe) === me ? MUTUAL : 0)
+    + (STATES[foe.state].untouchable ? LYING : 0) - (MAX_HEALTH - foe.health) * WEAKNESS;
+}
+
+function pickPrey(sight, standing) {
+  const rates = standing.map(foe => rate(sight, foe));
+  return standing[rates.indexOf(Math.min(...rates))];
+}
+
+// Whether to press on to the next one: when somebody else comes at it, and now and then to one better to go for,
+// but not in the middle of anything
+function wantsNext(mind, sight) {
+  const { match, me } = sight;
+  const standing = listFoes(match, me).filter(foe => !isOut(foe));
+  if (standing.length < 2) return false;
+  if (match.tick % REVIEW_TICKS === 0 || !standing.includes(mind.prey)) mind.prey = pickPrey(sight, standing);
+  if (sight.aside) mind.prey = sight.aside;
+  const isIdle = Boolean(STATES[me.state].free || STATES[me.state].blocks) && me.combo.hits === 0;
+  return isIdle && match.fighters[me.target] !== mind.prey;
 }
 
 // a guard only stops what comes from the front: from one at its back it gets away instead
@@ -561,8 +619,8 @@ function holdCurve(mind) {
   return { ...IDLE_INPUT, x: mind.curve };
 }
 
-function think(mind, match, index) {
-  const sight = look(match, index);
+function think(mind, sight) {
+  const { match } = sight;
   mind.reversedTicks = sight.me.reversed > 0 ? mind.reversedTicks + 1 : 0;
   noteBar(mind, sight);
   if (sight.me.state === 'clash') return mash(mind, match.clash);
@@ -583,10 +641,16 @@ function think(mind, match, index) {
 // read(match, index): what it asks for the fighter at that index. One for each match.
 export function createCpu(seed) {
   const mind = {
+    prey: null,    // the one of several it wants to go for
     random: createRandom(seed), plan: null, into: 0, pause: 0,
     threatTicks: 0, trapTicks: 0, floodTicks: 0, launchTicks: 0, reversedTicks: 0, fullTicks: 0, isSaving: false, wantsOvertime: false, curve: null, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
     chargeTicks: 0, buildTicks: 0, isFoeRecovering: false, isBlowSeen: false, mashEvery: null,
     isComboSeen: false, isSmashSeen: false, isSlipping: false, heldTicks: 0, willBreak: false,
   };
-  return (match, index) => think(mind, match, index);
+  return (match, index) => {
+    const sight = look(match, index);
+    if (isOut(sight.me)) return IDLE_INPUT;
+    const input = think(mind, sight);
+    return wantsNext(mind, sight) ? { ...input, nextTarget: true } : input;
+  };
 }

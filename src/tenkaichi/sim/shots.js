@@ -1,5 +1,5 @@
-// The shots in the air, as plain data in match.shots. One homes on the other fighter, turning no
-// faster than its turn rate, until it has gone by them. A perfect block sends it back. A ball that
+// The shots in the air, as plain data in match.shots. One homes on its target, turning no
+// faster than its turn rate, until it has gone by them, and hits the first of theirs in its way. A perfect block sends it back. A ball that
 // stays in play is run by ball.js.
 
 import { ABILITY_SHOTS } from '../abilities/rules.js';
@@ -8,6 +8,7 @@ import { aheadOf, chestOf, measureFromSpine, swing } from './body.js';
 import { canBeHit, sourceBehind, strike } from './hits.js';
 import { SHOTS } from './moves.js';
 import { damageRock, findRockAt } from './rocks.js';
+import { isOut, listFoes, pickFoeIndex } from './teams.js';
 import { BODY_RADIUS } from './tuning.js';
 
 const SAME_SPOT = 1e-6;
@@ -51,7 +52,7 @@ function limitBend(angle, from, target, { speed, turn }) {
 // from the chest, or from the shot's own height above the feet. rise and aside: radians it leaves above
 // and to the right of the line to the other one, and homes back from
 export function spawnShot(match, owner, name, { rise = 0, aside = 0 } = {}) {
-  const fighter = match.fighters[owner], target = match.fighters[1 - owner];
+  const fighter = match.fighters[owner], aimedAt = pickFoeIndex(fighter), target = match.fighters[aimedAt];
   const blow = findShot(name);
   if (blow.bounces) {
     kickBall(match, owner, name, blow);
@@ -62,7 +63,7 @@ export function spawnShot(match, owner, name, { rise = 0, aside = 0 } = {}) {
   const aimed = climb(aimAt(from, target, fighter.yaw), limitBend(rise, from, target, blow));
   const way = veer(aimed, limitBend(aside, from, target, blow));
   const pos = extend(from, way, BODY_RADIUS + radius);
-  match.shots.push({ owner, name, pos, vel: scale(way, speed), age: 0, isHoming: true });
+  match.shots.push({ owner, target: aimedAt, name, pos, vel: scale(way, speed), age: 0, isHoming: true });
   match.events.push({ type: 'shot', name, fighter: owner, pos: { ...pos } });
 }
 
@@ -75,15 +76,17 @@ export function spawnShots(match) {
 function steerShot(shot, target) {
   const { speed, turn } = findShot(shot.name);
   const way = swing(scale(shot.vel, 1 / speed), aimAt(shot.pos, target, target.yaw), turn);
-  if (way) shot.vel = scale(way, speed);
+  if (way && !isOut(target)) shot.vel = scale(way, speed);
   else shot.isHoming = false;
 }
 
-function deflect(match, shot) {
-  shot.owner = 1 - shot.owner;
-  const sender = match.fighters[1 - shot.owner];
+function deflect(match, shot, defender) {
+  const sender = match.fighters[shot.owner];
   const way = aimAt(shot.pos, sender, sender.yaw);
-  Object.assign(shot, { vel: scale(way, findShot(shot.name).speed), age: 0, isHoming: true });
+  Object.assign(shot, {
+    owner: match.fighters.indexOf(defender), target: shot.owner,
+    vel: scale(way, findShot(shot.name).speed), age: 0, isHoming: true,
+  });
 }
 
 // true when it was sent back and flies on
@@ -92,7 +95,7 @@ function landShot(match, shot, defender) {
   const source = sourceBehind(defender, shot.vel);
   const attacker = match.fighters[shot.owner];
   const isParried = strike(match, { attacker, defender, move: blow, power: 0, source });
-  if (isParried) deflect(match, shot);
+  if (isParried) deflect(match, shot, defender);
   return isParried;
 }
 
@@ -100,12 +103,17 @@ function isSpent({ radius, ceiling }, { pos, age }, { life }) {
   return age >= life || Math.hypot(pos.x, pos.z) > radius || pos.y < 0 || pos.y > ceiling;
 }
 
+// the first of theirs it is in and can hit
+function findMet(match, { owner, pos }, blow) {
+  return listFoes(match, match.fighters[owner])
+    .find(foe => measureFromSpine(foe, pos).gap < blow.radius + BODY_RADIUS && canBeHit(foe, blow));
+}
+
 // one tick of one shot; false when it is over
 function advanceShot(match, shot) {
   const blow = findShot(shot.name);
   if (blow.bounces) return advanceBall(match, shot, blow);
-  const target = match.fighters[1 - shot.owner];
-  if (shot.isHoming) steerShot(shot, target);
+  if (shot.isHoming) steerShot(shot, match.fighters[shot.target]);
   shot.pos = extend(shot.pos, shot.vel, 1);
   shot.age++;
 
@@ -115,9 +123,8 @@ function advanceShot(match, shot) {
     match.events.push({ type: 'fizzle', name: shot.name, fighter: shot.owner, pos: { ...shot.pos } });
     return false;
   }
-  const isThere = measureFromSpine(target, shot.pos).gap < blow.radius + BODY_RADIUS;
-  if (!isThere || !canBeHit(target, blow)) return true;
-  return landShot(match, shot, target);
+  const met = findMet(match, shot, blow);
+  return met ? landShot(match, shot, met) : true;
 }
 
 export function moveShots(match) {
