@@ -34,7 +34,7 @@ src/
   index.js                 entry: starts the game, debug hooks
   Game.js                  fixed 60 Hz loop, canvas sizing
   TitleScene.js            the title screen, above both games
-  assets/fonts/            Faster One (titles) and Carter One (body), inlined by base.css
+  assets/fonts/            Bangers, the one face of the game, inlined by base.css
   styles/                  main.css imports base.css, help.css, title.css, online.css, touch.css and tenkaichi.css
   classic/                 the 2D game
     config/                what a person edits for the 2D game: controls, jokes, wardrobe
@@ -59,14 +59,15 @@ src/
       overlays/            HUD, banners, help, wardrobe, arena picker
   shared/                  what both games use; it imports nothing outside this folder
     config/                what a person edits: characters, move texts, voices, rivalries
-    constants/             screen size, time step, angles
+    constants/             screen size, time step, angles, the colours of the menus and the 3D HUD
     engine/                keyboard and mouse, sound, voice, music, the ?touch check
       online/              what both games' online play uses: party codes, the connection to a room, lockstep (ticks)
     overlays/              the Play online dialog, copying a field
     scenes/                the registry of screens
     state/                 appState (app: the screen, sound on, help open, mouse hover), savedState (wins and
                            settings), roster, banter
-    utils/                 no game knowledge: math, canvas, cache, context, storage; text and the stone wall
+    utils/                 no game knowledge: math, canvas, cache, context, storage; lettering, the slanted slab
+                           and the dusk sky behind the menus
   tenkaichi/               the 3D mode (see "3D mode")
     state3d.js             what was chosen for the 3D fight: who, where, training or not, benchmark or not; and how low it has got
     sim/                   the rules as plain data: match, movement, blows, shots, the computer opponent, training
@@ -207,16 +208,18 @@ Movement is locked on to the opponent. With no up or down, forward (and a dash) 
 - **Shadows.** The sun's shadow box follows whoever the staged camera shows (`takeShot`), otherwise the player; `view/fighter/blobShadow.js` puts a soft patch under anyone in the air, so height can be read.
 - **An arena** is a `scene`, `follow(point)` for the shadow box, `floorAt(x, z)` for the camera, `animate(seconds)` (left out with reduced motion), `setDetail({ shadowMap, anisotropy })` and `dispose()`. The ground, a mesh named `ground`, is flat at height 0 inside the sim's `ARENA_RADIUS`; inside it there is only flat paint and light, and everything else stands outside. Keep it under 100k triangles and 40 draw calls; `tests/tenkaichi/arena.test.js` checks every arena in the table. The whole frame is to stay under 200k triangles and, one against one, 60 draw calls with two moves at their busiest, which leaves an arena about 15 draw calls (six bodies on the river took up to 65, and 160k triangles, as measured in one 3v3), so merge what shares a material and instance what repeats.
 - **The table** (`view/arenas/arenaTable.js`) gives each arena its `label`, the `files` it loads, `build(loaded)`, the look of its `cover` and the colour of its `dust`, and, where building is slow, a `prepare()` that does ahead of `build`, while the loading panel is up, what would hold the page up. To add one, add a row: the select screen, the address and the tests follow.
-- **The river** (`river.js`) is built from Poly Haven textures and a sky file, with rocks and groves of trees (`riverTrees.js`) round the fighting ground, each of them one instanced mesh.
+- **The river** (`river.js`) is built from Poly Haven textures and a sky file, which lights it while a dusk sky painted in code (`duskSky.js`) is what is seen, with rocks and groves of trees (`riverTrees.js`) round the fighting ground, each of them one instanced mesh.
 - **The rooftop city** (`rooftop.js`) loads nothing: it is built in code at dusk, with every picture painted in code (`painting.js`; `rooftopSky.js`, `rooftopTextures.js`, `rooftopSigns.js`). A picture is `{ width, height, paint }` declared once: its texels are kept from the first painting, and each fight makes new textures of them. The big ones are painted before the build in slices of a few milliseconds (`paintAhead`). The fight is on the flat top of a tower (`rooftopRoof.js`) with a parapet outside the circle, which `floorAt` holds the camera above. `cityPlan.js` is where the buildings stand, as plain data with a fixed seed, and `rooftopCity.js` builds them 80 m down to the streets; near the tower none reaches roof height. Its boards name only made-up places. The warning lamps, traffic and searchlights move.
 
 ### Quality and speed
 
-`view/rendering/quality.js` holds the levels, cheapest first: 576, 720, 900, 1080 and 1440 lines, the shadow map's size (up to 4096) and the ground's anisotropic filtering. It starts at 720 and is fed the time between drawn frames (`view/rendering/frameClock.js`). Those are the frames drawn, so on a screen faster than 60 Hz they are uneven (11 and 22 ms at 90 Hz); it therefore judges their average over each second. A second averaging over 18.5 ms drops a level, ten calm seconds in a row raise it, and a level that was raised to and failed stays off until the page reloads. One interval counts for at most 50 ms, so a stutter does not drop a level. Frames after a pause, loading or a lost context are not counted. `?quality=0` to `4` fixes the level.
+`view/rendering/quality.js` holds the levels, cheapest first: 576, 720, 900, 1080 and 1440 lines, the shadow map's size (up to 4096) and the ground's anisotropic filtering. It starts at 720 and is fed the time between drawn frames (`view/rendering/frameClock.js`). Those are the frames drawn, so on a screen faster than 60 Hz they are uneven (11 and 22 ms at 90 Hz); it therefore judges their average over each second. A second averaging over 18.5 ms drops a level, ten calm seconds in a row raise it, and a level that was raised to and failed stays off until the page reloads. One interval counts for at most 50 ms, so a stutter does not drop a level. Frames after a pause, loading or a lost context are not counted. `?quality=0` to `4` fixes the level. The level's lines are those of the canvas, which the scanlines are drawn at; the arena itself is always drawn at 270.
+
+**The tape look** (`view/rendering/tape.js`). `drawView` draws the arena into a 480 by 270 target and shows it through one full-screen pass: colours pushed warm and dithered to a few steps, a red and blue fringe, a violet haze by depth, scanlines and darkened corners. The pass does the tone mapping, since three.js leaves it out when it draws into a target, and shaders are compiled with the target bound. The sky is left out of the haze: what glows against it writes no depth. The HUD is its own canvas above, so it stays sharp. `readDrawStats` counts the arena alone, not the pass.
 
 **A super's card** (`view/hud/cutIn.js`) slides in as one begins, with the caster's head and the call, and the arena dims for under a second. It is all on the HUD canvas: the sim does not pause, the camera does not cut and the 3D scene gets no draw call. The card takes a slot clear of every fighter's box (`view/hud/screenBoxes.js`), the arrow, the other card and, in a replay, the hint; it moves when one of them comes its way and is left out when no slot is free. The slots are below the plates, combos and calls. With reduced motion it neither slides nor dims. `view/hud/comic.js` paints the card, the speech bubbles and the dimming, which leaves the fighters lit.
 
-`view/hud/hud.js` draws on `#hud3d` with the shared text helpers, and over a clash its meter (each side's presses as numbers, a mark that moves, who is ahead in words and the time left; `readClash`), which `fight3d` also puts into words for a screen reader (`describeClash`) and keeps the supers' cards clear of: for each fighter three health segments of 50, energy with marks at 50 and 100, guard once some is gone, what is on a fighter for a while (a power-up, a flood they are in, a burn, a heavy head, swapped controls, a daze whose look has a word for it) with its seconds (`listBadges`), and the corba in words, each written out as well as coloured and on a dark plate; the clock, combos with their damage, "K.O." or "TIME!", an arrow with the distance to an opponent out of the picture, what a fighter calls out as a move begins, the announcer's line (which comes in large and shrinks into place, unless motion is reduced), and the quality and frame rate small in a corner. In training, `TRAINING` and four lines (the dummy mode, the last combo, the best, how to end a string) take the clock's place; a combo that was over within its tick, as a sweep of the barbell, is read from `fighter.lastCombo`. What it works out first (segments, clock, how long a combo stays up, where the arrow goes) is in `view/hud/hudReadouts.js`, which tests import.
+`view/hud/hud.js` draws on `#hud3d` in the manner of a comic strip, and over a clash its meter (each side's presses as numbers, a mark that moves, who is ahead in words and the time left; `readClash`), which `fight3d` also puts into words for a screen reader (`describeClash`) and keeps the supers' cards clear of: for each fighter three health segments of 50, energy with marks at 50 and 100, guard once some is gone, what is on a fighter for a while (a power-up, a flood they are in, a burn, a heavy head, swapped controls, a daze whose look has a word for it) with its seconds (`listBadges`), and the corba in words, each written out as well as coloured, in an ink outline or on a light slab; the clock, combos with their damage, "K.O." or "TIME!", an arrow with the distance to an opponent out of the picture, what a fighter calls out as a move begins, the announcer's line (which comes in large and shrinks into place, unless motion is reduced), and, only with `&bench` or `?quality=`, the quality and frame rate small in a corner. Its slabs, lettering and colours are the shared ones (see "Look"). In training, `TRAINING` and four lines (the dummy mode, the last combo, the best, how to end a string) take the clock's place; a combo that was over within its tick, as a sweep of the barbell, is read from `fighter.lastCombo`. What it works out first (segments, clock, how long a combo stays up, where the arrow goes) is in `view/hud/hudReadouts.js`, which tests import.
 
 `?3d&bench` flies and fights a scripted minute (`scriptInputs` in `view/rendering/bench.js` drives both fighters), once: fights started after it are ordinary ones. It adds a wide beam and 2,000 particles for two seconds of every five (`view/rendering/benchEffect.js`) and waits for the graphics card after each frame by reading a pixel back. A frame's **work** is the sim steps since the last drawing, the JavaScript that draws the view and the HUD, and that blocking `readPixels` wait. The result is shown on screen and left in `window.__bench`: it passes with under 1% of frames over 25 ms late, and the work p95, overall and for each quality level, is there for information. Lateness is the time between drawn frames, so on a 75 Hz screen, where that is 27 ms one time in four with nothing wrong, the benchmark cannot pass. A run in a window that was not in front is not judged, and a background window is throttled.
 
@@ -456,7 +459,7 @@ The loser of a fatality is dead: once `ko` is set he stays in `victim` and holds
 
 *Add a super:* register it the same way, give it its texts in `shared/config/moveTexts.js`, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`. One that takes hold of the opponent uses `seize`, `carry`, `strikeHeld` and `letGo` from `classic/entities/fighters/holding.js`; its numbers go under "supers" in `classic/constants/moves.js`. A `shape(fighter)` hook draws another body under the head and returns where the head goes, as the horse does.
 
-*Add an arena:* a new file in `classic/entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality, or set `roof: true` and the fatality breaks a hole in the ceiling first (`lounge.js`). `tile(column, row)` gives a floor of coloured squares that scrolls with the camera (`classic/entities/stage/floorTiles.js`). Arenas only change drawing. The picker (`classic/entities/overlays/ArenaPanel.js`, phase `arena` on the select screen) lists every registered arena by itself, with a picture from `arenaPicture` in `classic/entities/stage/layers.js`. `SEL.arena` holds the pick, null for a random one. Online, each `pick` message carries the player's arena and seat 0 draws one of the two into `start`.
+*Add an arena:* a new file in `classic/entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality, or set `roof: true` and the fatality breaks a hole in the ceiling first. `tile(column, row)` gives a floor of coloured squares that scrolls with the camera (`classic/entities/stage/floorTiles.js`). Arenas only change drawing. The picker (`classic/entities/overlays/ArenaPanel.js`, phase `arena` on the select screen) lists every registered arena by itself, with a picture from `arenaPicture` in `classic/entities/stage/layers.js`. `SEL.arena` holds the pick, null for a random one. Online, each `pick` message carries the player's arena and seat 0 draws one of the two into `start`.
 
 *Add a signature:* new file in `classic/entities/fighters/signatures/` that imports `registerSignature`, its texts in `shared/config/moveTexts.js`, then `signature: 'key'` in `shared/config/characters.js`. An unknown key silently falls back to `barbell`.
 
@@ -487,13 +490,21 @@ Stores recent taps and clicks with the fighter's own clock. The clock stops duri
 
 `ATTACKS` / `PROJ` (data), `PROJECTILE_DRAWERS`, `IMPACTS`, `PHASE_UPDATES`, the particle motion and drawing tables. Prefer adding an entry to adding an `if` chain.
 
-### Fonts
+### Look
 
-Titles use Faster One and body text Carter One, named in `styles/base.css` for the page and in `shared/utils/text.js` for the canvas. Carter One has no đ, č or ć, so those fall back to Segoe UI. Signs painted on the arenas keep their own fonts, and the Serbian speech bubbles on the VS screen use Trebuchet MS (`inkFont`).
+The menus of both games and the 3D HUD look like one thing: a dusk seen off a worn tape, with comic slabs over it.
+
+- **One face**, Bangers, named in `styles/base.css` (`--font`) for the page and in `shared/utils/text.js` (`FONT`) for the canvas. It has no lower case, and covers č, ć, đ, š and ž. Signs painted on the arenas keep their own fonts, and party codes are set in Consolas, where 0 and O differ.
+- **Colours** are in `shared/constants/palette.js`, and again as variables in `styles/base.css`. A menu is read as plum ink on cream paper, with magenta as the second print; yellow and cyan are for dark grounds, or in an ink outline.
+- **Buttons** are slanted slabs with upright words: `shared/utils/slab.js` on the canvas (`drawButton` in `classic/entities/overlays/widgets.js`), and on the page a `::before` of every button in a menu except the fighter cards, coloured by `--slab` (`base.css`).
+- **Words on the canvas** (`text.js`): `mkText` for a heading in a named style, `lettering` for outlined words, `plainText` for small ones on a dark ground, `inkText` on paper.
+- **Behind the menus** is `shared/utils/duskBackdrop.js`, painted once. The title screen paints the same sky with the sun on it (`classic/entities/stage/paintTitle.js`).
+
+The 2D fight's own readings keep their gold frames (`goldFrame`).
 
 ### Sprite cache: `shared/utils/cache.js`
 
-Anything expensive and unchanging is painted once and then copied: `cachedSprite`, `textSprite`, `makeLayer`, `drawGlow`. The browser can empty every canvas at any time (a graphics driver reset, a sleeping laptop), so `repaintAfterLoss` in `Game.js` throws all of it away and paints again, the stone wall behind both select screens included (`shared/utils/stoneBackdrop.js`, on its own so that the 3D select imports no arena painters). A picture kept anywhere other than `SPRITES` or `LAYERS` has to be painted again there too.
+Anything expensive and unchanging is painted once and then copied: `cachedSprite`, `textSprite`, `makeLayer`, `drawGlow`. The browser can empty every canvas at any time (a graphics driver reset, a sleeping laptop), so `repaintAfterLoss` in `Game.js` throws all of it away and paints again, the dusk behind the menus included (`shared/utils/duskBackdrop.js`, on its own so that the 3D select imports no arena painters). A picture kept anywhere other than `SPRITES` or `LAYERS` has to be painted again there too.
 
 ## Online play
 
@@ -525,7 +536,7 @@ Every browser runs the whole fight. Only inputs cross the network. A party code 
 - nothing that depends on what happened in menus or an earlier match: reset it in `newMatch()`. `G.frame` is reset there because it times the breathing pose, which moves hit boxes;
 - nothing read from this computer only (keyboard, unlocks, settings).
 
-`tests/classic/lockstep.test.js` runs two copies with different random numbers and compares their hit boxes; `tests/classic/online.test.js` does it over the real room server. `tests/tenkaichi/online-match.test.js` does the same for the 3D match, and `tests/tenkaichi-online.test.js` takes two pages through a 3D party.
+`tests/classic/lockstep.test.js` runs two copies with different random numbers and compares their hit boxes; `tests/tenkaichi/online-match.test.js` does the same for the 3D match, and `tests/tenkaichi-online.test.js` takes two pages through a 3D party.
 
 ## Recipes
 
@@ -538,6 +549,7 @@ Every browser runs the whole fight. Only inputs cross the network. A party code 
 | Change the body look | `PARTS` (widths, muscles, grooves) in `classic/entities/fighters/bodyShape.js`; light and skin in `bodyPainter.js`; check it on `/fighter-look.html` |
 | Add a piece of clothing | an entry in `classic/config/wardrobe.js` (`covers` for cloth on the body); a hat or other shape also needs a drawer in `classic/entities/fighters/clothes.js` |
 | Add a stance | an entry in `classic/constants/stances.js` and its name in `classic/config/wardrobe.js` |
+| Change the look of the menus | `shared/constants/palette.js` and the variables in `styles/base.css` (see "Look") |
 | Change what fighters say before a match | `shared/config/rivalries.js` (picked by `shared/state/banter.js`, shown by `VersusScene.js`) |
 | Rebind keys | `classic/config/controls.js` |
 | Change damage or speed | `classic/constants/moves.js` |

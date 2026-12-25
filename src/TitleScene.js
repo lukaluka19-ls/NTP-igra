@@ -11,7 +11,9 @@ import { ACTIVATION_KEYS, pressed } from './shared/engine/InputHandler.js';
 import { sfx } from './shared/engine/soundHandler.js';
 import { Music, toggleMusic, unlockMusic } from './shared/engine/musicHandler.js';
 import { LAYERS } from './classic/entities/stage/layers.js';
-import { mkText, plainText } from './shared/utils/text.js';
+import { HOT, PAPER } from './shared/constants/palette.js';
+import { slab } from './shared/utils/slab.js';
+import { lettering, mkText, plainText } from './shared/utils/text.js';
 import { drawButton } from './classic/entities/overlays/widgets.js';
 import { isTouchDevice } from './classic/engine/TouchControls.js';
 import { openHelp, closeHelp } from './classic/entities/overlays/HelpOverlay.js';
@@ -46,7 +48,7 @@ const TITLE = { img: null, backdrop: null };
 function paintOptionKeys() {
   if (isTouchDevice()) return;
   const edition = can3d() ? `2  ${prefersClassic ? '3D game' : '2D classic'}   ·   ` : '';
-  plainText(`${edition}P  Help and controls   ·   M  Music on / off   ·   V  Voice on / off`, W / 2, 692, 20, '#fff');
+  plainText(`${edition}P  Help and controls   ·   M  Music on / off   ·   V  Voice on / off`, W / 2, 692, 22, PAPER);
 }
 
 function paintTitleImage() {
@@ -54,15 +56,12 @@ function paintTitleImage() {
     const previous = ctx;
     setContext(context);
     ctx.drawImage(LAYERS.title, 0, 0, W, H);
-    ctx.save();
-    ctx.shadowColor = '#ff3a00';
-    ctx.shadowBlur = 45;
-    mkText('NTP', W / 2, 262, 200, 'gold');
-    ctx.restore();
-    mkText('FIGHTING CHAMPIONSHIP', W / 2, 395, 70, 'red');
-    if (prefersClassic) mkText('2D CLASSIC', W / 2, 555, 34, 'gold');
+    mkText('NTP', W / 2, 262, 230, 'gold');
+    slab(W / 2 - 340, 372, 680, 86, HOT, { lean: 0.25, shadow: 9, edge: 5 });
+    lettering('FIGHTING CHAMPIONSHIP', W / 2, 418, 70);
+    if (prefersClassic) mkText('2D CLASSIC', W / 2, 540, 40, 'gold');
     paintOptionKeys();
-    plainText(`v${version}`, W - 16, 692, 16, '#fff', 'right');
+    plainText(`v${version}`, W - 16, 692, 18, PAPER, 'right');
     setContext(previous);
   });
 }

@@ -7,7 +7,7 @@ import { app } from './shared/state/appState.js';
 import { pressed, clearPressed } from './shared/engine/InputHandler.js';
 import { unlockMusic } from './shared/engine/musicHandler.js';
 import { buildLayers } from './classic/entities/stage/layers.js';
-import { repaintStoneBackdrop } from './shared/utils/stoneBackdrop.js';
+import { repaintDuskBackdrop } from './shared/utils/duskBackdrop.js';
 import { forgetForms } from './classic/entities/fighters/bodyPainter.js';
 import { SCENES } from './shared/scenes/registry.js';
 import { showOnlineButton } from './shared/overlays/OnlinePanel.js';
@@ -59,7 +59,7 @@ export function repaintAfterLoss() {
   cv.addEventListener('contextrestored', () => {
     forgetForms();
     buildLayers();
-    repaintStoneBackdrop();
+    repaintDuskBackdrop();
   });
 }
 
@@ -75,5 +75,5 @@ export function fit() {
   cv.width = Math.round(W * resolution);
   cv.height = Math.round(H * resolution);
   buildLayers();
-  repaintStoneBackdrop();
+  repaintDuskBackdrop();
 }

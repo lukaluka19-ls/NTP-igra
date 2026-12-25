@@ -36,8 +36,8 @@ function movementTable() {
 
 function comboTable() {
   return helpTable([
-    ['<b style="color:#ffcc00">★ Signature (half meter)</b>', keyCaps('L R R L')],
-    ['<b style="color:#ff7043">★★ Super (full meter)</b>', keyCaps('R L L R')],
+    ['<b style="color:var(--plum)">★ Signature (half meter)</b>', keyCaps('L R R L')],
+    ['<b style="color:var(--brick)">★★ Super (full meter)</b>', keyCaps('R L L R')],
     ['Roundhouse kick (knocks down)', keyCaps('L L R')],
     ['Hook', keyCaps('L R L')], ['Body kick', keyCaps('R R')], ['One-two', keyCaps('L R')],
     ['Uppercut (launches)', keyCaps('S') + ' + ' + keyCaps('L')], ['Sweep (low, knocks down)', keyCaps('S') + ' + ' + keyCaps('R')],
@@ -85,8 +85,8 @@ function rulesText() {
     <p><b>Guard</b> (blue bar): every block drains it. Empty it and the guard breaks, leaving you stunned. It refills when you stop blocking.</p>
     <p><b>CORBA</b> heals 25 HP over 1 second, <b>once per match</b>. Get hit while drinking and it's spilled (and gone).</p>
     <p><b>Meter</b> (yellow bar) fills when you hit or get hit, faster when you get hit. Half buys the signature, full buys the stronger super. Every signature that hits does the same damage, and every super that hits does twice that. <b>Break away</b> (${BURST_COST}% of the bar) knocks the opponent off you, even while you are being hit, but not while held in a throw.</p>
-    <p><b>Best of 3.</b> On match point the loser is dizzy: <b style="color:#ff5252">FINISH HIM!</b><br>
-       Type his <b>name</b> on the keyboard (e.g. <kbd>slavko</kbd>) for a <b style="color:#ff5252">FATALITY</b>, or hit him for a normal finish. You have 10 s.</p>`;
+    <p><b>Best of 3.</b> On match point the loser is dizzy: <b style="color:var(--brick)">FINISH HIM!</b><br>
+       Type his <b>name</b> on the keyboard (e.g. <kbd>slavko</kbd>) for a <b style="color:var(--brick)">FATALITY</b>, or hit him for a normal finish. You have 10 s.</p>`;
 }
 
 function fighterCard(character, i) {

@@ -12,7 +12,9 @@ import { CHARS } from '../../shared/state/roster.js';
 import { drawFaceCircle } from '../entities/fighters/portraits.js';
 import { signatureOf } from '../entities/fighters/signatures/registry.js';
 import { updateEmbers, drawEmbers, updateFire, drawFire } from '../entities/stage/ambience.js';
-import { mkText, plainText, wrapLines, inkText, inkFont } from '../../shared/utils/text.js';
+import { mkText, plainText, wrapLines, inkText } from '../../shared/utils/text.js';
+import { duskBackdrop } from '../../shared/utils/duskBackdrop.js';
+import { HOT, INK, PAPER, SKY, TAPE } from '../../shared/constants/palette.js';
 import { registerScene, changeScene } from '../../shared/scenes/registry.js';
 import { SEL } from '../state/selectionState.js';
 import { banterOf } from '../../shared/state/banter.js';
@@ -21,6 +23,7 @@ const VS = { t: 0, lines: [] };
 const SILENT_LENGTH = 170;                                     // frames, when nobody has anything to say
 const FIRST_LINE = 48, LINE_FRAMES = 135, POP_FRAMES = 9;      // the second line comes LINE_FRAMES after the first
 const PITCH = [0.75, 0.35];                                    // so the two computer voices differ
+const PRINT = 'rgba(20,110,150,0.42)';
 const PORTRAIT = { x: 330, y: 320, radius: 185 };
 const BUBBLE = { w: 480, y: 16, h: 96, size: 25, line: 31 };
 
@@ -52,34 +55,25 @@ function vsStep() {
   if (VS.t > length() || skipped) changeScene('fight');
 }
 
-function fillHalf(x0, x1, from, to, points) {
-  const gradient = ctx.createLinearGradient(x0, 0, x1, 0);
-  gradient.addColorStop(0, from);
-  gradient.addColorStop(1, to);
-  ctx.fillStyle = gradient;
+function fillHalf(fill, points) {
+  ctx.fillStyle = fill;
   ctx.beginPath();
   points.forEach(([x, y]) => ctx.lineTo(x, y));
   ctx.fill();
 }
 
+// the dusk of the menus, the opponent's half printed in a second colour
 function drawVersusBackground() {
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, W, H);
-  fillHalf(0, W / 2, '#2a0303', '#7a1208', [[0, 0], [W / 2 + 90, 0], [W / 2 - 90, H], [0, H]]);
-  fillHalf(W / 2, W, '#08143a', '#020410', [[W / 2 + 90, 0], [W, 0], [W, H], [W / 2 - 90, H]]);
+  ctx.drawImage(duskBackdrop, 0, 0, W, H);
+  fillHalf(PRINT, [[W / 2 + 90, 0], [W, 0], [W, H], [W / 2 - 90, H]]);
 }
 
 function drawLightning() {
-  ctx.save();
-  ctx.strokeStyle = '#fff';
-  ctx.shadowColor = '#9ad8ff';
-  ctx.shadowBlur = 25;
-  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(W / 2 + 90, 0);
   for (let y = 0; y <= H; y += 40) ctx.lineTo(W / 2 + 90 - 180 * (y / H) + rnd(-12, 12), y);
-  ctx.stroke();
-  ctx.restore();
+  outline(INK, 14);
+  outline(TAPE, 5);
 }
 
 // how far (0 to 1) the line of the fighter on that side has popped up; the first stays while the other answers
@@ -102,35 +96,28 @@ function drawBubble(side, x) {
   ctx.translate(x, foot + 26);
   ctx.scale(pop, pop);
   ctx.translate(-x, -foot - 26);
-  roundedBox(x - w / 2, y, w, h, 16, '#fff6e0');
-  outline('#1a0a05', 5);
+  roundedBox(x - w / 2, y, w, h, 16, PAPER);
+  outline(INK, 5);
   ctx.beginPath();
   ctx.moveTo(x - 20, foot - 1);
   ctx.lineTo(x + (side ? -8 : 8), foot + 26);
   ctx.lineTo(x + 20, foot - 1);
-  ctx.fillStyle = '#fff6e0';
+  ctx.fillStyle = PAPER;
   ctx.fill();
-  outline('#1a0a05', 5);
+  outline(INK, 5);
   ctx.fillRect(x - 17, foot - 6, 34, 8);
-  const lines = wrapLines(VS.lines.find(entry => entry.side === side).text, w - 44, size, inkFont(size));
+  const lines = wrapLines(VS.lines.find(entry => entry.side === side).text, w - 44, size);
   lines.forEach((text, i) => inkText(text, x, y + h / 2 + (i - (lines.length - 1) / 2) * line, size));
   ctx.restore();
 }
 
 function drawPortrait(character, x, side) {
   const { radius } = PORTRAIT, y = PORTRAIT.y + (isTalking(side) ? Math.abs(Math.sin(VS.t * 0.35)) * -7 : 0);
-  ctx.save();
-  ctx.shadowColor = '#000';
-  ctx.shadowBlur = 30;
-  fillDot(x, y, radius + 10, '#000');
-  ctx.restore();
+  fillDot(x + 10, y + 10, radius + 10, side ? SKY : HOT);
+  fillDot(x, y, radius + 10, PAPER);
   drawFaceCircle(character, x, y, radius);
-  const gold = ctx.createLinearGradient(x - radius, y - radius, x + radius, y + radius);
-  gold.addColorStop(0, '#ffe58a');
-  gold.addColorStop(0.5, '#8a5a08');
-  gold.addColorStop(1, '#ffd24a');
-  circlePath(x, y, radius + 4);
-  outline(gold, 12);
+  circlePath(x, y, radius + 10);
+  outline(INK, 6);
 }
 
 function drawVersusBadge(t) {
@@ -139,9 +126,7 @@ function drawVersusBadge(t) {
   ctx.save();
   ctx.translate(W / 2 + rnd(-2, 2), 330 + rnd(-2, 2));
   ctx.scale(zoom, zoom);
-  ctx.shadowColor = '#ff3a00';
-  ctx.shadowBlur = 50;
-  mkText('VS', 0, 0, 190, 'red');
+  mkText('VS', 0, 0, 200, 'gold');
   ctx.restore();
 }
 
@@ -156,13 +141,13 @@ function renderVS() {
   drawPortrait(opponent, rightX, 1);
   mkText(player.name.toUpperCase(), leftX, 580, 64, 'gold');
   mkText(opponent.name.toUpperCase(), rightX, 580, 64, 'red');
-  plainText('★ ' + signatureOf(player).name, leftX, 630, 16, '#ffcc00');
-  plainText('★ ' + signatureOf(opponent).name, rightX, 630, 16, '#ff8a65');
+  plainText('★ ' + signatureOf(player).name, leftX, 630, 22, TAPE);
+  plainText('★ ' + signatureOf(opponent).name, rightX, 630, 22, PAPER);
   drawVersusBadge(t);
   drawEmbers();
   drawBubble(0, leftX);
   drawBubble(1, rightX);
-  if (t > 40) plainText('click to skip', W / 2, 700, 12, 'rgba(255,255,255,0.4)');
+  if (t > 40) plainText('click to skip', W / 2, 700, 17, PAPER);
 }
 
 registerScene('vs', { enter: enterVersus, update: vsStep, render: renderVS });

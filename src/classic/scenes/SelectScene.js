@@ -5,7 +5,7 @@ import { KEYMAP } from '../config/controls.js';
 import { clamp, pickRandom } from '../../shared/utils/math.js';
 import { ctx } from '../../shared/utils/context.js';
 import { drawGlow } from '../../shared/utils/cache.js';
-import { circlePath, outline, roundedBox, verticalGradient } from '../../shared/utils/canvas.js';
+import { circlePath, outline } from '../../shared/utils/canvas.js';
 import { app } from '../../shared/state/appState.js';
 import { G } from '../state/gameState.js';
 import { totalWins } from '../../shared/state/savedState.js';
@@ -20,10 +20,11 @@ import { drawFighter } from '../entities/fighters/fighterRenderer.js';
 import { moveBody } from '../entities/fighters/bodyMotion.js';
 import { drawFaceRect } from '../entities/fighters/portraits.js';
 import { signatureOf } from '../entities/fighters/signatures/registry.js';
-import { stoneBackdrop } from '../../shared/utils/stoneBackdrop.js';
+import { duskBackdrop } from '../../shared/utils/duskBackdrop.js';
 import { updateEmbers, drawEmbers } from '../entities/stage/ambience.js';
-import { mkText, plainText, wrapText } from '../../shared/utils/text.js';
-import { goldFrame, drawButton } from '../entities/overlays/widgets.js';
+import { inkText, mkText, plainText, wrapText } from '../../shared/utils/text.js';
+import { BRICK, HAZE, HOT, INK, MINT, PAPER, PLUM, TAPE } from '../../shared/constants/palette.js';
+import { drawButton, inkFrame, paintPanel } from '../entities/overlays/widgets.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { updateWardrobe, drawWardrobe, WARDROBE_HINT } from '../entities/overlays/WardrobePanel.js';
 import { updateArenaPicker, drawArenaPicker, pickedArena, ARENA_HINT } from '../entities/overlays/ArenaPanel.js';
@@ -217,9 +218,9 @@ function pedestal(x, glow) {
   ctx.scale(1, 0.25);
   drawGlow(0, 0, 170, 170, glow, 'rgba(0,0,0,0)');
   circlePath(0, 8, 120);
-  ctx.fillStyle = '#2a1812';
+  ctx.fillStyle = INK;
   ctx.fill();
-  outline('#b8860b', 8);
+  outline(HOT, 8);
   ctx.restore();
 }
 
@@ -254,58 +255,56 @@ function drawUnknownOpponent() {
   mkText(rivalName(), W - 205, 688, 46, 'gray');
 }
 
+const NAME_STRIP = 24;
+
 function drawTile(character, i) {
   const r = tileRect(i), available = playable(character);
-  ctx.fillStyle = '#0a0505';
-  ctx.fillRect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10);
   drawFaceRect(character, r.x, r.y, r.w, r.h, !available);
-  ctx.fillStyle = verticalGradient(r.y, r.y + r.h, [[0.6, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.75)']]);
-  ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = available ? PAPER : HAZE;
+  ctx.fillRect(r.x, r.y + r.h - NAME_STRIP, r.w, NAME_STRIP);
   const unavailable = character.enabled ? '🔒 LOCKED' : 'SOON';
-  plainText(available ? character.name.toUpperCase() : unavailable, r.x + r.w / 2, r.y + r.h - 12, 13, available ? '#fff' : '#999');
-  goldFrame(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 2, 3);
+  inkText(available ? character.name.toUpperCase() : unavailable, r.x + r.w / 2, r.y + r.h - NAME_STRIP / 2 + 1, 18);
+  inkFrame(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 3);
 }
 
 function drawCursor(i, color, label) {
   const r = tileRect(i), blink = (G.frame >> 3) % 2;
-  ctx.save();
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 18;
-  ctx.strokeStyle = blink ? color : '#fff';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(r.x - 7, r.y - 7, r.w + 14, r.h + 14);
-  ctx.restore();
+  ctx.strokeStyle = blink ? color : PAPER;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(r.x - 8, r.y - 8, r.w + 16, r.h + 16);
   ctx.fillStyle = color;
-  ctx.fillRect(r.x - 7, r.y - 26, 44, 20);
-  plainText(label, r.x + 15, r.y - 16, 13, '#000');
+  ctx.fillRect(r.x - 11, r.y - 30, 56, 22);
+  inkFrame(r.x - 11, r.y - 30, 56, 22, 3);
+  inkText(label, r.x + 17, r.y - 18, 17);
 }
 
 function drawCharacterDetails(character, y) {
   const signature = signatureOf(character);
-  plainText('★ ' + signature.name + '   ( L R R L )', W / 2, y + 60, 17, '#ffcc00');
-  wrapText(signature.desc, W / 2, y + 86, 460, 19, 14, '#ddd');
-  plainText('FATALITY: during FINISH HIM type the opponent\'s name', W / 2, y + 132, 13, '#ff6b5a');
-  plainText(signature.fatal, W / 2, y + 152, 13, '#ffab91');
+  inkText('★ ' + signature.name + '   ( L R R L )', W / 2, y + 60, 21, PLUM);
+  wrapText(signature.desc, W / 2, y + 86, 460, 19, 18, INK, inkText);
+  inkText('FATALITY: during FINISH HIM type the opponent\'s name', W / 2, y + 132, 17, BRICK);
+  inkText(signature.fatal, W / 2, y + 153, 16);
 }
 
 function drawInfoPanel(character) {
   const x = W / 2 - 250, y = 444;
-  roundedBox(x, y, 500, 178, 6, 'rgba(0,0,0,0.65)');
-  goldFrame(x, y, 500, 178, 6, 2.5);
-  mkText(character.name.toUpperCase(), W / 2, y + 26, 34, 'gold');
+  paintPanel(x, y, 500, 178);
+  mkText(character.name.toUpperCase(), W / 2, y + 27, 40, 'gold');
   if (!character.enabled) {
     mkText('COMING SOON', W / 2, y + 80, 36, 'gray');
-    plainText('Back after the 2-fighter test.', W / 2, y + 120, 15, '#aaa');
-  } else if (isLocked(character)) plainText('Win ' + (character.locked - totalWins) + ' more fights to unlock', W / 2, y + 80, 18, '#ff8a80');
+    inkText('Back after the 2-fighter test.', W / 2, y + 120, 19);
+  } else if (isLocked(character)) inkText('Win ' + (character.locked - totalWins) + ' more fights to unlock', W / 2, y + 80, 22, BRICK);
   else drawCharacterDetails(character, y);
 }
 
 // what is in the middle while a fighter is being picked, dressed or matched up
 function drawFighterGrid(choosing) {
   CHARS.forEach(drawTile);
-  drawCursor(choosing ? SEL.cur : SEL.p1, '#3dff5a', online.active ? 'YOU' : 'P1');
-  if (SEL.phase === 'dummy') drawCursor(SEL.cur, '#ff2a2a', 'DUMMY');
-  else if (!choosing && SEL.phase !== 'dress' && !online.active) drawCursor(SEL.cpuCur, '#ff2a2a', rivalName());
+  drawCursor(choosing ? SEL.cur : SEL.p1, MINT, online.active ? 'YOU' : 'P1');
+  if (SEL.phase === 'dummy') drawCursor(SEL.cur, HOT, 'DUMMY');
+  else if (!choosing && SEL.phase !== 'dress' && !online.active) drawCursor(SEL.cpuCur, HOT, rivalName());
   if (SEL.phase === 'dress') drawWardrobe(SEL.outfits[0], SEL.wardrobe);
   else drawInfoPanel(CHARS[picking() ? SEL.cur : SEL.p1]);
 }
@@ -315,18 +314,18 @@ const PICK_HINT = 'Mouse: click a fighter   ·   Keys: A D W S / arrows + ENTER 
 
 function renderSelect() {
   const choosing = SEL.phase === 'p1';
-  ctx.drawImage(stoneBackdrop, 0, 0, W, H);
+  ctx.drawImage(duskBackdrop, 0, 0, W, H);
   mkText(SEL.phase === 'arena' ? 'CHOOSE YOUR ARENA' : 'CHOOSE YOUR FIGHTER', W / 2, 70, 66, 'gold');
   mkText(selectStatus(), W / 2, 116, 24, choosing ? 'green' : 'red');
   if (SEL.left) drawPreview(SEL.left, 'L');
   if (SEL.right) drawPreview(SEL.right, 'R');
   else drawUnknownOpponent();
-  plainText(playerName(), 205, 160, 18, '#7dff9a');
-  plainText(rivalName(), W - 205, 160, 18, '#ff6b5a');
+  plainText(playerName(), 205, 160, 24, MINT);
+  plainText(rivalName(), W - 205, 160, 24, TAPE);
   if (SEL.phase === 'arena') drawArenaPicker(SEL.arenaPicker);
   else drawFighterGrid(choosing);
   drawButton(SB.back, 'BACK', 24);
-  plainText(HINTS[SEL.phase] || PICK_HINT, W / 2, 640, 13, 'rgba(255,220,180,0.75)');
+  plainText(HINTS[SEL.phase] || PICK_HINT, W / 2, 646, 18, PAPER);
   drawEmbers();
 }
 

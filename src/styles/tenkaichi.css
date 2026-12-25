@@ -22,8 +22,8 @@
   gap: 20px;
   font-size: 30px;
   text-align: center;
-  color: #fff;
-  background: rgba(18,8,6,.88);
+  color: var(--paper);
+  background: rgba(42,10,58,.92);
 }
 
 #load3d p {
@@ -34,24 +34,19 @@
 /* the status line stays while empty: a live region out of the page announces nothing */
 #load3dError:empty { display: none; }
 
-#load3dError { color: #ff8a80; }
+#load3dError { color: var(--tape); }
 
 #load3d button {
   min-width: 220px;
   min-height: 64px;
-  font: 30px var(--title-font);
+  font: 30px var(--font);
   letter-spacing: 1px;
-  color: #ffd21f;
-  background: #1b1010;
-  border: 3px solid #b8860b;
-  border-radius: 8px;
-  cursor: pointer;
 }
 
 #load3d button:focus-visible,
 #load3dStatus:focus-visible {
-  outline: 4px solid #fff;
-  outline-offset: 3px;
+  outline: 4px solid var(--sky);
+  outline-offset: 6px;
 }
 
 /* heard by a screen reader, seen as a speech bubble on the canvas */
@@ -71,14 +66,16 @@
   max-height: 94vh;
   overflow: auto;
   padding: 18px 24px;
-  color: #fff;
+  font-size: 17px;
+  color: var(--ink);
   text-align: center;
-  background: #1b1010;
-  border: 3px solid #b8860b;
-  border-radius: 8px;
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 10px 10px 0 var(--hot);    /* a second print showing beside the sheet */
 }
 
-.menu3d::backdrop { background: rgba(0,0,0,.7); }
+.menu3d::backdrop { background: rgba(26,5,48,.3); }
 
 /* low down, and wide enough for its buttons to take one row, so that the winner stays in view */
 #end3d {
@@ -86,13 +83,17 @@
   margin-bottom: 6vh;
 }
 
-#end3d::backdrop { background: rgba(0,0,0,.3); }
+#end3d::backdrop { background: rgba(26,5,48,.25); }
 
 .menu3d h2 {
   margin: 0 0 12px;
-  font: 36px var(--title-font);
-  letter-spacing: 2px;
-  color: #ffd21f;
+  font: 46px/1.1 var(--font);
+  font-weight: normal;
+  letter-spacing: 3px;
+  color: var(--tape);
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--hot);
 }
 
 .menu3d .choices {
@@ -105,21 +106,15 @@
 .menu3d button {
   min-width: 140px;
   min-height: 48px;
-  font: 24px var(--title-font);
+  font: 26px var(--font);
   letter-spacing: 1px;
-  color: #ffd21f;
-  background: #111;
-  border: 3px solid #b8860b;
-  border-radius: 8px;
-  cursor: pointer;
 }
 
 /* :focus, not :focus-visible: a gamepad moves it too, also after the mouse was used */
 .menu3d button:focus {
-  color: #1b1010;
-  background: #ffd21f;
-  outline: 4px solid #fff;
-  outline-offset: 2px;
+  --slab: var(--hot);
+  outline: 4px solid var(--ink);
+  outline-offset: 6px;
 }
 
 .menu3d .practice { margin: 12px 0 0; }
@@ -130,8 +125,8 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 18px;
-  border: 1px solid #5a4a3a;
-  border-radius: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
 }
 
 /* two groups of radio buttons beside each other, where there is room */
@@ -157,12 +152,12 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: #ffd21f;
+  accent-color: var(--plum);
   cursor: pointer;
 }
 
 .menu3d input:focus {
-  outline: 4px solid #fff;
+  outline: 4px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -170,29 +165,28 @@
   width: 100%;
   margin-top: 16px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 16px;
   text-align: left;
 }
 
 .menu3d caption {
   margin-bottom: 6px;
-  font: 22px var(--title-font);
-  color: #ffd21f;
+  font: 26px var(--font);
+  color: var(--plum);
 }
 
 .menu3d th,
 .menu3d td {
   padding: 2px 6px;
-  border-bottom: 1px solid #5a4a3a;
+  border-bottom: 1px solid rgba(42,10,58,.25);
   vertical-align: top;
 }
 
-.menu3d tbody th { font-weight: normal; color: #ffe9a8; }
+.menu3d tbody th { font-weight: normal; color: var(--plum); }
 
 #select3d { width: min(940px, 96vw); max-height: 96vh; }
 
-#select3dStatus { min-height: 1.4em; margin: 0 0 8px; color: #ffe9a8; }
-
+#select3dStatus { min-height: 1.4em; margin: 0 0 8px; color: var(--plum); }
 
 .menu3d .roster {
   display: flex;
@@ -215,14 +209,14 @@
 
 #select3dName {
   margin: 4px 0;
-  font: 28px var(--title-font);
-  color: #ffd21f;
+  font: 34px var(--font);
+  color: var(--ink);
 }
 
 /* what the signature and the super do */
-.menu3d .moves { font-size: 13px; line-height: 1.3; }
+.menu3d .moves { font-size: 16px; line-height: 1.25; }
 .menu3d .moves p { margin: 4px 0 0; }
-.menu3d .moves b { display: block; font-weight: normal; color: #ffd21f; }
+.menu3d .moves b { display: block; font-weight: normal; color: var(--plum); }
 
 /* room for the longest of them, so that moving through the fighters does not move the dialog */
 #select3dMoves { min-height: 112px; }
@@ -234,13 +228,13 @@
   margin-top: 10px;
 }
 
-.menu3d h3 { margin: 0; font: 20px var(--title-font); color: #ffd21f; }
+.menu3d h3 { margin: 0; font: 24px var(--font); color: var(--plum); }
 
 /* wide and tightly set, so that the moves fit above the controls */
 #pause3d { width: min(880px, 96vw); max-height: 96vh; padding-block: 10px; }
 #pause3d h2 { margin-bottom: 8px; }
 #pause3d .practice { margin-top: 8px; }
-#pause3d table { margin-top: 8px; font-size: 13px; }
+#pause3d table { margin-top: 8px; font-size: 15px; }
 #pause3d caption { margin-bottom: 2px; }
 #pause3d th,
 #pause3d td { padding-block: 0; }
@@ -281,10 +275,15 @@
   min-height: 0;
   padding: 6px 2px;
   scroll-margin: 10px;
-  font: 14px var(--body-font);
+  font: 16px var(--font);
   letter-spacing: 0;
-  color: #fff;
+  color: var(--ink);
   overflow-wrap: anywhere;
+  background: #fffaf0;
+  border: 3px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
 }
 
 .menu3d .fighter img,
@@ -294,21 +293,21 @@
   object-fit: contain;
 }
 
-.menu3d .fighter b { font: 56px/72px var(--title-font); }
+.menu3d .fighter b { font: 56px/72px var(--font); }
 
-/* a mark and words as well as the colour of the frame */
-.menu3d .fighter[aria-selected="true"] { border-color: #fff; }
+/* a mark and words as well as the colour */
+.menu3d .fighter[aria-selected="true"] { background: var(--tape); box-shadow: 5px 5px 0 var(--hot); }
+.menu3d .fighter:focus { background: var(--hot); outline-offset: 3px; }
 
 .menu3d .fighter[aria-selected="true"]::before,
 .menu3d .fighter[data-role]:not([data-role=""])::after,
 .menu3d .fighter[aria-disabled="true"]::after {
   position: absolute;
   padding: 0 4px;
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
-  color: #1b1010;
-  background: #fff;
-  border-radius: 4px;
+  color: var(--paper);
+  background: var(--ink);
 }
 
 .menu3d .fighter[aria-selected="true"]::before { content: "✓" / ""; top: 2px; left: 2px; }
@@ -319,7 +318,7 @@
 .menu3d [hidden]:not(img) { display: none !important; }
 
 #party3d { width: min(980px, 96vw); max-height: 96vh; padding-block: 12px; }
-#party3dStatus { min-height: 1.4em; margin: 0 0 8px; color: #ffe9a8; }
+#party3dStatus { min-height: 1.4em; margin: 0 0 8px; color: var(--plum); }
 
 .menu3d .invite {
   display: flex;
@@ -334,17 +333,17 @@
   width: 240px;
   height: 36px;
   padding: 4px 8px;
-  font-size: 14px;
-  color: #fff;
-  background: #000;
-  border: 1px solid #999;
-  border-radius: 4px;
+  font-size: 16px;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
   cursor: text;
   user-select: text;
 }
 
 .menu3d .invite .partyCode { font: 20px Consolas, monospace; letter-spacing: 2px; }
-.menu3d .invite button { min-height: 36px; font-size: 18px; }
+.menu3d .invite button { min-height: 36px; font-size: 20px; }
 
 .menu3d .sides {
   display: grid;
@@ -353,7 +352,7 @@
   margin: 10px 0;
 }
 
-.menu3d .sides section { padding: 6px 10px; border: 1px solid #5a4a3a; border-radius: 8px; }
+.menu3d .sides section { padding: 6px 10px; border: 2px solid var(--ink); border-radius: 2px; }
 .menu3d .sides ul { margin: 4px 0 0; padding: 0; list-style: none; }
 
 .menu3d fieldset.fighterCards {
@@ -361,8 +360,8 @@
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 6px;
   margin: 0;
-  border: 1px solid #5a4a3a;
-  border-radius: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
 }
 
 .menu3d .fighterCards label {
@@ -370,12 +369,11 @@
   flex-direction: column;
   gap: 2px;
   padding: 4px 2px;
-  font-size: 13px;
-  border: 2px solid transparent;
-  border-radius: 6px;
+  font-size: 16px;
+  border: 3px solid transparent;
 }
 
-.menu3d .fighterCards label:has(input:checked) { border-color: #ffd21f; }
+.menu3d .fighterCards label:has(input:checked) { background: var(--tape); border-color: var(--ink); }
 .menu3d .fighterCards label:has(input:disabled) { cursor: not-allowed; opacity: .5; }
 .menu3d .fighterCards input { position: absolute; top: 4px; left: 4px; }
 .menu3d .fighterCards img { width: 100%; height: 48px; object-fit: contain; }
@@ -386,11 +384,11 @@
 @media (min-width: 721px) {
   #party3dMoves { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 42px; }
 }
-.menu3d button[aria-disabled="true"] { color: #b8a898; background: #2a2020; border-color: #6a5a4a; cursor: not-allowed; }
-.menu3d button[aria-pressed="true"] { color: #1b1010; background: #9dffb0; }
-#end3dParty { min-height: 1.4em; margin: 0 0 8px; color: #ffe9a8; }
+.menu3d button[aria-disabled="true"] { --slab: var(--haze); cursor: not-allowed; }
+.menu3d button[aria-pressed="true"] { --slab: var(--mint); }
+#end3dParty { min-height: 1.4em; margin: 0 0 8px; color: var(--plum); }
 
-.menu3d .hint { margin: 10px 0 0; font-size: 13px; color: #d8c8b8; }
+.menu3d .hint { margin: 10px 0 0; font-size: 16px; color: var(--plum); }
 
 @media (max-width: 720px), (max-height: 480px) {
   .menu3d .roster { gap: 8px; }
@@ -398,9 +396,9 @@
   .menu3d .preview img,
   .menu3d .preview img[hidden] { display: none; }
   #select3dName { font-size: 18px; }
-  .menu3d .moves { font-size: 11px; line-height: 1.25; }
+  .menu3d .moves { font-size: 13px; line-height: 1.2; }
   #select3dFighters { gap: 4px; }
-  .menu3d .fighter { padding: 4px 0; border-width: 2px; font-size: 10px; }
+  .menu3d .fighter { padding: 4px 0; border-width: 2px; font-size: 13px; }
   #select3dMoves { min-height: 130px; }
   .menu3d .fighter img,
   .menu3d .fighter b { height: 52px; }
@@ -417,11 +415,20 @@
 }
 
 @media (max-height: 480px) {
-  .menu3d { padding: 8px 14px; }
+  .menu3d { padding: 8px 14px; font-size: 14px; }
   .menu3d h2 { margin-bottom: 6px; font-size: 26px; }
   .menu3d p { margin: 6px 0; }
+  /* short windows, as a phone held sideways: the select fits without scrolling */
+  #select3d .roster { margin-bottom: 6px; }
+  #select3d .fighter img,
+  #select3d .fighter b { height: 40px; }
+  #select3d .fighter b { font-size: 32px; line-height: 40px; }
+  #select3d .setup { margin-bottom: 8px; }
+  #select3d .setup label { min-height: 24px; }
+  #select3d .hint { margin-top: 4px; font-size: 13px; }
+  #select3dStatus { margin-bottom: 2px; }
   .menu3d button { min-width: 110px; min-height: 36px; font-size: 18px; }
-  .menu3d table { margin-top: 8px; font-size: 12px; }
+  .menu3d table { margin-top: 8px; font-size: 14px; }
   #end3d .choices { gap: 9px; }
   #end3d button { min-width: 0; padding-inline: 8px; font-size: 14px; letter-spacing: 0; }
 }

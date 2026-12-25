@@ -4,11 +4,10 @@
 #titleButtons button {
   position: absolute;
   padding: 0;
-  font: 24px var(--title-font);
+  font: 24px var(--font);
   color: transparent;
   background: transparent;
   border: 0;
-  border-radius: 6px;
   cursor: pointer;
 }
 

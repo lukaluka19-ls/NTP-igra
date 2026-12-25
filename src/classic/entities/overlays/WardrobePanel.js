@@ -9,8 +9,9 @@ import { app } from '../../../shared/state/appState.js';
 import { itemOf, cycleItem, cycleColor, randomOutfit } from '../../state/outfitState.js';
 import { pressed, isPressed, hitBox, clicked } from '../../../shared/engine/InputHandler.js';
 import { sfx } from '../../../shared/engine/soundHandler.js';
-import { mkText, plainText } from '../../../shared/utils/text.js';
-import { goldFrame, drawButton } from './widgets.js';
+import { mkText, inkText } from '../../../shared/utils/text.js';
+import { drawButton, paintPanel } from './widgets.js';
+import { BRICK, INK, PLUM, TAPE } from '../../../shared/constants/palette.js';
 
 const PANEL = { x: W / 2 - 250, y: 428, w: 500, h: 204 };
 const ROW_TOP = PANEL.y + 51, ROW_GAP = 22;
@@ -62,28 +63,27 @@ export function updateWardrobe(outfit, wardrobe) {
 function drawArrow(box, pointsRight) {
   const hovered = hitBox(box);
   if (hovered) app.hover = true;
-  plainText(pointsRight ? '▶' : '◀', box.x + box.w / 2, box.y + box.h / 2, 18, hovered ? '#ff6b5a' : '#ffcc00');
+  inkText(pointsRight ? '▶' : '◀', box.x + box.w / 2, box.y + box.h / 2, 18, hovered ? BRICK : PLUM);
 }
 
 function drawRow(outfit, slot, i, selected) {
   const rects = rowRects(i), piece = outfit[slot], item = itemOf(slot, piece.item);
-  if (selected) roundedBox(rects.row.x, rects.row.y, rects.row.w, rects.row.h, 5, 'rgba(255,204,0,0.16)');
+  if (selected) roundedBox(rects.row.x, rects.row.y, rects.row.w, rects.row.h, 3, TAPE);
   const y = rects.row.y + rects.row.h / 2;
-  plainText(LABELS[slot], PANEL.x + 54, y, 13, selected ? '#ffcc00' : '#bbb');
+  inkText(LABELS[slot], PANEL.x + 54, y, 17, selected ? INK : PLUM);
   drawArrow(rects.back, false);
-  plainText(item.name, PANEL.x + 200, y, 15, '#fff');
+  inkText(item.name, PANEL.x + 200, y, 20);
   drawArrow(rects.next, true);
   if (item.color === undefined) return;
   const swatch = rects.swatch;
   roundedBox(swatch.x, swatch.y, swatch.w, swatch.h, 4, PALETTE[piece.color]);
-  outline(hitBox(swatch) ? '#ff6b5a' : '#ffcc00', 2);
+  outline(hitBox(swatch) ? BRICK : INK, 3);
   if (hitBox(swatch)) app.hover = true;
 }
 
 export function drawWardrobe(outfit, wardrobe) {
-  roundedBox(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 6, 'rgba(0,0,0,0.7)');
-  goldFrame(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 6, 2.5);
-  mkText('WARDROBE', W / 2, PANEL.y + 24, 30, 'gold');
+  paintPanel(PANEL.x, PANEL.y, PANEL.w, PANEL.h);
+  mkText('WARDROBE', W / 2, PANEL.y + 24, 34, 'red');
   SLOTS.forEach((slot, i) => drawRow(outfit, slot, i, i === wardrobe.slot));
   drawButton(BUTTONS.random, 'RANDOM', 18);
   drawButton(BUTTONS.ready, 'READY', 24, true);

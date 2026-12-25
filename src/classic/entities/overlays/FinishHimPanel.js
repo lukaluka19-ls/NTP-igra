@@ -33,5 +33,5 @@ export function drawFinishUI() {
   mkText(finisher.local ? 'TYPE HIS NAME FOR A FATALITY' : waiting, W / 2, 548, 28, 'red');
   drawNameBoxes(loser);
   const hint = finisher.local ? 'or just hit him for a normal finish  ·  ' + Math.ceil(G.finishT / 60) + 's' : 'Too late...';
-  plainText(hint, W / 2, 650, 14, '#ccc');
+  plainText(hint, W / 2, 650, 17, '#ccc');
 }

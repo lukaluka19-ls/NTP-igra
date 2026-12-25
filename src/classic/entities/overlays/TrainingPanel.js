@@ -12,5 +12,5 @@ export function drawTrainingPanel() {
   roundedBox(W / 2 - 230, 164, 460, 74, 8, 'rgba(0,0,0,0.65)');
   plainText(`TRAINING  ·  DUMMY ${DUMMY_MODES[G.dummyMode].label}`, W / 2, 180, 18, '#ffcc00');
   plainText(`INPUT  ${clicks}      LAST COMBO  ${hits} ${hits === 1 ? 'hit' : 'hits'}, ${Math.round(damage)} damage`, W / 2, 204, 15, '#fff');
-  plainText('T: dummy   ·   R: reset   ·   F2: hit boxes', W / 2, 224, 12, 'rgba(255,255,255,0.55)');
+  plainText('T: dummy   ·   R: reset   ·   F2: hit boxes', W / 2, 224, 15, 'rgba(255,255,255,0.55)');
 }

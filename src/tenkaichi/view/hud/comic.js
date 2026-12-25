@@ -1,15 +1,16 @@
-// What the HUD paints in the manner of a comic: speech bubbles, the card of a super and the dimming
+// The HUD's larger comic pieces: speech bubbles, the card of a super and the dimming
 // behind it. Painted on whatever context is set, as the shared helpers do.
 
 import { W, H } from '../../../shared/constants/screen.js';
 import { cachedSprite, makeLayer } from '../../../shared/utils/cache.js';
 import { ctx } from '../../../shared/utils/context.js';
 import { roundedBox } from '../../../shared/utils/canvas.js';
-import { inkFont, inkText, mkText, wrapLines } from '../../../shared/utils/text.js';
+import { inkText, lettering, wrapLines } from '../../../shared/utils/text.js';
 import { CARD_HEIGHT, CARD_WIDTH } from './cutIn.js';
 import { pickBubbleWay } from './hudReadouts.js';
+import { HOT, INK, PAPER, TAPE } from '../../../shared/constants/palette.js';
 
-const PAPER = '#fff6e0', INK = '#1a0a05', BURST = '#e01b00';
+const BURST = HOT;
 const OUTLINE = 5;
 
 const BUBBLE_WIDTH = 380, BUBBLE_SIZE = 25, BUBBLE_LINE = 31, BUBBLE_PADDING = 22;
@@ -19,13 +20,13 @@ const BUBBLE_RISE = 48;     // above the middle of a head
 const TAIL_TIP = 40, TAIL_DROP = 12, TAIL_HALF = 16, POP_TICKS = 8;    // the tip is by the mouth
 
 const FACE_BOX = 112, FACE_INSET = 6, BURST_RAYS = 14;
-const TAG_SIZE = 32, CALL_SIZE = 30, CALL_LINE = 33;
+const TAG_SIZE = 40, CALL_SIZE = 30, CALL_LINE = 33;
 
 // Where a bubble goes for a head at this point of the picture: to the left of the player's and the
 // right of the opponent's, or to the other side of a head too near the edge for that. head: { x, y };
 // isRaised: above the heads, as others stand beside this one
 export function placeBubble(text, head, side, isRaised = false) {
-  const lines = wrapLines(text, BUBBLE_WIDTH - 2 * BUBBLE_PADDING, BUBBLE_SIZE, inkFont(BUBBLE_SIZE));
+  const lines = wrapLines(text, BUBBLE_WIDTH - 2 * BUBBLE_PADDING, BUBBLE_SIZE);
   const height = lines.length * BUBBLE_LINE + BUBBLE_PADDING;
   const way = pickBubbleWay(head.x, side, BUBBLE_CLEAR + BUBBLE_WIDTH + 12);
   const wanted = way < 0 ? head.x - BUBBLE_CLEAR - BUBBLE_WIDTH : head.x + BUBBLE_CLEAR;
@@ -93,7 +94,7 @@ export function paintCard({ words, x, y }, picture) {
   const face = { x: x + 6 + FACE_BOX / 2, y: y + CARD_HEIGHT / 2 };
   const textLeft = picture ? x + FACE_BOX + 8 : x;
   const textMiddle = (textLeft + x + CARD_WIDTH) / 2;
-  const lines = wrapLines(words, x + CARD_WIDTH - textLeft - 16, CALL_SIZE, inkFont(CALL_SIZE));
+  const lines = wrapLines(words, x + CARD_WIDTH - textLeft - 16, CALL_SIZE);
   ctx.fillStyle = INK;
   ctx.fillRect(x + 7, y + 7, CARD_WIDTH, CARD_HEIGHT);
   ctx.fillStyle = PAPER;
@@ -105,7 +106,7 @@ export function paintCard({ words, x, y }, picture) {
     paintBurst(face.x, face.y, FACE_BOX / 2);
     paintFace(picture, face.x, face.y);
   }
-  mkText('SUPER!', textMiddle, y + 29, TAG_SIZE, 'red');
+  lettering('SUPER!', textMiddle, y + 29, TAG_SIZE, { fill: TAPE, drop: HOT });
   lines.forEach((line, i) => inkText(line, textMiddle, y + 80 + (i - (lines.length - 1) / 2) * CALL_LINE, CALL_SIZE));
 }
 

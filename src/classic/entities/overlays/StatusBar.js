@@ -9,7 +9,7 @@ import { circlePath, outline, roundedBox, verticalGradient, fillDot } from '../.
 import { G } from '../../state/gameState.js';
 import { signatureOf, superOf } from '../fighters/signatures/registry.js';
 import { drawBowl } from '../props/liveProps.js';
-import { TITLE_FONT, mkText, plainText } from '../../../shared/utils/text.js';
+import { FONT, mkText, plainText } from '../../../shared/utils/text.js';
 import { goldFrame } from './widgets.js';
 
 // ---------- health bars ----------
@@ -50,7 +50,7 @@ function drawCoin(x, y, radius, won) {
     circlePath(x, y, radius * 0.72);
     outline('#5a3300', 1.5);
     ctx.fillStyle = '#5a3300';
-    ctx.font = `${radius * 1.1}px ${TITLE_FONT}`;
+    ctx.font = `${radius * 1.1}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('N', x, y + 1);
@@ -82,7 +82,7 @@ function drawGuardRow(f, x, right) {
 function drawCorbaRow(f, x, side, align) {
   if (!f.healUsed) drawBowl(x + side * 14, 104, 0.5, G.frame);
   const label = f.healUsed ? 'CORBA USED' : (f.local ? 'E · CORBA +25%' : 'CORBA');
-  plainText(label, x + side * 34, 104, 13, f.healUsed ? '#777' : '#7dff9a', align);
+  plainText(label, x + side * 34, 104, 16, f.healUsed ? '#777' : '#7dff9a', align);
 }
 
 // what a meter this full buys, and how to ask for it
@@ -98,8 +98,8 @@ function drawMeterRow(f, x, side, right, align) {
   smallBar(x, 121, 200, 8, f.meter / METER_MAX, right, color === '#888' ? '#8a6a20' : color);
   ctx.fillStyle = '#fff';
   ctx.fillRect(x + side * 200 * SIGNATURE_COST / METER_MAX - 1, 119, 2, 12);
-  plainText(label, x, 141, 12, color, align);
-  if (f.meter >= BURST_COST) plainText(f.local ? 'Q · BREAK' : 'BREAK', x + side * 210, 125, 11, '#7fd8ff', align);
+  plainText(label, x, 141, 15, color, align);
+  if (f.meter >= BURST_COST) plainText(f.local ? 'Q · BREAK' : 'BREAK', x + side * 210, 125, 14, '#7fd8ff', align);
 }
 
 function infoRow(f, right) {
@@ -109,8 +109,8 @@ function infoRow(f, right) {
   drawCorbaRow(f, x, side, align);
   drawMeterRow(f, x, side, right, align);
   const boost = BOOSTS[f.boost];
-  if (f.buff > 0) plainText(boost.label + ' ' + Math.ceil(f.buff / 60) + 's', x, 158, 12, boost.color, align);
-  if (f.doom > 0) plainText('WIN IN ' + Math.ceil(f.doom / 60) + 's OR DIE', x, 174, 13, '#ff1744', align);
+  if (f.buff > 0) plainText(boost.label + ' ' + Math.ceil(f.buff / 60) + 's', x, 158, 15, boost.color, align);
+  if (f.doom > 0) plainText('WIN IN ' + Math.ceil(f.doom / 60) + 's OR DIE', x, 174, 16, '#ff1744', align);
 }
 
 function drawTimer() {
@@ -119,7 +119,7 @@ function drawTimer() {
   goldFrame(592, 14, 96, 70, 6, 3);
   const seconds = Math.ceil((finishing ? G.finishT : G.time) / 60);
   mkText(G.training ? '∞' : String(seconds), 640, 46, 50, G.time < 600 || finishing ? 'red' : 'gold');
-  plainText(G.training ? 'TRAINING' : 'ROUND ' + G.round, 640, 74, 11, '#d4af37');
+  plainText(G.training ? 'TRAINING' : 'ROUND ' + G.round, 640, 74, 14, '#d4af37');
 }
 
 function drawComboCounter(combo, i) {
@@ -137,6 +137,6 @@ export function drawHUD() {
   drawTimer();
   infoRow(a, false);
   infoRow(b, true);
-  plainText(SEL.online ? 'P: help   ·   Esc: leave' : 'P: pause / help   ·   Esc: fighter select', 640, 100, 11, 'rgba(255,255,255,0.45)');
+  plainText(SEL.online ? 'P: help   ·   Esc: leave' : 'P: pause / help   ·   Esc: fighter select', 640, 100, 14, 'rgba(255,255,255,0.45)');
   G.combos.forEach(drawComboCounter);
 }

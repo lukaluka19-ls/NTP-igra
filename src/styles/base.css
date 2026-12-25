@@ -1,31 +1,64 @@
-/* both under the SIL Open Font License; inlined so dist/index.html works from disk */
+/* under the SIL Open Font License; inlined so dist/index.html works from disk */
 @font-face {
-  font-family: "Carter One";
-  src: url("../assets/fonts/CarterOne-Regular.ttf?inline") format("truetype");
+  font-family: "Bangers";
+  src: url("../assets/fonts/Bangers-Regular.ttf?inline") format("truetype");
 }
 
-@font-face {
-  font-family: "Faster One";
-  src: url("../assets/fonts/FasterOne-Regular.ttf?inline") format("truetype");
-}
-
+/* the colours are those of shared/constants/palette.js */
 :root {
-  --title-font: "Faster One", Impact, "Arial Black", sans-serif;
-  --body-font: "Carter One", "Segoe UI", Arial, sans-serif;
+  --font: "Bangers", Impact, "Arial Black", sans-serif;
+  --ink: #2a0a3a;
+  --paper: #fdf1dc;
+  --tape: #ffe14d;
+  --hot: #ff4fd8;
+  --sky: #7df9ff;
+  --mint: #9dffb0;
+  --haze: #c9b8d6;
+  --plum: #9b0f78;
+  --brick: #b3200a;
   font-synthesis: none;
 }
 
 button,
 input {
-  font-family: var(--body-font);
+  font-family: var(--font);
+  letter-spacing: 0.04em;
 }
+
+/* a slanted slab with an ink edge and a hard shadow, the words upright on it: every button of the menus
+   but the fighter cards. :where() keeps it weak, so that a menu can size and colour its own. */
+:where(.menu3d, #load3d, #online, .hbox) button:where(:not(.fighter)),
+button:where(#playOnline) {
+  position: relative;
+  isolation: isolate;    /* the slab stays behind the words and in front of the panel */
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:where(.menu3d, #load3d, #online, .hbox) button:where(:not(.fighter))::before,
+button:where(#playOnline)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--slab, var(--tape));
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: skewX(-9deg);
+}
+
+:where(.menu3d, #load3d, #online, .hbox) button:where(:not(.fighter)):hover,
+button:where(#playOnline):hover { --slab: var(--hot); }
 
 html,body {
   margin: 0;
   height: 100%;
-  background: #000;
+  background: #12031f;
   overflow: hidden;
-  font-family: var(--body-font);
+  font-family: var(--font);
+  letter-spacing: 0.04em;
   color: #fff;
   user-select: none;
   -webkit-user-select: none;

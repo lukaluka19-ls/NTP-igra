@@ -4,57 +4,59 @@
 // out of sight and a small note on quality and frame rate; in training a read-out in place of the time;
 // during the entrance, only the names and what they say; what the winner says; and a mark on a replay. In a team fight
 // there are small plates for the rest of each side and a name over everyone but you. Every reading is
-// also written out, so none depends on colour, and sits on a dark plate, so it can be read against
-// any sky. It is drawn with the shared helpers, which paint on whatever context is set.
+// also written out, so none depends on colour, and it can be read against
+// any sky: on a slab, or in an ink outline. It is drawn with the shared helpers, which paint on whatever
+// context is set.
 
 import { W, H } from '../../../shared/constants/screen.js';
 import { RES, ctx, mainCtx, setContext } from '../../../shared/utils/context.js';
-import { roundedBox } from '../../../shared/utils/canvas.js';
-import { mkText, plainText } from '../../../shared/utils/text.js';
+import { HAZE, HOT, INK, MINT, PAPER, RED, SKY, TAPE } from '../../../shared/constants/palette.js';
+import { slab } from '../../../shared/utils/slab.js';
+import { inkText, lettering, measureLettering, plainText } from '../../../shared/utils/text.js';
 import { MAX_ENERGY, MAX_GUARD, MAX_HEALTH } from '../../sim/tuning.js';
 import {
   HEALTH_SEGMENTS, TRAINING_LINE_GAP, boxTrainingPanel, fillSegments, placeAnnouncement,
 } from './hudReadouts.js';
 import { paintBubble, paintCard, paintDim } from './comic.js';
 
-const PLATE = 'rgba(12,7,6,0.8)', TRACK = '#1c1212', FRAME = '#9a8a7a';
-const HEALTH = '#3ddc5a', HEALTH_LOW = '#ff7043', ENERGY = '#ffd21f', GUARD = '#4fc3f7', GUARD_LOW = '#ff6a5a';
-const TEXT = '#ffffff', QUIET = '#d0d0d0', READY = '#9dffb0';
+const TRACK = INK, SHADE = 'rgba(42,10,58,0.82)', QUIET = HAZE, READY = MINT;
+const HEALTH = RED, HEALTH_LOW = HOT, ENERGY = SKY, GUARD = PAPER, GUARD_LOW = HOT;
+const TEXT = PAPER, ALLY = SKY, FOE = '#ffa8c4';
 
 // from the outer edge of a fighter's own side, mirrored for the opponent
-const PLATE_X = 18, PLATE_Y = 12, PLATE_WIDTH = 470, PLATE_HEIGHT = 146;
-const BAR_X = 34, BAR_WIDTH = 312, SEGMENT_GAP = 6, NUMBER_X = BAR_X + BAR_WIDTH + 12;
-const NAME_Y = 36, NAME_SIZE = 34;
-const HEALTH_Y = 58, HEALTH_HEIGHT = 20;
-const ENERGY_Y = 90, ENERGY_HEIGHT = 14, ENERGY_MARKS = [50, 100], MARK_Y = 116;
-const STATUS_Y = 140, GUARD_BAR_X = BAR_X + 100, GUARD_BAR_WIDTH = 90, HEAL_X = BAR_X + 204;
-const VALUE_SIZE = 22, STATUS_SIZE = 20, MARK_SIZE = 16;
+const BAR_X = 34, BAR_WIDTH = 312, SEGMENT_GAP = 9, NUMBER_X = BAR_X + BAR_WIDTH + 14;
+const PLATE_X = 18, PLATE_WIDTH = 470;
+const NAME_Y = 36, NAME_SIZE = 36, NAME_HEIGHT = 40, NAME_PAD = 16;
+const HEALTH_Y = 65, HEALTH_HEIGHT = 22;
+const ENERGY_Y = 100, ENERGY_HEIGHT = 12, ENERGY_MARKS = [50, 100], MARK_Y = 124;
+const STATUS_Y = 145, GUARD_BAR_X = BAR_X + 100, GUARD_BAR_WIDTH = 90, HEAL_X = BAR_X + 204;
+const VALUE_SIZE = 24, STATUS_SIZE = 21, MARK_SIZE = 17;
 const LOW_HEALTH = 50, LOW_GUARD = 35;
 
-const CLOCK_Y = 45, CLOCK_SIZE = 40, CLOCK_WIDTH = 132;
-const TRAINING_SIZE = 30, TRAINING_WIDTH = 190;
-const LINE_SIZE = 18, LINES_WIDTH = 318;
+const CLOCK_Y = 43, CLOCK_SIZE = 48, CLOCK_WIDTH = 132, CLOCK_HEIGHT = 56;
+const TRAINING_SIZE = 34, TRAINING_WIDTH = 180;
+const LINE_SIZE = 16, LINES_WIDTH = 340;
 // the rest of each side in a team fight: two columns under the clock
-const SMALL_X = 496, SMALL_Y = 80, SMALL_WIDTH = 140, SMALL_HEIGHT = 42, SMALL_GAP = 4, SMALL_SIZE = 15, SMALL_BAR = 78;
-const TAG_SIZE = 18, TARGET_TAG_SIZE = 21, MARKER = 11;
-const ALLY = '#9fd6ff', FOE = '#ffb0a0';
+const SMALL_X = 496, SMALL_Y = 80, SMALL_WIDTH = 140, SMALL_HEIGHT = 42, SMALL_GAP = 4, SMALL_SIZE = 17, SMALL_BAR = 78;
+const TAG_SIZE = 21, TARGET_TAG_SIZE = 24, MARKER = 11;
 const WATCHING_Y = H - 84;
-const BADGE_Y = 176, BADGE_WIDTH = 240;    // one badge; more of them share the width of the plate
-const COMBO_Y = 220, COMBO_SIZE = 38;
-const DAMAGE_Y = 255, DAMAGE_SIZE = 26;
-const CALL_Y = 292, CALL_SIZE = 30;
+const BADGE_Y = 178, BADGE_WIDTH = 240;    // one badge; more of them share the width of the plate
+const COMBO_Y = 220, COMBO_SIZE = 46;
+const DAMAGE_Y = 258, DAMAGE_SIZE = 30;
+const CALL_Y = 296, CALL_SIZE = 36;
 // the banner moves up out of the way of a winner shown close up
-const BANNER_Y = 220, CLOSE_UP_BANNER_Y = 135, BANNER_SIZE = 90;
-const ENTRANT_Y = H - 112, ENTRANT_SIZE = 64, ENTRANTS_SIZE = 44;    // of one, and of several
-const HINT_Y = H - 48, HINT_SIZE = 22, HINT_WIDTH = 320;
+const BANNER_Y = 220, CLOSE_UP_BANNER_Y = 135, BANNER_SIZE = 130;
+const ENTRANT_Y = H - 112, ENTRANT_SIZE = 76, ENTRANTS_SIZE = 52;    // of one, and of several
+const HINT_Y = H - 48, HINT_SIZE = 19, HINT_WIDTH = 320;
 const WAIT_Y = 360, WAIT_WIDTH = 560;
-const NOTE_SIZE = 16, NOTE_GAP = 20, NOTE_WIDTH = 270;
-const ARROW_SIZE = 22, ARROW_LABEL_GAP = 52, ARROW_LABEL_SIZE = 20;
-const ANNOUNCE_SIZE = 56;
+const NOTE_SIZE = 15, NOTE_GAP = 19;
+const ARROW_SIZE = 22, ARROW_LABEL_GAP = 52, ARROW_LABEL_SIZE = 23;
+const ANNOUNCE_SIZE = 72;
+const SLOPE = -0.05;    // radians a sound word stands off level
 const CLASH_BAR_WIDTH = 340, CLASH_BAR_HEIGHT = 18, KNOB_WIDTH = 10;
-const CLASH_TITLE_SIZE = 26, CLASH_COUNT_SIZE = 22, CLASH_WORD_SIZE = 18;
+const CLASH_TITLE_SIZE = 32, CLASH_COUNT_SIZE = 28, CLASH_WORD_SIZE = 22;
 // down from the top of the clash meter
-const CLASH_TITLE_DROP = 22, CLASH_NAMES_DROP = 50, CLASH_BAR_DROP = 80, CLASH_WORD_DROP = 110, CLASH_TIME_RISE = 10;
+const CLASH_TITLE_DROP = 24, CLASH_NAMES_DROP = 52, CLASH_BAR_DROP = 80, CLASH_WORD_DROP = 110, CLASH_TIME_RISE = 12;
 const POP_TICKS = 9, POP_FROM = 1.8, FADE_TICKS = 16;    // the announcer's line comes in large and fades out
 
 // where things go on one side of the screen
@@ -73,22 +75,32 @@ function fillBox(x, y, width, height, style) {
   ctx.fillRect(x, y, width, height);
 }
 
-// a bar that empties towards its own side of the screen
-function paintBar(side, x, y, width, height, share, style) {
-  fillBox(side.box(x, width), y, width, height, TRACK);
-  fillBox(side.box(x, width * share), y, width * share, height, style);
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = FRAME;
-  ctx.strokeRect(side.box(x, width), y, width, height);
+// a slanted bar that empties towards its own side of the screen
+function paintBar(side, x, y, width, height, share, fill, shadow = 4) {
+  slab(side.box(x, width), y, width, height, TRACK, { shadow });
+  if (share > 0) slab(side.box(x, width * share), y, width * share, height, fill, { shadow: 0 });
 }
 
-const writeOn = (side, text, x, y, size, color = TEXT) => plainText(text, side.at(x), y, size, color, side.align);
+const writeOn = (side, text, x, y, size, fill = TEXT) => lettering(text, side.at(x), y, size, { fill, align: side.align });
+
+// a light slab with ink words on it, centred
+function paintLabel(words, x, y, width, height, size) {
+  slab(x - width / 2, y - height / 2, width, height, PAPER, { lean: 0.15 });
+  inkText(words, x, y, size);
+}
+
+function paintName(side, name) {
+  const width = measureLettering(name, NAME_SIZE) + NAME_PAD * 2;
+  const left = side.box(BAR_X, width);
+  slab(left, NAME_Y - NAME_HEIGHT / 2, width, NAME_HEIGHT, side === SIDES[0] ? TAPE : HOT, { lean: 0.15 });
+  inkText(name, left + width / 2, NAME_Y + 1, NAME_SIZE);
+}
 
 function paintHealth(side, health) {
   const width = (BAR_WIDTH - SEGMENT_GAP * (HEALTH_SEGMENTS - 1)) / HEALTH_SEGMENTS;
-  const style = health > LOW_HEALTH ? HEALTH : HEALTH_LOW;
+  const fill = health > LOW_HEALTH ? HEALTH : HEALTH_LOW;
   fillSegments(health).forEach((share, i) =>
-    paintBar(side, BAR_X + i * (width + SEGMENT_GAP), HEALTH_Y, width, HEALTH_HEIGHT, share, style));
+    paintBar(side, BAR_X + i * (width + SEGMENT_GAP), HEALTH_Y, width, HEALTH_HEIGHT, share, fill));
   writeOn(side, `Health ${health}`, NUMBER_X, HEALTH_Y + HEALTH_HEIGHT / 2, VALUE_SIZE);
 }
 
@@ -96,18 +108,18 @@ function paintHealth(side, health) {
 function paintEnergy(side, energy) {
   paintBar(side, BAR_X, ENERGY_Y, BAR_WIDTH, ENERGY_HEIGHT, energy / MAX_ENERGY, ENERGY);
   ENERGY_MARKS.forEach(mark => {
-    const x = BAR_X + BAR_WIDTH * mark / MAX_ENERGY - 2;
-    fillBox(side.box(x, 2), ENERGY_Y - 4, 2, ENERGY_HEIGHT + 8, TEXT);
-    plainText(String(mark), side.at(x), MARK_Y, MARK_SIZE, QUIET);
+    const x = BAR_X + BAR_WIDTH * mark / MAX_ENERGY - 3;
+    slab(side.box(x, 3), ENERGY_Y - 3, 3, ENERGY_HEIGHT + 6, PAPER, { shadow: 0, edge: 1 });
+    lettering(String(mark), side.at(x), MARK_Y, MARK_SIZE, { fill: QUIET });
   });
-  writeOn(side, `Energy ${energy}`, NUMBER_X, ENERGY_Y + ENERGY_HEIGHT / 2, VALUE_SIZE);
+  writeOn(side, `Energy ${energy}`, NUMBER_X, ENERGY_Y + ENERGY_HEIGHT / 2, VALUE_SIZE, ENERGY);
 }
 
 // only shown once some of it is gone
 function paintGuard(side, guard) {
   if (guard >= MAX_GUARD) return;
   writeOn(side, `Guard ${guard}`, BAR_X, STATUS_Y, STATUS_SIZE);
-  paintBar(side, GUARD_BAR_X, STATUS_Y - 5, GUARD_BAR_WIDTH, 10, guard / MAX_GUARD, guard < LOW_GUARD ? GUARD_LOW : GUARD);
+  paintBar(side, GUARD_BAR_X, STATUS_Y - 5, GUARD_BAR_WIDTH, 10, guard / MAX_GUARD, guard < LOW_GUARD ? GUARD_LOW : GUARD, 2);
 }
 
 // healKey: how the player asks for it, nothing on the opponent's side
@@ -117,8 +129,7 @@ function paintHeal(side, healUsed, healKey) {
 }
 
 function paintFighter(side, name, vitals, healKey) {
-  roundedBox(side.box(PLATE_X, PLATE_WIDTH), PLATE_Y, PLATE_WIDTH, PLATE_HEIGHT, 10, PLATE);
-  mkText(name, side.at(BAR_X), NAME_Y, NAME_SIZE, side === SIDES[0] ? 'gold' : 'red', side.align);
+  paintName(side, name);
   paintHealth(side, vitals.health);
   paintEnergy(side, vitals.energy);
   paintGuard(side, vitals.guard);
@@ -129,17 +140,17 @@ function paintFighter(side, name, vitals, healKey) {
 function paintBadges(side, badges) {
   if (badges.length === 0) return;
   const width = badges.length > 1 ? PLATE_WIDTH : BADGE_WIDTH;
-  roundedBox(side.box(PLATE_X, width), BADGE_Y - 16, width, 32, 8, PLATE);
-  writeOn(side, badges.join(' · '), BAR_X, BADGE_Y, badges.length > 1 ? STATUS_SIZE : VALUE_SIZE, ENERGY);
+  slab(side.box(PLATE_X, width), BADGE_Y - 15, width, 30, PAPER, { lean: 0.15 });
+  inkText(badges.join(' · '), side.at(BAR_X), BADGE_Y + 1, badges.length > 1 ? STATUS_SIZE : VALUE_SIZE, INK, side.align);
 }
 
 // of one of the rest of a side: the name, and the health as a bar and a number
 function paintSmallPlate(side, row, { name, health }) {
   const y = SMALL_Y + row * (SMALL_HEIGHT + SMALL_GAP), isOut = health <= 0;
-  roundedBox(side.box(SMALL_X, SMALL_WIDTH), y, SMALL_WIDTH, SMALL_HEIGHT, 6, PLATE);
+  slab(side.box(SMALL_X, SMALL_WIDTH), y, SMALL_WIDTH, SMALL_HEIGHT, SHADE, { lean: 0.15, shadow: 0 });
   writeOn(side, name, SMALL_X + 8, y + 13, SMALL_SIZE, isOut ? QUIET : side === SIDES[0] ? ALLY : FOE);
-  paintBar(side, SMALL_X + 8, y + 26, SMALL_BAR, 8, health / MAX_HEALTH, health > LOW_HEALTH ? HEALTH : HEALTH_LOW);
-  writeOn(side, isOut ? 'Out' : String(health), SMALL_X + SMALL_BAR + 16, y + 30, SMALL_SIZE, isOut ? QUIET : TEXT);
+  paintBar(side, SMALL_X + 10, y + 26, SMALL_BAR, 8, health / MAX_HEALTH, health > LOW_HEALTH ? HEALTH : HEALTH_LOW, 0);
+  writeOn(side, isOut ? 'Out' : String(health), SMALL_X + SMALL_BAR + 18, y + 30, SMALL_SIZE, isOut ? QUIET : TEXT);
 }
 
 // over the head of the one you are locked on to: a mark that points down at them
@@ -149,40 +160,48 @@ function paintMarker(x, y) {
   ctx.lineTo(x + MARKER, y);
   ctx.lineTo(x, y + MARKER * 1.4);
   ctx.closePath();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = INK;
   ctx.stroke();
-  ctx.fillStyle = ENERGY;
+  ctx.fillStyle = TAPE;
   ctx.fill();
 }
 
 function paintTag({ x, y, name, isAlly, isTarget }) {
   if (isTarget) paintMarker(x, y - MARKER);
   const words = isAlly ? `${name} (ally)` : name;
-  plainText(words, x, isTarget ? y - MARKER - 14 : y, isTarget ? TARGET_TAG_SIZE : TAG_SIZE, isAlly ? ALLY : FOE);
+  lettering(words, x, isTarget ? y - MARKER - 15 : y, isTarget ? TARGET_TAG_SIZE : TAG_SIZE, { fill: isAlly ? ALLY : FOE });
 }
 
 function paintClock(clock, size = CLOCK_SIZE, width = CLOCK_WIDTH) {
-  roundedBox((W - width) / 2, PLATE_Y, width, 62, 10, PLATE);
-  mkText(clock, W / 2, CLOCK_Y, size, 'gold');
+  paintLabel(clock, W / 2, CLOCK_Y, width, CLOCK_HEIGHT, size);
 }
 
 // training has no time to show, but lines on the dummy and the combos under its name
 function paintTraining(lines) {
   paintClock('TRAINING', TRAINING_SIZE, TRAINING_WIDTH);
   const { top, height, firstLine } = boxTrainingPanel(lines.length);
-  roundedBox((W - LINES_WIDTH) / 2, top, LINES_WIDTH, height, 8, PLATE);
-  lines.forEach((line, i) => plainText(line, W / 2, firstLine + TRAINING_LINE_GAP * (i + 0.5), LINE_SIZE, TEXT));
+  slab((W - LINES_WIDTH) / 2, top, LINES_WIDTH, height, PAPER, { lean: 0 });
+  lines.forEach((line, i) => inkText(line, W / 2, firstLine + TRAINING_LINE_GAP * (i + 0.5), LINE_SIZE));
+}
+
+// a sound word: set a little off level, printed twice
+function paintWord(text, x, y, size, { fill = TAPE, drop = RED, align = 'center' } = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(SLOPE);
+  lettering(text, 0, 0, size, { fill, drop, align });
+  ctx.restore();
 }
 
 function paintCombo(side, combo) {
   if (!combo) return;
-  mkText(`${combo.hits} HIT COMBO`, side.at(BAR_X), COMBO_Y, COMBO_SIZE, 'gold', side.align);
-  mkText(`${combo.damage} DAMAGE`, side.at(BAR_X), DAMAGE_Y, DAMAGE_SIZE, 'white', side.align);
+  paintWord(`${combo.hits} HIT COMBO`, side.at(BAR_X), COMBO_Y, COMBO_SIZE, { align: side.align });
+  writeOn(side, `${combo.damage} DAMAGE`, BAR_X, DAMAGE_Y, DAMAGE_SIZE);
 }
 
 function paintCall(side, call) {
-  if (call) mkText(call, side.at(BAR_X), CALL_Y, CALL_SIZE, 'gold', side.align);
+  if (call) paintWord(call, side.at(BAR_X), CALL_Y, CALL_SIZE, { align: side.align });
 }
 
 // still: reduced motion is asked for, so it neither shrinks into place nor grows
@@ -193,7 +212,7 @@ function paintAnnouncement({ line, age, left }, y, still) {
   ctx.globalAlpha = Math.min(1, left / FADE_TICKS);
   ctx.translate(W / 2, y);
   ctx.scale(scale, scale);
-  mkText(line.text, 0, 0, ANNOUNCE_SIZE, 'gold');
+  paintWord(line.text, 0, 0, ANNOUNCE_SIZE, { drop: HOT });
   ctx.restore();
 }
 
@@ -207,13 +226,13 @@ function paintArrow({ x, y, angle, label }) {
   ctx.lineTo(-ARROW_SIZE / 3, 0);
   ctx.lineTo(-ARROW_SIZE, ARROW_SIZE);
   ctx.closePath();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = INK;
   ctx.stroke();
-  ctx.fillStyle = TEXT;
+  ctx.fillStyle = TAPE;
   ctx.fill();
   ctx.restore();
-  plainText(label, x - Math.cos(angle) * ARROW_LABEL_GAP, y - Math.sin(angle) * ARROW_LABEL_GAP, ARROW_LABEL_SIZE, TEXT);
+  lettering(label, x - Math.cos(angle) * ARROW_LABEL_GAP, y - Math.sin(angle) * ARROW_LABEL_GAP, ARROW_LABEL_SIZE);
 }
 
 // The tug-of-war of two charged shots: each side's name over its end of a bar and its presses beside it,
@@ -223,29 +242,27 @@ function paintClash({ presses: [own, rival], names, isOwn, lean, left, leader, t
   const barY = box.top + CLASH_BAR_DROP, namesY = box.top + CLASH_NAMES_DROP;
   const knob = W / 2 + lean * (CLASH_BAR_WIDTH - KNOB_WIDTH) / 2 - KNOB_WIDTH / 2;
   const ahead = leader === null ? 'Even' : leader === 0 && isOwn ? 'You are ahead' : `${names[leader]} is ahead`;
-  roundedBox(box.left, box.top, box.right - box.left, box.bottom - box.top, 10, PLATE);
-  plainText(title, W / 2, box.top + CLASH_TITLE_DROP, CLASH_TITLE_SIZE, TEXT);
-  plainText(isOwn ? 'You' : names[0], barLeft, namesY, CLASH_WORD_SIZE, TEXT, 'left');
-  plainText(names[1], barRight, namesY, CLASH_WORD_SIZE, TEXT, 'right');
+  slab(box.left, box.top, box.right - box.left, box.bottom - box.top, PAPER, { lean: 0 });
+  inkText(title, W / 2, box.top + CLASH_TITLE_DROP, CLASH_TITLE_SIZE);
+  inkText(isOwn ? 'You' : names[0], barLeft, namesY, CLASH_WORD_SIZE, INK, 'left');
+  inkText(names[1], barRight, namesY, CLASH_WORD_SIZE, INK, 'right');
   fillBox(barLeft, barY - CLASH_BAR_HEIGHT / 2, CLASH_BAR_WIDTH, CLASH_BAR_HEIGHT, TRACK);
-  fillBox(barLeft, barY - CLASH_BAR_HEIGHT / 2, knob - barLeft, CLASH_BAR_HEIGHT, GUARD);
-  fillBox(knob, barY - CLASH_BAR_HEIGHT, KNOB_WIDTH, CLASH_BAR_HEIGHT * 2, TEXT);
-  plainText(String(own), barLeft - 8, barY, CLASH_COUNT_SIZE, TEXT, 'right');
-  plainText(String(rival), barRight + 8, barY, CLASH_COUNT_SIZE, TEXT, 'left');
-  plainText(ahead, W / 2, box.top + CLASH_WORD_DROP, CLASH_WORD_SIZE, ENERGY);
-  fillBox(barLeft, box.bottom - CLASH_TIME_RISE, CLASH_BAR_WIDTH * left, 4, QUIET);
+  fillBox(barLeft, barY - CLASH_BAR_HEIGHT / 2, knob - barLeft, CLASH_BAR_HEIGHT, ENERGY);
+  slab(knob, barY - CLASH_BAR_HEIGHT, KNOB_WIDTH, CLASH_BAR_HEIGHT * 2, TAPE, { lean: 0, shadow: 0 });
+  inkText(String(own), barLeft - 8, barY, CLASH_COUNT_SIZE, INK, 'right');
+  inkText(String(rival), barRight + 8, barY, CLASH_COUNT_SIZE, INK, 'left');
+  inkText(ahead, W / 2, box.top + CLASH_WORD_DROP, CLASH_WORD_SIZE);
+  fillBox(barLeft, box.bottom - CLASH_TIME_RISE, CLASH_BAR_WIDTH * left, 4, INK);
 }
 
 // in the bottom right corner, out of the way
 function paintNotes(notes) {
-  const height = notes.length * NOTE_GAP + 8, top = H - height - 8;
-  roundedBox(W - NOTE_WIDTH - 8, top, NOTE_WIDTH, height, 6, PLATE);
-  notes.forEach((note, i) => plainText(note, W - 18, top + 4 + NOTE_GAP * (i + 0.5), NOTE_SIZE, TEXT, 'right'));
+  const top = H - notes.length * NOTE_GAP - 8;
+  notes.forEach((note, i) => plainText(note, W - 14, top + NOTE_GAP * (i + 0.5), NOTE_SIZE, TEXT, 'right'));
 }
 
 function paintHint(words, y = HINT_Y, width = HINT_WIDTH) {
-  roundedBox((W - width) / 2, y - 18, width, 36, 8, PLATE);
-  plainText(words, W / 2, y, HINT_SIZE, TEXT);
+  paintLabel(words, W / 2, y, width, 34, HINT_SIZE);
 }
 
 const paintSkipHint = () => paintHint('Press any button to skip');
@@ -256,14 +273,15 @@ function paintSaid(said, still) {
 }
 
 function paintEntrance({ names, isOwn, notes, said, still, canSkip }) {
-  mkText(names.join(' · '), W / 2, ENTRANT_Y, names.length > 1 ? ENTRANTS_SIZE : ENTRANT_SIZE, isOwn ? 'gold' : 'red');
+  paintWord(names.join(' · '), W / 2, ENTRANT_Y, names.length > 1 ? ENTRANTS_SIZE : ENTRANT_SIZE,
+    isOwn ? { drop: RED } : { fill: HOT, drop: PAPER });
   paintSaid(said, still);
   if (canSkip) paintSkipHint();
   paintNotes(notes);
 }
 
 function paintReplayMark() {
-  mkText('REPLAY', W / 2, ENTRANT_Y + 8, CALL_SIZE, 'white');
+  lettering('REPLAY', W / 2, ENTRANT_Y + 8, CALL_SIZE);
   paintSkipHint();
 }
 
@@ -304,7 +322,7 @@ export function createHud(canvas) {
     cutIn.cards.forEach(card => paintCard(card, portraits[card.fighter]));
     paintSaid(said, still);
     if (clash) paintClash(clash);
-    if (banner) mkText(banner, W / 2, isCloseUp ? CLOSE_UP_BANNER_Y : BANNER_Y, BANNER_SIZE, 'gold');
+    if (banner) paintWord(banner, W / 2, isCloseUp ? CLOSE_UP_BANNER_Y : BANNER_Y, BANNER_SIZE, { drop: HOT });
     if (isReplay) paintReplayMark();
     if (watching && !isReplay) paintHint(watching, WATCHING_Y, WAIT_WIDTH);
     if (waiting) paintHint(waiting, WAIT_Y, WAIT_WIDTH);

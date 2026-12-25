@@ -4,7 +4,7 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(0,0,0,.85);
+  background: rgba(26,5,48,.85);
   z-index: 10;
 }
 
@@ -16,11 +16,12 @@
   width: 1180px;
   max-height: 680px;
   overflow-y: auto;
-  background: linear-gradient(#1b1010,#0b0707);
-  border: 3px solid #b8860b;
-  border-radius: 6px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: 2px;
   padding: 14px 22px;
-  box-shadow: 0 0 40px rgba(255,60,0,.35);
+  box-shadow: 10px 10px 0 var(--hot);
 }
 
 .htop {
@@ -31,21 +32,19 @@
 
 .htop h2 {
   margin: 0;
-  font-family: var(--title-font);
-  font-size: 34px;
-  color: #ffd21f;
-  letter-spacing: 2px;
-  text-shadow: 3px 3px 0 #600;
+  font-family: var(--font);
+  font-weight: normal;
+  font-size: 44px;
+  color: var(--tape);
+  letter-spacing: 3px;
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--hot);
 }
 
 .hbox button {
-  font-size: 14px;
-  padding: 5px 12px;
-  border-radius: 4px;
-  border: 1px solid #666;
-  background: #111;
-  color: #fff;
-  cursor: pointer;
+  font-size: 18px;
+  padding: 5px 16px;
 }
 
 .hcols {
@@ -61,19 +60,21 @@
 .hcols.two td:last-child { white-space: normal; }
 
 .hcard {
-  background: rgba(255,255,255,.05);
-  border: 1px solid #4a3a2a;
-  border-radius: 6px;
+  background: #fffaf0;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
 }
 
 .hcard h3 {
   margin: 0 0 6px;
-  font-family: var(--title-font);
+  font-family: var(--font);
   font-weight: normal;
-  font-size: 19px;
-  color: #ffd21f;
+  font-size: 23px;
+  color: var(--plum);
   letter-spacing: 1px;
 }
 
@@ -93,7 +94,7 @@
 
 .hcard p {
   margin: 4px 0;
-  color: #ccc;
+  color: var(--ink);
 }
 
 .fighters {
@@ -107,8 +108,8 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  background: rgba(0,0,0,.35);
-  border-radius: 6px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
   padding: 6px;
 }
 
@@ -120,41 +121,39 @@
   width: 48px;
   height: 56px;
   border-radius: 50%;
-  border: 2px solid #b8860b;
+  border: 2px solid var(--ink);
   flex: none;
-  background-color: #222;
+  background-color: var(--haze);
   background-repeat: no-repeat;
 }
 
 .fcard b {
-  color: #fff;
-  font-size: 14px;
+  color: var(--ink);
+  font-size: 17px;
 }
 
 .fcard .sg {
-  color: #ffd21f;
-  font-weight: 800;
-  font-size: 12px;
+  color: var(--plum);
+  font-size: 15px;
 }
 
 .fcard .ds {
-  color: #bbb;
-  font-size: 11.5px;
+  color: var(--ink);
+  font-size: 14px;
 }
 
 kbd {
-  background: #333;
-  border: 1px solid #777;
-  border-radius: 3px;
-  padding: 0 4px;
-  color: #fff;
+  background: var(--ink);
+  border-radius: 2px;
+  padding: 0 5px;
+  color: var(--paper);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .hfoot {
   margin-top: 10px;
-  color: #888;
-  font-size: 12px;
+  color: var(--plum);
+  font-size: 14px;
   text-align: center;
 }

@@ -1,4 +1,4 @@
-// The scene of the party screen, over the same stone wall as the select. party.js has the party itself.
+// The scene of the party screen, over the same dusk sky as the select. party.js has the party itself.
 
 import { W, H } from '../../shared/constants/screen.js';
 import { ctx } from '../../shared/utils/context.js';
@@ -9,7 +9,7 @@ import { Music, toggleMusic, unlockMusic } from '../../shared/engine/musicHandle
 import { copyText } from '../../shared/overlays/copyText.js';
 import { registerScene } from '../../shared/scenes/registry.js';
 import { CHARS, playable } from '../../shared/state/roster.js';
-import { stoneBackdrop } from '../../shared/utils/stoneBackdrop.js';
+import { duskBackdrop } from '../../shared/utils/duskBackdrop.js';
 import { findGamepad } from '../input/readInput.js';
 import {
   changeSide, chooseArena, chooseFighter, chooseSize, leaveParty, namePlayer, readParty, setReady, startMatch, tendParty, watchParty,
@@ -96,7 +96,7 @@ registerScene('party3d', {
     tendParty();
     screen.handle(findGamepad());
   },
-  render: () => ctx.drawImage(stoneBackdrop, 0, 0, W, H),
+  render: () => ctx.drawImage(duskBackdrop, 0, 0, W, H),
   leave: () => {
     watchParty(() => {});
     screen.close();

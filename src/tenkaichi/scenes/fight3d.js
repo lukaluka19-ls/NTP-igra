@@ -107,6 +107,7 @@ const stage = {
   quality: null,        // kept until the page reloads, with the levels that failed
   trouble: undefined,   // the status on the panel
   bench: null,          // { log, report } with &bench in the address
+  showsRate: false,     // quality and frame rate in the corner: with &bench or ?quality=
   benchEffect: null, updateMs: 0,
 };
 
@@ -319,6 +320,7 @@ function prepareFlight() {
   const characters = link ? link.start.keys.map(key => CHARS.find(character => character.key === key))
     : pickFighters(state3d.keys, CHARS.filter(playable));
   stage.quality ??= createQuality(readFixedLevel(query.get('quality')));
+  stage.showsRate = isBench || readFixedLevel(query.get('quality')) !== null;
   if (isBench) window.__bench = { done: false };
   const arenaKey = pickArena(link ? link.start.arena : state3d.arena);    // drawn anew for every flight, kept over its rematches
   Object.assign(stage, {
@@ -540,7 +542,9 @@ function drawFight() {
   return { news, ticks, entrance, announced, still, isCloseUp: Boolean(shown), flash: flashBoard.show(news, ticks, still) };
 }
 
+// the corner is empty unless the address asks about speed
 function listNotes() {
+  if (!stage.showsRate) return [];
   const rate = clock.rate();
   const notes = [`Quality ${stage.quality.level()} · ${readDrawStats().height}p${rate ? ` · ${rate} fps` : ''}`];
   if (stage.bench) notes.push(`Benchmark ${Math.floor(stage.flight.tick / 60)} of ${BENCH_TICKS / 60} s`);

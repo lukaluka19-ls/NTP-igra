@@ -5,6 +5,7 @@ import { createGround, createRocks, heightAt, LAND_REACH, RIVER } from './riverL
 import { createTrees } from './riverTrees.js';
 import { createSplav } from './splav.js';
 import { createSun } from './sunlight.js';
+import { paintDuskSky } from './duskSky.js';
 
 export const RIVER_FILES = Object.freeze({
   sky: 'arena/sky.hdr',
@@ -16,7 +17,7 @@ export const RIVER_FILES = Object.freeze({
 // the sky is turned half round, so its sun stands behind the camera and lights what it looks at
 const SKY_TURN = Math.PI;
 const SUN_IN_SKY_FILE = new THREE.Vector3(0.553, 0.743, 0.377).normalize();
-const HORIZON = '#b3b9ca';
+const HORIZON = '#d97b78';    // the haze of the dusk sky where it meets the land
 
 const RIPPLE_SIZE = 128, RIPPLE_METRES = 9;
 // whole waves across the picture, so it repeats without a seam: [along u, along v, height]
@@ -64,9 +65,8 @@ function createWater() {
 
 function hangSky(scene, sky) {
   sky.mapping = THREE.EquirectangularReflectionMapping;
-  scene.background = sky;
+  scene.background = paintDuskSky();
   scene.environment = sky;
-  scene.backgroundRotation.y = SKY_TURN;
   scene.environmentRotation.y = SKY_TURN;
   scene.environmentIntensity = 0.85;
   scene.fog = new THREE.Fog(HORIZON, 110, 460);
@@ -98,6 +98,7 @@ function freeArena(scene, sun, ripples) {
     if (node.isInstancedMesh) node.dispose();
   });
   ripples.dispose();
+  scene.background.dispose();
   sun.light.dispose();
 }
 

@@ -4,10 +4,13 @@
 import * as THREE from 'three';
 import { W, H } from '../../../shared/constants/screen.js';
 import { clamp } from '../../../shared/utils/math.js';
+import { createTape } from './tape.js';
 
 const LEAST_SHARPNESS = 0.25;
 
 let renderer = null;
+let tape = null;
+let drawn = { triangles: 0, drawCalls: 0 };    // by the arena, not the pass that shows it
 let drawHeight = H;          // the most the quality level allows; a smaller window draws fewer pixels still
 const pixel = new Uint8Array(4);
 
@@ -17,9 +20,9 @@ export const supportsWebGL2 = () => Boolean(document.createElement('canvas').get
 export function openRenderer(canvas, onContextChange) {
   if (renderer) return;
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.setPixelRatio(1);
+  tape = createTape();
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();      // without this the context never comes back
     onContextChange();
@@ -59,6 +62,7 @@ function dropNodeCopies(node) {
 // drawn again is uploaded again. The pictures' bitmaps stay open, unlike when loaded files are freed.
 export function dropGpuCopies(scene) {
   scene.traverse(dropNodeCopies);
+  tape?.dispose();
   [scene.background, scene.environment].filter(value => value?.isTexture).forEach(texture => texture.dispose());
 }
 
@@ -74,21 +78,29 @@ export function setDrawHeight(height) {
   resize();
 }
 
-export function drawView(scene, camera) { renderer.render(scene, camera); }
+export function drawView(scene, camera) {
+  renderer.setRenderTarget(tape.target);
+  renderer.render(scene, camera);
+  drawn = { triangles: renderer.info.render.triangles, drawCalls: renderer.info.render.calls };
+  renderer.setRenderTarget(null);
+  tape.show(renderer, camera);
+}
 
 // Builds the shaders of everything in the scene, also what is hidden, so that none is built mid-fight.
 // Asking for the uniforms waits for each to be linked: the browser goes on asking after one that was
 // never waited for, and complains if the fight is left and it is gone by then.
 export function compileView(scene, camera) {
+  renderer.setRenderTarget(tape.target);    // a shader differs by what it draws into
   renderer.compile(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.compile(tape.screen, tape.flat);
   renderer.info.programs.forEach(program => program.getUniforms());
 }
 
 // of the last frame drawn, shadows included
 export const readDrawStats = () => ({
   height: renderer.domElement.height,
-  triangles: renderer.info.render.triangles,
-  drawCalls: renderer.info.render.calls,
+  ...drawn,
 });
 
 // reading a pixel back waits until the graphics card has drawn the frame; too slow for play

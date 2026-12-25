@@ -6,11 +6,11 @@ import { rnd, seedRandom, seededRange } from '../../../shared/utils/math.js';
 import { ctx } from '../../../shared/utils/context.js';
 import { fillDot } from '../../../shared/utils/canvas.js';
 import { G } from '../../state/gameState.js';
-import { TITLE_FONT, mkText, plainText } from '../../../shared/utils/text.js';
+import { FONT, mkText, plainText } from '../../../shared/utils/text.js';
 
 // ---------- big announcements ----------
 function drawBloodDrips(banner, size) {
-  ctx.font = `${size}px ${TITLE_FONT}`;
+  ctx.font = `${size}px ${FONT}`;
   const width = ctx.measureText(banner.text).width;
   seedRandom(99);
   for (let i = 0; i < 14; i++) {
