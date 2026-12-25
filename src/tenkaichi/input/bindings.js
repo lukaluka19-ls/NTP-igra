@@ -1,5 +1,10 @@
 // Keys, mouse buttons and gamepad controls of the 3D fight. Edit here to rebind, and in the table of
-// the pause dialog in index.html.
+// the pause dialog in index.html and in README.md.
+// Four things have no binding of their own (the rules are in sim/):
+//   PERSONAL SPACE, the shove:   melee while block is held
+//   REPLY ALL:                   a fresh tap of block as a chase blow lands on you
+//   overtime:                    charge held on with a full bar
+//   the clash of two big shots:  melee, again and again
 
 export const KEYS = Object.freeze({
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],

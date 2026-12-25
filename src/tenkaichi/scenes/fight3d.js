@@ -40,7 +40,8 @@ import { placeBubble } from '../view/comic.js';
 import { createCutInBoard } from '../view/cutIn.js';
 import { boxFighter, locatePoint } from '../view/screenBoxes.js';
 import {
-  createComboBoard, createFlashBoard, createShoutBoard, createTrainingBoard, formatClock, listBadges, locateArrow,
+  createComboBoard, createFlashBoard, createShoutBoard, createTrainingBoard, describeClash, formatClock, listBadges,
+  locateArrow, readClash,
 } from '../view/hudReadouts.js';
 import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
@@ -68,6 +69,7 @@ const ARROW_ROOM = Object.freeze({ across: 110, upright: 62 });    // about the 
 const REPLAY_HINT_BOX = Object.freeze({ left: W / 2 - 170, right: W / 2 + 170, top: H - 135, bottom: H - 28 });
 const WIN_LINE_AFTER = 90;    // ticks after the result, when the camera is nearly in
 const REPLAY_WORDS = 'Replay of the ending, at half speed. Press any button to skip.';
+const TRAINING_TIPS = Object.freeze(['F+J shove · hold E overtime', 'Tap F to reply to a chase']);
 
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 1500);
 const focus = new THREE.Vector3();
@@ -411,6 +413,13 @@ function tellNews(entrance) {
   } else tellScreenReader('', 'en');
 }
 
+// how a clash begins and ends is drawn on the canvas, so it is told as well
+function tellClash(news) {
+  const names = stage.characters.map(character => character.name);
+  const words = news.map(cue => describeClash(cue, names)).find(Boolean);
+  if (words) tellScreenReader(words, 'en');
+}
+
 // what was drawn, for the HUD: the sim ticks since the last time, the entrance and whether close up
 function drawFight() {
   const { match, tick: time, cues } = pickShown();
@@ -425,6 +434,7 @@ function drawFight() {
   const { shown: announced, spoken } = stage.flight.replay ? {} : announcer.follow(match, news, ticks);
   if (spoken) speakLine(spoken);
   tellNews(entrance);
+  tellClash(news);
   showFighters(entrance, ticks, still);
   stage.benchEffect?.show(player.pos, opponent.pos, match.tick, isEffectOn(match.tick));
   news.forEach(stage.chase.react);
@@ -476,7 +486,7 @@ function listShouts(match, { news, ticks, isCloseUp }) {
 
 // what training shows in place of the time, or null
 const listTraining = ({ isTraining, fighters }) =>
-  (isTraining ? trainingBoard.show(stage.flight.dummy, fighters[0]) : null);
+  (isTraining ? [...trainingBoard.show(stage.flight.dummy, fighters[0]), ...TRAINING_TIPS] : null);
 
 // { bubble, age } of the words of the fighter at side, or null when their head is not to be seen
 function voiceBubble({ text, side }, age) {
@@ -538,6 +548,7 @@ function drawHud(drawn) {
     lit: fighterBoxes,
     said: findWinnerWords(match, isCloseUp),
     isReplay: Boolean(stage.flight.replay),
+    clash: readClash(match.clash),
     notes: listNotes(),
   });
 }

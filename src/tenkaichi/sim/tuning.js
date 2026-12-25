@@ -50,10 +50,23 @@ export const DOOM_TICK_EVERY = TICKS_PER_SECOND;
 
 export const MAX_ENERGY = 100, CHARGE_GAIN = perTick(25);
 export const ENERGY_PER_DAMAGE_DEALT = 0.7, ENERGY_PER_DAMAGE_TAKEN = 1.2;
-export const ENERGY_COSTS = Object.freeze({ smallShot: 8, bigShot: 30, signature: 50, super: 100 });
+export const ENERGY_COSTS = Object.freeze({ smallShot: 8, bigShot: 30, signature: 50, super: 100, shove: 35, reply: 25 });
 export const SHOT_TAP_TICKS = 10;        // shot held longer than this starts charging the big one
 export const BIG_CHARGE_TICKS = 35;      // and this much longer has it full
 export const CHEST_HEIGHT = 1.2;         // where shots leave from and home on, above the feet
+
+// PERSONAL SPACE, the shove: a ring round the body. reach: between the two bodies' surfaces
+export const SHOVE = Object.freeze({ startup: 6, active: 2, recovery: 26, reach: 1.6, speed: perTick(21), blockstun: 16 });
+
+// REPLY ALL: how long it leaves the chaser stunned, and how far behind them one comes out
+export const REPLY_STUN = 30, REPLY_GAP = 1.2;
+
+// Overtime: charge held on this long with a full bar. chases: how many more a combo may hold
+export const OVERTIME_HOLD_TICKS = TICKS_PER_SECOND;
+export const OVERTIME = Object.freeze({ ticks: 8 * TICKS_PER_SECOND, speed: 1.35, chases: 1 });
+
+// a clash of two charged shots. A press of melee counts at most once per CLASH_PRESS_GAP
+export const CLASH_TICKS = 2 * TICKS_PER_SECOND, CLASH_PRESS_GAP = 10;
 
 export const HEAL_TICKS = 60, HEAL_HEALTH = 38;    // a quarter of full health
 

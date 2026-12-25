@@ -7,7 +7,7 @@
 import { findDazedLook, findLook } from '../abilities/looks.js';
 import { MOVES, SHOTS } from '../sim/moves.js';
 import { localizeVelocity } from '../sim/movement.js';
-import { GET_UP_TICKS, HEAL_TICKS, perTick } from '../sim/tuning.js';
+import { GET_UP_TICKS, HEAL_TICKS, SHOVE, perTick } from '../sim/tuning.js';
 
 const SMOOTH = 0.15, SETTLE = 0.1;
 const SNAPPY = 2 / 60;    // blows and hits have to show at once
@@ -40,6 +40,9 @@ function followBlow({ attack: { name, tick } }, duration) {
 }
 
 const spread = ticks => ({ stateTicks }, duration) => duration * Math.min(1, stateTicks / ticks);
+
+const SHOVING = once('flex', { at: spread(SHOVE.startup + SHOVE.active) });
+const PUSHING = once('shoot', { at: () => 0.36 });    // the hands out, as a shot leaves
 
 const BLOW_CUES = Object.freeze(Object.fromEntries(
   Object.entries(BLOWS).map(([name, { clip }]) => [name, once(clip, { at: followBlow })])));
@@ -144,6 +147,7 @@ const CUES = Object.freeze({
   chase: loop('chase'),
   charge: loop('charge'),
   shotAim: AIMING, shotCharge: AIMING, shoot: cueBlow,
+  shove: SHOVING, clash: PUSHING,
   drink: once('drink', { fade: SMOOTH, at: spread(HEAL_TICKS) }),
   signature: cueAbility, super: cueAbility,
   held: ABILITY_CUES.held,

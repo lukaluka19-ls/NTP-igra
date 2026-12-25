@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { findLook } from '../abilities/looks.js';
 import { aheadOf } from '../sim/body.js';
+import { isInOvertime } from '../sim/fighter.js';
 import { findShot } from '../sim/shots.js';
 import { STATES } from '../sim/states.js';
 import { BIG_CHARGE_TICKS, BODY_RADIUS, SMASH_CHARGE_TICKS } from '../sim/tuning.js';
@@ -16,6 +17,7 @@ import { createImpacts } from './impacts.js';
 import { createSparks, pickBurst } from './sparks.js';
 import { createRockViews } from './rockViews.js';
 import { restAfterResult } from './restAfterResult.js';
+import { drawClash, drawShoveRing, drawSteam } from './maneuvers.js';
 import { createTrails } from './trails.js';
 import { createWake } from './wake.js';
 
@@ -25,7 +27,8 @@ const TRAIL_DOTS = 6, TRAIL_SPACING = 1.2;                  // dots, ticks of fl
 const MOTES = 16, STARS = 3, EMBERS = 9;
 const HAND = { ahead: 0.75, height: 1.35 }, FIST = { ahead: 0.4, height: 1.35 };     // metres from the feet
 const BOOST_FLAMES = 0.6, DRINK_FLAMES = 0.45, SMASH_FLAMES = 0.55;                // of the full strength
-const ON_A_BODY = new Set(['hit', 'blocked', 'perfect', 'launched', 'guardBroken', 'ko']);
+const ON_A_BODY = new Set(['hit', 'blocked', 'perfect', 'launched', 'guardBroken', 'ko', 'replied']);
+const FLOURISHES = new Set(['replied', 'overtime', 'clash']);    // left out with reduced motion
 
 // dots back along the way a thing came
 function drawTrail(glows, pos, vel, colour, metres, count) {
@@ -146,7 +149,8 @@ export function createEffects(cover, abilities = createAbilityViews(), ground = 
     trails.clear();
   }
 
-  function react(cue, match, eye) {
+  function react(cue, match, eye, still) {
+    if (still && FLOURISHES.has(cue.type)) return;
     if (cue.type === 'newMatch') {
       startAfresh();
       return;
@@ -157,6 +161,8 @@ export function createEffects(cover, abilities = createAbilityViews(), ground = 
       impacts.shatter(rock);
     }
     burstFor(cue, eye);
+    // where the one who replied got away from
+    if (cue.from) burstFor({ ...cue, pos: { x: cue.from.x, y: cue.from.y + 1, z: cue.from.z } }, eye);
   }
 
   // the flames of what they are doing, and of a power-up on top of that
@@ -166,11 +172,21 @@ export function createEffects(cover, abilities = createAbilityViews(), ground = 
     if (fighter.boost) drawAuraFlames(quads, fighter, findLook(fighter.boost.key).glow, BOOST_FLAMES, eye, time, still);
   }
 
+  // overtime steams where another power-up burns
+  function showPower(fighter, i, eye, time, still) {
+    if (isInOvertime(fighter)) {
+      drawSteam(quads, fighter, time, still);
+      return;
+    }
+    if (fighter.boost) drawAura(glows, fighter, findLook(fighter.boost.key).glow, time);
+    showFlames(fighter, i, eye, time, still);
+  }
+
   function showFighter(fighter, i, { time, ticks, eye, still }) {
     STATE_GLOWS[fighter.state]?.(glows, fighter, SIDE_COLOURS[i], time);
-    if (fighter.boost) drawAura(glows, fighter, findLook(fighter.boost.key).glow, time);
     if (fighter.burn) drawEmbers(glows, fighter, findLook(fighter.burn.key).burnColour, time);
-    showFlames(fighter, i, eye, time, still);
+    showPower(fighter, i, eye, time, still);
+    drawShoveRing(quads, fighter, still);
     wake.stir(fighter, time, ticks, still);
     trails.follow(i, fighter, SIDE_COLOURS[i], ticks, eye);
     shields[i].follow(fighter);
@@ -179,13 +195,14 @@ export function createEffects(cover, abilities = createAbilityViews(), ground = 
   // ticks: sim ticks since the last drawing; time: all of them so far; camera: already in its place;
   // heads: where each fighter's head is; still: reduced motion is asked for
   function show({ match, cues, ticks, time, camera, heads, still }) {
-    cues.forEach(cue => react(cue, match, camera.position));
+    cues.forEach(cue => react(cue, match, camera.position, still));
     glows.begin();
     quads.begin(still ? 0 : time / 60);
     match.shots.forEach(shot => drawShot(glows, shot, abilities.shapes.has(shot.name)));
     const fighters = match.fighters.map(fighter => restAfterResult(fighter, match.result));
     const scene = { time, ticks, eye: camera.position, still };
     fighters.forEach((fighter, i) => showFighter(fighter, i, scene));
+    if (match.clash) drawClash(glows, match.clash, fighters, time, still, SIDE_COLOURS);
     abilities.show({ match, fighters, heads, glows, camera, time, still });
     sparks.draw(glows, ticks);
     impacts.draw(quads, ticks);

@@ -21,6 +21,7 @@ export const LINES = Object.freeze({
   counter: line('COUNTER!', 'counter', 'Counter'),
   perfect: line('PERFECT BLOCK!'),
   guardBroken: line('GUARD BREAK!', 'guard_break', 'Guard break'),
+  clash: line('CLASH!', 'clash', 'Clash'),
   danger: line('LAST CHANCE!', 'danger', 'Danger'),
   closing: line('30 SECONDS', 'thirty_seconds', 'Thirty seconds'),
   great: line('GREAT COMBO!', 'great_combo', 'Great combo'),
@@ -80,6 +81,7 @@ export function createAnnouncer() {
     if (type === 'hit') hearHit(cue);
     if (type === 'perfect') say(LINES.perfect);
     if (type === 'guardBroken') say(LINES.guardBroken);
+    if (type === 'clash') say(LINES.clash);
   }
 
   function watchHealth(fighters) {
@@ -104,7 +106,7 @@ export function createAnnouncer() {
     }
     // nothing is at stake in training, so only the blocking is remarked on
     if (match.isTraining) {
-      cues.filter(({ type }) => type === 'perfect' || type === 'guardBroken').forEach(hearCue);
+      cues.filter(({ type }) => type === 'perfect' || type === 'guardBroken' || type === 'clash').forEach(hearCue);
       return;
     }
     watchClock(match);

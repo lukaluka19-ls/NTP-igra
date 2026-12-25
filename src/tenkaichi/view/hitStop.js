@@ -1,7 +1,7 @@
 // The stop on impact, as seen and no more: for a few ticks after a blow lands, the bodies hold their
 // pose, the one hit shudders and lights up. The sim runs on as before, so the fight plays the same.
 
-const STOPS = Object.freeze({ hit: 4, blocked: 3, perfect: 8, launched: 8, guardBroken: 9, ko: 16 });
+const STOPS = Object.freeze({ hit: 4, blocked: 3, perfect: 8, replied: 8, launched: 8, guardBroken: 9, ko: 16 });
 const REACTING = 5;              // ticks the one hit is moved into its reaction before it holds
 const SHUDDER = 0.07;            // metres, at the first tick
 const LIT_TICKS = 4;

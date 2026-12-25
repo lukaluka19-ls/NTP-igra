@@ -42,6 +42,7 @@ import { headbuttLook } from './headbutt.look.js';
 import { levitationLook } from './levitation.look.js';
 import { liftLook } from './lift.look.js';
 import { overflowLook } from './overflow.look.js';
+import { overtimeLook } from './overtime.look.js';
 import { penaltyLook } from './penalty.look.js';
 import { pillsLook } from './pills.look.js';
 import { pravaLook } from './prava.look.js';
@@ -69,7 +70,10 @@ export const ABILITY_LOOKS = Object.freeze({
   tokens: tokensLook, trovanje: trovanjeLook,
 });
 
-export const findLook = key => ABILITY_LOOKS[key] ?? standInLook;
+// of a power-up that is no fighter's move
+const POWER_LOOKS = Object.freeze({ overtime: overtimeLook });
+
+export const findLook = key => ABILITY_LOOKS[key] ?? POWER_LOOKS[key] ?? standInLook;
 
 // the dazed of the look whose daze has them, if it has one
 export const findDazedLook = ({ state, dazeHits, dazeKey }) =>

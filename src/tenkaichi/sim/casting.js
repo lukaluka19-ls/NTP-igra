@@ -4,7 +4,7 @@
 
 import { findRules } from '../abilities/rules.js';
 import { isInFront, measureFromSpine, measureReach } from './body.js';
-import { enter, rest } from './fighter.js';
+import { enter, isInOvertime, rest } from './fighter.js';
 import { canBeHit, isGuarded, report, soak, strikeBody } from './hits.js';
 import { IDLE_INPUT } from './input.js';
 import { carry, lockIn } from './movement.js';
@@ -15,7 +15,7 @@ import { BODY_RADIUS, ENERGY_COSTS } from './tuning.js';
 
 const SLOTS = Object.freeze(['super', 'signature']);    // the one that wins when both are asked for first
 
-export const canCast = (fighter, slot) => fighter.energy >= ENERGY_COSTS[slot];
+export const canCast = (fighter, slot) => fighter.energy >= ENERGY_COSTS[slot] && !isInOvertime(fighter);
 
 // the slot the input asks for and the fighter can pay for, or null
 export const pickCast = (fighter, input) => SLOTS.find(slot => input[slot] && canCast(fighter, slot)) ?? null;

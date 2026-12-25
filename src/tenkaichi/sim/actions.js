@@ -3,12 +3,14 @@
 import { findRules } from '../abilities/rules.js';
 import { measureReach } from './body.js';
 import { createCast, pickCast, startCast } from './casting.js';
-import { enter, rest, startAttack } from './fighter.js';
+import { countMaxChases, enter, rest, startAttack } from './fighter.js';
 import { MOVES, SHOTS, lengthOf } from './moves.js';
+import { buildOvertime } from './overtime.js';
+import { tryShove } from './shove.js';
 import { STATES } from './states.js';
 import {
   BIG_CHARGE_TICKS, CHARGE_GAIN, CHASE_TICKS, DOWN_TICKS, ENERGY_COSTS, FOLLOW_WINDOW, GET_UP_TICKS, HEAL_HEALTH,
-  HEAL_TICKS, LAUNCH_TICKS, MAX_CHASES, MAX_ENERGY, MAX_HEALTH, PERFECT_REPEAT, SHOT_TAP_TICKS, SMASH_CHARGE_TICKS,
+  HEAL_TICKS, LAUNCH_TICKS, MAX_ENERGY, MAX_HEALTH, PERFECT_REPEAT, SHOT_TAP_TICKS, SHOVE, SMASH_CHARGE_TICKS,
   SMASH_HOLD_TICKS, TUMBLE_TICKS,
 } from './tuning.js';
 
@@ -23,6 +25,8 @@ const ACTIONS = Object.freeze({
   shotAim: aimShot,
   shotCharge: chargeShot,
   shoot: recoverShot,
+  shove: recoverShove,
+  clash: () => {},    // the clash runs both of them, see clash.js
   drink,
   signature: perform, super: perform,
   held: () => {},
@@ -65,7 +69,7 @@ function tryCast(fighter, input) {
 }
 
 function actFreely(fighter, opponent, input) {
-  if (tryChase(fighter, opponent, input)) return;
+  if (tryChase(fighter, opponent, input) || tryShove(fighter, input)) return;
   if (input.block) enter(fighter, 'block');
   else if (tryCast(fighter, input)) return;
   else if (input.melee) startAttack(fighter, 'attack', 'jab', { isHeld: input.meleeHeld });
@@ -77,7 +81,7 @@ function actFreely(fighter, opponent, input) {
 // a fresh dash tap goes after a body that a blow has sent flying; a heavy head keeps one from that
 function tryChase(fighter, opponent, input) {
   const isFlying = STATES[opponent.state].flying && opponent.isChaseable;
-  if (!input.dashTap || !isFlying || fighter.chases >= MAX_CHASES || fighter.heavyHead > 0) return false;
+  if (!input.dashTap || !isFlying || fighter.chases >= countMaxChases(fighter) || fighter.heavyHead > 0) return false;
   fighter.chases++;
   enter(fighter, 'chase');
   return true;
@@ -86,8 +90,14 @@ function tryChase(fighter, opponent, input) {
 // once a blow has landed the fighter may already give chase
 const tryChaseAfterHit = (fighter, opponent, input) => fighter.attack.hasHit && tryChase(fighter, opponent, input);
 
+// a guard that is taking a blow can do nothing else yet
 function holdGuard(fighter, opponent, input) {
-  if (fighter.stun === 0 && !input.block) release(fighter, opponent, input);
+  if (fighter.stun > 0 || tryShove(fighter, input)) return;
+  if (!input.block) release(fighter, opponent, input);
+}
+
+function recoverShove(fighter, opponent, input) {
+  if (fighter.attack.tick >= lengthOf(SHOVE)) release(fighter, opponent, input);
 }
 
 function followUp(fighter, opponent, input) {
@@ -122,11 +132,15 @@ function pursue(fighter, opponent, input) {
   else if (fighter.stateTicks >= CHASE_TICKS) release(fighter, opponent, input);
 }
 
-function gatherEnergy(fighter, opponent, input) {
+function gatherEnergy(fighter, opponent, input, match) {
   const isCalledAway = input.block || input.melee || input.dashTap || canShoot(fighter, input) || canDrink(fighter, input)
     || Boolean(pickCast(fighter, input));
-  if (!input.charge || isCalledAway) release(fighter, opponent, input);
-  else fighter.energy = Math.min(MAX_ENERGY, fighter.energy + CHARGE_GAIN);
+  if (!input.charge || isCalledAway) {
+    release(fighter, opponent, input);
+    return;
+  }
+  fighter.energy = Math.min(MAX_ENERGY, fighter.energy + CHARGE_GAIN);
+  if (buildOvertime(match, fighter)) rest(fighter);
 }
 
 function shoot(fighter, name) {

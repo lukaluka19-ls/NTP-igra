@@ -1742,9 +1742,10 @@ const TWO_WAVES = [
   ['signature', 2], ['wait', 1], ['tap', 3], ['string', 35], ['go', 54], ['signature', 2], ['wait', 6], ['charge', 69],
   ['go', 11], ['smash', 33], ['string', 50],
 ];
+// no charge is held a second longer than the bar takes to fill, which would be overtime
 const TWO_TIGERS = [
   ['smash', 53], ['smash', 43], ['wait', 11], ['string', 26], ['wait', 8], ['signature', 6], ['tap', 3], ['signature', 4],
-  ['charge', 90], ['go', 15], ['signature', 2], ['tap', 6], ['signature', 2], ['tap', 3], ['go', 23], ['signature', 2],
+  ['charge', 59], ['go', 31], ['signature', 2], ['tap', 6], ['signature', 2], ['tap', 3], ['go', 23], ['signature', 2],
   ['smash', 54], ['go', 10],
 ];
 

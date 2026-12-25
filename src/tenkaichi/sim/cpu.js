@@ -5,12 +5,13 @@
 import { findRules } from '../abilities/rules.js';
 import { chestOf, isInFront, measureFromSpine, measureReach } from './body.js';
 import { canCast } from './casting.js';
+import { countMaxChases } from './fighter.js';
 import { IDLE_INPUT } from './input.js';
 import { createRandom } from './random.js';
 import { STATES } from './states.js';
 import {
-  BIG_CHARGE_TICKS, BODY_RADIUS, CHASE_TICKS, ENERGY_COSTS, HEAL_TICKS, MAX_CHASES, MAX_ENERGY, SHOT_TAP_TICKS,
-  SMASH_CHARGE_TICKS, SMASH_HOLD_TICKS,
+  BIG_CHARGE_TICKS, BODY_RADIUS, CHASE_TICKS, ENERGY_COSTS, HEAL_TICKS, MAX_ENERGY, OVERTIME_HOLD_TICKS, SHOT_TAP_TICKS,
+  SHOVE, SMASH_CHARGE_TICKS, SMASH_HOLD_TICKS,
 } from './tuning.js';
 
 // what makes it beatable: how late it answers, how often, and how long it dithers
@@ -31,6 +32,13 @@ const BEAST_BLOCK_SHARE = 0.35, BEAST_DODGE_SHARE = 0.4;
 // against a ball in play coming at it: how often it gets ready to meet it, and then to kick it back
 const BALL_BLOCK_SHARE = 0.2, BALL_MEET_SHARE = 0.6, KICK_BACK_SHARE = 0.5;
 const KICK_LEAD = 5, KICK_WITHIN = 1;    // it presses when the ball will be this near its body that many ticks on
+// how often it shoves in place of a guard against a blow, replies to a chase blow, holds back its own, answers a charged
+// shot with one, goes after one building overtime, and punishes a shove that met nobody
+const SHOVE_SHARE = 0.45, REPLY_SHARE = 0.4, BAIT_SHARE = 0.3, MIRROR_SHARE = 0.6, INTERRUPT_SHARE = 0.6, PUNISH_SHARE = 0.6;
+const OVERTIME_SHARE = 0.1;                   // of the bars that fill, how many it means to spend on overtime
+const BAIT_TICKS = 16;                        // how long it holds its chase blow back
+const MIRROR_REACTION = 8;                    // ticks a shot has to be charging before it answers
+const MASH_FASTEST = 12, MASH_SLOWEST = 24;   // ticks between its presses in a clash
 // how often it strikes first or covers up, when one who can fight comes within reach or recovers there
 const ON_ARRIVAL = Object.freeze({ strike: 0.3, cover: 0.5 });
 const ON_RECOVERY = Object.freeze({ strike: 0.05, cover: 0.3 });
@@ -87,14 +95,25 @@ const smallShot = () => plan(14, into => ({ shot: into === 0 }));
 const bigShot = () => plan(SHOT_TAP_TICKS + BIG_CHARGE_TICKS + 30,
   into => ({ shot: into === 0, shotHeld: into < SHOT_TAP_TICKS + BIG_CHARGE_TICKS + 3 }));
 const drink = () => plan(HEAL_TICKS + 2, into => ({ heal: into === 0 }));
-const chase = () => plan(CHASE_TICKS, into => ({ z: 1, dashTap: into === 0, melee: into === 2 }),
-  sight => !STATES[sight.foe.state].flying);
+// now and then the blow is held back, so that a reply tapped for it comes too soon
+function chase({ random }) {
+  const pressAt = random() < BAIT_SHARE ? BAIT_TICKS : 2;
+  return plan(CHASE_TICKS, into => ({ z: 1, dashTap: into === 0, melee: into === pressAt }),
+    sight => !STATES[sight.foe.state].flying);
+}
+// the block held, and melee pressed until the ring goes out
+const shove = () => plan(20, into => ({ block: true, melee: into % TAP_GAP === 0 }), sight => sight.me.state === 'shove');
+const overtime = () => plan(OVERTIME_HOLD_TICKS + 30, () => ({ charge: true }), sight => sight.me.boost !== null);
+// dashes in and punches
+const pounce = () => plan(60, (into, sight) => (sight.reach > ARRIVED
+  ? { ...headFor(sight), dash: true } : { melee: into % TAP_GAP === 0 }));
 const climbOut = () => plan(CLIMB_TICKS, () => ({ y: 1, dash: true }), sight => !isFlooded(sight));
 const unstick = ({ random }) => hold(30, { x: pickSide(random), y: 1, z: -1 });
 
 const perform = slot => () => plan(2, into => ({ [slot]: into === 0 }));
 
 const affords = name => ({ me }) => me.energy >= ENERGY_COSTS[name];
+const canShoveNow = ({ me, reach }) => me.energy >= ENERGY_COSTS.shove && reach <= SHOVE.reach;
 // the energy is there and the move's own rules find the moment right
 const suits = slot => sight => canCast(sight.me, slot) && findRules(sight.me.abilities[slot], slot).suits(sight);
 const SIGNATURE = perform('signature'), SUPER = perform('super');
@@ -119,13 +138,22 @@ function claimSuper(mind, sight) {
   return isNow ? SUPER : ROOM_FOR_SUPER;
 }
 
+// a bar it means to spend on overtime, once there is time to stand and charge: far off, or with them down
+function claimOvertime(mind, { me, foe, reach }) {
+  const hasTime = reach > FAR || STATES[foe.state].untouchable;
+  return mind.wantsOvertime && hasTime && me.energy >= MAX_ENERGY && !me.boost ? overtime() : null;
+}
+
 // no bar is kept for a super whose rules say so, nor in training, where it is always full
 const isWorthSaving = ({ match, me }) => !match.isTraining && !findRules(me.abilities.super, 'super').unsaved;
 
 // decided anew each time the bar fills
 function noteBar(mind, sight) {
   const isFull = canCast(sight.me, 'super');
-  if (isFull && mind.fullTicks === 0) mind.isSaving = isWorthSaving(sight) && mind.random() < SAVE_SHARE;
+  if (isFull && mind.fullTicks === 0) {
+    mind.wantsOvertime = isWorthSaving(sight) && mind.random() < OVERTIME_SHARE;    // not the bar of one not saved
+    mind.isSaving = isWorthSaving(sight) && !mind.wantsOvertime && mind.random() < SAVE_SHARE;
+  }
   if (!isFull || mind.fullTicks >= SAVE_LIMIT) mind.isSaving = false;
   mind.fullTicks = isFull ? mind.fullTicks + 1 : 0;
 }
@@ -177,6 +205,8 @@ const isHeldBack = (make, { me }) => me.doom > 0 && PASSIVE.includes(make);
 function choosePlan(mind, sight) {
   if (isPressed(sight)) return approach();
   if (wantsDrink(sight)) return drink();
+  const spend = claimOvertime(mind, sight);
+  if (spend) return spend;
   const claim = claimSuper(mind, sight);
   if (claim) return claim();
   const open = CHOICES[nameSituation(sight)]
@@ -246,9 +276,16 @@ export function findThreat(sight) {
 const kickBack = () => plan(45, (into, sight) => ({ melee: isAtHand(sight) }), sight => sight.threat !== 'ball');
 const meetBall = mind => (mind.random() < KICK_BACK_SHARE ? kickBack() : dodge(mind));
 
+// a blow from within the ring is now and then met with a shove instead of the guard, though not with a bar
+// saved for a super, nor by one whose signature is a power-up: theirs goes on that
+function meetBlow(mind, sight) {
+  const isSpare = !mind.isSaving && !findRules(sight.me.abilities.signature, 'signature').boost;
+  return isSpare && canShoveNow(sight) && mind.random() < SHOVE_SHARE ? shove() : guard();
+}
+
 // how often it blocks each kind of threat, and how often and how it gets out of the way
 const ANSWERS = Object.freeze({
-  blow: { block: BLOCK_SHARE, cover: guard, evades: 0, evade: dodge },
+  blow: { block: BLOCK_SHARE, cover: meetBlow, evades: 0, evade: dodge },
   spin: { block: SPIN_BLOCK_SHARE, cover: guard, evades: SPIN_DODGE_SHARE, evade: slipAway },
   beast: { block: BEAST_BLOCK_SHARE, cover: brace, evades: BEAST_DODGE_SHARE, evade: dodge },
   rush: { block: RUSH_BLOCK_SHARE, cover: brace, evades: RUSH_DODGE_SHARE, evade: climbAway },
@@ -264,7 +301,7 @@ function answerThreat(mind, sight) {
   const { block, cover, evades, evade } = ANSWERS[sight.threat];
   const roll = mind.random();
   if (roll < evades) return evade(mind);
-  return roll < evades + block ? cover() : null;
+  return roll < evades + block ? cover(mind, sight) : null;
 }
 
 function answerTrap(mind, sight) {
@@ -279,9 +316,32 @@ function answerFlood(mind, sight) {
 
 // goes after a body that can be chased, most of the time
 function answerLaunch(mind, { me, foe }) {
-  const isChaseable = STATES[foe.state].flying && foe.isChaseable && me.chases < MAX_CHASES;
+  const isChaseable = STATES[foe.state].flying && foe.isChaseable && me.chases < countMaxChases(me);
   mind.launchTicks = isChaseable ? mind.launchTicks + 1 : 0;
-  return mind.launchTicks === CHASE_REACTION && mind.random() < CHASE_SHARE ? chase() : null;
+  return mind.launchTicks === CHASE_REACTION && mind.random() < CHASE_SHARE ? chase(mind) : null;
+}
+
+// a shot charged from far off is now and then answered with one, and the two meet
+function answerCharge(mind, { me, foe, reach }) {
+  const isCharging = foe.state === 'shotCharge' && reach > DASH_FROM && STATES[me.state].free
+    && me.energy >= ENERGY_COSTS.bigShot;
+  mind.chargeTicks = isCharging ? mind.chargeTicks + 1 : 0;
+  return mind.chargeTicks === MIRROR_REACTION && mind.random() < MIRROR_SHARE ? bigShot() : null;
+}
+
+// one who stands charging a full bar is about to go into overtime
+function answerBuild(mind, { foe }) {
+  const isBuilding = foe.state === 'charge' && foe.brimTicks > 0;
+  mind.buildTicks = isBuilding ? mind.buildTicks + 1 : 0;
+  return mind.buildTicks === CHASE_REACTION && mind.random() < INTERRUPT_SHARE ? pounce() : null;
+}
+
+// a shove that met nobody leaves them open for its recovery
+function answerWhiff(mind, { foe, reach }) {
+  const isRecovering = foe.state === 'shove' && foe.attack.tick >= SHOVE.startup + SHOVE.active;
+  const isNew = isRecovering && !mind.isFoeRecovering;
+  mind.isFoeRecovering = isRecovering;
+  return isNew && reach <= DASH_FROM && mind.random() < PUNISH_SHARE ? pounce() : null;
 }
 
 // asked to move for a while and not getting anywhere, as against a rock
@@ -317,7 +377,8 @@ function carryOn(mind, sight) {
 function decide(mind, sight) {
   const answers = [
     answerRecovery(mind, sight), answerLaunch(mind, sight), answerThreat(mind, sight), answerTrap(mind, sight),
-    answerFlood(mind, sight), answerArrival(mind, sight), answerStuck(mind, sight),
+    answerFlood(mind, sight), answerCharge(mind, sight), answerBuild(mind, sight), answerWhiff(mind, sight),
+    answerArrival(mind, sight), answerStuck(mind, sight),
   ];
   const answer = answers.find(Boolean);
   if (answer) follow(mind, answer);
@@ -381,10 +442,26 @@ function drop(mind) {
 
 // While hit or thrown there is nothing to plan. It often holds block meanwhile, so that the guard is
 // up on the first free tick, before a blow timed for it lands.
-function endure(mind, { reach }) {
+function endure(mind, sight) {
   mind.covers ??= mind.random() < WAKE_BLOCK_SHARE;
   const input = drop(mind);
-  return mind.covers && reach <= DANGER_REACH ? { ...input, block: true } : input;
+  if (isReplyNow(mind, sight)) return { ...input, block: true, blockTap: true };
+  return mind.covers && sight.reach <= DANGER_REACH ? { ...input, block: true } : input;
+}
+
+// whether to tap the block for a chase blow that is coming: decided once for each, as it begins
+function isReplyNow(mind, { me, foe }) {
+  const isComing = Boolean(STATES[me.state].flying) && foe.attack?.name === 'chaseHit' && !foe.attack.hasHit
+    && me.energy >= ENERGY_COSTS.reply;
+  const isNew = isComing && !mind.isBlowSeen;
+  mind.isBlowSeen = isComing;
+  return isNew && mind.random() < REPLY_SHARE;
+}
+
+// presses at a pace picked for this clash
+function mash(mind, { ticks }) {
+  mind.mashEvery ??= MASH_FASTEST + Math.floor(mind.random() * (MASH_SLOWEST - MASH_FASTEST + 1));
+  return { ...drop(mind), melee: ticks % mind.mashEvery === 0 };
 }
 
 // a move of its own that can be steered, as a spin, is taken to the opponent
@@ -409,6 +486,8 @@ function think(mind, match, index) {
   const sight = look(match, index);
   mind.reversedTicks = sight.me.reversed > 0 ? mind.reversedTicks + 1 : 0;
   noteBar(mind, sight);
+  if (sight.me.state === 'clash') return mash(mind, match.clash);
+  mind.mashEvery = null;
   if (STATES[sight.me.state].helpless) return endure(mind, sight);
   if (isCurving(sight)) return holdCurve(mind);
   mind.curve = null;
@@ -425,7 +504,8 @@ function think(mind, match, index) {
 export function createCpu(seed) {
   const mind = {
     random: createRandom(seed), plan: null, into: 0, pause: 0,
-    threatTicks: 0, trapTicks: 0, floodTicks: 0, launchTicks: 0, reversedTicks: 0, fullTicks: 0, isSaving: false, curve: null, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
+    threatTicks: 0, trapTicks: 0, floodTicks: 0, launchTicks: 0, reversedTicks: 0, fullTicks: 0, isSaving: false, wantsOvertime: false, curve: null, covers: null, isAway: true, isFoeHelpless: false, stuckTicks: 0, isMoving: false, was: { x: 0, y: 0, z: 0 },
+    chargeTicks: 0, buildTicks: 0, isFoeRecovering: false, isBlowSeen: false, mashEvery: null,
   };
   return (match, index) => think(mind, match, index);
 }

@@ -1,10 +1,12 @@
 // The whole 3D fight as plain data, moved on one 1/60 s tick at a time. events lists what happened
 // in the last tick, for whoever draws and plays it; result stays null until the fight is over.
-// shots are the orbs in the air, things what a move has left behind (see casting.js); arena.rocks keeps the broken ones too, at no health.
+// shots are the orbs in the air, things what a move has left behind (see casting.js), clash the tug-of-war of
+// two charged shots, or null (see clash.js); arena.rocks keeps the broken ones too, at no health.
 
 import { act, noteButtons } from './actions.js';
 import { cure, feelInput, wearAilments } from './ailments.js';
 import { isInFront, measureReach } from './body.js';
+import { advanceClash, endClash, startClash } from './clash.js';
 import { createPending, freeHeld, lingerThings, settleGrabs, wadeAll } from './casting.js';
 import { createFighter, enter } from './fighter.js';
 import { canBeHit, dropDead, findBlows, landBlows, report, strikeBody } from './hits.js';
@@ -13,6 +15,7 @@ import { accelerate, coast, face, fly, home, keepHeading, rush, separate, steer,
 import { MOVES } from './moves.js';
 import { copyRocks } from './rocks.js';
 import { moveShots, spawnShots } from './shots.js';
+import { findShoves, landShoves, ringShoves } from './shove.js';
 import { STATES } from './states.js';
 import { practise } from './training.js';
 import {
@@ -27,7 +30,7 @@ export function createMatch({ keys, seed, arena = {}, isTraining = false, abilit
   const second = createFighter(secondKey, START_GAP / 2, Math.PI, abilities[1]);
   return {
     tick: 0, seed, isTraining, arena: { radius, ceiling, rocks: copyRocks(rocks) }, fighters: [first, second],
-    shots: [], things: [], timeLeft: MATCH_TICKS, result: null, events: [],
+    shots: [], things: [], clash: null, timeLeft: MATCH_TICKS, result: null, events: [],
   };
 }
 
@@ -172,6 +175,7 @@ function judge(match) {
   match.result = { winner: pickWinner(first, second), by: isKnockedOut ? 'ko' : 'time' };
   match.shots = [];
   match.things = [];
+  endClash(match);
   match.fighters.forEach(cure);
   freeHeld(match);
 }
@@ -185,9 +189,14 @@ function fight(match, inputs) {
   });
   const felt = fighters.map((fighter, i) => feelInput(fighter, inputs[i]));
   const cutOff = actBoth(match, felt);
+  advanceClash(match, felt);
   move(match, felt);
+  const shoves = findShoves(fighters);    // before the blows land, so that the two of a tick trade
   landBlows(match, findBlows(fighters, cutOff));
+  landShoves(match, shoves);
+  ringShoves(match);
   spawnShots(match);
+  startClash(match);
   moveShots(match);
   lingerThings(match);
   countDooms(match);

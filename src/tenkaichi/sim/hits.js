@@ -4,16 +4,20 @@
 // a super's: it gives its user no energy and no power-up changes it. A blow without a launch stuns,
 // with daze (ticks) and dazeHits it dazes, and it can leave the things ailments.js lists. One that
 // grazes only costs health. One held stays held, unless the blow releases them: then it dazes or staggers.
+// Two answers are here too: REPLY ALL, to an answerable chase blow, and what PERSONAL SPACE does to whom
+// it meets.
 
 import { afflict } from './ailments.js';
 import { aheadOf, isInFront, measureReach } from './body.js';
-import { enter } from './fighter.js';
+import { countMaxChases, enter, rest } from './fighter.js';
 import { MOVES, isActive } from './moves.js';
+import { carry } from './movement.js';
+import { pushOffRocks } from './rocks.js';
 import { STATES } from './states.js';
 import {
   BODY_HEIGHT, CHIP_SHARE, COMBO_DAMAGE, DAZE_AGAIN_TICKS, DAZE_END_SPEED, DAZE_TICKS, DEAD_STAGGER, ENERGY_PER_DAMAGE_DEALT,
-  ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_CHASES, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS,
-  SPIN_DAMAGE_TAKEN, STEEPEST_LAUNCH,
+  ENERGY_COSTS, ENERGY_PER_DAMAGE_TAKEN, GROUND_LIFT, KO_SPEED, MAX_ENERGY, MAX_GUARD, PERFECT_STUN, PERFECT_TICKS,
+  REPLY_GAP, REPLY_STUN, SHOVE, SPIN_DAMAGE_TAKEN, STEEPEST_LAUNCH,
 } from './tuning.js';
 
 const SOURCE_BACK = 2;    // metres: a shot hits and throws as a blow from this far back along its path
@@ -58,6 +62,10 @@ export function landBlows(match, blows) {
 
 function landBlow(match, { attacker, defender, move, attack }) {
   attack.hasHit = true;
+  if (canReply(match.tick, defender, move)) {
+    replyAll(match, attacker, defender);
+    return;
+  }
   const isParried = strike(match, { attacker, defender, move, power: attack.power, source: attacker });
   if (isParried) stunParried(attacker);
 }
@@ -74,9 +82,11 @@ export function strike(match, blow) {
   return false;
 }
 
+// a block tapped just now, and not by mashing
+const isFreshTap = (tick, { isCleanTap, tapTick }) => isCleanTap && tick - tapTick < PERFECT_TICKS;
+
 function isPerfect(tick, source, defender) {
-  const isTimed = defender.isCleanTap && tick - defender.tapTick < PERFECT_TICKS;
-  return isTimed && Boolean(STATES[defender.state].canParry) && isInFront(defender, source);
+  return isFreshTap(tick, defender) && Boolean(STATES[defender.state].canParry) && isInFront(defender, source);
 }
 
 const isBlocking = (source, defender) => Boolean(STATES[defender.state].blocks) && isInFront(defender, source);
@@ -89,9 +99,30 @@ export function report(match, type, fighter, details) {
   match.events.push({ type, fighter: match.fighters.indexOf(fighter), pos: { x, y: y + BODY_HEIGHT / 2, z }, ...details });
 }
 
-function stunParried(attacker) {
-  enter(attacker, 'stunned');
-  attacker.stun = PERFECT_STUN;
+function stun(fighter, ticks) {
+  enter(fighter, 'stunned');
+  fighter.stun = ticks;
+}
+
+const stunParried = attacker => stun(attacker, PERFECT_STUN);
+
+const canReply = (tick, defender, move) => Boolean(move.answerable) && Boolean(STATES[defender.state].flying)
+  && defender.energy >= ENERGY_COSTS.reply && isFreshTap(tick, defender);
+
+// REPLY ALL: out of the way of the blow and behind the one who gave chase, who is left stunned
+function replyAll(match, attacker, defender) {
+  const ahead = aheadOf(attacker.yaw);
+  const behind = { x: attacker.pos.x - ahead.x * REPLY_GAP, y: attacker.pos.y, z: attacker.pos.z - ahead.z * REPLY_GAP };
+  const from = { ...defender.pos };
+  defender.energy -= ENERGY_COSTS.reply;
+  carry(defender, behind, match.arena);
+  pushOffRocks(defender.pos, match.arena.rocks);
+  Object.assign(defender.vel, { x: 0, y: 0, z: 0 });
+  defender.yaw = Math.atan2(attacker.pos.x - defender.pos.x, attacker.pos.z - defender.pos.z);
+  Object.assign(defender, { heading: defender.yaw, passing: false });
+  rest(defender);
+  stun(attacker, REPLY_STUN);
+  report(match, 'replied', defender, { from });
 }
 
 // level and away from the attacker
@@ -236,7 +267,7 @@ function wound(match, blow) {
   attacker.combo.hits++;
   attacker.combo.damage += damage;
   // a move that only staggers is a strong opening, so no chase may stretch the combo it begins
-  if (move.isAbility && !move.launch) attacker.chases = MAX_CHASES;
+  if (move.isAbility && !move.launch) attacker.chases = countMaxChases(attacker);
   report(match, 'hit', defender, { isCounter: isCounter(defender, move) });
   if (defender.health <= 0) {
     knockOut(match, blow);
@@ -246,6 +277,28 @@ function wound(match, blow) {
   afflict(defender, { ...move, burn });
   if (burn && defender.burn) attacker.comboDrain += added;
   if (!move.graze && !goesThrough(defender, move)) affect(match, blow);
+}
+
+// PERSONAL SPACE on one it meets: no damage. A guard holds against it, as against a blow, and one who
+// spins or is braced does not budge
+export function shoveAway(match, attacker, defender) {
+  if (defender.ability?.spins || defender.ability?.braces) return;
+  if (isPerfect(match.tick, attacker, defender)) {
+    report(match, 'perfect', defender);
+    stunParried(attacker);
+    return;
+  }
+  if (isBlocking(attacker, defender)) {
+    push(attacker, defender, SHOVE.speed);
+    enter(defender, 'block');
+    defender.stun = SHOVE.blockstun;
+    report(match, 'blocked', defender);
+    return;
+  }
+  fling(attacker, defender, SHOVE.speed);
+  enter(defender, 'launched');
+  defender.isChaseable = false;
+  report(match, 'launched', defender);
 }
 
 // Health drained out of one who stands in something, as in the flood: never the last point, no guard

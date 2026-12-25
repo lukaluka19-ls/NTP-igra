@@ -37,11 +37,22 @@ Run `npm run dev` and open the address it prints (or open the online game), then
 | Energy shot; hold for a big one | right click or `K` | Y |
 | Charge energy | hold `E` | LT |
 | Block; tap just in time to parry | `F` | LB |
+| Personal space: shove while blocking (35 energy) | `F` + `J` or left click | LB + X |
+| Reply all: answer a chase blow (25 energy) | tap `F` as it lands | tap LB as it lands |
+| Overtime: with full energy, keep charging 1 s | hold `E` | hold LT |
+| Clash, when two big shots meet: press more than they do | `J` or left click | X |
 | Signature move (half the energy) | `Q` | RT |
 | Super (full energy) | `R` | LT and RT |
 | Corba: heal once a match | `H` | D-pad up |
 | Pause, with the controls | `P` or `Esc` | Start or Back |
 | Music on or off | `M` | |
+
+Four things any fighter can do:
+
+- **Personal space.** A ring that knocks a close opponent away, with no damage. It costs its energy even when it meets nobody, and leaves you open for a moment. A guard holds against it.
+- **Reply all.** Chased while flying, tap block just before the blow: you come out behind the chaser, unhurt, and they are stunned. Mashing block does not work.
+- **Overtime.** The whole bar for 8 s of faster flight and one more chase in a combo. No extra damage, no signature or super while it lasts, and not while another power-up runs.
+- **Clash.** When your big shot meets theirs, you both lock for 2 s. Whoever presses punch more sends the other one the shot; a tie cancels both. About six presses a second is the most that counts.
 
 A match lasts three minutes, or until someone runs out of health. The pause and end screens offer **Choose fighters** again.
 

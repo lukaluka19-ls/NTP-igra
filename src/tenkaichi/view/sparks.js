@@ -23,6 +23,9 @@ export const BURSTS = Object.freeze({
   bigFizzle: burst({ colour: [0.5, 0.8, 1], count: 40, speed: 0.22, life: 30, size: 0.3, flash: 2.2 }),
   rockBroken: burst({ colour: [0.75, 0.65, 0.5], count: 40, speed: 0.2, life: 36, size: 0.45, flash: 1.5, rise: -0.004 }),
   powerUp: burst({ colour: [1, 0.55, 0.15], count: 40, speed: 0.1, life: 40, flash: 1.6, rise: 0.002 }),
+  replied: burst({ colour: [0.55, 1, 0.75], count: 26, speed: 0.16, life: 22, flash: 1.3 }),
+  overtime: burst({ colour: [0.93, 0.95, 1], count: 30, speed: 0.07, life: 36, flash: 1.2, rise: 0.003 }),
+  clash: burst({ colour: [1, 1, 1], count: 44, speed: 0.24, life: 28, size: 0.24, flash: 2 }),
   healed: burst({ colour: [0.3, 1, 0.45], count: 30, speed: 0.05, life: 45, rise: 0.002 }),
 });
 

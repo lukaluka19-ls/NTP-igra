@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { findDazedLook, findLook } from '../abilities/looks.js';
-import { MAX_HEALTH } from '../sim/tuning.js';
+import { CLASH_TICKS, MAX_HEALTH, OVERTIME_HOLD_TICKS } from '../sim/tuning.js';
 
 const TICKS_PER_SECOND = 60;
 export const HEALTH_SEGMENTS = 3;
@@ -22,11 +22,12 @@ export function formatClock(ticks) {
 const countDown = (words, ticks) => `${words} ${Math.ceil(ticks / TICKS_PER_SECOND)} s`;
 
 // what is on a fighter for a while, in words with the seconds left: a flood they are in, a power-up and
-// what hits have left
+// what hits have left, and the run up to overtime
 export function listBadges(fighter) {
-  const { boost, wading, burn, heavyHead, reversed, doom, stun } = fighter;
+  const { boost, wading, burn, heavyHead, reversed, doom, stun, brimTicks } = fighter;
   const dazed = findDazedLook(fighter);
   return [
+    brimTicks > 0 && countDown('Overtime in', OVERTIME_HOLD_TICKS - brimTicks),
     dazed && countDown(dazed.label, stun),
     wading && countDown(findLook(wading.key).wading[wading.pace < 1 ? 'slowed' : 'sped'], wading.left),
     boost && countDown(findLook(boost.key).label, boost.ticks),
@@ -54,6 +55,11 @@ export function createComboBoard() {
   return { show, clear };
 }
 
+// what a fighter calls out for the answers any of them has
+const CALLS = Object.freeze({
+  shoved: 'PERSONAL SPACE!', replied: 'REPLY ALL!', overtime: 'OVERTIME!', overdose: 'TOO MANY PILLS!',
+});
+
 // The call of each fighter's signature or super, for a moment from when it begins.
 // calls: of each, { signature: { shout }, super: { shout } }
 // findCheer(ability): the words a move calls out when it has come off, or undefined
@@ -61,7 +67,7 @@ export function createShoutBoard(findCheer = () => undefined) {
   let sides = [];
   const say = (fighter, text) => { sides[fighter] = { text, left: SHOUT_LINGER }; };
   const hear = ({ type, fighter, state, ability }, calls) => {
-    if (type === 'overdose') say(fighter, 'TOO MANY PILLS!');
+    if (CALLS[type]) say(fighter, CALLS[type]);
     if (type === 'cheer') {
       const words = findCheer(ability);
       if (words) say(fighter, words);
@@ -107,6 +113,28 @@ export function createFlashBoard(findColour) {
   };
   return { show, clear };
 }
+
+const FULL_LEAN = 4;    // presses ahead at which the meter is all the way over
+
+// What the meter of a clash shows, or null. lean: from -1, all the opponent's way, to 1, all the
+// player's; left: the share of its time to go; leader: the index of who is ahead, or null
+export function readClash(clash) {
+  if (!clash) return null;
+  const [own, rival] = clash.presses;
+  const lean = Math.min(1, Math.max(-1, (own - rival) / FULL_LEAN));
+  const left = 1 - clash.ticks / CLASH_TICKS;
+  const leader = own === rival ? null : Number(rival > own);
+  return { presses: [own, rival], lean, left, leader };
+}
+
+const CLASH_WORDS = Object.freeze({
+  clash: () => 'Clash! Press punch again and again.',
+  clashWon: ({ fighter }, names) => (fighter === 0 ? 'You win the clash.' : `${names[fighter]} wins the clash.`),
+  clashTied: () => 'The clash is a tie.',
+});
+
+// what a screen reader is told of a cue of a clash, or null
+export const describeClash = (cue, names) => CLASH_WORDS[cue.type]?.(cue, names) ?? null;
 
 const DUMMY_WORDS = Object.freeze({ stand: 'stands', block: 'blocks', attack: 'attacks', fight: 'fights back' });
 

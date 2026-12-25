@@ -13,6 +13,7 @@ const GOLD = Object.freeze([1, 0.82, 0.35]), BLUE = Object.freeze([0.45, 0.7, 1]
 const ORANGE = Object.freeze([1, 0.55, 0.15]), VIOLET = Object.freeze([0.82, 0.4, 1]), RED = Object.freeze([1, 0.3, 0.12]);
 const WHITE = Object.freeze([1, 0.97, 0.9]), SOOT = Object.freeze([0.12, 0.09, 0.07]);
 const PALE_DUST = Object.freeze([0.66, 0.62, 0.55]);
+const PALE_GREEN = Object.freeze([0.55, 1, 0.75]);
 
 // from, to: metres across as it appears and as it goes; delay: ticks before it appears
 const ring = (colour, from, to, life, delay = 0) => Object.freeze({ colour, from, to, life, delay });
@@ -26,6 +27,9 @@ export const RECIPES = Object.freeze({
   perfect: { rings: [ring(CYAN, 0.4, 2.6, 16), ring(WHITE, 0.3, 1.6, 14, 4)], lines: lines(CYAN, 12, 0.2, 1, 14) },
   launched: { rings: [ring(ORANGE, 0.5, 3.2, 17), ring(WHITE, 0.3, 1.9, 13, 3)], lines: lines(ORANGE, 14, 0.28, 1.4, 14) },
   guardBroken: { rings: [ring(VIOLET, 0.5, 3, 20), ring(WHITE, 0.4, 1.8, 14, 4)], lines: lines(VIOLET, 14, 0.2, 1.1, 16) },
+  replied: { rings: [ring(PALE_GREEN, 0.4, 2.4, 16)] },
+  overtime: { rings: [ring(WHITE, 0.5, 3, 22)] },
+  clash: { rings: [ring(WHITE, 0.8, 4.5, 20), ring(GOLD, 0.5, 3, 24, 6)], lines: lines(GOLD, 14, 0.24, 1.3, 16) },
   ko: {
     rings: [ring(WHITE, 0.6, 7, 26), ring(RED, 0.5, 5, 30, 6), ring(ORANGE, 0.4, 3, 24, 12)],
     lines: lines(RED, 22, 0.34, 2, 20),

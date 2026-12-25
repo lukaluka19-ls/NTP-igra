@@ -22,6 +22,7 @@ export const MOVES = Object.freeze({
   chaseHit: {
     ...BLOW, startup: 5, active: 4, recovery: 14, damage: 4, reach: 0.6, lunge: 4, lungeSpeed: CHASE_SPEED,
     launch: perTick(33), chaseable: true, catchesFlying: true,
+    answerable: true,    // REPLY ALL, see hits.js
   },
 });
 

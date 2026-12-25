@@ -27,6 +27,8 @@ export const STATES = Object.freeze({
   shotAim: { ...BUSY, control: CHARGE_CONTROL, attacks: true },
   shotCharge: { ...BUSY, control: CHARGE_CONTROL, attacks: true },
   shoot: { ...BUSY, attacks: true },
+  shove: { ...BUSY, attacks: true },    // PERSONAL SPACE, see shove.js
+  clash: { ...BUSY, untouchable: true },    // locked with the other one over two charged shots, see clash.js
   drink: BUSY,
   signature: CASTING, super: CASTING,
   held: { control: 0, motion: 'held', helpless: true },    // carried by the other one's move

@@ -1,6 +1,8 @@
 // One fighter as plain data, and the one way their state changes.
 
-import { MAX_GUARD, MAX_HEALTH, PERFECT_REPEAT } from './tuning.js';
+import { MAX_CHASES, MAX_GUARD, MAX_HEALTH, PERFECT_REPEAT } from './tuning.js';
+
+export const OVERTIME_KEY = 'overtime';    // of the power-up of overtime.js
 
 // abilities: { signature, super }, the keys of their moves; a missing one gets the stand-in
 export function createFighter(key, z, yaw, abilities = {}) {
@@ -17,7 +19,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
     hurtTick: 0,         // the last tick a blow or shot cost health, kept in training
     stun: 0,             // ticks before a stunned, dazed or blocking fighter may move again
     ability: null,       // the move under way: { key, slot, braces, spins, passes, control, rush }
-    boost: null,         // a power-up: { key, ticks, damage, speed, size, armor? }
+    boost: null,         // a power-up: { key, ticks, damage, speed, size, armor?, chases? }
     wading: null,        // under the surface of what a move has filled the arena with: { key, pace, left }
     burn: null,          // health draining away: { left, rate, key }
     heavyHead: 0,        // ticks left of not flying up or down
@@ -28,6 +30,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
     dazeKey: null,       // while dazeHits: the ability whose look marks the daze
     dazeWait: 0,         // ticks of control still needed before a move can daze them again
     tapTick: -PERFECT_REPEAT, isCleanTap: false,
+    brimTicks: 0,        // of charge held on with a full bar, towards overtime
     chases: 0, isChaseable: false,
     combo: { hits: 0, damage: 0 },    // landed since the opponent last had control
     lastCombo: null,                  // the one before that, for the training read-out
@@ -36,7 +39,7 @@ export function createFighter(key, z, yaw, abilities = {}) {
 }
 
 export function enter(fighter, state) {
-  Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null, stun: 0, ability: null, dazeHits: 0 });
+  Object.assign(fighter, { state, stateTicks: 0, action: fighter.action + 1, attack: null, queued: null, stun: 0, ability: null, dazeHits: 0, brimTicks: 0 });
 }
 
 export function startAttack(fighter, state, name, { isHeld = false, power = 0 } = {}) {
@@ -46,3 +49,7 @@ export function startAttack(fighter, state, name, { isHeld = false, power = 0 } 
 
 // standing on the ground or hanging in the air; the movement names it better afterwards
 export const rest = fighter => enter(fighter, fighter.pos.y > 0 ? 'hover' : 'idle');
+
+export const isInOvertime = fighter => fighter.boost?.key === OVERTIME_KEY;
+// how many chases a combo of theirs may hold
+export const countMaxChases = fighter => MAX_CHASES + (fighter.boost?.chases ?? 0);
