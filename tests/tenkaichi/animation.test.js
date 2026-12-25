@@ -63,8 +63,16 @@ const moving = (x, z) => ({ state: 'run', yaw: 0, vel: { x: x / 60, y: 0, z: z /
 const PARTS = ['intro', 'victory', 'defeat'];
 const WAYS = [moving(0, 9), moving(0, -9), moving(9, 0), moving(-9, 0)];
 const listPartFighters = () => PARTS.map(part => ({ ...createFighter('neven', 0, 0), part }));
-// the two reactions to a hit take turns
-const listStunned = () => [1, 2].map(action => ({ state: 'stunned', action }));
+// where a blow sends one who faces +z, whose right is -x, and the reaction to it
+const KNOCKS = [
+  [{ x: 0, y: -1, z: 0 }, 'hitDown'], [{ x: 0, y: 1, z: 0 }, 'hitUp'], [{ x: 0, y: 0, z: 1 }, 'hitBack'],
+  [{ x: -1, y: 0, z: 0 }, 'hitRight'], [{ x: 1, y: 0, z: 0 }, 'hitLeft'],
+];
+// the two reactions to a hit from the front take turns
+const listStunned = () => [
+  ...[1, 2].map(action => ({ state: 'stunned', action })),
+  ...KNOCKS.map(([struckWay]) => ({ state: 'stunned', action: 1, yaw: 0, struckWay })),
+];
 
 test('every state, attack, part and way of moving has a clip, and every clip is played or ready for an ability', () => {
   const played = new Set(Object.values(ABILITY_CUES).map(cue => cue.clip));
@@ -150,6 +158,17 @@ test('a jab thrown again starts its clip again', () => {
   assert.ok(body.into('jab', 6) > 5);
   startAttack(fighter, 'attack', 'jab');
   assert.ok(near(body.into('jab', 6), 0), 'the second jab does not begin at the start');
+});
+
+test('the body bends the way a blow sends it, whichever way it faces', () => {
+  for (const turn of [0, 1.2, -2.5]) {
+    const cos = Math.cos(turn), sin = Math.sin(turn);
+    const pickFor = ({ x, y, z }, action = 1) => pickCue({
+      state: 'stunned', action, yaw: turn, struckWay: { x: x * cos + z * sin, y, z: z * cos - x * sin },
+    }).clip;
+    for (const [way, clip] of KNOCKS) assert.strictEqual(pickFor(way), clip, `turned ${turn}`);
+    assert.deepStrictEqual([1, 2].map(action => pickFor({ x: 0, y: 0, z: -1 }, action)).sort(), ['hitGut', 'hitHead']);
+  }
 });
 
 test('hits in a row take turns between two reactions, and each starts from its beginning', () => {

@@ -113,6 +113,53 @@ FOLDING_BACK = Pose(
     drop=0.07, shift=-0.08, lean=20, nod=8,
     limbs=mirror({'UpperArm': (0.2, 0.25, -0.95), 'Forearm': (-0.4, 0.75, 0.45)}),
 )
+# struck in the back: the chest is driven forward and the head left behind
+BACK_STRUCK = Pose(
+    shift=0.14, lean=22, nod=-26, open_hands=True,
+    limbs=mirror({'UpperArm': (0.7, -0.45, -0.55), 'Forearm': (0.5, 0.1, -0.6)}),
+)
+BACK_ROLLING = Pose(
+    shift=0.07, lean=11, nod=-10,
+    limbs=mirror({'UpperArm': (0.45, -0.1, -0.85), 'Forearm': (0.2, 0.7, -0.1)}),
+)
+# knocked to a side: the arm on that side drops and the other one flies up
+KNOCKED_LEFT = Pose(
+    drop=0.05, bend=30, twist=10, nod=8, open_hands=True,
+    limbs={'L UpperArm': (0.35, 0.1, -0.95), 'L Forearm': (0.2, 0.45, -0.85),
+           'R UpperArm': (0.95, 0.1, 0.1), 'R Forearm': (0.6, 0.55, 0.5)},
+)
+ROLLING_LEFT = Pose(
+    drop=0.02, bend=14, twist=5, nod=4,
+    limbs={'L UpperArm': (0.3, 0.1, -0.95), 'L Forearm': (0.1, 0.8, -0.2),
+           'R UpperArm': (0.6, 0.15, -0.5), 'R Forearm': (0.2, 0.8, 0.4)},
+)
+KNOCKED_RIGHT = Pose(
+    drop=0.05, bend=-30, twist=-10, nod=8, open_hands=True,
+    limbs={'R UpperArm': (0.35, 0.1, -0.95), 'R Forearm': (0.2, 0.45, -0.85),
+           'L UpperArm': (0.95, 0.1, 0.1), 'L Forearm': (0.6, 0.55, 0.5)},
+)
+ROLLING_RIGHT = Pose(
+    drop=0.02, bend=-14, twist=-5, nod=4,
+    limbs={'R UpperArm': (0.3, 0.1, -0.95), 'R Forearm': (0.1, 0.8, -0.2),
+           'L UpperArm': (0.6, 0.15, -0.5), 'L Forearm': (0.2, 0.8, 0.4)},
+)
+# from above the knees give, from below the body is stretched
+CRUSHED = Pose(
+    drop=0.3, lean=26, nod=38,
+    limbs=mirror({'UpperArm': (0.55, 0.3, -0.75), 'Forearm': (0.25, 0.6, -0.6)}),
+)
+RISING_AGAIN = Pose(
+    drop=0.14, lean=12, nod=16,
+    limbs=mirror({'UpperArm': (0.35, 0.3, -0.9), 'Forearm': (0.05, 0.85, 0)}),
+)
+LIFTED = Pose(
+    drop=-0.05, shift=-0.05, lean=-26, nod=-44, open_hands=True,
+    limbs=mirror({'UpperArm': (0.75, 0.1, 0.25), 'Forearm': (0.45, 0.35, 0.7)}),
+)
+SETTLING = Pose(
+    drop=-0.02, lean=-12, nod=-20,
+    limbs=mirror({'UpperArm': (0.45, 0.2, -0.6), 'Forearm': (0.1, 0.8, 0.4)}),
+)
 
 GUARDING = Pose(
     drop=0.15, lean=14, nod=16,
@@ -359,6 +406,11 @@ CLIPS = {
     'shoot': [Key(0, GUARD), Key(0.15, SHOOT_WIND), Key(0.3, SHOOT_OUT), Key(0.42, SHOOT_OUT), Key(0.7, GUARD)],
     'hitHead': [Key(0, GUARD), Key(0.05, HEAD_SNAPPED), Key(0.18, HEAD_ROLLING), Key(0.4, GUARD)],
     'hitGut': [Key(0, GUARD), Key(0.05, FOLDED), Key(0.18, FOLDING_BACK), Key(0.4, GUARD)],
+    'hitBack': [Key(0, GUARD), Key(0.05, BACK_STRUCK), Key(0.18, BACK_ROLLING), Key(0.4, GUARD)],
+    'hitLeft': [Key(0, GUARD), Key(0.05, KNOCKED_LEFT), Key(0.18, ROLLING_LEFT), Key(0.4, GUARD)],
+    'hitRight': [Key(0, GUARD), Key(0.05, KNOCKED_RIGHT), Key(0.18, ROLLING_RIGHT), Key(0.4, GUARD)],
+    'hitDown': [Key(0, GUARD), Key(0.05, CRUSHED), Key(0.18, RISING_AGAIN), Key(0.4, GUARD)],
+    'hitUp': [Key(0, GUARD), Key(0.05, LIFTED), Key(0.18, SETTLING), Key(0.4, GUARD)],
     'block': [Key(0, GUARD), Key(0.07, GUARDING)],
     'dazed': [Key(0, REEL_LEFT), Key(0.45, REEL_BACK), Key(0.9, REEL_RIGHT), Key(1.35, REEL_FORWARD),
               Key(1.8, REEL_LEFT)],

@@ -15,7 +15,7 @@ const MAX_REST_ANGLE = Math.PI / 180;
 const MAX_HEIGHT_GAP = 0.005;     // metres
 const CLIPS = [
   'backpedal', 'block', 'cast', 'charge', 'chase', 'cross', 'dazed', 'defeat', 'down', 'drink', 'flex', 'fly', 'getUp',
-  'grab', 'held', 'hitGut', 'hitHead', 'hook', 'hover', 'idle', 'intro', 'jab', 'kick', 'ko', 'launched', 'ride', 'run',
+  'grab', 'held', 'hitBack', 'hitDown', 'hitGut', 'hitHead', 'hitLeft', 'hitRight', 'hitUp', 'hook', 'hover', 'idle', 'intro', 'jab', 'kick', 'ko', 'launched', 'ride', 'run',
   'shoot', 'slide', 'smash', 'smashCharge', 'strafeLeft', 'strafeRight', 'strum', 'throwForward', 'throwOver', 'victory',
 ];
 

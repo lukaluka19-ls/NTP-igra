@@ -49,7 +49,12 @@ const PUSHING = once('shoot', { at: () => 0.36 });    // the hands out, as a sho
 const cueClip = ({ clip, out }) => once(clip, { at: followBlow(out) });
 const nameCues = blows => Object.freeze(Object.fromEntries(Object.entries(blows).map(([name, blow]) => [name, cueClip(blow)])));
 const BLOW_CUES = nameCues(BLOWS), AIMED_CUES = nameCues(AIMED_BLOWS);
-const HIT_CUES = Object.freeze([once('hitHead'), once('hitGut')]);
+const FRONT_CUES = Object.freeze([once('hitHead'), once('hitGut')]);
+// by the way the blow sends them, against the way they face
+const KNOCKED_CUES = Object.freeze({
+  ahead: once('hitBack'), left: once('hitLeft'), right: once('hitRight'), down: once('hitDown'), up: once('hitUp'),
+});
+const STEEP = 0.6;    // the share of a way that has to go up or down for the body to be crushed or lifted
 const AIMING = once('shoot', { at: () => SHOT_DRAWN });
 const GLIDING = loop('hover');
 
@@ -72,8 +77,17 @@ const HEAVING = once('throwOver', {
 // reaching for them, a miss held out as long as it takes to recover, or the throw itself
 const cueThrow = ({ attack }) => (attack?.grabbedAt === undefined ? REACHING : HEAVING);
 
-// hits in a row take turns between the two reactions
-const cueHit = ({ action }) => HIT_CUES[action % HIT_CUES.length];
+// 'up', 'down', 'ahead', 'left', 'right', or 'back' for a blow from the front
+function nameKnock({ struckWay, yaw }) {
+  if (!struckWay) return 'back';
+  if (Math.abs(struckWay.y) > STEEP) return struckWay.y > 0 ? 'up' : 'down';
+  const { ahead, right } = localizeVelocity({ vel: struckWay, heading: yaw });
+  if (Math.abs(right) > Math.abs(ahead)) return right > 0 ? 'right' : 'left';
+  return ahead > 0 ? 'ahead' : 'back';
+}
+
+// the body bends away from the blow; hits from the front in a row take turns between two reactions
+const cueHit = fighter => KNOCKED_CUES[nameKnock(fighter)] ?? FRONT_CUES[fighter.action % FRONT_CUES.length];
 
 function pickStep(ahead, right, speed) {
   if (ahead > speed * RUN_CONE) return STEPS.forward;
