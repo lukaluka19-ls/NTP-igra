@@ -12,7 +12,7 @@ Clips come from three places:
 - the kick, the hook, the smash, the reactions, the entrance, victory, defeat and the rest: key poses in `fight_poses.py`, turned into clips by `fight_clips.py`
 - the steps sideways and backwards: `GAITS` in `step_clips.py`, worked out frame by frame so that planted feet do not slide
 
-`src/tenkaichi/view/fighter/clips.js` says when each plays. A blow's row there gives the stretch of the clip in which the limb is out, so look at it again after retiming a blow; `tests/tenkaichi-animation.test.js` fails when it no longer fits.
+`src/tenkaichi/view/fighter/clips.js` says when each plays. A blow's row there gives the stretch of the clip in which the limb is out, so look at it again after retiming a blow; `tests/tenkaichi/animation.test.js` fails when it no longer fits.
 
 The sources are large and stay outside the repository.
 
@@ -37,7 +37,7 @@ From the repository root, in PowerShell:
 E:\ntp-3d-tools\blender\blender-4.5.9-windows-x64\blender.exe --background --factory-startup --python-exit-code 3 --python tools\models\build.py
 ```
 
-It takes about a minute. After a change to the clips only, add `-- --anims-only` to the command: it rebuilds `anims.glb` and leaves the fighter files alone. Then run `npm test`: `tests/tenkaichi-assets.test.js` checks the result.
+It takes about a minute. After a change to the clips only, add `-- --anims-only` to the command: it rebuilds `anims.glb` and leaves the fighter files alone. Then run `npm test`: `tests/tenkaichi/assets.test.js` checks the result.
 
 ## Not built here
 
