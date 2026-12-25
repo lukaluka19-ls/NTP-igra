@@ -4,9 +4,10 @@ import assert from 'node:assert';
 import http from 'node:http';
 import { startRoomServer } from './roomServer.js';
 
+const SILENCE = 700;    // milliseconds
 let server;
 
-before(async () => { server = await startRoomServer(); });
+before(async () => { server = await startRoomServer({ silence: SILENCE }); });
 after(() => server.stop());
 
 function join(room) {
@@ -79,7 +80,8 @@ test('a player is told when the other one leaves, and the seat opens up', async 
   first.socket.close();
   assert.strictEqual((await second.next()).type, 'left');
   const newcomer = join('leaving');
-  assert.deepStrictEqual([(await newcomer.next()).seat], [0]);
+  const { seat, seats } = await newcomer.next();
+  assert.deepStrictEqual([seat, seats], [0, [1, 0]], 'whoever has been there longest comes first');
   newcomer.socket.close();
   second.socket.close();
 });
@@ -90,4 +92,37 @@ test('only a socket request for a well-formed room name reaches a room', async (
   assert.strictEqual((await fetch(address + '/room/' + 'x'.repeat(40))).status, 404);
   assert.strictEqual(await upgradeStatus('seats', 'https://example.com'), 403);
   assert.strictEqual(await upgradeStatus('seats', address), 101);
+});
+
+test('a room whose name starts with 3d seats six, who are told of each other by seat', async () => {
+  const players = [];
+  for (let seat = 0; seat < 6; seat++) {
+    const player = join('3dparty');
+    const { type, seat: given, seats } = await player.next();
+    assert.deepStrictEqual([type, given, seats], ['welcome', seat, Array.from({ length: seat + 1 }, (_, i) => i)]);
+    for (const other of players) assert.deepStrictEqual(await other.next(), { type: 'joined', seat });
+    players.push(player);
+  }
+  const seventh = join('3dparty');
+  assert.strictEqual((await seventh.next()).type, 'full');
+  players[2].send({ type: 'input', tick: 1 });
+  players[2].socket.close();
+  // everybody else hears the last of them, and then that they are gone
+  for (const other of players.filter((_, i) => i !== 2)) {
+    assert.deepStrictEqual([await other.next(), await other.next()], [{ type: 'input', tick: 1 }, { type: 'left', seat: 2 }]);
+  }
+  players.forEach(player => player.socket.close());
+});
+
+test('one not heard from is dropped once somebody asks, and one just heard from is not', async () => {
+  const { first, second } = await pair('silence');
+  second.send({ type: 'hello' });
+  await first.next();
+  first.send({ type: 'silent' });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.deepStrictEqual(first.inbox, []);
+  await new Promise(resolve => setTimeout(resolve, SILENCE + 200));
+  first.send({ type: 'silent' });
+  assert.deepStrictEqual(await first.next(), { type: 'left', seat: 1 });
+  first.socket.close();
 });
