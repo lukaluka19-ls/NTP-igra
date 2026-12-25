@@ -67,15 +67,21 @@ test('a click in the black bars around the canvas still punches', () => {
   assert.strictEqual(attackName(), 'jab');
 });
 
-test('a tap on a phone presses PLAY, and the click a phone repeats afterwards is ignored', () => {
-  const { sandbox, emit } = loadGame();
+test('a tap on a phone presses a button on the canvas once, though the phone repeats it as a click', () => {
+  const { sandbox, emit, fire } = loadGame();
   sandbox.__go('title');
-  emit('pointerdown', { pointerType: 'touch', button: 0, clientX: 640, clientY: 625, timeStamp: 5000 });
+  fire('titlePlay', 'click');
   sandbox.__step(1);
   assert.strictEqual(sandbox.__game.scene, 'select');
-  emit('mousedown', { button: 0, clientX: 640, clientY: 625, timeStamp: 5300 });
+  // the Back button of the select screen
+  const tap = { button: 0, clientX: 70, clientY: 40 };
+  emit('pointerdown', { ...tap, pointerType: 'touch', timeStamp: 5000 });
   sandbox.__step(1);
-  assert.strictEqual(sandbox.__sel.p1, -1, 'the repeated click did not pick a fighter');
+  assert.strictEqual(sandbox.__game.scene, 'title');
+  sandbox.__go('select');
+  emit('mousedown', { ...tap, type: 'mousedown', timeStamp: 5300 });
+  sandbox.__step(1);
+  assert.strictEqual(sandbox.__game.scene, 'select', 'the repeated click did not press Back again');
 });
 
 test('slightly uneven display frames still run exactly one game step each', () => {

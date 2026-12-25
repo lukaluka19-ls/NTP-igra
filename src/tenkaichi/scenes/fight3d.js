@@ -45,6 +45,7 @@ import {
   hasEnded, listAbilities, measureLowestShare, openFlight, pickFighters, pilotFlight, readEntrance, restartFlight,
 } from './flight.js';
 import { createMatchScreens } from './matchScreens.js';
+import { createMoveLines } from './moveList.js';
 import { announceWinner, playCues, speakLine } from './soundCues.js';
 
 const byId = id => document.getElementById(id);
@@ -152,7 +153,9 @@ function showProgress(arrived, total) {
 
 function fetchStage() {
   openRenderer(view, reportContext);  // throws when the graphics card refuses
-  return loadAssets(stage.files, showProgress);
+  const files = loadAssets(stage.files, showProgress);
+  const prepared = ARENAS[stage.arenaKey].prepare?.();
+  return { ready: Promise.all([files.ready, prepared]).then(([assets]) => assets), dispose: files.dispose };
 }
 
 function applyQuality() {
@@ -274,7 +277,20 @@ function prepareFlight() {
     padSkip: createSkipPress(),
   });
   clearBoards();
+  showMoves(characters);
   screens.open(stage.flight, characters.map(character => character.name));
+}
+
+// both fighters' moves, for the pause dialog
+function showMoves(characters) {
+  const sections = characters.map((character, i) => {
+    const section = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.textContent = i === 0 ? `${character.name} (you)` : character.name;
+    section.append(heading, ...createMoveLines(character));
+    return section;
+  });
+  byId('pause3dMoves').replaceChildren(...sections);
 }
 
 function clearBoards() {

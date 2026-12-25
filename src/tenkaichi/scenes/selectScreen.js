@@ -21,7 +21,8 @@ const isRadio = target => target?.type === 'radio';
 // elements: dialog, heading, status, options (a button per fighter in roster order, then Random),
 // arenas ([{ key, label, input }], a radio button each), back, and picture and name of the preview.
 // actions: start(keys), leave(), toggleMusic(), wake() on anything pressed, moved() when the cursor
-// does, picked(fighter) or refused() after a pick, chooseArena(key)
+// does, picked(fighter) or refused() after a pick, chooseArena(key), showMoves(key) of the fighter
+// previewed, undefined for Random
 export function createSelectScreen(elements, actions) {
   const { dialog, heading, status, options, arenas, back, picture, name } = elements;
   // fighters: [{ key, name, picture, isPlayable, note }]
@@ -35,6 +36,7 @@ export function createSelectScreen(elements, actions) {
     picture.hidden = !fighter;
     if (fighter) picture.src = fighter.picture;
     name.textContent = fighter ? fighter.name : 'Random';
+    actions.showMoves(fighter?.key);
   }
 
   function showOption(option, index, { step, cursor, count, player, chosen }) {

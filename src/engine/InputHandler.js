@@ -25,13 +25,16 @@ const isHeld = codes => codes.some(code => keys[code]);
 export const isPressed = codes => codes.some(code => pressed[code]);
 
 // presses on the page's own buttons and dialog are theirs, not the game's
-const isForPage = event => Boolean(event.target?.closest?.('#playOnline, dialog, #touch, #load3d'));
+const isForPage = event => Boolean(event.target?.closest?.('#playOnline, #titleButtons, dialog, #touch, #load3d'));
 // except the 3D mode's keys that work also while its panel has focus: leave, and music on or off
 const PANEL_KEYS = ['Escape', 'KeyM'];
 const passesPanel = event => PANEL_KEYS.includes(event.code) && Boolean(event.target?.closest?.('#load3d'));
+// a title button presses itself with these; every other key is still the game's while it has focus
+export const ACTIVATION_KEYS = ['Enter', 'NumpadEnter', 'Space'];
+const passesTitle = event => !ACTIVATION_KEYS.includes(event.code) && Boolean(event.target?.closest?.('#titleButtons'));
 
 function pressKey(event) {
-  if (isForPage(event) && !passesPanel(event)) return;
+  if (isForPage(event) && !passesPanel(event) && !passesTitle(event)) return;
   if (!event.repeat) {
     pressed[event.code] = true;
     if (/^[a-z]$/i.test(event.key)) typedQ.push(event.key.toLowerCase());
@@ -76,7 +79,7 @@ function moveMouse(event) {
   mouse.moved = true;
 }
 // iPhones zoom on two quick taps despite the CSS; cancelling touchend stops that, but also the tap's click
-const needsClick = event => Boolean(event.target?.closest?.('#playOnline, dialog, #help, #load3d'));
+const needsClick = event => Boolean(event.target?.closest?.('#playOnline, #titleButtons, dialog, #help, #load3d'));
 function blockTapZoom(event) { if (!needsClick(event)) event.preventDefault(); }
 
 addEventListener('touchend', blockTapZoom, { passive: false });

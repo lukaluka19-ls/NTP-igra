@@ -28,6 +28,13 @@ test('a browser without WebGL2 gets the 2D game from a ?3d address', () => {
   assert.strictEqual(sandbox.__game.scene, 'title');
 });
 
+const phone = { navigator: { maxTouchPoints: 5 }, matchMedia: query => ({ matches: query === '(pointer: coarse)' }) };
+
+test('a phone, which has no touch controls in 3D, gets the 2D game from a ?3d address', () => {
+  const { sandbox } = open3d({ globals: phone });
+  assert.strictEqual(sandbox.__game.scene, 'title');
+});
+
 test('a ?3d address joins no online room', () => {
   const joined = [];
   const WebSocket = class { constructor(url) { joined.push(url); } addEventListener() {} };

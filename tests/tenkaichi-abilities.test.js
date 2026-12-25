@@ -33,6 +33,7 @@ import { CHARACTERS } from '../src/config/characters.js';
 import { findTurn } from '../src/tenkaichi/view/clips.js';
 import * as THREE from 'three';
 import { listCopies } from './drawnCopies.js';
+import { createAbilityViews } from '../src/tenkaichi/view/abilityViews.js';
 
 const SECOND = 60;
 const COMBO_CEILING = 25;
@@ -1750,4 +1751,25 @@ const TWO_TIGERS = [
 test('two psychic waves, or two tigers, in one combo stay within 25 damage', () => {
   assert.strictEqual(playRoute('psychic', 0, TWO_WAVES), COMBO_CEILING);
   assert.strictEqual(playRoute('tiger', 20, TWO_TIGERS), COMBO_CEILING);
+});
+
+// the colours an armed trap is drawn in while nobody comes near it
+function listTrapColours(still) {
+  const match = duel({ abilities: FOOSBALL });
+  const views = createAbilityViews(['foosball']);
+  const colours = new Set();
+  const trap = plantTrap(match);
+  moveAway(match.fighters[1]);
+  while (trap.age < ARM_TICKS + 40) {
+    tick(match);
+    if (trap.age < ARM_TICKS) continue;
+    views.show({ match, fighters: match.fighters, heads: [], glows: { add() {} }, time: match.tick, still });
+    views.object.traverseVisible(mesh => { if (mesh.isMesh) colours.add(mesh.material.color.getHex()); });
+  }
+  views.dispose();
+  return colours.size;
+}
+
+test('an armed trap flashes between two colours, but not when motion is reduced', () => {
+  assert.deepStrictEqual([listTrapColours(false), listTrapColours(true)], [2, 1]);
 });

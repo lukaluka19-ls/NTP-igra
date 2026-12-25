@@ -29,6 +29,9 @@ function paintGlow(x, y) {
   return LAMP.map(part => part * blind * (0.82 - rise * 0.62));
 }
 
+const GLAZING = Object.freeze({ width: WIDTH, height: HEIGHT, paint: paintGlazing });
+const GLOW = Object.freeze({ width: WIDTH, height: HEIGHT, paint: paintGlow });
+
 const shapeDome = () => new THREE.SphereGeometry(1, AROUND, UP, 0, Math.PI * 2, 0, Math.PI / 2);
 
 // every corner of the rib takes its colour from the same spot of steel
@@ -54,8 +57,8 @@ function shapeCover() {
 }
 
 export function createDomeCover() {
-  const map = paintTexture(WIDTH, HEIGHT, paintGlazing);
-  const glow = paintTexture(WIDTH, HEIGHT, paintGlow);
+  const map = paintTexture(GLAZING);
+  const glow = paintTexture(GLOW);
   const stone = new THREE.MeshStandardMaterial({
     map, emissiveMap: glow, emissive: '#ffffff', emissiveIntensity: 1.15, roughness: 0.2, metalness: 0.35,
   });

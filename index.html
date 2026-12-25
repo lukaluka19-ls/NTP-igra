@@ -20,6 +20,12 @@
     <button id="load3dRetry" type="button" hidden>Retry</button>
     <button id="load3dBack" type="button">Back</button>
   </div>
+  <div id="titleButtons" role="group" aria-label="Main menu" hidden>
+    <button id="titleEdition" type="button" aria-describedby="titleEditionState" hidden>2D CLASSIC</button>
+    <button id="titleTraining" type="button">TRAINING</button>
+    <button id="titlePlay" type="button">PLAY</button>
+    <p id="titleEditionState" role="status"></p>
+  </div>
   <button id="playOnline" type="button" hidden>Play online</button>
   <div id="touch" hidden>
     <div id="touchPad" aria-label="Move"><span class="up">▲</span><span class="down">▼</span><span class="left">◀</span><span class="right">▶</span></div>
@@ -71,9 +77,12 @@
   <h2 id="select3dHeading">Choose your fighter</h2>
   <p id="select3dStatus" role="status"></p>
   <div class="roster">
-    <div class="preview" aria-hidden="true">
-      <img id="select3dPicture" alt="">
-      <p id="select3dName"></p>
+    <div class="preview">
+      <div aria-hidden="true">
+        <img id="select3dPicture" alt="">
+        <p id="select3dName"></p>
+      </div>
+      <div id="select3dMoves" class="moves"></div>
     </div>
     <div id="select3dFighters" role="listbox" aria-labelledby="select3dHeading"></div>
   </div>
@@ -93,6 +102,7 @@
     <button id="pause3dSelect" type="button">Choose fighters</button>
     <button id="pause3dQuit" type="button">Quit</button>
   </div>
+  <div id="pause3dMoves" class="moves"></div>
   <p class="practice"><label><input id="pause3dTraining" type="checkbox"> Training mode (starts a new match)</label></p>
   <fieldset id="pause3dDummy" class="practice" hidden>
     <legend>Dummy</legend>

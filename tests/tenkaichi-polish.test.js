@@ -207,3 +207,9 @@ test('the announcer does not cut short the call of a move, and says nothing once
   fight.result = { winner: 0, by: 'ko' };
   assert.deepStrictEqual(say([{ type: 'guardBroken', fighter: 0 }], 200), { shown: null, spoken: null });
 });
+
+test('a restart right after the call of a move still opens the fight aloud', () => {
+  const announcer = createAnnouncer(), fight = createFight();
+  announcer.follow(fight, [{ type: 'began', state: 'super' }], 1);
+  assert.strictEqual(announcer.follow(createFight(), [], 1).spoken, LINES.fight);
+});

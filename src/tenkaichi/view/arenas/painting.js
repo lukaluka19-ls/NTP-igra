@@ -38,20 +38,58 @@ export function readRoughNoise(x, y, period, seed, octaves = 4) {
 
 export const mixColours = (from, to, share) => from.map((part, i) => part + (to[i] - part) * share);
 
-// paint(x, y) gives [red, green, blue] from 0 to 255 for a texel; y = 0 is the bottom row
-export function paintTexture(width, height, paint, { isColour = true } = {}) {
-  const pixels = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const at = (y * width + x) * 4;
-      const [red, green, blue] = paint(x, y);
-      pixels[at] = Math.min(255, red);
-      pixels[at + 1] = Math.min(255, green);
-      pixels[at + 2] = Math.min(255, blue);
-      pixels[at + 3] = 255;
-    }
+// A picture is { width, height, paint }: paint(x, y) gives [red, green, blue] from 0 to 255 for a
+// texel, and y = 0 is the bottom row. Painting is slow and a picture never changes, so its texels are
+// kept from the first time on: { pixels, rows }, by picture, with how many rows are done.
+const PAINTED = new Map();
+const SLICE_MS = 12;    // of painting before the page gets a turn
+
+function findCanvas(picture) {
+  if (!PAINTED.has(picture)) PAINTED.set(picture, { pixels: new Uint8Array(picture.width * picture.height * 4), rows: 0 });
+  return PAINTED.get(picture);
+}
+
+function paintRow({ width, paint }, pixels, y) {
+  for (let x = 0; x < width; x++) {
+    const at = (y * width + x) * 4;
+    const [red, green, blue] = paint(x, y);
+    pixels[at] = Math.min(255, red);
+    pixels[at + 1] = Math.min(255, green);
+    pixels[at + 2] = Math.min(255, blue);
+    pixels[at + 3] = 255;
   }
-  const texture = new THREE.DataTexture(pixels, width, height);
+}
+
+// paints on from where it was left, until the picture is done or the time has come
+function paintRows(picture, until = Infinity) {
+  const canvas = findCanvas(picture);
+  while (canvas.rows < picture.height && performance.now() < until) paintRow(picture, canvas.pixels, canvas.rows++);
+  return canvas;
+}
+
+// a message, not a timer: a window that is not in front slows its timers to one a second
+function giveWay() {
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+}
+
+// paints the pictures ahead of their use, a slice at a time, so that the page goes on meanwhile
+export async function paintAhead(pictures) {
+  for (const picture of pictures) {
+    while (paintRows(picture, performance.now() + SLICE_MS).rows < picture.height) await giveWay();
+  }
+}
+
+// a new texture of the picture, painting whatever of it is not painted yet
+export function paintTexture(picture, { isColour = true } = {}) {
+  const { pixels } = paintRows(picture);
+  const texture = new THREE.DataTexture(pixels, picture.width, picture.height);
   if (isColour) texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;

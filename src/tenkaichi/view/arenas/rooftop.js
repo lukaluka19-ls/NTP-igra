@@ -3,14 +3,14 @@
 
 import * as THREE from 'three';
 import { createSun } from './sunlight.js';
-import { HAZE, TO_SUN, paintSky } from './rooftopSky.js';
-import { paintRoof } from './rooftopTextures.js';
+import { HAZE, SKY, TO_SUN, paintSky } from './rooftopSky.js';
+import { ROOF_PICTURES, paintRoof } from './rooftopTextures.js';
 import { PARAPET, ROOF_RADIUS, addRoofLights, createFloor, createPaint, createRoofPlant } from './rooftopRoof.js';
 import {
   addCrowns, createBeams, createBoards, createFronts, createLamps, createRooftops, createStreets, createTraffic,
 } from './rooftopCity.js';
 import { planCity } from './cityPlan.js';
-import { createSheet } from './painting.js';
+import { createSheet, paintAhead } from './painting.js';
 
 const SUNLIGHT = { color: '#ffa877', intensity: 2.3 };
 const SKY_FILL = { sky: '#a8b2e0', ground: '#70504a', intensity: 1.5 };    // enough to read a fighter against the sun
@@ -47,6 +47,9 @@ function freeArena(scene, meshes, sun) {
   meshes.filter(mesh => mesh.isInstancedMesh).forEach(mesh => mesh.dispose());
   sun.light.dispose();
 }
+
+// the big pictures, which would hold the page up for long if the build painted them all at once
+export const prepareRooftop = () => paintAhead([SKY, ...Object.values(ROOF_PICTURES)]);
 
 export function buildRooftop() {
   const scene = new THREE.Scene();

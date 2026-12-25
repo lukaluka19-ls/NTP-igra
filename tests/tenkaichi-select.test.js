@@ -131,6 +131,7 @@ function openScreen({ previous = [null, null], locked, arena = 'river' } = {}) {
     picked: () => {},
     refused: () => heard.refused++,
     chooseArena: key => heard.arenas.push(key),
+    showMoves: () => {},
   });
   screen.open(roster({ locked }), previous, arena);
   const press = (code, more) => elements.dialog.fire('keydown', { code, target: page.focused, ...more });
@@ -458,4 +459,9 @@ test('the fight is built in the arena chosen: the river asks for its files, and 
 test('a ?3d address may name the arena', () => {
   const game = loadGame({ address: webAddress('?3d=djox&arena=rooftop'), globals: quiet });
   assert.strictEqual(game.sandbox.__sel.arena3d, 'rooftop');
+});
+
+test('an arena that is not known leaves the one chosen before', () => {
+  const game = loadGame({ address: webAddress('?3d&arena=bogus'), globals: quiet });
+  assert.strictEqual(game.sandbox.__sel.arena3d, 'river');
 });

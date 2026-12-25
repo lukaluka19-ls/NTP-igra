@@ -1,0 +1,31 @@
+/* The title screen's buttons lie over the ones painted on the canvas, which are what is seen. Their
+   places are set from TitleScene.js. */
+
+#titleButtons button {
+  position: absolute;
+  padding: 0;
+  font: 24px var(--title-font);
+  color: transparent;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* white inside black, to be seen on any part of the painting */
+#titleButtons button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 10px #000;
+}
+
+/* for screen readers only */
+#titleEditionState {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -180,23 +180,49 @@
   margin-bottom: 14px;
 }
 
-.menu3d .preview { flex: 0 0 180px; }
+.menu3d .preview { flex: 0 0 240px; }
 
 .menu3d .preview img {
   display: block;
   width: 100%;
-  height: 220px;
+  height: 130px;
   object-fit: contain;
 }
 
 /* holds its place when Random has no picture, so nothing jumps */
 .menu3d .preview img[hidden] { display: block; visibility: hidden; }
 
-.menu3d .preview p {
-  margin: 8px 0 0;
+#select3dName {
+  margin: 4px 0;
   font: 28px var(--title-font);
   color: #ffd21f;
 }
+
+/* what the signature and the super do */
+.menu3d .moves { font-size: 13px; line-height: 1.3; }
+.menu3d .moves p { margin: 4px 0 0; }
+.menu3d .moves b { display: block; font-weight: normal; color: #ffd21f; }
+
+/* room for the longest of them, so that moving through the fighters does not move the dialog */
+#select3dMoves { min-height: 112px; }
+
+#pause3dMoves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.menu3d h3 { margin: 0; font: 20px var(--title-font); color: #ffd21f; }
+
+/* wide and tightly set, so that the moves fit above the controls */
+#pause3d { width: min(880px, 96vw); max-height: 96vh; padding-block: 10px; }
+#pause3d h2 { margin-bottom: 8px; }
+#pause3d .practice { margin-top: 8px; }
+#pause3d table { margin-top: 8px; font-size: 13px; }
+#pause3d caption { margin-bottom: 2px; }
+#pause3d th,
+#pause3d td { padding-block: 0; }
 
 #select3dFighters {
   display: grid;
@@ -252,8 +278,15 @@
 .menu3d .hint { margin: 10px 0 0; font-size: 13px; color: #d8c8b8; }
 
 @media (max-width: 720px), (max-height: 480px) {
-  .menu3d .preview { display: none; }
-  .menu3d .fighter { font-size: 12px; }
+  .menu3d .roster { gap: 8px; }
+  .menu3d .preview { flex-basis: 144px; }
+  .menu3d .preview img,
+  .menu3d .preview img[hidden] { display: none; }
+  #select3dName { font-size: 18px; }
+  .menu3d .moves { font-size: 11px; line-height: 1.25; }
+  #select3dFighters { gap: 4px; }
+  .menu3d .fighter { padding: 4px 0; border-width: 2px; font-size: 10px; }
+  #select3dMoves { min-height: 130px; }
   .menu3d .fighter img,
   .menu3d .fighter b { height: 52px; }
   .menu3d .fighter b { font-size: 40px; line-height: 52px; }

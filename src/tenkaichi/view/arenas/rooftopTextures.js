@@ -22,15 +22,20 @@ function paintSlabs(x, y) {
 
 const measureHeight = (x, y) => (isJoint(x, y) ? 0 : 1 + readRoughNoise(x / 16, y / 16, 32, 7, 3) * 0.7);
 
+// each is read by four texels of the normal map, so it is measured once
+const HEIGHTS = new Float32Array(SIZE * SIZE).fill(NaN);
+
+function readHeight(x, y) {
+  const column = (x + SIZE) % SIZE, row = (y + SIZE) % SIZE, at = row * SIZE + column;
+  if (Number.isNaN(HEIGHTS[at])) HEIGHTS[at] = measureHeight(column, row);
+  return HEIGHTS[at];
+}
+
 // a normal map of the slabs: each texel leans away from where they rise
-function paintRelief() {
-  const heights = Float32Array.from({ length: SIZE * SIZE }, (_, i) => measureHeight(i % SIZE, Math.floor(i / SIZE)));
-  const read = (x, y) => heights[((y + SIZE) % SIZE) * SIZE + (x + SIZE) % SIZE];
-  return paintTexture(SIZE, SIZE, (x, y) => {
-    const du = read(x + 1, y) - read(x - 1, y), dv = read(x, y + 1) - read(x, y - 1);
-    const length = Math.hypot(du, dv, 1.4);
-    return [-du, -dv, 1.4].map(part => (part / length * 0.5 + 0.5) * 255);
-  }, { isColour: false });
+function paintRelief(x, y) {
+  const du = readHeight(x + 1, y) - readHeight(x - 1, y), dv = readHeight(x, y + 1) - readHeight(x, y - 1);
+  const length = Math.hypot(du, dv, 1.4);
+  return [-du, -dv, 1.4].map(part => (part / length * 0.5 + 0.5) * 255);
 }
 
 // how wet the roof is at a spot of the puddle picture, u and v counted in pictures
@@ -47,10 +52,16 @@ function paintPuddles(x, y) {
   return [rough, rough, rough];
 }
 
+const describeSquare = (side, paint) => Object.freeze({ width: side, height: side, paint });
+
+export const ROOF_PICTURES = Object.freeze({
+  color: describeSquare(SIZE, paintSlabs), normal: describeSquare(SIZE, paintRelief), roughness: describeSquare(SIZE, paintPuddles),
+});
+
 export function paintRoof() {
-  const color = paintTexture(SIZE, SIZE, paintSlabs);
-  const normal = paintRelief();
-  const roughness = paintTexture(SIZE, SIZE, paintPuddles, { isColour: false });
+  const color = paintTexture(ROOF_PICTURES.color);
+  const normal = paintTexture(ROOF_PICTURES.normal, { isColour: false });
+  const roughness = paintTexture(ROOF_PICTURES.roughness, { isColour: false });
   roughness.repeat.setScalar(ROOF_TILE / PUDDLE_TILE);
   return { color, normal, roughness };
 }
@@ -113,11 +124,13 @@ export const FRONTS = Object.freeze([curtainWall, offices, flats]);
 
 const readCell = (x, y) => ({ x, y, inX: x % CELL, inY: y % CELL, column: Math.floor(x / CELL), floor: Math.floor(y / CELL) });
 
-export function paintFront({ wall, light }) {
-  return {
-    color: paintTexture(FRONT, FRONT, (x, y) => wall(readCell(x, y))),
-    glow: paintTexture(FRONT, FRONT, (x, y) => light(readCell(x, y))),
-  };
+const describeFront = paint => describeSquare(FRONT, (x, y) => paint(readCell(x, y)));
+const FRONT_PICTURES = new Map(FRONTS.map(style =>
+  [style, Object.freeze({ color: describeFront(style.wall), glow: describeFront(style.light) })]));
+
+export function paintFront(style) {
+  const { color, glow } = FRONT_PICTURES.get(style);
+  return { color: paintTexture(color), glow: paintTexture(glow) };
 }
 
 // ---------- the streets below ----------
@@ -135,7 +148,8 @@ function paintStreetTexel(x, y) {
   return ground.map((part, i) => part + LAMP[i] * Math.min(1, spill + yard + (lamp < 2.5 ? 1 : 0)));
 }
 
-export const paintStreets = () => paintTexture(BLOCK, BLOCK, paintStreetTexel);
+const STREETS = describeSquare(BLOCK, paintStreetTexel);
+export const paintStreets = () => paintTexture(STREETS);
 
 const LANE_LENGTH = 256, LANE_WIDTH = 8, CAR_SPACE = 24;
 
@@ -147,4 +161,5 @@ function paintCar(x, y) {
   return [255 * shine, 255 * shine, 255 * shine];
 }
 
-export const paintTraffic = () => paintTexture(LANE_LENGTH, LANE_WIDTH, paintCar);
+const LANE = Object.freeze({ width: LANE_LENGTH, height: LANE_WIDTH, paint: paintCar });
+export const paintTraffic = () => paintTexture(LANE);

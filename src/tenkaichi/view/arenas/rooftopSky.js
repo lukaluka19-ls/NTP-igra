@@ -98,29 +98,31 @@ function addStar(colour, direction, x, y) {
   brighten(colour, null, smooth(direction.y, 0.2, 0.55) * (60 + hashSpot(x, y, 22) * 190));
 }
 
+const direction = new THREE.Vector3(), texel = [0, 0, 0];
+const SUN_LEVEL = new THREE.Vector2(SUN_SEEN.x, SUN_SEEN.z).normalize();
+// each row of the picture, the way three.js reads an equirectangular one
+const ROWS = Array.from({ length: HEIGHT }, (_, y) => {
+  const height = ((y + 0.5) / HEIGHT - 0.5) * Math.PI;
+  return { ...readBand(Math.sin(height)), rise: Math.sin(height), level: Math.cos(height) };
+});
+
+function paintSkyTexel(x, y) {
+  const { away, towards, rise, level } = ROWS[y];
+  const bearing = ((x + 0.5) / WIDTH - 0.5) * Math.PI * 2;
+  direction.set(Math.cos(bearing) * level, rise, Math.sin(bearing) * level);
+  const warmth = smooth(Math.cos(bearing) * SUN_LEVEL.x + Math.sin(bearing) * SUN_LEVEL.y, -0.3, 1);
+  for (let i = 0; i < 3; i++) texel[i] = away[i] + (towards[i] - away[i]) * warmth;
+  addStar(texel, direction, x, y);
+  addMoon(texel, direction);
+  addSun(texel, direction);
+  addCloud(texel, direction, warmth);
+  return texel;
+}
+
+export const SKY = Object.freeze({ width: WIDTH, height: HEIGHT, paint: paintSkyTexel });
+
 export function paintSky() {
-  const direction = new THREE.Vector3(), colour = [0, 0, 0];
-  const sunLevel = new THREE.Vector2(SUN_SEEN.x, SUN_SEEN.z).normalize();
-  // the way three.js reads an equirectangular picture
-  const bands = Array.from({ length: HEIGHT }, (_, y) => {
-    const height = ((y + 0.5) / HEIGHT - 0.5) * Math.PI;
-    return { ...readBand(Math.sin(height)), rise: Math.sin(height), level: Math.cos(height) };
-  });
-
-  function paintTexel(x, y) {
-    const { away, towards, rise, level } = bands[y];
-    const bearing = ((x + 0.5) / WIDTH - 0.5) * Math.PI * 2;
-    direction.set(Math.cos(bearing) * level, rise, Math.sin(bearing) * level);
-    const warmth = smooth(Math.cos(bearing) * sunLevel.x + Math.sin(bearing) * sunLevel.y, -0.3, 1);
-    for (let i = 0; i < 3; i++) colour[i] = away[i] + (towards[i] - away[i]) * warmth;
-    addStar(colour, direction, x, y);
-    addMoon(colour, direction);
-    addSun(colour, direction);
-    addCloud(colour, direction, warmth);
-    return colour;
-  }
-
-  const sky = paintTexture(WIDTH, HEIGHT, paintTexel);
+  const sky = paintTexture(SKY);
   sky.wrapT = THREE.ClampToEdgeWrapping;
   sky.mapping = THREE.EquirectangularReflectionMapping;
   return sky;

@@ -78,8 +78,11 @@ function paintBoardTexel({ words, colour }, x, y) {
   return mixColours(BOARD, colour, glow * glow * 0.7);
 }
 
-export const paintBoards = () => paintTexture(ATLAS_WIDTH, ROW * BOARDS.length,
-  (x, y) => paintBoardTexel(BOARDS[Math.floor(y / ROW)], x, y % ROW));
+const ATLAS = Object.freeze({
+  width: ATLAS_WIDTH, height: ROW * BOARDS.length,
+  paint: (x, y) => paintBoardTexel(BOARDS[Math.floor(y / ROW)], x, y % ROW),
+});
+export const paintBoards = () => paintTexture(ATLAS);
 
 // the corners of the atlas that the board of this row covers
 export function locateBoard(row) {

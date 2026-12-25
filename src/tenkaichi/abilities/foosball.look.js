@@ -44,8 +44,9 @@ function create() {
   const object = new THREE.Group();
   object.add(...pools.map(pool => pool.object));
 
-  function markSpot({ pos, age }) {
-    const ring = age < ARM_TICKS ? arming : live[Math.floor(age / FLASH_TICKS) % live.length];
+  function markSpot({ pos, age }, still) {
+    const flash = still ? 0 : Math.floor(age / FLASH_TICKS) % live.length;
+    const ring = age < ARM_TICKS ? arming : live[flash];
     ring.place(pos.x, pos.y + LIFT, pos.z);
   }
 
@@ -55,10 +56,10 @@ function create() {
     men.place(pos.x, pos.y - (1 - share) * HEIGHT, pos.z, 0, yaw + Math.PI);
   }
 
-  function show({ match }) {
+  function show({ match, still }) {
     pools.forEach(pool => pool.begin());
     const traps = match.things.filter(thing => thing.key === 'foosball');
-    traps.forEach(trap => (trap.sprung ? popUp(trap) : markSpot(trap)));
+    traps.forEach(trap => (trap.sprung ? popUp(trap) : markSpot(trap, still)));
     pools.forEach(pool => pool.end());
   }
 

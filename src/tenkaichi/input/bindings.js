@@ -18,6 +18,8 @@ export const PAD_BUTTONS = Object.freeze({
   up: 0, down: 1, dash: 5, melee: 2, shot: 3, charge: 6, block: 4, heal: 12, signature: 7, super: Object.freeze([6, 7]),
   leave: 8, pause: [8, 9],     // leave: while there is no fight to pause
 });
+// on the title screen: A and Start press PLAY
+export const TITLE_BUTTONS = Object.freeze({ play: [0, 9] });
 // in the pause and end dialogs: A, and the D-pad
 export const MENU_BUTTONS = Object.freeze({ confirm: [0], previous: [12, 14], next: [13, 15] });
 // keys that do not skip the entrance, having a use of their own; of a gamepad it is the pause buttons

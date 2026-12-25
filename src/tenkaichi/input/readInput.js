@@ -3,7 +3,7 @@
 import { IDLE_INPUT } from '../sim/input.js';
 import {
   DOUBLE_TAP_TICKS, GRID_BUTTONS, KEPT_KEYS, KEYS, MENU_BUTTONS, MENU_STICK_PUSH, PAD_BUTTONS, STICK_DEAD_ZONE,
-  SYSTEM_KEYS, TAP_DIRECTIONS,
+  SYSTEM_KEYS, TAP_DIRECTIONS, TITLE_BUTTONS,
 } from './bindings.js';
 
 const isAnyOn = (codes, state) => codes.some(code => state[code]);
@@ -42,6 +42,7 @@ export function createSkipPress() {
 }
 
 const isAnyDown = (pad, buttons) => buttons.some(button => isDown(pad, button));
+export const wantsToPlay = pad => isAnyDown(pad, TITLE_BUTTONS.play);
 // axis 0 is across and 1 is down; towards -1: the stick pushed left or up; towards 1: right or down
 const isTipped = (pad, axis, towards) => (pad?.axes?.[axis] ?? 0) * towards > MENU_STICK_PUSH;
 const isPushed = (pad, towards) => isTipped(pad, 0, towards) || isTipped(pad, 1, towards);

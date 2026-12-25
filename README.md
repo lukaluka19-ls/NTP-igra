@@ -22,7 +22,7 @@ To give the game to someone without Node, send them the whole `dist\` folder. Op
 
 ## Play the 3D game
 
-Run `npm run dev` and open the address it prints (or open the online game), then press **PLAY** (`Enter`) to fight the computer, or **TRAINING** (`T`) to practise. It needs a browser with WebGL2 and a keyboard and mouse, or a gamepad once you are past the title screen.
+Run `npm run dev` and open the address it prints (or open the online game), then press **PLAY** (`Enter`, or A or Start on a gamepad) to fight the computer, or **TRAINING** (`T`) to practise. It needs a browser with WebGL2 and a keyboard and mouse or a gamepad.
 
 1. Choose your fighter and then your opponent, or leave the opponent to chance with **Random**. Click, or move with the arrows or `W` `A` `S` `D` and press `Enter` or `Space`. On a gamepad: D-pad or stick to move, A to pick, B to step back, Back to leave.
 2. Under the fighters, choose the arena: the **River**, the **Rooftop city** at dusk, or **Random** (`Tab` reaches it, or `Y` on a gamepad).
@@ -47,9 +47,34 @@ A match lasts three minutes, or until someone runs out of health. The pause and 
 
 In training there is no clock and nobody drops; health and energy refill. The pause screen picks what the dummy does (stands, blocks, attacks or fights back), and its box turns training on or off.
 
+### Fighters in 3D
+
+"Them" is the opponent. The select and pause screens show the same lines.
+
+| Fighter | Signature (half the energy) | Super (full energy) |
+|---|---|---|
+| Zebi | **Herman Miller chair.** Hurls a giant chair that steers after them and sends them flying. | **Centaur charge.** Charges as a centaur and sends them flying. Block or dash aside. |
+| Slavko | **Foosball trap.** Leaves a trap where they are that launches them. Up to 3 wait. | **Human foosball.** A rod drops where they stand, spins and flings them. Move or block. |
+| Djox | **200 kg whirlwind.** Spins with a barbell for 2.5 s: steer it. Unstoppable, half damage. | **Bench press.** Grabs from very close, no blocking it: three presses and a throw. |
+| Gari | **PROOOBAJJ kick.** Runs in and kicks them flying. Punches do not stop it. Dash aside. | **Penalty.** A hard penalty that sends them flying. Hold left or right to curve. |
+| Luka | **AI Amaterasu.** A wide, slow swarm: most of its damage burns on afterwards. | **Context window.** A window shuts round them and tokens rain in. Get out or block. |
+| Saki | **History book.** Throws the history book, hard and very fast. | **Stack overflow.** Six heaps of books drop on them one by one. Keep moving or block. |
+| Dragan | **Barrel of beer.** Drinks a barrel: hits 50% harder and is 15% faster for 6 s. | **Beer flood.** Floods 14 m of the arena for 6 s: drains and slows them. Fly above. |
+| Ludaja | **Pumpkin throw.** A pumpkin on their head: no flying up or down for 3 s. | **Pumpkin head.** A pumpkin drops on them and swaps their controls for 6 s. |
+| Zoki | **Korner headbutt.** Charges head first: they see stars for 2.5 s. Dash aside. | **Corner kick.** A leaping header that sends them flying. Block or dash aside. |
+| Kosmajac | **Psychic blast.** A mind wave that dazes them for 3 s, or until the third hit. | **Levitation slam.** Lifts them from up to 25 m and slams them. Block as it takes hold. |
+| Kare | **Football shot.** A ball that bounces for 5 s. Any punch or kick sends it back. | **Sliding tackle.** A sliding tackle into a juggle of kicks. Block or dash aside. |
+| Mare | **Glue rush.** Hits 15% harder and is 15% faster for 2 s. | **Superglue.** A big blob of glue: stuck for 2 s, or until the third hit. |
+| Kumara | **Tiger.** Whistles up a tiger that pounces once. Dash out of its way. | **Elephant ride.** Rides an elephant over them: stunned for 3 s. Block or dash aside. |
+| Neven | **Ticket storm.** Three tickets in a fan: full damage only if all three hit. | **Sprint rage.** Hits 25% harder, takes 40% less and moves a bit faster for 6 s. |
+| Mirta | **4 red pills.** 50% more damage for 30 s, but death unless the fight is won in 15 s. | the same move, for the full bar |
+| Kofi | **Dizzy riff.** A riff that reverses their movement controls for 4 s. | **PRAVA VISINA.** Looks half as big and hits 50% harder for 8 s. Same reach. |
+| Rajs | **Face egg.** Throws a heavy egg that wears their guard down. | **Arena lift.** Tips the arena: they slide, slam and see stars. Cannot be blocked. |
+| Vladimir | **Trovanje.** Spits poison: most of its damage drains them over 2.5 s. | **Timesheet penalties.** A fast 5000 dinar bill that sends them flying. Rise, dash or block. |
+
 The address can skip the choosing: `?3d` opens the fighter select, `?3d=neven` puts you in as Neven against Rajs, and `&training` or `&arena=rooftop` can be added to either.
 
-On a phone or tablet, in a browser without WebGL2 and from disk, **PLAY** and **TRAINING** open the 2D classic game.
+A laptop with a touchscreen gets the 3D game. On a phone or tablet, in a browser without WebGL2 and from disk, **PLAY** and **TRAINING** open the 2D classic game.
 
 ## 2D classic
 
@@ -109,7 +134,7 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 
 ### Fighters
 
-| Fighter | Signature | Fatality |
+| Fighter | Signature, and super where it says | Fatality |
 |---|---|---|
 | Zebi | Herman Miller chair | giant chair from the sky |
 | Slavko | footballer popping up from the floor | giant foosball shot |
@@ -119,6 +144,10 @@ A match is best of 3. On match point, type the dizzy opponent's name during **FI
 | Saki | History book | a joke that pops the loser's head |
 | Dragan | Barrel of beer | falls down drunk |
 | Kumara | a tiger pounces once and runs away; super: rides an elephant that stuns you for 3 s | 30 friends from Thailand jump on you; a Thai flag drops when he wins |
+| Ludaja | throws a pumpkin that sticks on your head: no jumping or ducking for 3 s; super: a pumpkin drops on you and swaps your left and right for 6 s | a giant pumpkin makes a pie of you |
+| Zoki | yells, charges and headbutts: stuns you for 2.5 s; super: meets a corner with a diving header | climbs into a tank and fires |
+| Kosmajac | a psychic wave from the head: stuns you for 3 s or three hits; super: lifts you and smashes you into both sides | grows ten metres tall and steps on you |
+| Kare | a football that bounces about for 5 s, and any punch or kick sends it back; super: a sliding tackle into a juggle of kicks | a bicycle kick: the ball goes through your head |
 | Mare | snorts glue: 15% stronger and faster for 2 s; super: a blob that glues you to the floor for 2 s | glues you head to toe until you run out of breath |
 | Neven | throws three Azure DevOps tickets; super: goes big and red for 6 s, hits harder and takes less (his hit box stays normal size) | a padel serve that cuts you in half |
 | Mirta | 4 red pills (his only move, also his super): +50% damage, but he must win the round within 15 s or he drops dead and loses it | throws a giant walking stick that splits you in half |

@@ -40,6 +40,7 @@ export function createAnnouncer() {
   function startAfresh(next) {
     match = next;
     age = LINE_TICKS;
+    quiet = 0;
     hasStarted = hasHit = wasClosing = false;
     inDanger = [false, false];
     combos = [0, 0];

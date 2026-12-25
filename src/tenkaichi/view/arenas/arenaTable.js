@@ -2,13 +2,14 @@
 // sim's rocks on it. An arena only changes what that looks like.
 //
 // label: its name on the select screen. files: what build() needs loaded, by name.
+// prepare(), where there is one: does ahead, without holding the page up, what would slow build() down
 // build(files): { scene, follow(point), floorAt(x, z), animate(seconds), setDetail(level), dispose() }
 // cover(files): how the rocks look, for createRockViews
 // dust: the colour of what is stirred up off its ground, [red, green, blue]
 
 import { RIVER_FILES, buildRiver } from './river.js';
 import { createRockCover } from './rockCover.js';
-import { buildRooftop } from './rooftop.js';
+import { buildRooftop, prepareRooftop } from './rooftop.js';
 import { createDomeCover } from './domeCover.js';
 
 export const ARENAS = Object.freeze({
@@ -16,7 +17,8 @@ export const ARENAS = Object.freeze({
     label: 'River', files: RIVER_FILES, build: buildRiver, cover: createRockCover, dust: Object.freeze([0.74, 0.65, 0.47]),
   }),
   rooftop: Object.freeze({
-    label: 'Rooftop city', files: Object.freeze({}), build: buildRooftop, cover: createDomeCover, dust: Object.freeze([0.64, 0.6, 0.66]),
+    label: 'Rooftop city', files: Object.freeze({}), prepare: prepareRooftop, build: buildRooftop, cover: createDomeCover,
+    dust: Object.freeze([0.64, 0.6, 0.66]),
   }),
 });
 

@@ -15,6 +15,7 @@ import { findGamepad } from '../input/readInput.js';
 import { ARENA_CHOICES } from '../view/arenas/arenaTable.js';
 import { COLUMNS } from './picking.js';
 import { createSelectScreen } from './selectScreen.js';
+import { createMoveLines } from './moveList.js';
 
 const byId = id => document.getElementById(id);
 const pictureOf = character => (character.head ? `images/heads/${character.head}` : `images/fighters/${character.file}`);
@@ -33,6 +34,7 @@ function createOption(label, picture) {
   option.type = 'button';
   option.className = 'fighter';
   option.setAttribute('role', 'option');
+  option.setAttribute('aria-describedby', 'select3dMoves');    // read out after the name
   const face = document.createElement(picture ? 'img' : 'b');
   if (picture) Object.assign(face, { src: picture, alt: '' });
   else {
@@ -71,6 +73,11 @@ function startFight(keys) {
   changeScene('fight3d');
 }
 
+function showMoves(key) {
+  const character = CHARS.find(fighter => fighter.key === key);    // none for Random
+  byId('select3dMoves').replaceChildren(...(character ? createMoveLines(character) : []));
+}
+
 function createScreen() {
   const screen = createSelectScreen({
     dialog: byId('select3d'), heading: byId('select3dHeading'), status: byId('select3dStatus'),
@@ -85,6 +92,7 @@ function createScreen() {
     picked: sayName,
     refused: () => sfx('nope'),
     chooseArena: key => { SEL.arena3d = key; },
+    showMoves,
   });
   byId('select3dFighters').style.gridTemplateColumns = `repeat(${COLUMNS}, minmax(0, 1fr))`;
   return screen;
@@ -104,13 +112,16 @@ function renderSelect3d() {
   ctx.drawImage(LAYERS.stone, 0, 0, W, H);
 }
 
+const isArenaChoice = asked => ARENA_CHOICES.some(({ key }) => key === asked);
+
 // what a ?3d address asks for: a named fighter or the benchmark go straight into the fight, in the
 // arena named with &arena=
 export function openAddress3d(query) {
   const asked = query.get('3d');
   SEL.training = query.has('training');
   SEL.bench3d = query.has('bench');
-  SEL.arena3d = query.get('arena') ?? SEL.arena3d;
+  const arena = query.get('arena');
+  if (isArenaChoice(arena)) SEL.arena3d = arena;
   SEL.keys3d = [asked || null, null];
   changeScene(asked || query.has('bench') ? 'fight3d' : 'select3d');
 }

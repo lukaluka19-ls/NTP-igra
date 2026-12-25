@@ -5,23 +5,24 @@ import { W, H } from '../constants/game.js';
 import { ctx, setContext } from '../utils/context.js';
 import { makeLayer } from '../utils/cache.js';
 import { settings, saveSettings, G } from '../state/gameState.js';
-import { pressed, clicked } from '../engine/InputHandler.js';
+import { ACTIVATION_KEYS, pressed } from '../engine/InputHandler.js';
 import { sfx } from '../engine/soundHandler.js';
-import { Music, toggleMusic } from '../engine/musicHandler.js';
+import { Music, toggleMusic, unlockMusic } from '../engine/musicHandler.js';
 import { LAYERS } from '../entities/stage/layers.js';
 import { mkText, plainText } from '../entities/overlays/text.js';
 import { drawButton } from '../entities/overlays/widgets.js';
 import { isTouchDevice } from '../engine/TouchControls.js';
 import { openHelp, closeHelp } from '../entities/overlays/HelpOverlay.js';
 import { SEL } from '../state/selectionState.js';
-import { supportsWebGL2 } from '../tenkaichi/view/renderer.js';
+import { createFreshPress, findGamepad, wantsToPlay } from '../tenkaichi/input/readInput.js';
+import { canPlay3d } from '../tenkaichi/scenes/canPlay3d.js';
 import { registerScene, changeScene } from './registry.js';
 
 const TB = { play: { x: W / 2 - 130, y: 590, w: 260, h: 70 }, training: { x: W / 2 - 360, y: 599, w: 200, h: 52 }, edition: { x: W / 2 - 580, y: 599, w: 200, h: 52 } };
 
-// the 3D game loads files, so it needs a web address; it has no touch controls yet
+// the 3D game loads files, so it needs a web address
 let offers3d = null;
-const can3d = () => (offers3d ??= location.protocol !== 'file:' && !isTouchDevice() && supportsWebGL2());
+const can3d = () => (offers3d ??= location.protocol !== 'file:' && canPlay3d());
 
 // where both can run, the 2D classic game is a switch away, and stays chosen while the page is open
 let prefersClassic = false;
@@ -29,6 +30,11 @@ const opens3d = () => can3d() && !prefersClassic;
 const nameOtherEdition = () => (prefersClassic ? '3D GAME' : '2D CLASSIC');
 
 const HELP_BESIDE_3D = 'These are the controls of the 2D classic game. The 3D game lists its own on its pause screen: press P or Esc during a fight.';
+
+const byId = id => document.getElementById(id);
+const menu = byId('titleButtons'), onlineDialog = byId('online');
+const playButton = byId('titlePlay'), trainingButton = byId('titleTraining'), editionButton = byId('titleEdition');
+const editionState = byId('titleEditionState');
 
 // drawn once into a cached image (redrawn only when the layers are), so it costs nothing per frame
 const TITLE = { img: null, backdrop: null };
@@ -58,10 +64,16 @@ function paintTitleImage() {
   });
 }
 
+// made anew on every visit, so that a button still held on the way in presses nothing
+let readPadPlay = createFreshPress(wantsToPlay);
+
 function enterTitle() {
   G.fighters = [];
+  readPadPlay = createFreshPress(wantsToPlay);
   if (G.audioOn) Music.start('title');
 }
+
+function leaveTitle() { menu.hidden = true; }
 
 function toggleVoice() {
   settings.voice = !settings.voice;
@@ -82,14 +94,31 @@ function switchEdition() {
 
 function titleStep() {
   G.frame++;
+  const isPadPlay = readPadPlay(findGamepad());    // asked on every tick, so that it knows when the button was up
   if (G.helpOpen) { if (pressed.Escape || pressed.KeyP) closeHelp(); return; }
-  if (pressed.Enter || pressed.Space || clicked(TB.play)) { openSelect(false); return; }
-  if (pressed.KeyT || clicked(TB.training)) { openSelect(true); return; }
-  if (can3d() && (pressed.Digit2 || clicked(TB.edition))) { switchEdition(); return; }
+  // a gamepad must not press PLAY under the online dialog, which keys and the mouse cannot reach past
+  if (pressed.Enter || pressed.Space || (isPadPlay && onlineDialog.open !== true)) { openSelect(false); return; }
+  if (pressed.KeyT) { openSelect(true); return; }
+  if (can3d() && pressed.Digit2) { switchEdition(); return; }
   // no buttons for these, so paintOptionKeys() lists them
   if (pressed.KeyP) openHelp(opens3d() ? HELP_BESIDE_3D : '');
   if (pressed.KeyM) toggleMusic();
   if (pressed.KeyV) toggleVoice();
+}
+
+const describeEdition = () => `PLAY and TRAINING open the ${prefersClassic ? '2D classic' : '3D'} game.`;
+
+// writes only what has changed, or a screen reader would hear it again on every frame
+function writeText(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+function showButtons() {
+  menu.hidden = G.helpOpen;
+  editionButton.hidden = !can3d();
+  if (!can3d()) return;
+  writeText(editionButton, nameOtherEdition());
+  writeText(editionState, describeEdition());
 }
 
 function renderTitle() {
@@ -101,6 +130,29 @@ function renderTitle() {
   drawButton(TB.play, 'PLAY', 52, true);
   drawButton(TB.training, 'TRAINING', 30);
   if (can3d()) drawButton(TB.edition, nameOtherEdition(), 26);
+  showButtons();
 }
 
-registerScene('title', { enter: enterTitle, update: titleStep, render: renderTitle });
+function placeButton(button, { x, y, w, h }) {
+  Object.assign(button.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+}
+
+function bindButton(button, box, action) {
+  placeButton(button, box);
+  button.addEventListener('click', event => {
+    unlockMusic();
+    // after a click by mouse or finger, Enter is PLAY again, and not this button once more
+    if (event.detail > 0) event.currentTarget.blur();
+    action();
+  });
+}
+
+bindButton(playButton, TB.play, () => openSelect(false));
+bindButton(trainingButton, TB.training, () => openSelect(true));
+bindButton(editionButton, TB.edition, switchEdition);
+// a key held since the screen before must not press the button that has the focus
+menu.addEventListener('keydown', event => {
+  if (event.repeat && ACTIVATION_KEYS.includes(event.code)) event.preventDefault();
+});
+
+registerScene('title', { enter: enterTitle, update: titleStep, render: renderTitle, leave: leaveTitle });

@@ -20,8 +20,8 @@ const PAD = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'Arrow
 const DEAD_ZONE = 0.3, AXIS = 0.38;        // fractions of the pad's radius
 
 // add ?touch to the address to try the on-screen controls with a mouse
-const forced = () => new URLSearchParams(globalThis.location?.search).has('touch');
-export const isTouchDevice = () => Boolean(forced() || globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.maxTouchPoints > 0);
+export const isForcedTouch = () => new URLSearchParams(globalThis.location?.search).has('touch');
+export const isTouchDevice = () => Boolean(isForcedTouch() || globalThis.matchMedia?.('(pointer: coarse)').matches || globalThis.navigator?.maxTouchPoints > 0);
 
 function bindButton(id, code) {
   const button = byId(id);
