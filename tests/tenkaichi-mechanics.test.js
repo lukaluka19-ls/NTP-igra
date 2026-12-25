@@ -378,6 +378,18 @@ test('two charged shots that meet lock both fighters in a clash', () => {
   assert.deepStrictEqual(match.fighters.map(fighter => fighter.state), ['clash', 'clash']);
 });
 
+test('a big shot that missed and still flies does not stop a later pair from clashing', () => {
+  for (const owner of [0, 1]) {
+    const match = duel({ gap: RANGE });
+    const still = { x: 0, y: 0, z: 0 };
+    match.shots.push({ owner, name: 'bigShot', pos: { x: 15, y: 1.2, z: 0 }, vel: still, age: 0, isHoming: false });
+    launchOrb(match, 0);
+    launchOrb(match, 1);
+    until(match, () => match.clash);
+    assert.deepStrictEqual(match.shots.map(shot => shot.pos.x), [15], `a stray of ${owner}`);
+  }
+});
+
 test('small shots pass each other as before', () => {
   const match = duel({ gap: RANGE });
   launchOrb(match, 0, 'smallShot');
@@ -544,6 +556,17 @@ test('the computer answers a shot being charged with one of its own sometimes, a
     const charge = i => press({ shot: i === 0, shotHeld: i < 60 });
     return listTypes(face(match, seed, charge, 200).events).includes('clash');
   }), 'clashes');
+});
+
+test('the computer does not answer a charged shot with a bar it is saving', () => {
+  const clashes = energy => countSeeds(seed => {
+    const match = duel({ gap: 30 });
+    match.fighters[1].energy = energy;
+    const charge = i => press({ shot: i === 0, shotHeld: i < 60 });
+    return listTypes(face(match, seed, charge, 200).events).includes('clash');
+  });
+  const saving = clashes(MAX_ENERGY), spending = clashes(MAX_ENERGY - 1);
+  assert.ok(saving <= spending / 2, `${saving} with a full bar against ${spending}`);
 });
 
 test('in a clash the computer presses at a pace of its own, never past what counts', () => {

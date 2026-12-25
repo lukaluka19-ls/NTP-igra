@@ -1,6 +1,7 @@
 // What the HUD works out from the fight before it draws it.
 
 import * as THREE from 'three';
+import { W, H } from '../../constants/game.js';
 import { findDazedLook, findLook } from '../abilities/looks.js';
 import { CLASH_TICKS, MAX_HEALTH, OVERTIME_HOLD_TICKS } from '../sim/tuning.js';
 
@@ -115,26 +116,39 @@ export function createFlashBoard(findColour) {
 }
 
 const FULL_LEAN = 4;    // presses ahead at which the meter is all the way over
+// narrow enough to leave room for a super's card on either side
+const CLASH_WIDTH = 500, CLASH_HEIGHT = 136;
+const CLASH_BOTTOM = H - 40;
+// about the word REPLAY and the hint under it
+export const REPLAY_MARK_BOX = Object.freeze({ left: W / 2 - 170, right: W / 2 + 170, top: H - 135, bottom: H - 28 });
+const CLASH_TITLES = Object.freeze({ live: 'CLASH: press punch (J, click or X)', replay: 'CLASH' });
+
+function boxClash(isReplay) {
+  const bottom = isReplay ? REPLAY_MARK_BOX.top - 8 : CLASH_BOTTOM;
+  return { left: (W - CLASH_WIDTH) / 2, right: (W + CLASH_WIDTH) / 2, top: bottom - CLASH_HEIGHT, bottom };
+}
 
 // What the meter of a clash shows, or null. lean: from -1, all the opponent's way, to 1, all the
-// player's; left: the share of its time to go; leader: the index of who is ahead, or null
-export function readClash(clash) {
+// player's; left: the share of its time to go; leader: the index of who is ahead, or null; title and box:
+// what it is headed with and where it stands. A replay asks for no press and has its own mark below.
+export function readClash(clash, isReplay = false) {
   if (!clash) return null;
   const [own, rival] = clash.presses;
   const lean = Math.min(1, Math.max(-1, (own - rival) / FULL_LEAN));
   const left = 1 - clash.ticks / CLASH_TICKS;
   const leader = own === rival ? null : Number(rival > own);
-  return { presses: [own, rival], lean, left, leader };
+  const title = isReplay ? CLASH_TITLES.replay : CLASH_TITLES.live;
+  return { presses: [own, rival], lean, left, leader, title, box: boxClash(isReplay) };
 }
 
 const CLASH_WORDS = Object.freeze({
-  clash: () => 'Clash! Press punch again and again.',
+  clash: (cue, names, isReplay) => (isReplay ? 'Clash!' : 'Clash! Press punch again and again.'),
   clashWon: ({ fighter }, names) => (fighter === 0 ? 'You win the clash.' : `${names[fighter]} wins the clash.`),
   clashTied: () => 'The clash is a tie.',
 });
 
 // what a screen reader is told of a cue of a clash, or null
-export const describeClash = (cue, names) => CLASH_WORDS[cue.type]?.(cue, names) ?? null;
+export const describeClash = (cue, names, isReplay = false) => CLASH_WORDS[cue.type]?.(cue, names, isReplay) ?? null;
 
 const DUMMY_WORDS = Object.freeze({ stand: 'stands', block: 'blocks', attack: 'attacks', fight: 'fights back' });
 

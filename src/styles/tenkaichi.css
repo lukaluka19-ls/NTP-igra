@@ -235,6 +235,24 @@
 #pause3d th,
 #pause3d td { padding-block: 0; }
 
+/* two columns where there is room, so that nothing has to be scrolled: the moves and training on the left,
+   the controls on the right, in the order they are read and tabbed in. Only while open: a closed dialog
+   given a display would show. */
+@media (min-width: 900px) {
+  #pause3d[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(5, auto) 1fr;    /* the last takes what the controls stand taller by */
+    column-gap: 24px;
+    width: min(1200px, 96vw);
+  }
+  #pause3d h2,
+  #pause3d .choices { grid-column: 1 / -1; }
+  #pause3dMoves,
+  #pause3d .practice { grid-column: 1; }
+  #pause3d table { grid-area: 3 / 2 / -1; align-self: start; }
+}
+
 #select3dFighters {
   display: grid;
   flex: 1;

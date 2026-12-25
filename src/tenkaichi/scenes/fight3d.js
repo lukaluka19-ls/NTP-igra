@@ -40,8 +40,8 @@ import { placeBubble } from '../view/comic.js';
 import { createCutInBoard } from '../view/cutIn.js';
 import { boxFighter, locatePoint } from '../view/screenBoxes.js';
 import {
-  createComboBoard, createFlashBoard, createShoutBoard, createTrainingBoard, describeClash, formatClock, listBadges,
-  locateArrow, readClash,
+  REPLAY_MARK_BOX, createComboBoard, createFlashBoard, createShoutBoard, createTrainingBoard, describeClash,
+  formatClock, listBadges, locateArrow, readClash,
 } from '../view/hudReadouts.js';
 import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/bench.js';
 import { createBenchEffect } from '../view/benchEffect.js';
@@ -66,7 +66,6 @@ const CHEST = 1.2;                                    // metres above the feet, 
 const ARROW_BOX = Object.freeze({ left: 50, right: W - 50, top: 250, bottom: H - 70 });    // clear of the readings
 const SCREEN = Object.freeze({ width: W, height: H });
 const ARROW_ROOM = Object.freeze({ across: 110, upright: 62 });    // about the arrow and its label
-const REPLAY_HINT_BOX = Object.freeze({ left: W / 2 - 170, right: W / 2 + 170, top: H - 135, bottom: H - 28 });
 const WIN_LINE_AFTER = 90;    // ticks after the result, when the camera is nearly in
 const REPLAY_WORDS = 'Replay of the ending, at half speed. Press any button to skip.';
 const TRAINING_TIPS = Object.freeze(['F+J shove · hold E overtime', 'Tap F to reply to a chase']);
@@ -416,7 +415,8 @@ function tellNews(entrance) {
 // how a clash begins and ends is drawn on the canvas, so it is told as well
 function tellClash(news) {
   const names = stage.characters.map(character => character.name);
-  const words = news.map(cue => describeClash(cue, names)).find(Boolean);
+  const isReplay = Boolean(stage.flight.replay);
+  const words = news.map(cue => describeClash(cue, names, isReplay)).find(Boolean);
   if (words) tellScreenReader(words, 'en');
 }
 
@@ -509,9 +509,12 @@ const boxArrow = ({ x, y }) => ({
   left: x - ARROW_ROOM.across, right: x + ARROW_ROOM.across, top: y - ARROW_ROOM.upright, bottom: y + ARROW_ROOM.upright,
 });
 
-// the cards of the supers, clear of the fighters, the arrow and the replay's hint
-function showCutIn({ news, ticks, still }, { fighterBoxes, arrow }) {
-  const taken = [...fighterBoxes, ...(arrow ? [boxArrow(arrow)] : []), ...(stage.flight.replay ? [REPLAY_HINT_BOX] : [])];
+// the cards of the supers, clear of the fighters, the arrow, the clash meter and the replay's mark
+function showCutIn({ news, ticks, still }, { fighterBoxes, arrow, clash }) {
+  const taken = [
+    ...fighterBoxes, ...(arrow ? [boxArrow(arrow)] : []), ...(clash ? [clash.box] : []),
+    ...(stage.flight.replay ? [REPLAY_MARK_BOX] : []),
+  ];
   const shown = cutInBoard.show(news, { ticks, calls: stage.calls, taken, still });
   // once it is over, no card is left over the end of it
   return pickShown().match.result ? { cards: [], dim: 0 } : shown;
@@ -532,6 +535,7 @@ function drawHud(drawn) {
   }
   const arrow = isCloseUp ? null : findArrow(...match.fighters);
   const fighterBoxes = boxFighters(match);
+  const clash = readClash(match.clash, Boolean(stage.flight.replay));
   hud.draw({
     names,
     vitals: match.fighters.map(readVitals),
@@ -543,12 +547,12 @@ function drawHud(drawn) {
     announced,
     still,
     arrow,
-    cutIn: showCutIn(drawn, { fighterBoxes, arrow }),
+    cutIn: showCutIn(drawn, { fighterBoxes, arrow, clash }),
     portraits: stage.portraits,
     lit: fighterBoxes,
     said: findWinnerWords(match, isCloseUp),
     isReplay: Boolean(stage.flight.replay),
-    clash: readClash(match.clash),
+    clash,
     notes: listNotes(),
   });
 }

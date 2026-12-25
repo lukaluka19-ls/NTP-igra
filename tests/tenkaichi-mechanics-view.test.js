@@ -5,7 +5,10 @@ import assert from 'node:assert';
 import { findLook } from '../src/tenkaichi/abilities/looks.js';
 import { createFighter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { CLASH_TICKS, OVERTIME, OVERTIME_HOLD_TICKS, SHOVE } from '../src/tenkaichi/sim/tuning.js';
-import { createShoutBoard, describeClash, listBadges, readClash } from '../src/tenkaichi/view/hudReadouts.js';
+import { isOverlapping } from '../src/tenkaichi/view/cutIn.js';
+import {
+  REPLAY_MARK_BOX, createShoutBoard, describeClash, listBadges, readClash,
+} from '../src/tenkaichi/view/hudReadouts.js';
 import { drawClash, drawShoveRing, drawSteam } from '../src/tenkaichi/view/maneuvers.js';
 
 const NAMES = ['Djox', 'Rajs'];
@@ -42,6 +45,18 @@ test('a screen reader is told how a clash begins and ends', () => {
   assert.strictEqual(describeClash({ type: 'clashWon', fighter: 1 }, NAMES), 'Rajs wins the clash.');
   assert.strictEqual(describeClash({ type: 'clashTied' }, NAMES), 'The clash is a tie.');
   assert.strictEqual(describeClash({ type: 'hit', fighter: 0 }, NAMES), null);
+});
+
+test('in a replay a clash asks for no press, to the eye or to a screen reader', () => {
+  const clash = { ticks: 10, presses: [1, 0] };
+  assert.match(readClash(clash).title, /press/i);
+  assert.doesNotMatch(readClash(clash, true).title, /press/i);
+  assert.strictEqual(describeClash({ type: 'clash' }, NAMES, true), 'Clash!');
+});
+
+test('in a replay the clash meter stands clear of the mark and the hint of the replay', () => {
+  const { box } = readClash({ ticks: 0, presses: [0, 0] }, true);
+  assert.ok(!isOverlapping(box, REPLAY_MARK_BOX));
 });
 
 // what a drawing function puts into a pool

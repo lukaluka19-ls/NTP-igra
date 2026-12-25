@@ -323,8 +323,8 @@ function answerLaunch(mind, { me, foe }) {
 
 // a shot charged from far off is now and then answered with one, and the two meet
 function answerCharge(mind, { me, foe, reach }) {
-  const isCharging = foe.state === 'shotCharge' && reach > DASH_FROM && STATES[me.state].free
-    && me.energy >= ENERGY_COSTS.bigShot;
+  const canSpend = !mind.isSaving && me.energy >= ENERGY_COSTS.bigShot;
+  const isCharging = foe.state === 'shotCharge' && reach > DASH_FROM && STATES[me.state].free && canSpend;
   mind.chargeTicks = isCharging ? mind.chargeTicks + 1 : 0;
   return mind.chargeTicks === MIRROR_REACTION && mind.random() < MIRROR_SHARE ? bigShot() : null;
 }

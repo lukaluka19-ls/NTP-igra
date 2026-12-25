@@ -38,5 +38,6 @@ export const SYSTEM_KEYS = /^((Alt|Control|Meta|OS)(Left|Right)|Tab|F\d+|(Audio)
 export const GRID_BUTTONS = Object.freeze({
   confirm: [0], back: [1], arena: [3], leave: [8], up: [12], down: [13], left: [14], right: [15],
 });
+export const MENU_SCROLL_AXIS = 3;    // the right stick, up and down, scrolls a dialog that does not fit
 export const MENU_STICK_PUSH = 0.6;    // how far the left stick has to go to move in a menu or the grid
 export const STICK_DEAD_ZONE = 0.25;

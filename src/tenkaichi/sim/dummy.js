@@ -2,6 +2,7 @@
 
 import { findThreat, headFor, isMenaced, look } from './cpu.js';
 import { IDLE_INPUT } from './input.js';
+import { SHOVE } from './tuning.js';
 
 const ATTACK_EVERY = 45, ATTACK_FROM = 1.5;    // ticks between its punches, and metres away it throws them
 
@@ -9,7 +10,8 @@ const ATTACK_EVERY = 45, ATTACK_FROM = 1.5;    // ticks between its punches, and
 function block(match, index) {
   const sight = look(match, index);
   // a mark left in wait, as a trap or the rod, is no threat on its way, but the guard goes up for it
-  const isThreatened = findThreat(sight) !== null || isMenaced(sight, false);
+  const isShoved = sight.foe.state === 'shove' && sight.reach <= SHOVE.reach;
+  const isThreatened = isShoved || findThreat(sight) !== null || isMenaced(sight, false);
   const isStillBlocking = match.fighters[index].stun > 0;
   return { ...IDLE_INPUT, block: isThreatened || isStillBlocking };
 }

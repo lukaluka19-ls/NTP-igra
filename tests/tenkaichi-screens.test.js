@@ -129,6 +129,18 @@ test('M pressed in a dialog turns the music on or off, and a held key does it on
   assert.strictEqual(heard.music, 1);
 });
 
+test('the right stick scrolls a dialog that does not fit, as far as it is pushed, and not at rest', () => {
+  const { screens, pause, pad, tick } = openScreens();
+  const scrolled = [];
+  pause.dialog.scrollBy = (x, y) => scrolled.push(Math.sign(y));
+  screens.pause();
+  for (const tilt of [0.1, 1, 1, -1, 0]) {
+    pad.axes = [0, 0, 0, tilt];
+    tick();
+  }
+  assert.deepStrictEqual(scrolled, [1, 1, -1]);
+});
+
 // whether the dialog kept a key from doing what the browser does with it
 function isStopped(dialog, code, repeat = false) {
   let stopped = false;

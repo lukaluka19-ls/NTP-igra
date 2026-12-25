@@ -42,9 +42,10 @@ const HINT_Y = H - 48, HINT_SIZE = 22, HINT_WIDTH = 320;
 const NOTE_SIZE = 16, NOTE_GAP = 20, NOTE_WIDTH = 270;
 const ARROW_SIZE = 22, ARROW_LABEL_GAP = 52, ARROW_LABEL_SIZE = 20;
 const LINE_Y = 224, ANNOUNCE_SIZE = 56;
-const CLASH_WIDTH = 520, CLASH_HEIGHT = 118, CLASH_Y = H - 100;
 const CLASH_BAR_WIDTH = 340, CLASH_BAR_HEIGHT = 18, KNOB_WIDTH = 10;
 const CLASH_TITLE_SIZE = 26, CLASH_COUNT_SIZE = 22, CLASH_WORD_SIZE = 18;
+// down from the top of the clash meter
+const CLASH_TITLE_DROP = 22, CLASH_NAMES_DROP = 50, CLASH_BAR_DROP = 80, CLASH_WORD_DROP = 110, CLASH_TIME_RISE = 10;
 const POP_TICKS = 9, POP_FROM = 1.8, FADE_TICKS = 16;    // the announcer's line comes in large and fades out
 
 // where things go on one side of the screen
@@ -176,21 +177,24 @@ function paintArrow({ x, y, angle, label }) {
   plainText(label, x - Math.cos(angle) * ARROW_LABEL_GAP, y - Math.sin(angle) * ARROW_LABEL_GAP, ARROW_LABEL_SIZE, TEXT);
 }
 
-// The tug-of-war of two charged shots: each side's presses as a number at its end of a bar, a mark that
-// moves towards the one who is losing, who is ahead in words and a thin line for the time left
-function paintClash({ presses: [own, rival], lean, left, leader }, names) {
-  const top = CLASH_Y - CLASH_HEIGHT / 2, barLeft = (W - CLASH_BAR_WIDTH) / 2, barY = CLASH_Y + 2;
+// The tug-of-war of two charged shots: each side's name over its end of a bar and its presses beside it,
+// a mark that moves towards the one who is losing, who is ahead in words and a thin line for the time left
+function paintClash({ presses: [own, rival], lean, left, leader, title, box }, names) {
+  const barLeft = (W - CLASH_BAR_WIDTH) / 2, barRight = barLeft + CLASH_BAR_WIDTH;
+  const barY = box.top + CLASH_BAR_DROP, namesY = box.top + CLASH_NAMES_DROP;
   const knob = W / 2 + lean * (CLASH_BAR_WIDTH - KNOB_WIDTH) / 2 - KNOB_WIDTH / 2;
   const ahead = leader === null ? 'Even' : leader === 0 ? 'You are ahead' : `${names[1]} is ahead`;
-  roundedBox((W - CLASH_WIDTH) / 2, top, CLASH_WIDTH, CLASH_HEIGHT, 10, PLATE);
-  plainText('CLASH: press punch (J, click or X)', W / 2, top + 22, CLASH_TITLE_SIZE, TEXT);
+  roundedBox(box.left, box.top, box.right - box.left, box.bottom - box.top, 10, PLATE);
+  plainText(title, W / 2, box.top + CLASH_TITLE_DROP, CLASH_TITLE_SIZE, TEXT);
+  plainText('You', barLeft, namesY, CLASH_WORD_SIZE, TEXT, 'left');
+  plainText(names[1], barRight, namesY, CLASH_WORD_SIZE, TEXT, 'right');
   fillBox(barLeft, barY - CLASH_BAR_HEIGHT / 2, CLASH_BAR_WIDTH, CLASH_BAR_HEIGHT, TRACK);
   fillBox(barLeft, barY - CLASH_BAR_HEIGHT / 2, knob - barLeft, CLASH_BAR_HEIGHT, GUARD);
   fillBox(knob, barY - CLASH_BAR_HEIGHT, KNOB_WIDTH, CLASH_BAR_HEIGHT * 2, TEXT);
-  plainText(`You ${own}`, barLeft - 8, barY, CLASH_COUNT_SIZE, TEXT, 'right');
-  plainText(`${rival} ${names[1]}`, barLeft + CLASH_BAR_WIDTH + 8, barY, CLASH_COUNT_SIZE, TEXT, 'left');
-  plainText(ahead, W / 2, barY + 32, CLASH_WORD_SIZE, ENERGY);
-  fillBox((W - CLASH_BAR_WIDTH) / 2, top + CLASH_HEIGHT - 10, CLASH_BAR_WIDTH * left, 4, QUIET);
+  plainText(String(own), barLeft - 8, barY, CLASH_COUNT_SIZE, TEXT, 'right');
+  plainText(String(rival), barRight + 8, barY, CLASH_COUNT_SIZE, TEXT, 'left');
+  plainText(ahead, W / 2, box.top + CLASH_WORD_DROP, CLASH_WORD_SIZE, ENERGY);
+  fillBox(barLeft, box.bottom - CLASH_TIME_RISE, CLASH_BAR_WIDTH * left, 4, QUIET);
 }
 
 // in the bottom right corner, out of the way

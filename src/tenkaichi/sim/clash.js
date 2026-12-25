@@ -17,9 +17,17 @@ function canContest({ state }) {
   return !helpless && !untouchable && !casts && state !== 'drink';
 }
 
-const findCharged = (shots, owner) => shots.find(shot => shot.name === CHARGED && shot.owner === owner);
+const listCharged = (shots, owner) => shots.filter(shot => shot.name === CHARGED && shot.owner === owner);
 const measureApart = (from, to) => Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
 const findMiddle = (from, to) => ({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, z: (from.z + to.z) / 2 });
+
+const isMeeting = ([mine, theirs]) => measureApart(mine.pos, theirs.pos) <= 2 * SHOTS[CHARGED].radius;
+
+// [mine, theirs] of two charged shots that touch, among all there are, or undefined
+function findMeeting(shots) {
+  const theirs = listCharged(shots, 1);
+  return listCharged(shots, 0).flatMap(mine => theirs.map(other => [mine, other])).find(isMeeting);
+}
 
 function lock(fighter) {
   enter(fighter, 'clash');
@@ -28,8 +36,9 @@ function lock(fighter) {
 
 export function startClash(match) {
   if (match.clash || !match.fighters.every(canContest)) return;
-  const mine = findCharged(match.shots, 0), theirs = findCharged(match.shots, 1);
-  if (!mine || !theirs || measureApart(mine.pos, theirs.pos) > 2 * SHOTS[CHARGED].radius) return;
+  const meeting = findMeeting(match.shots);
+  if (!meeting) return;
+  const [mine, theirs] = meeting;
   match.shots = match.shots.filter(shot => shot !== mine && shot !== theirs);
   const pos = findMiddle(mine.pos, theirs.pos);
   const countedAt = [-CLASH_PRESS_GAP, -CLASH_PRESS_GAP];

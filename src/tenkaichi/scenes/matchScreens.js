@@ -2,12 +2,13 @@
 // gamepad. Which one is up follows from the flight: over, paused or neither, as while its ending is
 // seen again.
 
-import { createMenuReader, wantsToPause } from '../input/readInput.js';
+import { createMenuReader, readScroll, wantsToPause } from '../input/readInput.js';
 import { hasEnded, restartFlight, switchTraining, watchEnding } from './flight.js';
 import { pickWinLine } from './talk.js';
 
 const PRESSING_KEYS = Object.freeze(['Space', 'Enter', 'NumpadEnter']);    // those that press a button
 const QUIET_TICKS = 18;    // for this long the end screen does not take presses: they may be meant for the fight
+const SCROLL_STEP = 16;    // pixels a tick with the stick all the way over
 
 export function describeResult({ winner, by }, names) {
   const isDraw = winner === null;
@@ -122,6 +123,11 @@ export function createMatchScreens(elements, actions) {
     fillPause();
   }
 
+  // only the buttons take the focus, so what stands below them is scrolled to
+  function scroll({ dialog }, tilt) {
+    if (tilt !== 0) dialog.scrollBy(0, tilt * SCROLL_STEP);
+  }
+
   function steer(screen, asked, pressed) {
     if (asked.previous) moveFocus(screen, -1);
     if (asked.next) moveFocus(screen, 1);
@@ -135,8 +141,10 @@ export function createMatchScreens(elements, actions) {
   function handle(pressed, pad) {
     const asked = readPad(pad);    // on every tick, so that a button already down is not taken for new
     if (quietTicks > 0) quietTicks--;
-    if (shown) steer(shown, asked, pressed);
-    else if (!isBlocked && (asked.pause || wantsToPause(pressed))) pause();
+    if (shown) {
+      scroll(shown, readScroll(pad));
+      steer(shown, asked, pressed);
+    } else if (!isBlocked && (asked.pause || wantsToPause(pressed))) pause();
   }
 
   // a key held since before must not press or close anything by itself

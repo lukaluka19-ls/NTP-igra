@@ -17,8 +17,9 @@ export const createSeededMatch = ({ keys, abilities, isTraining = false }, seed)
 // inputs: of every tick of the match up to its result, [player's, opponent's], at the index of the tick
 export const createTape = seed => ({ seed, inputs: [] });
 
+// training has no result, so no ending to be seen again, and its tape would only grow
 export function recordTape(tape, match, inputs) {
-  if (!match.result) tape.inputs.push(inputs);    // after the result nothing asked for counts
+  if (!match.isTraining && !match.result) tape.inputs.push(inputs);    // after the result nothing asked for counts
 }
 
 export const stepFromTape = (match, { inputs }) => step(match, inputs[match.tick] ?? AT_REST);

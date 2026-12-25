@@ -69,6 +69,14 @@ test('a blocking dummy guards against a punch and lowers the guard afterwards', 
   assert.strictEqual(match.fighters[1].state, 'idle');
 });
 
+test('a blocking dummy guards against a shove', () => {
+  const match = startPractice();
+  match.fighters[0].energy = MAX_ENERGY;
+  const events = run(match, 1, { ...IDLE_INPUT, block: true, melee: true }, askDummy('block'));
+  events.push(...run(match, 40, IDLE_INPUT, askDummy('block')));
+  assert.deepStrictEqual(events.map(event => event.type), ['blocked', 'shoved']);
+});
+
 test('an attacking dummy comes up and punches over and over', () => {
   const match = startPractice();
   match.fighters[1].pos.z = 8;
@@ -111,6 +119,18 @@ test('outside training the opponent of the flight fights, in training it does wh
   assert.strictEqual(moveOn(), start);
   restartFlight(flight);
   assert.strictEqual(flight.match.isTraining, true);
+});
+
+test('only a match that can end is taped for its replay', () => {
+  const flight = createFlight(KEYS, () => 1);
+  const taped = () => {
+    for (let i = 0; i < 30; i++) advanceFlight(flight, IDLE_INPUT);
+    return flight.tape.inputs.length;
+  };
+  assert.strictEqual(taped(), 30);
+  switchTraining(flight, true);
+  flight.paused = false;
+  assert.strictEqual(taped(), 0);
 });
 
 test('the music is told how low the worse off is, and nothing once it is over', () => {
