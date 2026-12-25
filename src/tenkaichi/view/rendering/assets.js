@@ -1,5 +1,5 @@
 // Files of the 3D mode, fetched from the tenkaichi/ folder beside the page, and the head
-// pictures the 2D game keeps in images/.
+// pictures both games use, in images/.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

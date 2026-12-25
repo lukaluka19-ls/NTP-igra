@@ -41,7 +41,8 @@ src/
     constants/             tuning numbers and data: stage, fighter, moves, poses, stances
     utils/                 collisions
     state/                 gameState (G: the fight), selectionState (the 2D select's picks), fighterState (state
-                           table), roundState (how a round ends), matchState (round phases), outfitState, fingerprint
+                           table), roundState (how a round ends), matchState (round phases), trainingState,
+                           outfitState, fingerprint
     engine/                touch controls, control history, combat, camera
       controllers/         who drives a fighter: a person or the CPU
       online/              session (room and messages), lockstep (ticks)
@@ -433,7 +434,7 @@ The loser of a fatality is dead: once `ko` is set he stays in `victim` and holds
 
 *Add a super:* register it the same way, give it its texts in `shared/config/moveTexts.js`, then set `superAbility: 'key'` on the fighter. An unknown key falls back to `placeholder`. One that takes hold of the opponent uses `seize`, `carry`, `strikeHeld` and `letGo` from `classic/entities/fighters/holding.js`; its numbers go under "supers" in `classic/constants/moves.js`. A `shape(fighter)` hook draws another body under the head and returns where the head goes, as the horse does.
 
-*Add an arena:* a new file in `classic/entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality, or set `roof: true` and the fatality breaks a hole in the ceiling first (`lounge.js`). `tile(column, row)` gives a floor of coloured squares that scrolls with the camera (`stage/floorTiles.js`). Arenas only change drawing. The picker (`classic/entities/overlays/ArenaPanel.js`, phase `arena` on the select screen) lists every registered arena by itself, with a picture from `arenaPicture` in `stage/layers.js`. `SEL.arena` holds the pick, null for a random one. Online, each `pick` message carries the player's arena and seat 0 draws one of the two into `start`.
+*Add an arena:* a new file in `classic/entities/stage/arenas/` that calls `registerArena`. Leave the sky above y = 220 open, because the moon sits there for Gari's fatality, or set `roof: true` and the fatality breaks a hole in the ceiling first (`lounge.js`). `tile(column, row)` gives a floor of coloured squares that scrolls with the camera (`classic/entities/stage/floorTiles.js`). Arenas only change drawing. The picker (`classic/entities/overlays/ArenaPanel.js`, phase `arena` on the select screen) lists every registered arena by itself, with a picture from `arenaPicture` in `classic/entities/stage/layers.js`. `SEL.arena` holds the pick, null for a random one. Online, each `pick` message carries the player's arena and seat 0 draws one of the two into `start`.
 
 *Add a signature:* new file in `classic/entities/fighters/signatures/` that imports `registerSignature`, its texts in `shared/config/moveTexts.js`, then `signature: 'key'` in `shared/config/characters.js`. An unknown key silently falls back to `barbell`.
 
@@ -450,7 +451,7 @@ The music knows no fight: it asks the scene on screen. One with `music: 'fight'`
 
 ### Controller: `classic/engine/controllers/`
 
-A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` returns an object shaped like `BLANK` (`classic/config/controls.js`). A person adds `isLocal`, `typed()` and `wantsRematch()`; `humanController.js` builds all of that from one input packet per frame (`sampleFrame()` in `controllers/sampleFrame.js`), whether it comes from this keyboard or the network. `Fighter` does not know which drives it.
+A CPU controller is `{ isHuman: false, read(fighter, opponent) }` and `read` returns an object shaped like `BLANK` (`classic/config/controls.js`). A person adds `isLocal`, `typed()` and `wantsRematch()`; `humanController.js` builds all of that from one input packet per frame (`sampleFrame()` in `classic/engine/controllers/sampleFrame.js`), whether it comes from this keyboard or the network. `Fighter` does not know which drives it.
 
 ### Phones: `classic/engine/TouchControls.js`
 
@@ -507,7 +508,7 @@ Both browsers run the whole fight. Only inputs cross the network.
 | Add an attack | `classic/constants/moves.js`, a pose in `classic/constants/poses.js` (plus optional `<pose>Wind` and `<pose>Follow`), a row in `DRIVE` (`bodyMotion.js`), `chooseGroundMove` in `fighterAttacks.js` |
 | Tune hit boxes and timing | press `F2` in a fight (`classic/entities/overlays/BoxOverlay.js`) |
 | Add a fatality | new file in `classic/entities/fatalities/`, then `fatality` and `fatal` in the signature file |
-| Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS`; one marked `live` is run by `projectiles/liveBall.js` |
+| Add a projectile | `PROJ`, `PROJECTILE_DRAWERS`, `IMPACTS`; one marked `live` is run by `classic/entities/projectiles/liveBall.js` |
 | Add voice or music | files in `public/sounds/`, list them in `shared/config/voices.js` |
 
 ## Naming
