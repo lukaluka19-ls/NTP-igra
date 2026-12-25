@@ -27,13 +27,13 @@ import {
 } from '../src/tenkaichi/sim/tuning.js';
 import { createCpu } from '../src/tenkaichi/sim/cpu.js';
 import { BOOSTS } from '../src/classic/constants/fighter.js';
-import { listBadges } from '../src/tenkaichi/view/hudReadouts.js';
+import { listBadges } from '../src/tenkaichi/view/hud/hudReadouts.js';
 import { createInputReader } from '../src/tenkaichi/input/readInput.js';
 import { CHARACTERS } from '../src/shared/config/characters.js';
-import { findTurn } from '../src/tenkaichi/view/clips.js';
+import { findTurn } from '../src/tenkaichi/view/fighter/clips.js';
 import * as THREE from 'three';
 import { listCopies } from './drawnCopies.js';
-import { createAbilityViews } from '../src/tenkaichi/view/abilityViews.js';
+import { createAbilityViews } from '../src/tenkaichi/view/effects/abilityViews.js';
 
 const SECOND = 60;
 const COMBO_CEILING = 25;

@@ -2,8 +2,8 @@
 // loads, for those two only.
 
 import * as THREE from 'three';
-import { findLook } from '../abilities/looks.js';
-import { STATES } from '../sim/states.js';
+import { findLook } from '../../abilities/looks.js';
+import { STATES } from '../../sim/states.js';
 
 const isCasting = (fighter, key) => Boolean(STATES[fighter.state].casts) && fighter.ability.key === key;
 

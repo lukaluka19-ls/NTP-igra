@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { aheadOf } from '../sim/body.js';
-import { createCardTexture } from '../view/mask.js';
+import { createCardTexture } from '../view/fighter/mask.js';
 import { THROW_AT } from './egg.rules.js';
 import { createPart, createPropPool } from './shapes.look.js';
 

@@ -4,8 +4,8 @@
 
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import MODEL_BY_FIGHTER from '../../../tools/models/roster.json' with { type: 'json' };
-import { STATES } from '../sim/states.js';
+import MODEL_BY_FIGHTER from '../../../../tools/models/roster.json' with { type: 'json' };
+import { STATES } from '../../sim/states.js';
 import { createBlobShadow } from './blobShadow.js';
 import { findCarry, findMount, findTint, findTurn, pickCue } from './clips.js';
 import { createLean } from './lean.js';

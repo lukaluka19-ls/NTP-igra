@@ -3,8 +3,8 @@
 // middle. All of them are one mesh that is rewritten for each drawing.
 
 import * as THREE from 'three';
-import { STATES } from '../sim/states.js';
-import { FLY_SPEED } from '../sim/tuning.js';
+import { STATES } from '../../sim/states.js';
+import { FLY_SPEED } from '../../sim/tuning.js';
 
 export const TRAIL_SAMPLES = 16;       // ticks of flight a ribbon remembers
 const FIGHTERS = 2;

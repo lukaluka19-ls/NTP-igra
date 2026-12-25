@@ -4,10 +4,10 @@
 // action; any other loops. at: its time follows the sim instead of running by itself. rate: how fast
 // it runs. While a signature or super lasts, its look says which of ABILITY_CUES it is.
 
-import { findDazedLook, findLook } from '../abilities/looks.js';
-import { MOVES, SHOTS } from '../sim/moves.js';
-import { localizeVelocity } from '../sim/movement.js';
-import { GET_UP_TICKS, HEAL_TICKS, SHOVE, THROW, perTick } from '../sim/tuning.js';
+import { findDazedLook, findLook } from '../../abilities/looks.js';
+import { MOVES, SHOTS } from '../../sim/moves.js';
+import { localizeVelocity } from '../../sim/movement.js';
+import { GET_UP_TICKS, HEAL_TICKS, SHOVE, THROW, perTick } from '../../sim/tuning.js';
 
 const SMOOTH = 0.15, SETTLE = 0.1;
 const SNAPPY = 2 / 60;    // blows and hits have to show at once

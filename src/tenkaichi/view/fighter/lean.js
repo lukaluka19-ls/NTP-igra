@@ -2,8 +2,8 @@
 // speed against the way it faces. Rising and diving do not tip it.
 
 import * as THREE from 'three';
-import { localizeVelocity } from '../sim/movement.js';
-import { DASH_SPEED, FLY_SPEED } from '../sim/tuning.js';
+import { localizeVelocity } from '../../sim/movement.js';
+import { DASH_SPEED, FLY_SPEED } from '../../sim/tuning.js';
 
 const FLY_LEAN = THREE.MathUtils.degToRad(20), DASH_LEAN = THREE.MathUtils.degToRad(50);
 const EASING = 9;    // per second: how quickly the body follows

@@ -3,20 +3,20 @@
 // sim's match and the cues of what happened since the last drawing.
 
 import * as THREE from 'three';
-import { findLook } from '../abilities/looks.js';
-import { aheadOf } from '../sim/body.js';
-import { isInOvertime } from '../sim/fighter.js';
-import { findShot } from '../sim/shots.js';
-import { STATES } from '../sim/states.js';
-import { BIG_CHARGE_TICKS, BODY_RADIUS, SMASH_CHARGE_TICKS } from '../sim/tuning.js';
+import { findLook } from '../../abilities/looks.js';
+import { aheadOf } from '../../sim/body.js';
+import { isInOvertime } from '../../sim/fighter.js';
+import { findShot } from '../../sim/shots.js';
+import { STATES } from '../../sim/states.js';
+import { BIG_CHARGE_TICKS, BODY_RADIUS, SMASH_CHARGE_TICKS } from '../../sim/tuning.js';
 import { createAbilityViews } from './abilityViews.js';
 import { drawAuraFlames } from './aura.js';
 import { createBillboards } from './billboards.js';
 import { createGlows } from './glows.js';
 import { createImpacts } from './impacts.js';
 import { createSparks, pickBurst } from './sparks.js';
-import { createRockViews } from './rockViews.js';
-import { restAfterResult } from './restAfterResult.js';
+import { createRockViews } from '../arenas/rockViews.js';
+import { restAfterResult } from '../fighter/restAfterResult.js';
 import { drawClash, drawShoveRing, drawSteam } from './maneuvers.js';
 import { createTrails } from './trails.js';
 import { createWake } from './wake.js';

@@ -19,9 +19,9 @@ import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import {
   ABILITY_DAMAGE, CHIP_SHARE, COMBO_DAMAGE, ENERGY_COSTS, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
-import { pickCue } from '../src/tenkaichi/view/clips.js';
-import { createFighterView } from '../src/tenkaichi/view/fighterView.js';
-import { createFlashBoard, listBadges } from '../src/tenkaichi/view/hudReadouts.js';
+import { pickCue } from '../src/tenkaichi/view/fighter/clips.js';
+import { createFighterView } from '../src/tenkaichi/view/fighter/fighterView.js';
+import { createFlashBoard, listBadges } from '../src/tenkaichi/view/hud/hudReadouts.js';
 import MODEL_BY_FIGHTER from '../tools/models/roster.json' with { type: 'json' };
 import { listCopies } from './drawnCopies.js';
 

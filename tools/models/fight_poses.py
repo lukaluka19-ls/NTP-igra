@@ -35,7 +35,7 @@ def mirror(limbs):
 GUARD = Pose()
 
 # The blows. The view lines up the stretch in which the limb is out with the ticks in which it hits
-# (view/clips.js).
+# (view/fighter/clips.js).
 
 HOOK_WIND = Pose(
     drop=0.05, turn=10, twist=30, bend=8,

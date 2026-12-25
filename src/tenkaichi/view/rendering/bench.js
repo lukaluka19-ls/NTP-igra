@@ -1,6 +1,6 @@
 // ?3d&bench: the scripted minute of flying and fighting, and what is made of the frames measured in it.
 
-import { IDLE_INPUT } from '../sim/input.js';
+import { IDLE_INPUT } from '../../sim/input.js';
 
 export const BENCH_TICKS = 60 * 60;
 const EFFECT_CYCLE = 5 * 60, EFFECT_TICKS = 2 * 60;

@@ -10,12 +10,12 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { MOVES, SHOTS } from '../src/tenkaichi/sim/moves.js';
 import { STATES } from '../src/tenkaichi/sim/states.js';
-import { createEffects } from '../src/tenkaichi/view/effects.js';
+import { createEffects } from '../src/tenkaichi/view/effects/effects.js';
 import { createRockCover } from '../src/tenkaichi/view/arenas/rockCover.js';
 import { createDomeCover } from '../src/tenkaichi/view/arenas/domeCover.js';
-import { GLOW_CAPACITY, createGlows } from '../src/tenkaichi/view/glows.js';
-import { isHiding } from '../src/tenkaichi/view/rockViews.js';
-import { BURSTS, SPARK_CAPACITY, createSparks, pickBurst } from '../src/tenkaichi/view/sparks.js';
+import { GLOW_CAPACITY, createGlows } from '../src/tenkaichi/view/effects/glows.js';
+import { isHiding } from '../src/tenkaichi/view/arenas/rockViews.js';
+import { BURSTS, SPARK_CAPACITY, createSparks, pickBurst } from '../src/tenkaichi/view/effects/sparks.js';
 
 const KEYS = ['djox', 'rajs'];
 const press = changes => ({ ...IDLE_INPUT, ...changes });

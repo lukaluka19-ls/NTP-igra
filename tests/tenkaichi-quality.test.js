@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../src/tenkaichi/view/quality.js';
-import { createFrameClock } from '../src/tenkaichi/view/frameClock.js';
+import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../src/tenkaichi/view/rendering/quality.js';
+import { createFrameClock } from '../src/tenkaichi/view/rendering/frameClock.js';
 
 const SMOOTH = 1000 / 60, SLOW = 1000 / 30;
 

@@ -3,8 +3,8 @@
 // reduced motion each holds still.
 
 import { SHAPES } from './billboards.js';
-import { readClash } from './hudReadouts.js';
-import { SHOVE } from '../sim/tuning.js';
+import { readClash } from '../hud/hudReadouts.js';
+import { SHOVE } from '../../sim/tuning.js';
 
 const RING_TICKS = 16;          // how long the ring of a shove is seen
 const RING_FROM = 1, RING_HEIGHT = 1;

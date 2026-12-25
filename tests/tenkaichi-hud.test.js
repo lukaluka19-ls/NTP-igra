@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import * as THREE from 'three';
 import {
   boxTrainingPanel, createComboBoard, createShoutBoard, fillSegments, formatClock, locateArrow, placeAnnouncement,
-} from '../src/tenkaichi/view/hudReadouts.js';
+} from '../src/tenkaichi/view/hud/hudReadouts.js';
 
 test('health fills three segments of 50, the first one last to empty', () => {
   assert.deepStrictEqual(fillSegments(150), [1, 1, 1]);

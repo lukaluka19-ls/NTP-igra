@@ -1,6 +1,6 @@
 """The stepping loops of a fighter who stays facing one way while moving another: sideways and
 backwards, in the guard. The planted foot travels against the body's way at the clip's pace, so it
-holds its spot on the ground when the clip is played at the speed of the body (view/clips.js).
+holds its spot on the ground when the clip is played at the speed of the body (view/fighter/clips.js).
 """
 
 import math

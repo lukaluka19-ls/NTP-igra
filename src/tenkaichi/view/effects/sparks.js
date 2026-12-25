@@ -1,8 +1,8 @@
 // Bursts of sparks where something happens: a flash and a spray, from a fixed pool in which the
 // oldest spark makes room for the newest.
 
-import { createRandom } from '../sim/random.js';
-import { isBigShot } from '../sim/shots.js';
+import { createRandom } from '../../sim/random.js';
+import { isBigShot } from '../../sim/shots.js';
 
 export const SPARK_CAPACITY = 384;
 

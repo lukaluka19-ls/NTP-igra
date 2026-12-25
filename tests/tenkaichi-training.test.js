@@ -6,7 +6,7 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { MATCH_TICKS, MAX_ENERGY, MAX_HEALTH, REFILL_AFTER } from '../src/tenkaichi/sim/tuning.js';
 import { advanceFlight, createFlight, measureLowestShare, restartFlight, switchTraining } from '../src/tenkaichi/scenes/flight.js';
-import { createTrainingBoard } from '../src/tenkaichi/view/hudReadouts.js';
+import { createTrainingBoard } from '../src/tenkaichi/view/hud/hudReadouts.js';
 
 const KEYS = ['djox', 'rajs'];
 const PUNCH = { ...IDLE_INPUT, melee: true };

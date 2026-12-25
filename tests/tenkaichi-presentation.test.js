@@ -19,10 +19,10 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createMatch } from '../src/tenkaichi/sim/match.js';
 import { MOVES } from '../src/tenkaichi/sim/moves.js';
 import { MAX_ENERGY } from '../src/tenkaichi/sim/tuning.js';
-import { LINES, createAnnouncer } from '../src/tenkaichi/view/announcer.js';
-import { boxCard, createCutInBoard, isOverlapping } from '../src/tenkaichi/view/cutIn.js';
-import { boxFighter } from '../src/tenkaichi/view/screenBoxes.js';
-import { createStagedCamera } from '../src/tenkaichi/view/stagedCamera.js';
+import { LINES, createAnnouncer } from '../src/tenkaichi/view/hud/announcer.js';
+import { boxCard, createCutInBoard, isOverlapping } from '../src/tenkaichi/view/hud/cutIn.js';
+import { boxFighter } from '../src/tenkaichi/view/hud/screenBoxes.js';
+import { createStagedCamera } from '../src/tenkaichi/view/camera/stagedCamera.js';
 
 const PAIRS = [
   { keys: ['djox', 'rajs'], seed: 3 }, { keys: ['gari', 'zoki'], seed: 11 }, { keys: ['mirta', 'dragan'], seed: 29 },

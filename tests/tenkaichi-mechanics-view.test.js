@@ -5,11 +5,11 @@ import assert from 'node:assert';
 import { findLook } from '../src/tenkaichi/abilities/looks.js';
 import { createFighter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { CLASH_TICKS, OVERTIME, OVERTIME_HOLD_TICKS, SHOVE } from '../src/tenkaichi/sim/tuning.js';
-import { isOverlapping } from '../src/tenkaichi/view/cutIn.js';
+import { isOverlapping } from '../src/tenkaichi/view/hud/cutIn.js';
 import {
   REPLAY_MARK_BOX, createShoutBoard, describeClash, listBadges, readClash,
-} from '../src/tenkaichi/view/hudReadouts.js';
-import { drawClash, drawShoveRing, drawSteam } from '../src/tenkaichi/view/maneuvers.js';
+} from '../src/tenkaichi/view/hud/hudReadouts.js';
+import { drawClash, drawShoveRing, drawSteam } from '../src/tenkaichi/view/effects/maneuvers.js';
 
 const NAMES = ['Djox', 'Rajs'];
 

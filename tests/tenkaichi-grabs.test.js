@@ -20,8 +20,8 @@ import {
   ABILITY_DAMAGE, ARENA_RADIUS, BODY_RADIUS, COMBO_DAMAGE, ENERGY_COSTS, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
 import { advanceFlight, createFlight } from '../src/tenkaichi/scenes/flight.js';
-import { createAbilityViews } from '../src/tenkaichi/view/abilityViews.js';
-import { findCarry, pickCue } from '../src/tenkaichi/view/clips.js';
+import { createAbilityViews } from '../src/tenkaichi/view/effects/abilityViews.js';
+import { findCarry, pickCue } from '../src/tenkaichi/view/fighter/clips.js';
 import { listCopies } from './drawnCopies.js';
 
 const SECOND = 60;

@@ -1,7 +1,7 @@
 // What the announcer makes of the fight: a line across the middle of the screen, and for most of
 // them a word to be spoken (see scenes/soundCues.js). Read from the match and its cues only.
 
-import { MATCH_TICKS, MAX_HEALTH } from '../sim/tuning.js';
+import { MATCH_TICKS, MAX_HEALTH } from '../../sim/tuning.js';
 
 const SECOND = 60;
 const LINE_TICKS = 90;

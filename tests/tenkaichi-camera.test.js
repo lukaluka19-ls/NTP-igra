@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
-import { createChaseCamera } from '../src/tenkaichi/view/chaseCamera.js';
+import { createChaseCamera } from '../src/tenkaichi/view/camera/chaseCamera.js';
 import { ARENA_RADIUS, CEILING } from '../src/tenkaichi/sim/tuning.js';
 
 const fighter = (x, y, z, yaw = 0) => ({ pos: { x, y, z }, yaw });

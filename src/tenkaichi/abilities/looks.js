@@ -1,6 +1,6 @@
 // How every signature and super is shown: the view's side of rules.js, by the same keys. A look may
 // have:
-//   pose(fighter)   what the body does: { clip, from, to }, a clip of ABILITY_CUES (view/clips.js)
+//   pose(fighter)   what the body does: { clip, from, to }, a clip of ABILITY_CUES (view/fighter/clips.js)
 //                   spread over those ticks of the move, or left to run without them; { clip, share }
 //                   holds it that share of the way through
 //   turn(fighter, still)  { yaw, pitch }: radians the drawn body is turned and tipped on top of its own way;

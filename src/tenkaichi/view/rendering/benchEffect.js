@@ -2,8 +2,8 @@
 // a cloud of transparent particles round it. Only the benchmark shows it.
 
 import * as THREE from 'three';
-import { createRandom } from '../sim/random.js';
-import { paintSoftDot } from './softDot.js';
+import { createRandom } from '../../sim/random.js';
+import { paintSoftDot } from '../effects/softDot.js';
 
 const PARTICLES = 2000, CHEST = 1.2;                 // metres above the feet
 const CLOUD_RADIUS = 4.5, PARTICLE_SIZE = 0.9;

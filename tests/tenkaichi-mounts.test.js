@@ -14,8 +14,8 @@ import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import {
   ABILITY_DAMAGE, ARENA_RADIUS, COMBO_DAMAGE, ENERGY_COSTS, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
-import { createChaseCamera } from '../src/tenkaichi/view/chaseCamera.js';
-import { findMount, findTurn } from '../src/tenkaichi/view/clips.js';
+import { createChaseCamera } from '../src/tenkaichi/view/camera/chaseCamera.js';
+import { findMount, findTurn } from '../src/tenkaichi/view/fighter/clips.js';
 
 const SECOND = 60;
 const SLACK = 1e-9;

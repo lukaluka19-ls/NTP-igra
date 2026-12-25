@@ -1,9 +1,9 @@
 // What the HUD works out from the fight before it draws it.
 
 import * as THREE from 'three';
-import { W, H } from '../../shared/constants/screen.js';
-import { findDazedLook, findLook } from '../abilities/looks.js';
-import { CLASH_TICKS, MAX_HEALTH, OVERTIME_HOLD_TICKS } from '../sim/tuning.js';
+import { W, H } from '../../../shared/constants/screen.js';
+import { findDazedLook, findLook } from '../../abilities/looks.js';
+import { CLASH_TICKS, MAX_HEALTH, OVERTIME_HOLD_TICKS } from '../../sim/tuning.js';
 
 const TICKS_PER_SECOND = 60;
 export const HEALTH_SEGMENTS = 3;

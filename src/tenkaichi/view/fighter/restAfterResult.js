@@ -3,7 +3,7 @@
 // would leave them mid-blow or mid-flight for as long as it stands, so they are drawn at rest instead:
 // the winner in triumph, the beaten one slumped unless a blow has floored them.
 
-import { STATES } from '../sim/states.js';
+import { STATES } from '../../sim/states.js';
 
 const STILL = Object.freeze({ x: 0, y: 0, z: 0 });
 

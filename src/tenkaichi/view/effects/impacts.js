@@ -1,7 +1,7 @@
 // What a blow or a hard landing leaves in the air and on the ground for a moment: shock rings, lines
 // flying out, dust and scorch marks. A fixed pool in which the oldest makes room for the newest.
 
-import { createRandom } from '../sim/random.js';
+import { createRandom } from '../../sim/random.js';
 import { SHAPES } from './billboards.js';
 
 export const IMPACT_CAPACITY = 192;

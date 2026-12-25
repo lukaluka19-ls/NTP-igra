@@ -15,10 +15,10 @@ import { scatterRocks } from '../src/tenkaichi/sim/rocks.js';
 import {
   ABILITY_DAMAGE, ARENA_RADIUS, BODY_RADIUS, COMBO_DAMAGE, ENERGY_COSTS, FLY_SPEED, MAX_ENERGY, MAX_HEALTH,
 } from '../src/tenkaichi/sim/tuning.js';
-import { createAbilityViews } from '../src/tenkaichi/view/abilityViews.js';
-import { createChaseCamera } from '../src/tenkaichi/view/chaseCamera.js';
-import { findTilt } from '../src/tenkaichi/view/clips.js';
-import { listBadges } from '../src/tenkaichi/view/hudReadouts.js';
+import { createAbilityViews } from '../src/tenkaichi/view/effects/abilityViews.js';
+import { createChaseCamera } from '../src/tenkaichi/view/camera/chaseCamera.js';
+import { findTilt } from '../src/tenkaichi/view/fighter/clips.js';
+import { listBadges } from '../src/tenkaichi/view/hud/hudReadouts.js';
 import { CHARACTERS } from '../src/shared/config/characters.js';
 import { listCopies } from './drawnCopies.js';
 

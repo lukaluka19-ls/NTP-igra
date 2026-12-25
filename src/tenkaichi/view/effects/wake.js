@@ -1,7 +1,7 @@
 // What a fighter's own motion stirs up, tick by tick: lines of speed in a dash or a chase, dust
 // dragged along the ground and dust rising round one who gathers power standing on it.
 
-import { createRandom } from '../sim/random.js';
+import { createRandom } from '../../sim/random.js';
 
 const SKIMMING = 1.2;              // metres above the ground, under which a dash drags dust
 const DRAG_EVERY = 3, SWIRL_EVERY = 5;     // ticks

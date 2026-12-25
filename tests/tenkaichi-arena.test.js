@@ -5,7 +5,7 @@ import { ARENAS, ARENA_CHOICES, DEFAULT_ARENA, RANDOM_ARENA, pickArena } from '.
 import { planCity } from '../src/tenkaichi/view/arenas/cityPlan.js';
 import { PARAPET, ROOF_RADIUS } from '../src/tenkaichi/view/arenas/rooftopRoof.js';
 import { createSun, SHADOW_BOX, SHADOW_MAP } from '../src/tenkaichi/view/arenas/sunlight.js';
-import { createRockViews } from '../src/tenkaichi/view/rockViews.js';
+import { createRockViews } from '../src/tenkaichi/view/arenas/rockViews.js';
 import { ARENA_RADIUS } from '../src/tenkaichi/sim/tuning.js';
 
 const ARENA_KEYS = Object.keys(ARENAS);

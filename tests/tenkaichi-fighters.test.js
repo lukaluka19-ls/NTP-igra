@@ -6,8 +6,8 @@ import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
 import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.js';
 import { createMatch, step } from '../src/tenkaichi/sim/match.js';
 import { advanceFlight, createFlight, pickFighters } from '../src/tenkaichi/scenes/flight.js';
-import { createFighterView, listFighterFiles } from '../src/tenkaichi/view/fighterView.js';
-import { createLean } from '../src/tenkaichi/view/lean.js';
+import { createFighterView, listFighterFiles } from '../src/tenkaichi/view/fighter/fighterView.js';
+import { createLean } from '../src/tenkaichi/view/fighter/lean.js';
 
 const roster = [{ key: 'djox', head: 'djox.png' }, { key: 'rajs', head: 'rajs.png' }, { key: 'neven' }];
 const keysOf = fighters => fighters.map(fighter => fighter.key);

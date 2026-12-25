@@ -3,8 +3,8 @@
 // pieces a third. What they look like is the arena's (rockCover.js, domeCover.js).
 
 import * as THREE from 'three';
-import { createRandom } from '../sim/random.js';
-import { ROCK_COUNT } from '../sim/tuning.js';
+import { createRandom } from '../../sim/random.js';
+import { ROCK_COUNT } from '../../sim/tuning.js';
 
 const PIECES = 64, PIECES_PER_ROCK = 16;
 const PIECE_LIFE = 70, PIECE_FADE = 20, PIECE_GRAVITY = 0.008;     // ticks, ticks, metres a tick each tick

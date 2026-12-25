@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
-import { loadAssets, STALL_MS } from '../src/tenkaichi/view/assets.js';
+import { loadAssets, STALL_MS } from '../src/tenkaichi/view/rendering/assets.js';
 import { startLoad } from '../src/tenkaichi/scenes/loadAttempt.js';
 
 const FILES = { sky: 'arena/sky.hdr', ground: 'arena/ground.jpg' };

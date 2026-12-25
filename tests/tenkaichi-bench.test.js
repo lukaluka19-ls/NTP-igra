@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../src/tenkaichi/view/bench.js';
+import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../src/tenkaichi/view/rendering/bench.js';
 import { advanceFlight, createFlight, hasEnded, restartFlight } from '../src/tenkaichi/scenes/flight.js';
 
 const frame = changes => ({ work: 8, interval: 1000 / 60, level: 1, height: 720, triangles: 90000, drawCalls: 30, focused: true, ...changes });

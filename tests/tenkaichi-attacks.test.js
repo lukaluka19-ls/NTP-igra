@@ -17,8 +17,8 @@ import {
 } from '../src/tenkaichi/sim/tuning.js';
 import { createReplay, createSeededMatch, createTape, recordTape, stepFromTape } from '../src/tenkaichi/scenes/replay.js';
 import { createCueQueue } from '../src/tenkaichi/scenes/cues.js';
-import { pickCue } from '../src/tenkaichi/view/clips.js';
-import { createShoutBoard } from '../src/tenkaichi/view/hudReadouts.js';
+import { pickCue } from '../src/tenkaichi/view/fighter/clips.js';
+import { createShoutBoard } from '../src/tenkaichi/view/hud/hudReadouts.js';
 
 const TOUCH = 1.1;    // metres between the two, within reach of a jab
 const RANGE = 20;

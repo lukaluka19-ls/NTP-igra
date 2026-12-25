@@ -3,7 +3,7 @@
 // blows jolt it and punch it in for a moment.
 
 import * as THREE from 'three';
-import { STATES } from '../sim/states.js';
+import { STATES } from '../../sim/states.js';
 
 const STANDING_HEIGHT = 1.85, ANCHOR_HEIGHT = 1.2;       // metres above a fighter's feet
 const NEAREST = 4.5, FARTHEST = 200, STEP_BACK = 1.3, REFINEMENTS = 8;

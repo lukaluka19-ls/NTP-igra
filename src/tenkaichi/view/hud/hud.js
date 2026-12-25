@@ -6,11 +6,11 @@
 // also written out, so none depends on colour, and sits on a dark plate, so it can be read against
 // any sky. It is drawn with the shared helpers, which paint on whatever context is set.
 
-import { W, H } from '../../shared/constants/screen.js';
-import { RES, ctx, mainCtx, setContext } from '../../shared/utils/context.js';
-import { roundedBox } from '../../shared/utils/canvas.js';
-import { mkText, plainText } from '../../shared/utils/text.js';
-import { MAX_ENERGY, MAX_GUARD } from '../sim/tuning.js';
+import { W, H } from '../../../shared/constants/screen.js';
+import { RES, ctx, mainCtx, setContext } from '../../../shared/utils/context.js';
+import { roundedBox } from '../../../shared/utils/canvas.js';
+import { mkText, plainText } from '../../../shared/utils/text.js';
+import { MAX_ENERGY, MAX_GUARD } from '../../sim/tuning.js';
 import {
   HEALTH_SEGMENTS, TRAINING_LINE_GAP, boxTrainingPanel, fillSegments, placeAnnouncement,
 } from './hudReadouts.js';

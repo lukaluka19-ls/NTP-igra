@@ -8,9 +8,9 @@ import {
 } from '../src/tenkaichi/scenes/flight.js';
 import { createFighter, enter } from '../src/tenkaichi/sim/fighter.js';
 import { IDLE_INPUT } from '../src/tenkaichi/sim/input.js';
-import { pickCue } from '../src/tenkaichi/view/clips.js';
-import { pickPart, restAfterResult } from '../src/tenkaichi/view/restAfterResult.js';
-import { createStagedCamera } from '../src/tenkaichi/view/stagedCamera.js';
+import { pickCue } from '../src/tenkaichi/view/fighter/clips.js';
+import { pickPart, restAfterResult } from '../src/tenkaichi/view/fighter/restAfterResult.js';
+import { createStagedCamera } from '../src/tenkaichi/view/camera/stagedCamera.js';
 
 const open = ({ isBench = false } = {}) => openFlight(['djox', 'rajs'], () => 1, { isTraining: false, isBench });
 

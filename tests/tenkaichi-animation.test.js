@@ -9,8 +9,8 @@ import { createFighter, enter, startAttack } from '../src/tenkaichi/sim/fighter.
 import { MOVES, SHOTS } from '../src/tenkaichi/sim/moves.js';
 import { STATES } from '../src/tenkaichi/sim/states.js';
 import { GET_UP_TICKS } from '../src/tenkaichi/sim/tuning.js';
-import { ABILITY_CUES, pickCue } from '../src/tenkaichi/view/clips.js';
-import { createFighterView } from '../src/tenkaichi/view/fighterView.js';
+import { ABILITY_CUES, pickCue } from '../src/tenkaichi/view/fighter/clips.js';
+import { createFighterView } from '../src/tenkaichi/view/fighter/fighterView.js';
 
 const ATTACKS = { ...MOVES, ...SHOTS };
 const ATTACK_STATES = ['attack', 'smash', 'shoot'];

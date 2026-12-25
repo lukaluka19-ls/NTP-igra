@@ -20,31 +20,31 @@ import {
 } from '../input/readInput.js';
 import {
   openRenderer, isContextLost, dropGpuCopies, drawView, compileView, setDrawHeight, readDrawStats, waitForDrawing,
-} from '../view/renderer.js';
-import { loadAssets } from '../view/assets.js';
+} from '../view/rendering/renderer.js';
+import { loadAssets } from '../view/rendering/assets.js';
 import { ARENAS, pickArena } from '../view/arenas/arenaTable.js';
-import { createFighterView, listFighterFiles, pickPortrait } from '../view/fighterView.js';
-import { createChaseCamera } from '../view/chaseCamera.js';
-import { createStagedCamera } from '../view/stagedCamera.js';
+import { createFighterView, listFighterFiles, pickPortrait } from '../view/fighter/fighterView.js';
+import { createChaseCamera } from '../view/camera/chaseCamera.js';
+import { createStagedCamera } from '../view/camera/stagedCamera.js';
 import { findLook } from '../abilities/looks.js';
-import { pickPart, restAfterResult } from '../view/restAfterResult.js';
-import { findMount, findTilt } from '../view/clips.js';
-import { createAbilityViews } from '../view/abilityViews.js';
-import { createEffects } from '../view/effects.js';
-import { createHitStop } from '../view/hitStop.js';
-import { createAnnouncer } from '../view/announcer.js';
-import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/quality.js';
-import { createFrameClock } from '../view/frameClock.js';
-import { createHud } from '../view/hud.js';
-import { placeBubble } from '../view/comic.js';
-import { createCutInBoard } from '../view/cutIn.js';
-import { boxFighter, locatePoint } from '../view/screenBoxes.js';
+import { pickPart, restAfterResult } from '../view/fighter/restAfterResult.js';
+import { findMount, findTilt } from '../view/fighter/clips.js';
+import { createAbilityViews } from '../view/effects/abilityViews.js';
+import { createEffects } from '../view/effects/effects.js';
+import { createHitStop } from '../view/effects/hitStop.js';
+import { createAnnouncer } from '../view/hud/announcer.js';
+import { QUALITY_LEVELS, createQuality, readFixedLevel } from '../view/rendering/quality.js';
+import { createFrameClock } from '../view/rendering/frameClock.js';
+import { createHud } from '../view/hud/hud.js';
+import { placeBubble } from '../view/hud/comic.js';
+import { createCutInBoard } from '../view/hud/cutIn.js';
+import { boxFighter, locatePoint } from '../view/hud/screenBoxes.js';
 import {
   REPLAY_MARK_BOX, createComboBoard, createFlashBoard, createShoutBoard, createTrainingBoard, describeClash,
   formatClock, listBadges, locateArrow, readClash,
-} from '../view/hudReadouts.js';
-import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/bench.js';
-import { createBenchEffect } from '../view/benchEffect.js';
+} from '../view/hud/hudReadouts.js';
+import { BENCH_TICKS, createBenchLog, describeReport, isEffectOn, scriptInputs } from '../view/rendering/bench.js';
+import { createBenchEffect } from '../view/rendering/benchEffect.js';
 import { startLoad } from './loadAttempt.js';
 import {
   INTRO_TICKS, hasEnded, listAbilities, measureLowestShare, openFlight, pickFighters, pilotFlight, readEntrance,

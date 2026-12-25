@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import * as THREE from 'three';
-import { dropGpuCopies } from '../src/tenkaichi/view/renderer.js';
+import { dropGpuCopies } from '../src/tenkaichi/view/rendering/renderer.js';
 
 function watch(thing, name, disposed) {
   thing.addEventListener('dispose', () => disposed.add(name));

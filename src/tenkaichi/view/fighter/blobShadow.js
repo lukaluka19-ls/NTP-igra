@@ -2,7 +2,7 @@
 // The sun's shadow lands off to one side and only near the sun's focus.
 
 import * as THREE from 'three';
-import { paintSoftDot } from './softDot.js';
+import { paintSoftDot } from '../effects/softDot.js';
 
 const METRES = 1.6, LIFT = 0.03;
 const DARKNESS = 0.6, FADE_HEIGHT = 25, GROW_HEIGHT = 20;

@@ -3,7 +3,7 @@
 // screen has its mouse or pad as well.
 
 import { isForcedTouch } from '../../shared/engine/forcedTouch.js';
-import { supportsWebGL2 } from '../view/renderer.js';
+import { supportsWebGL2 } from '../view/rendering/renderer.js';
 
 const hasFinePointer = () => globalThis.matchMedia?.('(any-pointer: fine)').matches ?? true;
 

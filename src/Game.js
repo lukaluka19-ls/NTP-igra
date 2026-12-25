@@ -12,7 +12,7 @@ import { forgetForms } from './classic/entities/fighters/bodyPainter.js';
 import { SCENES } from './shared/scenes/registry.js';
 import { showOnlineButton } from './classic/entities/overlays/OnlinePanel.js';
 import { showTouchControls } from './classic/engine/TouchControls.js';
-import { resize as resize3d } from './tenkaichi/view/renderer.js';
+import { resize as resize3d } from './tenkaichi/view/rendering/renderer.js';
 
 function showCursor() {
   const cursor = app.hover ? 'pointer' : app.scene === 'fight' ? 'crosshair' : 'default';
