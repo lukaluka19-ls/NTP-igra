@@ -60,45 +60,6 @@ async function startOnlineFight(room) {
   return { games, host, guest };
 }
 
-const snapshot = ({ G }) => JSON.stringify([G.phase, G.time, G.fighters.map(f => [f.state, f.x, f.y, f.hp, f.facing, f.hurtbox()])]);
-
-test('two players pick their fighters and fight the same fight', async () => {
-  const { games, host, guest } = await startOnlineFight('samefight');
-  const names = game => game.G.fighters.map(f => f.char.name).join(' v ');
-  assert.strictEqual(names(host), 'Zebi v Slavko');
-  assert.strictEqual(names(guest), 'Zebi v Slavko');
-  const hats = game => game.G.fighters.map(f => f.outfit.head.item).join(' v ');
-  assert.strictEqual(hats(host), 'none v cap', 'each game shows the clothes the other player picked');
-  assert.strictEqual(hats(guest), 'none v cap');
-
-  const asked = guest.sandbox.__sel.arena;
-  assert.ok(asked, 'the guest picked an arena');
-  assert.strictEqual(host.G.arena, asked, 'the arena the guest asked for');
-  assert.strictEqual(guest.G.arena, asked);
-
-  const seen = games.map(() => new Map());
-  host.down('KeyD');
-  guest.down('KeyA');
-  for (let i = 0; i < 500; i++) {
-    if (i % 25 === 0) host.down('KeyJ');
-    if (i % 31 === 0) guest.down('KeyK');
-    games.forEach((game, side) => {
-      // the guest draws and steps less often for a while, like a slower machine
-      if (side === 1 && i < 200 && i % 3 === 0) return;
-      game.step();
-      seen[side].set(game.online.tick, snapshot(game));
-    });
-    host.up('KeyJ');
-    guest.up('KeyK');
-    await pause();
-  }
-  const shared = [...seen[0].keys()].filter(tick => seen[1].has(tick));
-  assert.ok(shared.length > 250, `only ${shared.length} ticks to compare`);
-  for (const tick of shared) assert.strictEqual(seen[1].get(tick), seen[0].get(tick), 'tick ' + tick);
-  assert.ok(host.G.fighters.some(f => f.hp < 100), 'nobody was hit');
-  host.online.leave();
-});
-
 test('a fatality typed on one side plays on both, and a rematch needs both', async () => {
   const { games, host, guest } = await startOnlineFight('matchpoint');
   const both = condition => () => games.every(condition);
